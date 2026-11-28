@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Alpha 0.1.79**
+Current version: **Alpha 0.1.80**
 
 ## Files
 
@@ -23,6 +23,7 @@ Current version: **Alpha 0.1.79**
 | `license.html` | The license text as a page, linked from the version line in the app. |
 | `faq.html` | Frequently asked questions, linked from the version line in the app. |
 | `NOTICE.txt` | Notice for the third-party software used (LainPDF). |
+| `logo.svg` | The Wired logo as a vector image. The app does not use it. |
 
 ## Running it
 
@@ -34,7 +35,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 
 ## Features
 
-- **Posts:** text, one photo or one video per post, or one PDF (up to 1 MB). A PDF post shows the first page as a picture, and the "Open PDF" link opens the whole file. Each post shows its date and time, and a line with the character count and an estimated token count.
+- **Posts:** text, one photo or one video per post, or one PDF (up to 1 MB). A PDF post shows the first page as a picture, and the "Open PDF" link opens the whole file. A video post shows its first frame as a picture. Each post shows its date and time, and a line with the character count and an estimated token count.
 - **Editing and deleting:** tap a post to edit it. Swipe a post to the left to reveal the delete button.
 - **Search:** the search button filters posts by text or emoji.
 - **Markdown:** basic formatting, and code blocks with syntax highlighting (including Arm ASL).

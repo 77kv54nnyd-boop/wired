@@ -32,7 +32,6 @@
       --card: #1c1c1e;
       --text: #f2f2f2;
     --head: #6cb6ff;
-      --head: #6cb6ff;
       --muted: #8e8e93;
       --line: #3a3a3c;
       --btn-bg: #f2f2f2;
@@ -58,7 +57,6 @@
   /* Posts keep their full height in the list instead of being squeezed (and cut off) */
   #postList > *, #searchList > * { flex-shrink: 0; }
   /* Hide the scrollbar; the list still scrolls */
-  /* Hide the scroll bar; the list still scrolls */
   #postList { scrollbar-width: none; -ms-overflow-style: none; }
   #postList::-webkit-scrollbar { display: none; }
 
@@ -78,7 +76,6 @@
   .send-btn svg { width: 20px; height: 20px; }
 
   .errorMsg { color: var(--muted); font-size: 13px; min-height: 16px; margin-top: 4px; }
-  /* Other icons are drawn to the same visible height as the A (about 15 px) */
   .hiddenInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   .preview { position: relative; margin: 8px 0 12px; display: none; }
   .preview img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; display: block; }
@@ -172,11 +169,11 @@
       <li><strong>Text box (bottom):</strong> type your post here. There is no character limit. Each emoji counts as one character.</li>
       <li><strong>Triangle (Navigate):</strong> not active yet.</li>
       <li><strong>Magnifier (Search):</strong> opens the search page (see section 2).</li>
-      <li><strong>Plus (+):</strong> opens a menu with <em>Files</em>. Pick one photo or one video. A post can have only one attachment.</li>
-      <li><strong>Chevron (&rsaquo;):</strong> opens the iPhone share sheet with the text from the box, so you can send it to another app, such as Claude.</li>
+      <li><strong>Plus (+):</strong> opens a menu with <em>Files</em>. Pick one photo, one video or one PDF. A post can have only one attachment.</li>
+      <li><strong>Chevron (&rsaquo;):</strong> opens the iPhone share sheet with the text from the box and the attached photo, video or PDF, so you can send them to another app, such as Claude.</li>
       <li><strong>Arrow (&uarr;, orange):</strong> saves your post. It appears at the bottom of the list, with the newest post closest to the text box.</li>
     </ul>
-    <p><strong>Edit a post:</strong> tap it. Its text loads into the text box. Change it and save. The post shows <em>Edited</em> and the new time only if the text, photo, or video really changed.</p>
+    <p><strong>Edit a post:</strong> tap it. Its text loads into the text box. Change it and save. The post shows <em>Edited</em> and the new time only if the text, photo, video or PDF really changed.</p>
     <p><strong>Delete a post:</strong> swipe it to the left and tap the red trash button.</p>
     <p><strong>Scroll:</strong> swipe up and down in the list. The scrollbar is hidden.</p>
   </section>
@@ -200,7 +197,7 @@
       <tr><td><code>*italic*</code></td><td><em>italic</em></td></tr>
       <tr><td><code>~~text~~</code></td><td><s>text</s></td></tr>
       <tr><td><code>{{text}}</code></td><td>inline code</td></tr>
-      <tr><td><code>[text](https://example.com)</code></td><td>a link that opens Safari</td></tr>
+      <tr><td><code>[text](https://example.com)</code></td><td>a link that opens in the browser</td></tr>
       <tr><td><code># Title</code></td><td>a heading (start of a line)</td></tr>
       <tr><td><code>- item</code></td><td>a list item with a dot</td></tr>
       <tr><td><code>&gt; quote</code></td><td>a quote (start of a line)</td></tr>
@@ -268,8 +265,9 @@
   <section class="card">
     <h2>7. Good to know</h2>
     <ul>
-      <li><strong>Storage:</strong> posts are saved in Safari on this iPhone. There is no account and no internet connection is needed. Clearing the website data of this page in Safari deletes all posts.</li>
-      <li><strong>Pictures and videos:</strong> pictures are made smaller automatically. Videos can be up to 1.5 MB.</li>
+      <li><strong>Counts:</strong> under each post, a line shows the number of characters (an emoji counts as one) and a rough token estimate of about one token per four characters. It is an estimate, not the count of any particular AI model.</li>
+      <li><strong>Storage:</strong> posts are saved in the browser on this device. There is no account and no internet connection is needed. Clearing the website data of this page in the browser deletes all posts.</li>
+      <li><strong>Pictures and videos:</strong> pictures are made smaller automatically. Videos can be up to 1.5 MB. A video post shows its first frame as a picture, and the Play button plays the video. Tapping the video itself does not open the post for editing.</li>
       <li><strong>PDFs:</strong> up to 1 MB. A PDF post shows its first page as a picture. Tap <em>Open PDF</em> to read the whole file. Saved PDFs take up browser storage, so a few large ones can fill it; then saving fails with a message.</li>
       <li><strong>Version:</strong> the line under the text box shows the year and the version. Alpha means work in progress. The last number goes up with each new build.</li>
       <li><strong>Disclaimer:</strong> <a href="disclaimer.html">read the disclaimer</a> about the heavy development of this project.</li>

@@ -1,3 +1,7 @@
+Lain License 1.0
+Copyright (c) 2026 Robert J. Tomsons. All rights reserved.
+See LICENSE for the full terms. The Lain License applies to Wired itself; the third-party software below keeps its own license.
+
 Wired contains the following third-party software:
 
 LainPDF (lainpdf.mjs, lainpdf.worker.mjs)
