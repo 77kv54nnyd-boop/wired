@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.64</title>
+<title>wired Alpha 0.1.65</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -48,7 +48,7 @@
     --btn-disabled: #48484a;
   }
   html, body { height: 100%; }
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
   /* Post list fills the middle; newest post sits at the bottom, next to the text box */
   #postList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding-bottom: 8px; }
   #postList > :first-child { margin-top: auto; }
@@ -1157,7 +1157,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.64";
+  const APP_VERSION = "0.1.65";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1165,6 +1165,23 @@ function playGame(game, text) {
   const errorMsg = document.getElementById("errorMsg");
   const sendBtn = document.getElementById("sendBtn");
   const postList = document.getElementById("postList");
+
+  // When the on-screen keyboard opens, some iPhone browsers (Firefox among them) do not shrink the page.
+  // The page is therefore sized to the visible area, and the post list stays at the newest post if it was there.
+  function fitToViewport() {
+    const vv = window.visualViewport;
+    const h = vv ? vv.height : window.innerHeight;
+    const wasAtBottom = postList.scrollHeight - postList.scrollTop - postList.clientHeight < 40;
+    document.documentElement.style.setProperty("--app-h", h + "px");
+    if (wasAtBottom) postList.scrollTop = postList.scrollHeight;
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", fitToViewport);
+    window.visualViewport.addEventListener("scroll", fitToViewport);
+  }
+  window.addEventListener("resize", fitToViewport);
+  messageBox.addEventListener("focus", () => setTimeout(() => { fitToViewport(); postList.scrollTop = postList.scrollHeight; }, 300));
+  fitToViewport();
   const photoBtn = document.getElementById("photoBtn");
   const fileInput = document.getElementById("fileInput");
   const preview = document.getElementById("preview");
