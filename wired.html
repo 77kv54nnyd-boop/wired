@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<!--
+  Lain License 1.0
+  Copyright (c) 2026 Robert J. Tomsons. All rights reserved.
+  Free for non-commercial use and sharing. Modified versions for private use only.
+  Commercial use requires written permission. See LICENSE.
+  Provided AS IS, without warranty.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#000000">
+<title>wired Alpha 0.1.59</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --text: #111111;
+    --muted: #888888;
+    --line: #cccccc;
+    --btn-bg: #111111;
+    --btn-text: #ffffff;
+    --btn-disabled: #aaaaaa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --text: #f2f2f2;
+      --muted: #8e8e93;
+      --line: #3a3a3c;
+      --btn-bg: #f2f2f2;
+      --btn-text: #000000;
+      --btn-disabled: #48484a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000;
+    --card: #1c1c1e;
+    --text: #f2f2f2;
+    --muted: #8e8e93;
+    --line: #3a3a3c;
+    --btn-bg: #f2f2f2;
+    --btn-text: #000000;
+    --btn-disabled: #48484a;
+  }
+  html, body { height: 100%; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
+  /* Post list fills the middle; newest post sits at the bottom, next to the text box */
+  #postList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding-bottom: 8px; }
+  #postList > :first-child { margin-top: auto; }
+  /* Posts keep their full height in the list instead of being squeezed (and cut off) */
+  #postList > *, #searchList > * { flex-shrink: 0; }
+  /* Hide the scrollbar; the list still scrolls */
+  /* Hide the scroll bar; the list still scrolls */
+  #postList { scrollbar-width: none; -ms-overflow-style: none; }
+  #postList::-webkit-scrollbar { display: none; }
+
+  /* Composer card: text, counters, previews and the button row in one box */
+  .composer { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 14px 14px 12px; box-sizing: border-box; margin-bottom: 12px; }
+  .composer textarea { width: 100%; box-sizing: border-box; min-height: 22px; line-height: 22px; overflow: hidden; font-size: 17px; padding: 0; border: none; background: transparent; color: var(--text); font-family: inherit; resize: none; outline: none; }
+  .composer textarea::placeholder { color: var(--muted); }
+  .composerBar { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 6px; }
+  .plus-wrap { position: relative; }
+  .plus-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: var(--line); color: var(--text); display: flex; align-items: center; justify-content: center; }
+  .plus-btn svg { width: 20px; height: 20px; }
+  .plus-menu { position: absolute; bottom: 48px; left: 0; min-width: 190px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-sizing: border-box; z-index: 5; }
+  .plus-menu[hidden] { display: none; }
+  .menu-item { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); font-size: 16px; font-family: inherit; padding: 10px 12px; border-radius: 10px; }
+  .send-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: #c96442; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+  .send-btn:disabled { background: var(--btn-disabled); }
+  .send-btn svg { width: 20px; height: 20px; }
+
+  .errorMsg { color: var(--muted); font-size: 13px; min-height: 16px; margin-top: 4px; }
+  /* Other icons are drawn to the same visible height as the A (about 15 px) */
+  .hiddenInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .preview { position: relative; margin: 8px 0 12px; display: none; }
+  .preview img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; display: block; }
+  .circleX { width: 21px; height: 21px; min-width: 21px; padding: 0; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; }
+  .circleX svg { width: 9px; height: 9px; }
+  .preview .circleX { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); color: #fff; }
+  .pdfPreview { padding: 16px 44px 16px 14px; background: var(--card); border-radius: 10px; color: var(--text); font-size: 15px; word-break: break-all; }
+  .entry { background: var(--card); border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+  .entryHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .entryHeader .time { line-height: 18px; }
+  .time { color: var(--muted); font-size: 13px; }
+  .entry .circleX { width: 18px; height: 18px; min-width: 18px; }
+  .entry .circleX svg { width: 8px; height: 8px; }
+  .entry img { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; }
+  .swipeWrap { position: relative; overflow: hidden; border-radius: 10px; margin-bottom: 10px; }
+  .swipeWrap > .entry { margin-bottom: 0; }
+  .swipeCard { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .trash-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: #ff3b30; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+  .trash-btn svg { width: 20px; height: 20px; }
+  .text { font-size: 17px; white-space: pre-wrap; word-wrap: break-word; }
+  .md-line:empty::before { content: "\00a0"; }
+  .md-heading { font-weight: 700; font-size: 1.15em; }
+  .md-quote { border-left: 3px solid var(--line); padding-left: 10px; color: var(--muted); }
+  .md-code { margin: 6px 0; padding: 10px; background: var(--line); border-radius: 8px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .md-code code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: none; padding: 0; }
+  /* Prism theme: B4T Classic A dark (Bram de Haan), used for code blocks */
+  code[class*='language-'], pre[class*='language-'] { color: #f9f6f6; background: none; font-family: Consolas, Menlo, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; -moz-tab-size: 4; -o-tab-size: 4; tab-size: 4; -webkit-hyphens: none; -moz-hyphens: none; -ms-hyphens: none; hyphens: none; }
+  pre[class*='language-']::-moz-selection, pre[class*='language-'] ::-moz-selection, code[class*='language-']::-moz-selection, code[class*='language-'] ::-moz-selection { background: #932d1f; }
+  pre[class*='language-']::selection, pre[class*='language-'] ::selection, code[class*='language-']::selection, code[class*='language-'] ::selection { background: #932d1f; }
+  pre[class*='language-'] { padding: 1em; margin: .5em 0; overflow: auto; }
+  pre[class*='language-'] { background: #211d1c; }
+  .token.comment, .token.prolog, .token.doctype, .token.cdata { color: #4d4342; }
+  .token.punctuation { color: #4d4342; }
+  .token.property, .token.tag, .token.boolean, .token.constant, .token.symbol, .token.deleted { color: #eb75c0; }
+  .token.selector, .token.attr-name, .token.string, .token.char, .token.builtin, .token.inserted { color: #fbbab1; }
+  .token.operator, .token.entity, .token.url { color: #91a404; background: #211d1c80; }
+  .token.number, .token.atrule, .token.attr-value, .token.keyword { color: #f3cd91; }
+  .token.function, .token.class-name { color: #eb75c0; }
+  .token.regex, .token.important, .token.variable { color: #91a404; }
+  .token.important, .token.bold { font-weight: bold; }
+  .token.italic { font-style: italic; }
+  .token.entity { cursor: help; }
+  /* Code blocks wrap their lines so a horizontal swipe reaches the post (overrides the theme) */
+  pre.md-code { white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; }
+  .text code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; background: var(--line); padding: 0 4px; border-radius: 4px; }
+  .text a { color: inherit; text-decoration: underline; }
+  .emojis { font-size: 24px; margin-top: 6px; }
+  .version a { color: inherit; text-decoration: underline; }
+  .version { text-align: left; color: var(--muted); font-size: 12px; margin: 0 0 4px; }
+  .empty { color: var(--muted); text-align: center; margin-top: 30px; }
+  .searchOverlay { position: fixed; inset: 0; background: var(--bg); padding: 16px; overflow: hidden; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; }
+  /* Results fill the middle; newest result sits at the bottom, next to the search bar */
+  #searchList { order: 1; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; -ms-overflow-style: none; }
+  #searchList::-webkit-scrollbar { display: none; }
+  #searchList > :first-child { margin-top: auto; }
+  .searchOverlay[hidden] { display: none; }
+  .searchHeader { order: 2; flex-shrink: 0; display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .searchHeader input { flex: 1; min-width: 0; height: 40px; font-size: 17px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; box-sizing: border-box; outline: none; }
+  .searchHeader input::placeholder { color: var(--muted); }
+  .filter-btn { height: 40px; font-size: 14px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; white-space: nowrap; box-sizing: border-box; }
+  .filter-btn[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
+</style>
+</head>
+<body>
+<div id="postList"></div>
+
+<div class="composer" id="composer">
+  <textarea id="messageBox" rows="1" placeholder="lain@wired:~$"></textarea>
+  <div class="errorMsg" id="errorMsg"></div>
+
+  <div class="preview" id="preview">
+    <img id="previewImage" alt="">
+    <button class="circleX" id="removePhotoBtn" aria-label="Remove photo">
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
+    </button>
+  </div>
+
+  <div class="preview" id="previewVideoBox">
+    <video id="previewVideo" controls playsinline style="width: 100%; max-height: 200px; border-radius: 10px; display: block;"></video>
+    <button class="circleX" id="removeVideoBtn" aria-label="Remove video">
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
+    </button>
+  </div>
+
+  <div class="preview" id="previewPdfBox">
+    <div class="pdfPreview" id="previewPdfName"></div>
+    <button class="circleX" id="removePdfBtn" aria-label="Remove PDF">
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
+    </button>
+  </div>
+
+  <div class="composerBar">
+    <button class="plus-btn" id="navBtn" aria-label="Navigate">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 L21 3 L13 21 L11 13 Z"/></svg>
+    </button>
+    <button class="plus-btn" id="searchBtn" aria-label="Search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+    </button>
+    <div class="plus-wrap">
+      <button class="plus-btn" id="plusBtn" aria-label="More options" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <div class="plus-menu" id="plusMenu" hidden>
+        <button class="menu-item" id="photoBtn">Files</button>
+      </div>
+    </div>
+    <button class="plus-btn" id="shareBtn" aria-label="Next">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg>
+    </button>
+    <input type="file" id="fileInput" accept="image/*,video/*,application/pdf" class="hiddenInput">
+    <button class="send-btn" id="sendBtn" disabled aria-label="Save">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+    </button>
+  </div>
+</div>
+
+<div class="version"><span id="version"></span> · <a class="doc-link" href="doc.html">Doc</a></div>
+
+<div class="searchOverlay" id="searchOverlay" hidden>
+  <div class="searchHeader">
+    <input type="text" id="searchField" placeholder="Search text or emoji" autocomplete="off">
+    <button class="filter-btn" id="searchFilter" aria-pressed="false">Edited</button>
+    <button class="plus-btn" id="searchClose" aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>
+    </button>
+  </div>
+  <div id="searchList"></div>
+</div>
+
+<script>
+/* LainJS 0.1: a small interpreter for the JavaScript subset used by Wired.
+ * Supported: const/let/var, function declarations and expressions, arrow functions,
+ * if/else, for, while, do..while, break, continue, return, throw, try/catch/finally,
+ * ternary, && || ??, == != === !== < > <= >=, + - * / %, ! - + typeof,
+ * assignment (= += -= *= /= %=), ++ and --, member access (. and []), calls, new,
+ * array and object literals, spread (... in arrays and calls), regex literals, strings,
+ * numbers, true/false/null/undefined, line and block comments.
+ * Not supported: classes, destructuring, template literals, async/await, for..of,
+ * for..in, switch, this, labels, getters/setters, optional chaining.
+ * Values are plain JavaScript values, so the host's objects and functions can be used directly.
+ * Property names constructor, prototype and __proto__ are blocked.
+ * Each run has a step budget, so a loop without an end stops with an error.
+ */
+(function () {
+  "use strict";
+
+  const LAIN_VERSION = "0.1";
+  const FORBIDDEN_KEYS = new Set(["__proto__", "constructor", "prototype", "__defineGetter__", "__defineSetter__", "__lookupGetter__", "__lookupSetter__"]);
+  const RESERVED = new Set(["var", "let", "const", "function", "return", "if", "else", "for", "while", "do", "break", "continue", "throw", "try", "catch", "finally", "new", "typeof", "true", "false", "null", "this", "class", "switch", "case", "default", "in", "of", "instanceof", "void", "delete", "async", "await", "yield", "import", "export", "extends", "super", "with", "debugger", "enum"]);
+  const KEYWORDS_BEFORE_REGEX = new Set(["return", "typeof", "case", "do", "else", "in", "of", "new", "throw", "void", "delete", "instanceof"]);
+  const PUNCT = ["===", "!==", "...", "&&=", "||=", "??=", "==", "!=", "<=", ">=", "&&", "||", "??", "++", "--", "+=", "-=", "*=", "/=", "%=", "=>", "{", "}", "(", ")", "[", "]", ";", ",", ".", "<", ">", "+", "-", "*", "/", "%", "!", "=", "?", ":"];
+  const BIN = { "??": [1, "Logic"], "||": [2, "Logic"], "&&": [3, "Logic"], "===": [7, "Bin"], "!==": [7, "Bin"], "==": [7, "Bin"], "!=": [7, "Bin"], "<": [8, "Bin"], ">": [8, "Bin"], "<=": [8, "Bin"], ">=": [8, "Bin"], "+": [9, "Bin"], "-": [9, "Bin"], "*": [10, "Bin"], "/": [10, "Bin"], "%": [10, "Bin"] };
+  const ASSIGN_OPS = new Set(["=", "+=", "-=", "*=", "/=", "%="]);
+  const DEFAULT_GLOBALS = { Math: Math, JSON: JSON, Map: Map, Set: Set, Number: Number, String: String, Boolean: Boolean, Array: Array, Error: Error, RegExp: RegExp, Date: Date, parseInt: parseInt, parseFloat: parseFloat, isNaN: isNaN, NaN: NaN, Infinity: Infinity };
+
+  let steps = 0;
+  let maxSteps = 1000000;
+  function tick() {
+    if (++steps > maxSteps) throw new RangeError("LainJS: too many steps, the program was stopped.");
+  }
+
+  // ---------- tokenizer ----------
+  function tokenize(src) {
+    const toks = [];
+    let i = 0;
+    let nl = false;
+    const n = src.length;
+    const fail = (msg) => { throw new SyntaxError("LainJS: " + msg + " at position " + i); };
+    const regexAllowed = (prev) => {
+      if (!prev) return true;
+      if (prev.t === "num" || prev.t === "str" || prev.t === "regex") return false;
+      if (prev.t === "name") return KEYWORDS_BEFORE_REGEX.has(prev.v);
+      if (prev.t === "punct") return ![")", "]", "}"].includes(prev.v);
+      return true;
+    };
+    for (;;) {
+      while (i < n) {
+        const c = src[i];
+        if (c === "\n") { nl = true; i++; }
+        else if (/\s/.test(c)) i++;
+        else if (c === "/" && src[i + 1] === "/") { while (i < n && src[i] !== "\n") i++; }
+        else if (c === "/" && src[i + 1] === "*") {
+          const e = src.indexOf("*/", i + 2);
+          if (e < 0) fail("unterminated comment");
+          if (src.slice(i, e).indexOf("\n") >= 0) nl = true;
+          i = e + 2;
+        } else break;
+      }
+      if (i >= n) { toks.push({ t: "eof", v: "", nl: nl, pos: i }); return toks; }
+      const start = i;
+      const c = src[i];
+      let tok;
+      if (/[A-Za-z_$]/.test(c)) {
+        let j = i + 1;
+        while (j < n && /[\w$]/.test(src[j])) j++;
+        tok = { t: "name", v: src.slice(i, j) };
+        i = j;
+      } else if (/[0-9]/.test(c) || (c === "." && /[0-9]/.test(src[i + 1] || ""))) {
+        const m = /^(0[xX][0-9a-fA-F]+|(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?)/.exec(src.slice(i, i + 64));
+        tok = { t: "num", v: Number(m[0]) };
+        i += m[0].length;
+      } else if (c === '"' || c === "'") {
+        const q = c;
+        i++;
+        let s = "";
+        while (i < n && src[i] !== q) {
+          if (src[i] === "\n") fail("unterminated string");
+          if (src[i] === "\\") {
+            const e = src[i + 1];
+            const map = { n: "\n", t: "\t", r: "\r", "0": "\0", "\\": "\\", "'": "'", '"': '"' };
+            if (e === "u" && src[i + 2] === "{") {
+              const close = src.indexOf("}", i + 3);
+              if (close < 0) fail("bad escape");
+              s += String.fromCodePoint(parseInt(src.slice(i + 3, close), 16));
+              i = close + 1;
+              continue;
+            }
+            if (e === "u") { s += String.fromCharCode(parseInt(src.slice(i + 2, i + 6), 16)); i += 6; continue; }
+            s += Object.prototype.hasOwnProperty.call(map, e) ? map[e] : e;
+            i += 2;
+          } else { s += src[i]; i++; }
+        }
+        if (i >= n) fail("unterminated string");
+        i++;
+        tok = { t: "str", v: s };
+      } else if (c === "/" && regexAllowed(toks[toks.length - 1])) {
+        i++;
+        let body = "";
+        let inClass = false;
+        while (i < n) {
+          const ch = src[i];
+          if (ch === "\n") fail("unterminated regex");
+          if (ch === "\\") { body += ch + (src[i + 1] || ""); i += 2; continue; }
+          if (ch === "[") inClass = true;
+          else if (ch === "]") inClass = false;
+          else if (ch === "/" && !inClass) break;
+          body += ch;
+          i++;
+        }
+        if (i >= n) fail("unterminated regex");
+        i++;
+        let flags = "";
+        while (i < n && /[a-z]/.test(src[i])) flags += src[i++];
+        tok = { t: "regex", v: body, flags: flags };
+      } else {
+        const p = PUNCT.find((x) => src.startsWith(x, i));
+        if (!p) fail("unexpected character '" + c + "'");
+        tok = { t: "punct", v: p };
+        i += p.length;
+      }
+      tok.nl = nl;
+      tok.pos = start;
+      nl = false;
+      toks.push(tok);
+    }
+  }
+
+  // ---------- parser ----------
+  function parse(src) {
+    const toks = tokenize(src);
+    let p = 0;
+    const peek = () => toks[p];
+    const next = () => toks[p++];
+    const isP = (v, o) => { const t = toks[p + (o || 0)]; return t.t === "punct" && t.v === v; };
+    const isN = (v) => toks[p].t === "name" && toks[p].v === v;
+    const eatP = (v) => { if (isP(v)) { p++; return true; } return false; };
+    const fail = (msg) => {
+      const t = toks[p];
+      const found = t.t === "eof" ? "end of code" : "'" + t.v + "'";
+      throw new SyntaxError("LainJS: " + msg + ", found " + found);
+    };
+    const expectP = (v) => { if (!eatP(v)) fail("expected '" + v + "'"); };
+    const isIdentTok = (t) => t.t === "name" && !RESERVED.has(t.v);
+    const semi = () => {
+      if (eatP(";")) return;
+      const t = peek();
+      if (isP("}") || t.t === "eof" || t.nl) return;
+      fail("expected ';'");
+    };
+    const checkTarget = (e) => {
+      if (e.type !== "Ident" && e.type !== "Member") fail("invalid assignment target");
+      return e;
+    };
+
+    function parseBlockBody() {
+      expectP("{");
+      const body = [];
+      while (!isP("}")) {
+        if (peek().t === "eof") fail("expected '}'");
+        body.push(parseStatement());
+      }
+      p++;
+      return body;
+    }
+
+    function parseVarDecl(kind) {
+      const decls = [];
+      do {
+        const t = next();
+        if (!isIdentTok(t)) { p--; fail("expected a variable name"); }
+        let init = null;
+        if (eatP("=")) init = parseAssign();
+        decls.push({ name: t.v, init: init });
+      } while (eatP(","));
+      return { type: "Var", kind: kind, decls: decls };
+    }
+
+    function parseParams() {
+      expectP("(");
+      const params = [];
+      while (!isP(")")) {
+        const t = next();
+        if (!isIdentTok(t)) { p--; fail("expected a parameter name"); }
+        params.push(t.v);
+        if (!isP(")")) expectP(",");
+      }
+      p++;
+      return params;
+    }
+
+    function parseFunction(isDecl) {
+      let name = null;
+      if (isIdentTok(peek())) name = next().v;
+      else if (isDecl) fail("expected a function name");
+      const params = parseParams();
+      const body = parseBlockBody();
+      return { type: "Func", name: name, params: params, body: body, arrow: false };
+    }
+
+    function arrowAhead() {
+      let d = 0;
+      let k = p;
+      for (;; k++) {
+        const t = toks[k];
+        if (t.t === "eof") return false;
+        if (t.t === "punct" && t.v === "(") d++;
+        if (t.t === "punct" && t.v === ")") { d--; if (d === 0) break; }
+      }
+      const after = toks[k + 1];
+      return after.t === "punct" && after.v === "=>";
+    }
+
+    function parseArrow() {
+      let params;
+      if (isIdentTok(peek())) params = [next().v];
+      else params = parseParams();
+      expectP("=>");
+      if (isP("{")) return { type: "Func", name: null, params: params, body: parseBlockBody(), arrow: true };
+      const expr = parseAssign();
+      return { type: "Func", name: null, params: params, body: [{ type: "Return", arg: expr }], arrow: true };
+    }
+
+    function parseArgs() {
+      const args = [];
+      while (!isP(")")) {
+        if (eatP("...")) args.push({ type: "Spread", arg: parseAssign() });
+        else args.push(parseAssign());
+        if (!isP(")")) expectP(",");
+      }
+      p++;
+      return args;
+    }
+
+    function parsePrimary() {
+      const t = next();
+      if (t.t === "num" || t.t === "str") return { type: "Lit", value: t.v };
+      if (t.t === "regex") return { type: "RegexLit", pattern: t.v, flags: t.flags };
+      if (t.t === "name") {
+        if (t.v === "true") return { type: "Lit", value: true };
+        if (t.v === "false") return { type: "Lit", value: false };
+        if (t.v === "null") return { type: "Lit", value: null };
+        if (t.v === "function") return parseFunction(false);
+        if (isIdentTok(t)) return { type: "Ident", name: t.v };
+        p--;
+        fail("unexpected keyword '" + t.v + "'");
+      }
+      if (t.t === "punct" && t.v === "(") {
+        const e = parseAssign();
+        expectP(")");
+        return e;
+      }
+      if (t.t === "punct" && t.v === "[") {
+        const items = [];
+        while (!isP("]")) {
+          if (eatP("...")) items.push({ type: "Spread", arg: parseAssign() });
+          else items.push(parseAssign());
+          if (!isP("]")) expectP(",");
+        }
+        p++;
+        return { type: "Array", items: items };
+      }
+      if (t.t === "punct" && t.v === "{") {
+        const props = [];
+        while (!isP("}")) {
+          const k = next();
+          let key;
+          let computed = false;
+          if (k.t === "name" || k.t === "str") key = { type: "Lit", value: String(k.v) };
+          else if (k.t === "num") key = { type: "Lit", value: String(k.v) };
+          else if (k.t === "punct" && k.v === "[") { key = parseAssign(); expectP("]"); computed = true; }
+          else { p--; fail("unexpected token in object literal"); }
+          let value;
+          if (eatP(":")) value = parseAssign();
+          else if (k.t === "name" && (isP(",") || isP("}"))) value = { type: "Ident", name: k.v };
+          else { p--; fail("unsupported object literal syntax"); }
+          props.push({ key: key, computed: computed, value: value });
+          if (!isP("}")) expectP(",");
+        }
+        p++;
+        return { type: "Object", props: props };
+      }
+      p--;
+      fail("unexpected token");
+    }
+
+    function propKey() {
+      const t = next();
+      if (t.t !== "name") { p--; fail("expected a property name"); }
+      return { type: "Lit", value: t.v };
+    }
+
+    function parseCallMember() {
+      let e;
+      if (isN("new")) {
+        next();
+        let callee = parsePrimary();
+        for (;;) {
+          if (eatP(".")) callee = { type: "Member", object: callee, prop: propKey(), computed: false };
+          else if (eatP("[")) { const pr = parseAssign(); expectP("]"); callee = { type: "Member", object: callee, prop: pr, computed: true }; }
+          else break;
+        }
+        let args = [];
+        if (eatP("(")) args = parseArgs();
+        e = { type: "New", callee: callee, args: args };
+      } else {
+        e = parsePrimary();
+      }
+      for (;;) {
+        if (eatP(".")) e = { type: "Member", object: e, prop: propKey(), computed: false };
+        else if (eatP("[")) { const pr = parseAssign(); expectP("]"); e = { type: "Member", object: e, prop: pr, computed: true }; }
+        else if (eatP("(")) e = { type: "Call", callee: e, args: parseArgs() };
+        else break;
+      }
+      return e;
+    }
+
+    function parsePostfix() {
+      const e = parseCallMember();
+      const t = peek();
+      if (t.t === "punct" && (t.v === "++" || t.v === "--") && !t.nl) {
+        next();
+        return { type: "Update", op: t.v, prefix: false, target: checkTarget(e) };
+      }
+      return e;
+    }
+
+    function parseUnary() {
+      const t = peek();
+      if (t.t === "punct" && (t.v === "!" || t.v === "-" || t.v === "+")) {
+        next();
+        return { type: "Unary", op: t.v, arg: parseUnary() };
+      }
+      if (t.t === "name" && t.v === "typeof") {
+        next();
+        return { type: "Unary", op: "typeof", arg: parseUnary() };
+      }
+      if (t.t === "punct" && (t.v === "++" || t.v === "--")) {
+        next();
+        return { type: "Update", op: t.v, prefix: true, target: checkTarget(parseUnary()) };
+      }
+      return parsePostfix();
+    }
+
+    function parseBinary(min) {
+      let left = parseUnary();
+      for (;;) {
+        const t = peek();
+        if (t.t !== "punct") break;
+        const info = BIN[t.v];
+        if (!info || info[0] < min) break;
+        next();
+        const right = parseBinary(info[0] + 1);
+        left = info[1] === "Logic" ? { type: "Logic", op: t.v, left: left, right: right } : { type: "Bin", op: t.v, left: left, right: right };
+      }
+      return left;
+    }
+
+    function parseConditional() {
+      const test = parseBinary(1);
+      if (eatP("?")) {
+        const cons = parseAssign();
+        expectP(":");
+        const alt = parseAssign();
+        return { type: "Cond", test: test, cons: cons, alt: alt };
+      }
+      return test;
+    }
+
+    function parseAssign() {
+      if (isIdentTok(peek()) && isP("=>", 1)) return parseArrow();
+      if (isP("(") && arrowAhead()) return parseArrow();
+      const left = parseConditional();
+      const t = peek();
+      if (t.t === "punct" && ASSIGN_OPS.has(t.v)) {
+        next();
+        checkTarget(left);
+        return { type: "Assign", op: t.v, target: left, value: parseAssign() };
+      }
+      return left;
+    }
+
+    function parseStatement() {
+      const t = peek();
+      if (t.t === "punct") {
+        if (t.v === "{") return { type: "Block", body: parseBlockBody() };
+        if (t.v === ";") { next(); return { type: "Empty" }; }
+      }
+      if (t.t === "name") {
+        switch (t.v) {
+          case "var":
+          case "let":
+          case "const": {
+            next();
+            const d = parseVarDecl(t.v);
+            semi();
+            return d;
+          }
+          case "function": {
+            next();
+            const f = parseFunction(true);
+            return { type: "FuncDecl", name: f.name, fn: f };
+          }
+          case "return": {
+            next();
+            let arg = null;
+            const nt = peek();
+            if (!(nt.t === "eof" || nt.nl || (nt.t === "punct" && (nt.v === ";" || nt.v === "}")))) arg = parseAssign();
+            semi();
+            return { type: "Return", arg: arg };
+          }
+          case "if": {
+            next();
+            expectP("(");
+            const test = parseAssign();
+            expectP(")");
+            const cons = parseStatement();
+            let alt = null;
+            if (isN("else")) { next(); alt = parseStatement(); }
+            return { type: "If", test: test, cons: cons, alt: alt };
+          }
+          case "while": {
+            next();
+            expectP("(");
+            const test = parseAssign();
+            expectP(")");
+            return { type: "While", test: test, body: parseStatement() };
+          }
+          case "do": {
+            next();
+            const body = parseStatement();
+            if (!isN("while")) fail("expected 'while'");
+            next();
+            expectP("(");
+            const test = parseAssign();
+            expectP(")");
+            eatP(";");
+            return { type: "DoWhile", test: test, body: body };
+          }
+          case "for": {
+            next();
+            expectP("(");
+            let init = null;
+            if (isN("var") || isN("let") || isN("const")) {
+              const k = next().v;
+              init = parseVarDecl(k);
+            } else if (!isP(";")) {
+              init = { type: "ExprStmt", expr: parseAssign() };
+            }
+            expectP(";");
+            const test = isP(";") ? null : parseAssign();
+            expectP(";");
+            const update = isP(")") ? null : parseAssign();
+            expectP(")");
+            return { type: "For", init: init, test: test, update: update, body: parseStatement() };
+          }
+          case "break": next(); semi(); return { type: "Break" };
+          case "continue": next(); semi(); return { type: "Continue" };
+          case "throw": {
+            next();
+            const arg = parseAssign();
+            semi();
+            return { type: "Throw", arg: arg };
+          }
+          case "try": {
+            next();
+            const block = parseBlockBody();
+            let param = null;
+            let handler = null;
+            let fin = null;
+            if (isN("catch")) {
+              next();
+              if (eatP("(")) { param = next().v; expectP(")"); }
+              handler = parseBlockBody();
+            }
+            if (isN("finally")) { next(); fin = parseBlockBody(); }
+            if (!handler && !fin) fail("expected 'catch' or 'finally'");
+            return { type: "Try", block: block, param: param, handler: handler, fin: fin };
+          }
+          default: break;
+        }
+      }
+      const expr = parseAssign();
+      semi();
+      return { type: "ExprStmt", expr: expr };
+    }
+
+    const body = [];
+    while (peek().t !== "eof") body.push(parseStatement());
+    return body;
+  }
+
+  // ---------- runtime ----------
+  class Scope {
+    constructor(parent) {
+      this.parent = parent;
+      this.vars = new Map();
+    }
+    find(name) {
+      let s = this;
+      while (s) {
+        if (s.vars.has(name)) return s;
+        s = s.parent;
+      }
+      return null;
+    }
+  }
+
+  function declare(scope, name, value, isConst) {
+    scope.vars.set(name, { value: value, isConst: isConst });
+  }
+
+  function lookup(name, scope) {
+    const s = scope.find(name);
+    if (!s) throw new ReferenceError(name + " is not defined");
+    return s.vars.get(name).value;
+  }
+
+  function assignVar(name, value, scope) {
+    const s = scope.find(name);
+    if (!s) throw new ReferenceError(name + " is not defined");
+    const entry = s.vars.get(name);
+    if (entry.isConst) throw new TypeError("Assignment to constant variable " + name + ".");
+    entry.value = value;
+  }
+
+  function checkKey(key) {
+    const k = String(key);
+    if (FORBIDDEN_KEYS.has(k)) throw new TypeError('Access to "' + k + '" is not allowed in LainJS');
+    return k;
+  }
+
+  function describe(node) {
+    if (node.type === "Ident") return node.name;
+    if (node.type === "Member" && !node.computed) return describe(node.object) + "." + node.prop.value;
+    return "expression";
+  }
+
+  function binop(op, l, r) {
+    switch (op) {
+      case "+": return l + r;
+      case "-": return l - r;
+      case "*": return l * r;
+      case "/": return l / r;
+      case "%": return l % r;
+      case "===": return l === r;
+      case "!==": return l !== r;
+      case "==": return l == r;
+      case "!=": return l != r;
+      case "<": return l < r;
+      case ">": return l > r;
+      case "<=": return l <= r;
+      case ">=": return l >= r;
+      default: throw new SyntaxError("LainJS: unsupported operator " + op);
+    }
+  }
+
+  function evalArgs(args, scope) {
+    const out = [];
+    for (const a of args) {
+      if (a.type === "Spread") out.push(...Array.from(evalExpr(a.arg, scope)));
+      else out.push(evalExpr(a, scope));
+    }
+    return out;
+  }
+
+  function memberKey(node, scope) {
+    return checkKey(node.computed ? evalExpr(node.prop, scope) : node.prop.value);
+  }
+
+  function makeFunction(node, scope) {
+    const holder = new Scope(scope);
+    const fn = function (...args) {
+      const s = new Scope(holder);
+      node.params.forEach((name, i) => declare(s, name, args[i], false));
+      const c = execBlock(node.body, s);
+      return c && c.k === "return" ? c.v : undefined;
+    };
+    if (node.name) declare(holder, node.name, fn, false);
+    fn.__lainFn = true;
+    return fn;
+  }
+
+  function evalExpr(node, scope) {
+    tick();
+    switch (node.type) {
+      case "Lit": return node.value;
+      case "Ident": return lookup(node.name, scope);
+      case "RegexLit": return new RegExp(node.pattern, node.flags);
+      case "Array": {
+        const arr = [];
+        for (const item of node.items) {
+          if (item.type === "Spread") arr.push(...Array.from(evalExpr(item.arg, scope)));
+          else arr.push(evalExpr(item, scope));
+        }
+        return arr;
+      }
+      case "Object": {
+        const obj = {};
+        for (const prop of node.props) {
+          const key = prop.computed ? checkKey(evalExpr(prop.key, scope)) : checkKey(prop.key.value);
+          obj[key] = evalExpr(prop.value, scope);
+        }
+        return obj;
+      }
+      case "Func": return makeFunction(node, scope);
+      case "Unary": {
+        if (node.op === "typeof") {
+          if (node.arg.type === "Ident" && !scope.find(node.arg.name)) return "undefined";
+          return typeof evalExpr(node.arg, scope);
+        }
+        const v = evalExpr(node.arg, scope);
+        if (node.op === "!") return !v;
+        if (node.op === "-") return -v;
+        return +v;
+      }
+      case "Bin": return binop(node.op, evalExpr(node.left, scope), evalExpr(node.right, scope));
+      case "Logic": {
+        const l = evalExpr(node.left, scope);
+        if (node.op === "&&") return l ? evalExpr(node.right, scope) : l;
+        if (node.op === "||") return l ? l : evalExpr(node.right, scope);
+        return l === null || l === undefined ? evalExpr(node.right, scope) : l;
+      }
+      case "Cond": return evalExpr(node.test, scope) ? evalExpr(node.cons, scope) : evalExpr(node.alt, scope);
+      case "Assign": {
+        const t = node.target;
+        if (t.type === "Ident") {
+          const value = node.op === "=" ? evalExpr(node.value, scope) : binop(node.op.slice(0, -1), lookup(t.name, scope), evalExpr(node.value, scope));
+          assignVar(t.name, value, scope);
+          return value;
+        }
+        const obj = evalExpr(t.object, scope);
+        if (obj === null || obj === undefined) throw new TypeError("Cannot set properties of " + obj);
+        const key = memberKey(t, scope);
+        const value = node.op === "=" ? evalExpr(node.value, scope) : binop(node.op.slice(0, -1), obj[key], evalExpr(node.value, scope));
+        obj[key] = value;
+        return value;
+      }
+      case "Update": {
+        const t = node.target;
+        const delta = node.op === "++" ? 1 : -1;
+        if (t.type === "Ident") {
+          const old = Number(lookup(t.name, scope));
+          assignVar(t.name, old + delta, scope);
+          return node.prefix ? old + delta : old;
+        }
+        const obj = evalExpr(t.object, scope);
+        if (obj === null || obj === undefined) throw new TypeError("Cannot read properties of " + obj);
+        const key = memberKey(t, scope);
+        const old = Number(obj[key]);
+        obj[key] = old + delta;
+        return node.prefix ? old + delta : old;
+      }
+      case "Member": {
+        const obj = evalExpr(node.object, scope);
+        if (obj === null || obj === undefined) throw new TypeError("Cannot read properties of " + obj);
+        return obj[memberKey(node, scope)];
+      }
+      case "Call": {
+        let fn;
+        let thisArg;
+        if (node.callee.type === "Member") {
+          thisArg = evalExpr(node.callee.object, scope);
+          if (thisArg === null || thisArg === undefined) throw new TypeError("Cannot read properties of " + thisArg);
+          fn = thisArg[memberKey(node.callee, scope)];
+        } else {
+          fn = evalExpr(node.callee, scope);
+          thisArg = undefined;
+        }
+        const args = evalArgs(node.args, scope);
+        if (typeof fn !== "function") throw new TypeError(describe(node.callee) + " is not a function");
+        return fn.apply(thisArg, args);
+      }
+      case "New": {
+        const callee = evalExpr(node.callee, scope);
+        if (typeof callee !== "function" || callee.__lainFn) throw new TypeError(describe(node.callee) + " is not a constructor");
+        return new callee(...evalArgs(node.args, scope));
+      }
+      default:
+        throw new SyntaxError("LainJS: unknown expression " + node.type);
+    }
+  }
+
+  function hoist(body, scope) {
+    for (const stmt of body) {
+      if (stmt.type === "FuncDecl") declare(scope, stmt.name, makeFunction(stmt.fn, scope), false);
+    }
+  }
+
+  function execBlock(body, scope) {
+    hoist(body, scope);
+    for (const stmt of body) {
+      const c = exec(stmt, scope);
+      if (c) return c;
+    }
+    return null;
+  }
+
+  // Returns null, or a completion: {k: "return", v}, {k: "break"} or {k: "continue"}
+  function exec(node, scope) {
+    tick();
+    switch (node.type) {
+      case "ExprStmt": evalExpr(node.expr, scope); return null;
+      case "Empty": return null;
+      case "Var":
+        for (const d of node.decls) {
+          const value = d.init ? evalExpr(d.init, scope) : undefined;
+          declare(scope, d.name, value, node.kind === "const");
+        }
+        return null;
+      case "FuncDecl": return null;
+      case "Return": return { k: "return", v: node.arg ? evalExpr(node.arg, scope) : undefined };
+      case "If":
+        if (evalExpr(node.test, scope)) return exec(node.cons, scope);
+        if (node.alt) return exec(node.alt, scope);
+        return null;
+      case "Block": return execBlock(node.body, new Scope(scope));
+      case "While":
+        while (evalExpr(node.test, scope)) {
+          const c = exec(node.body, scope);
+          if (c) {
+            if (c.k === "break") break;
+            if (c.k !== "continue") return c;
+          }
+        }
+        return null;
+      case "DoWhile":
+        do {
+          const c = exec(node.body, scope);
+          if (c) {
+            if (c.k === "break") break;
+            if (c.k !== "continue") return c;
+          }
+        } while (evalExpr(node.test, scope));
+        return null;
+      case "For": {
+        const ls = new Scope(scope);
+        if (node.init) exec(node.init, ls);
+        while (node.test === null || evalExpr(node.test, ls)) {
+          const c = exec(node.body, ls);
+          if (c) {
+            if (c.k === "break") break;
+            if (c.k !== "continue") return c;
+          }
+          if (node.update) evalExpr(node.update, ls);
+        }
+        return null;
+      }
+      case "Break": return { k: "break" };
+      case "Continue": return { k: "continue" };
+      case "Throw": throw evalExpr(node.arg, scope);
+      case "Try": {
+        let result = null;
+        try {
+          try {
+            result = execBlock(node.block, new Scope(scope));
+          } catch (err) {
+            if (!node.handler) throw err;
+            const cs = new Scope(scope);
+            if (node.param) declare(cs, node.param, err, false);
+            result = execBlock(node.handler, cs);
+          }
+        } finally {
+          if (node.fin) {
+            const f = execBlock(node.fin, new Scope(scope));
+            if (f) return f;
+          }
+        }
+        return result;
+      }
+      default:
+        throw new SyntaxError("LainJS: unknown statement " + node.type);
+    }
+  }
+
+  /* Runs source code. globals: an object of host values made visible to the code.
+   * options.maxSteps: step budget (default 1000000).
+   * Returns the value of the last expression statement at the top level.
+   */
+  function run(source, globals, options) {
+    steps = 0;
+    maxSteps = (options && options.maxSteps) || 1000000;
+    const body = parse(String(source));
+    const base = new Scope(null);
+    for (const k of Object.keys(DEFAULT_GLOBALS)) declare(base, k, DEFAULT_GLOBALS[k], true);
+    declare(base, "undefined", undefined, true);
+    const g = globals || {};
+    for (const k of Object.keys(g)) declare(base, k, g[k], false);
+    hoist(body, base);
+    let last;
+    for (const stmt of body) {
+      if (stmt.type === "ExprStmt") {
+        last = evalExpr(stmt.expr, base);
+      } else {
+        const c = exec(stmt, base);
+        if (c) {
+          if (c.k === "return") return c.v;
+          throw new SyntaxError("LainJS: break or continue outside a loop");
+        }
+      }
+    }
+    return last;
+  }
+
+  const LainJS = { run: run, version: LAIN_VERSION };
+  if (typeof module !== "undefined" && module.exports) module.exports = LainJS;
+  if (typeof window !== "undefined") window.LainJS = LainJS;
+})();
+
+</script>
+<script type="text/lainjs" id="lain-rules">
+const SUBJECT_BEFORE = /\b(when|if|that|because|while|since|until|as|than|do|does|did|can|could|will|would|should|are|were|have|has|am|why|how|where|what|who)$/i;
+function aiWords(s) {
+  return (translateEmoji(s).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(w => w.length > 2 && !stop.has(w));
+}
+
+function mergeAnswers(texts) {
+  if (texts.length === 1) return texts[0];
+  const parts = texts.map(t => t.trim().split(/\s+/));
+  let prefix = parts[0];
+  parts.forEach(p => {
+    let n = 0;
+    while (n < prefix.length && n < p.length && prefix[n].toLowerCase() === p[n].toLowerCase()) n++;
+    prefix = prefix.slice(0, n);
+  });
+  // Only merge when every answer has words left after the shared start
+  if (prefix.length === 0 || parts.some(p => p.length <= prefix.length)) return texts.join(" and ");
+  const tails = [];
+  parts.forEach(p => {
+    const tail = p.slice(prefix.length).join(" ");
+    if (!tails.includes(tail)) tails.push(tail);
+  });
+  return prefix.join(" ") + " " + tails.join(" and ");
+}
+
+function asLainReply(text) {
+  let you = text.replace(/\bI\b/g, "You").replace(/\bmy\b/gi, (m) => (m[0] === "M" ? "Your" : "your"));
+  const lastYou = [...you.matchAll(/\byou\b/g)].pop();
+  if (lastYou) {
+    const before = you.slice(0, lastYou.index).trimEnd();
+    const word = SUBJECT_BEFORE.test(before) ? "I" : "me";
+    you = before + (before ? " " : "") + word + you.slice(lastYou.index + lastYou[0].length);
+  }
+  const sentence = /[.!?]$/.test(you) ? you : you + ".";
+  return capitalizeFirst(sentence);
+}
+
+function capitalizeFirst(s) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function answerFromPosts(question, entries) {
+  const wanted = new Set(aiWords(question));
+  const scored = [];
+  entries.forEach(e => {
+    if (!e.text || e.text.startsWith(lainMarker) || aiTag.test(e.text)) return; // skip Lain replies and questions
+    const score = aiWords(e.text).filter(w => wanted.has(w)).length;
+    if (score > 0) scored.push({ text: e.text, score: score }); // the reply keeps the original emoji
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const texts = [];
+  scored.forEach(s => { if (texts.length < 3 && !texts.includes(s.text)) texts.push(s.text); });
+  return texts;
+}
+
+const LAIN_REPLIES = new Map([
+  ["i love you", "💕 I love you too"],
+  ["i hate you", "😭 Why you hate me?"],
+  ["friends", "Yes 🥰"],
+  ["where am i", "No matter where you are, everyone is connected."],
+  ["who are you", "People only have substance within the memories of other people. And that's why there were all kinds of mes. There weren't a lot of mes per se, I was just inside all sorts of people, that's all."]
+]);
+function normalizeQuestion(s) {
+  return s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
+}
+const EMOJI_WORDS = new Map([
+  ["\u{1F469}\u{1F3FB}\u200D\u{1F4BC}", "skully"], ["\u{1F469}\u{1F3FB}", "lain"], ["\u{1F608}", "monster"], ["\u26A1", "energy"], ["\u2764", "love"],
+  ["\u{1F916}", "ai"], ["\u{1F331}", "vegan"], ["\u{1F47D}", "alien"], ["\u{1F41E}", "bug"],
+  ["\u{1F34F}", "apple"], ["\u{1F355}", "pizza"],
+  ["\u{1FAE5}", "VPN"], ["\u{1F4A9}", "fuarrrk"], ["\u{1F98A}", "fox"], ["\u{1F968}", "German"],
+  ["\u{1F3A7}", "Music"], ["\u{1FAAC}", "ITSec"], ["\u{1F354}", "American"], ["\u2615", "soykaf"],
+  ["\u{1F300}", "spiral"], ["\u{1F4A4}", "sleep"], ["\u{1F951}", "pregnant"], ["\u{1F525}", "fire"],
+  ["\u2B50", "star"], ["\u{1F680}", "ship"], ["\u{1FA96}", "trooper"], ["\u{1F329}", "thunder"], ["\u{1F408}", "cat"],
+  ["\u{1F9BE}", "cyber"], ["\u{1F510}", "security"], ["\u{1F4E6}", "amazon"], ["\u{1F911}", "crypto"],
+  ["\u{1F92B}", "secret"], ["\u2699", "machine"], ["\u{1F9CA}", "ice"], ["\u{1F36F}", "honeypot"],
+    ["\u{1FA9F}", "window"], ["\u{1F427}", "linux"], ["\u{1F923}", "lol"], ["\u{1F42E}", "cow"], ["\u{1F577}", "spider"], ["\u{1F578}", "www"], ["\u{1F4F1}", "handy"], ["\u{1F4F2}", "update"], ["\u{1F36A}", "keks"], ["\u{1F5A5}", "desktop"], ["\u{1F4E7}", "email"], ["\u{1F6E0}", "tool"]
+]);
+function translateEmoji(s, plural) {
+  let out = s.replace(/\uFE0F/g, "");
+  EMOJI_WORDS.forEach((word, emoji) => {
+    const parts = out.split(emoji);
+    if (plural && parts.length - 1 === 3) {
+      out = parts[0] + " " + capitalizeFirst(word) + "s " + parts.slice(1).join("");
+    } else {
+      out = parts.join(" " + capitalizeFirst(word) + " ");
+    }
+  });
+  return out.replace(/\s+/g, " ").trim();
+}
+function isEmojiOnly(q) {
+  if (!/\p{Extended_Pictographic}/u.test(q)) return false;
+  let rest = q.replace(/\uFE0F/g, "").replace(/\band\b/gi, "");
+  EMOJI_WORDS.forEach((word, emoji) => { rest = rest.split(emoji).join(""); });
+  return rest.replace(/[\s?!.]/g, "") === "";
+}
+
+// The answer to a question: fixed reply, then emoji words, then matching older posts, then the fallback
+function lainAnswer(question, entries) {
+  const fixed = LAIN_REPLIES.get(normalizeQuestion(translateEmoji(question)));
+  if (fixed) return fixed;
+  const emojiAnswer = isEmojiOnly(question) ? translateEmoji(question, true).replace(/[?!.]/g, "").trim() : "";
+  if (emojiAnswer) return capitalizeFirst(emojiAnswer);
+  const texts = answerFromPosts(question, entries);
+  if (texts.length) return asLainReply(mergeAnswers(texts));
+  return "Ugh! You confuse me. \u{1F300}";
+}
+</script>
+<script type="text/lainjs" id="lain-game">
+function playGame(game, text) {
+  const t = text.trim();
+  if (game.stage === "menu") {
+    if (/^gn$/i.test(t)) {
+      const secret = Math.floor(Math.random() * 100) + 1;
+      return { text: "I thought of a number between 1 and 100. You have " + GUESS_MAX_TURNS + " guesses. Go!", game: { stage: "playing", secret: secret, guesses: [] } };
+    }
+    return { text: "Type gn to play guessing numbers.", game: game };
+  }
+  if (!/^\d+$/.test(t) || Number(t) < 1 || Number(t) > 100) {
+    return { text: "Please guess a number from 1 to 100.", game: game };
+  }
+  const n = Number(t);
+  if (game.guesses.includes(n)) return { text: "You already tried " + n + ". Pick another number.", game: game };
+  const guesses = game.guesses.concat([n]);
+  const history = guesses.join(", ");
+  if (n === game.secret) {
+    return { text: "Correct! \u{1F389} The number was " + n + ". You needed " + guesses.length + (guesses.length === 1 ? " guess." : " guesses."), game: { stage: "done", secret: game.secret, guesses: guesses } };
+  }
+  const left = GUESS_MAX_TURNS - guesses.length;
+  if (left === 0) {
+    return { text: "Game over. The number was " + game.secret + ". Your guesses: " + history + ".", game: { stage: "done", secret: game.secret, guesses: guesses } };
+  }
+  const hint = n < game.secret ? "Higher" : "Lower";
+  return { text: hint + "! Your guesses: " + history + ". " + left + " left.", game: { stage: "playing", secret: game.secret, guesses: guesses } };
+}
+</script>
+<script>
+  // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
+  const APP_VERSION = "0.1.59";
+  const KEY = "wired_chat";
+  const messageBox = document.getElementById("messageBox");
+  document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
+  document.title = "wired Alpha " + APP_VERSION;
+  const errorMsg = document.getElementById("errorMsg");
+  const sendBtn = document.getElementById("sendBtn");
+  const postList = document.getElementById("postList");
+  const photoBtn = document.getElementById("photoBtn");
+  const fileInput = document.getElementById("fileInput");
+  const preview = document.getElementById("preview");
+  const previewImage = document.getElementById("previewImage");
+  const removePhotoBtn = document.getElementById("removePhotoBtn");
+  const plusBtn = document.getElementById("plusBtn");
+  const plusMenu = document.getElementById("plusMenu");
+
+  let currentPhoto = null;
+  let currentVideo = null;
+  let currentPdf = null;
+  let currentPdfName = "";
+  // Videos are kept in the browser's storage, so they must stay small
+  const MAX_VIDEO_BYTES = 1.5 * 1024 * 1024;
+  const MAX_PDF_BYTES = 1 * 1024 * 1024;
+  const previewVideoBox = document.getElementById("previewVideoBox");
+  const previewVideo = document.getElementById("previewVideo");
+  const removeVideoBtn = document.getElementById("removeVideoBtn");
+  const previewPdfBox = document.getElementById("previewPdfBox");
+  const previewPdfName = document.getElementById("previewPdfName");
+  const removePdfBtn = document.getElementById("removePdfBtn");
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+  let editIndex = null; // index of the entry being edited, null = new entry
+
+  // Posts of the first test versions were saved under this key
+  const LEGACY_KEY = "kurznachrichten_test";
+  // Converts a post saved under the legacy key into the current format
+  function convertLegacyEntry(e) {
+    return {
+      time: e.time,
+      text: e.text,
+      emojis: e.emojis || [],
+      photo: e.photo || null,
+      video: e.video || null,
+      edited: !!e.edited
+    };
+  }
+
+  // Set when the saved posts cannot be read. Saving is then refused, so the old data is not overwritten.
+  let storageUnreadable = false;
+  function loadEntries() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error("posts are not a list");
+        return parsed;
+      }
+      // First start with the new key: move the old posts over once
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy === null) return [];
+      const converted = JSON.parse(legacy).map(convertLegacyEntry);
+      localStorage.setItem(KEY, JSON.stringify(converted));
+      return converted;
+    }
+    catch {
+      storageUnreadable = true;
+      errorMsg.textContent = "Saved posts could not be read. Nothing will be saved over them.";
+      return [];
+    }
+  }
+
+  function saveEntries(entries) {
+    if (storageUnreadable) return false;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(entries));
+      return true;
+    } catch {
+      errorMsg.textContent = "Could not save (storage full?).";
+      return false;
+    }
+  }
+
+  // Photos and videos are only shown when they are data URLs of the right type (stored text must not point elsewhere)
+  function safeMedia(src, kind) {
+    return typeof src === "string" && src.startsWith("data:" + kind + "/") ? src : "";
+  }
+
+  // A PDF is only shown when it is a PDF data URL
+  function safePdf(src) {
+    return typeof src === "string" && src.startsWith("data:application/pdf;") ? src : "";
+  }
+  function pdfLinkFor(e) {
+    const src = safePdf(e.pdf);
+    if (!src) return null;
+    const a = document.createElement("a");
+    a.href = src;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.download = e.pdfName || "document.pdf";
+    a.textContent = "Open PDF" + (e.pdfName ? ": " + e.pdfName : "");
+    a.style.cssText = "display: block; margin-bottom: 8px; color: inherit;";
+    return a;
+  }
+
+  // Swipe a post to the left to reveal the red trash button
+  const SWIPE_REVEAL = 60;
+  function makeSwipeable(card, onDelete, onTap) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "swipeWrap";
+    const trash = document.createElement("button");
+    trash.className = "trash-btn";
+    trash.setAttribute("aria-label", "Delete post");
+    trash.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>';
+    trash.addEventListener("click", (ev) => { ev.stopPropagation(); onDelete(); });
+    card.classList.add("swipeCard");
+    wrapper.appendChild(trash);
+    wrapper.appendChild(card);
+
+    let open = false, startX = 0, startY = 0, basePos = 0, moved = false, current = 0, tracking = false;
+    const setPosition = (x, animiert) => {
+      card.style.transition = animiert ? "transform 0.2s ease" : "none";
+      card.style.transform = "translateX(" + x + "px)";
+      current = x;
+    };
+    // Only a horizontal swipe takes over the touch; vertical movement stays a normal scroll of the list
+    card.addEventListener("pointerdown", (ev) => {
+      startX = ev.clientX; startY = ev.clientY; basePos = current; moved = false; tracking = true;
+    });
+    card.addEventListener("pointermove", (ev) => {
+      if (!tracking) return;
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!moved) {
+        if (Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)) { tracking = false; return; }
+        if (Math.abs(dx) > 8) {
+          moved = true;
+          card.setPointerCapture(ev.pointerId);
+        }
+      }
+      if (moved) setPosition(Math.max(-SWIPE_REVEAL, Math.min(0, basePos + dx)), false);
+    });
+    const end = () => {
+      tracking = false;
+      if (!moved) return;
+      open = current < -SWIPE_REVEAL / 2;
+      setPosition(open ? -SWIPE_REVEAL : 0, true);
+    };
+    card.addEventListener("pointerup", end);
+    card.addEventListener("pointercancel", end);
+    card.addEventListener("click", (ev) => {
+      if (moved) { ev.stopPropagation(); moved = false; return; }
+      if (open) { ev.stopPropagation(); open = false; setPosition(0, true); return; }
+      onTap();
+    });
+    return wrapper;
+  }
+
+  // Fixed Lain replies, checked before the word matching. Keys are lowercase questions without punctuation.
+  // To add a reply, add one line here.
+
+  // Emoji that Lain reads as words (one-to-one). Keys are stored without the variation selector (U+FE0F).
+  // Replaces every known emoji with its word, e.g. "found a 🐞" -> "found a bug"
+  // With plural = true (answers only), exactly three of the same emoji become one plural word: 🐈🐈🐈 -> "Cats"
+  // Trigger: "@lain" or "@👩🏻" at the start of the post
+  const AI_TAG = /^\s*(?:@lain\b|@\u{1F469}\u{1F3FB})\s*/iu;
+
+  // True when the question is only known emoji, optionally joined by "and" and ending with "?", e.g. "😈⚡️ and 🍏🎧?"
+  const AI_STOP = new Set(["the", "and", "for", "are", "but", "not", "you", "your", "with", "this", "that", "what", "when", "where", "which", "who", "how", "is", "it", "of", "to", "in", "on", "a", "an", "my", "me", "i", "be", "do", "does", "was", "can"]);
+
+  // Lain answer rules (retrieval, merging, pronouns) run in LainJS, see the lain-rules block
+  // LainJS runs the rule code stored in the text/lainjs blocks below
+  function lainRun(rulesId, call, globals) {
+    return LainJS.run(document.getElementById(rulesId).textContent + "\n" + call, globals);
+  }
+  function mergeAnswers(texts) { return lainRun("lain-rules", "mergeAnswers(texts);", { texts: texts }); }
+  function asLainReply(text) { return lainRun("lain-rules", "asLainReply(text);", { text: text }); }
+  function answerFromPosts(question, entries) {
+    return lainRun("lain-rules", "answerFromPosts(question, entries);", { question: question, entries: entries, stop: AI_STOP, aiTag: AI_TAG, lainMarker: "\u{1F469}\u{1F3FB}Lain:" });
+  }
+  function lainAnswer(question, entries) {
+    return lainRun("lain-rules", "lainAnswer(question, entries);", { question: question, entries: entries, stop: AI_STOP, aiTag: AI_TAG, lainMarker: "\u{1F469}\u{1F3FB}Lain:" });
+  }
+
+
+  // Games: "@👩🏻💻" starts a game menu. The state lives in the "game" field of Lain's last reply.
+  const GAME_TAG = /^\s*@\u{1F469}\u{1F3FB}\u{1F4BB}\s*$/u;
+  const LAIN_PREFIX = "\u{1F469}\u{1F3FB}Lain: ";
+  const GUESS_MAX_TURNS = 10;
+  // Game state of the newest Lain reply (null when that reply is not part of a game)
+  function lastLainGame(entries) {
+    for (let i = entries.length - 1; i >= 0; i--) {
+      const t = entries[i].text || "";
+      if (t.startsWith("\u{1F469}\u{1F3FB}Lain:")) return entries[i].game || null;
+    }
+    return null;
+  }
+  // One answer of the game. Returns the reply text and the new game state.
+  // Game rules run in LainJS, see the lain-game block
+  function playGame(game, text) {
+    return lainRun("lain-game", "playGame(game, text);", { game: game, text: text, GUESS_MAX_TURNS: GUESS_MAX_TURNS, Math: Math });
+  }
+
+  // Markdown for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
+  function addInlineMarkdown(parent, s) {
+    const pattern = /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\))/g;
+    let last = 0;
+    let m;
+    while ((m = pattern.exec(s))) {
+      if (m.index > last) parent.appendChild(document.createTextNode(s.slice(last, m.index)));
+      const t = m[0];
+      let el;
+      if (t.startsWith("**")) { el = document.createElement("strong"); el.textContent = t.slice(2, -2); }
+      else if (t.startsWith("~~")) { el = document.createElement("s"); el.textContent = t.slice(2, -2); }
+      else if (t.startsWith("{{")) { el = document.createElement("code"); el.textContent = t.slice(2, -2); }
+      else if (t.startsWith("[")) {
+        const parts = t.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+        el = document.createElement("a");
+        el.href = parts[2];
+        el.target = "_blank";
+        el.rel = "noopener";
+        el.textContent = parts[1];
+        el.addEventListener("click", (ev) => ev.stopPropagation()); // do not also load the post into the text box
+      }
+      else { el = document.createElement("em"); el.textContent = t.slice(1, -1); }
+      parent.appendChild(el);
+      last = m.index + t.length;
+    }
+    if (last < s.length) parent.appendChild(document.createTextNode(s.slice(last)));
+  }
+
+  // Block Markdown: one row per line; "# " heading, "> " quote, "- " list item.
+  // A code block is a line with only {{ , the code lines, and a line with only }}
+  // Syntax colouring for {{ }} blocks: C and Arm pseudocode (ASL) keywords, strings, numbers, comments. Builds DOM spans only (no innerHTML).
+  const CODE_KEYWORDS = new Set(["auto","break","case","char","const","continue","default","do","double","else","enum","extern","float","for","goto","if","int","long","register","return","short","signed","sizeof","static","struct","switch","typedef","union","unsigned","void","volatile","while","bool","true","false","NULL","then","elsif","end","when","otherwise","to","downto","repeat","until","func","let","var","constant","integer","bits","boolean","enumeration","record","array","type","of","in","and","or","not","assert","TRUE","FALSE","DIV","MOD","EOR","UNDEFINED","UNPREDICTABLE","IMPLEMENTATION_DEFINED","SEE"]);
+  const CODE_TOKEN = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|^[ \t]*#[^\n]*|\b\d+(?:\.\d+)?\b|[A-Za-z_]\w*|[\s\S]/gm;
+  function addSpan(parent, cls, text) {
+    const span = document.createElement("span");
+    span.className = cls;
+    span.textContent = text;
+    parent.appendChild(span);
+  }
+  function highlightCode(target, text) {
+    CODE_TOKEN.lastIndex = 0;
+    let m;
+    while ((m = CODE_TOKEN.exec(text)) !== null) {
+      const tok = m[0];
+      const next = text.slice(CODE_TOKEN.lastIndex).match(/^[ \t]*(.)/);
+      if (tok.startsWith("//") || tok.startsWith("/*")) {
+        addSpan(target, "token comment", tok);
+      } else if (tok[0] === '"' || tok[0] === "'") {
+        // Escapes such as \n are shown in their own colour
+        const parts = tok.split(/(\\.)/);
+        parts.forEach(part => {
+          if (!part) return;
+          addSpan(target, part.startsWith("\\") ? "token regex" : "token string", part);
+        });
+      } else if (tok[0] === "#" || /^[ \t]+#/.test(tok)) {
+        // Preprocessor line: #include in keyword colour, <...> in string colour
+        const head = tok.match(/^([ \t]*#[ \t]*\w*)([\s\S]*)$/);
+        addSpan(target, "token keyword", head[1]);
+        head[2].split(/(<[^>\n]*>|"[^"\n]*")/).forEach(part => {
+          if (!part) return;
+          addSpan(target, /^[<"]/.test(part) ? "token string" : "", part);
+        });
+      } else if (/^\d/.test(tok)) {
+        addSpan(target, "token number", tok);
+      } else if (/^[A-Za-z_]/.test(tok)) {
+        if (CODE_KEYWORDS.has(tok)) addSpan(target, "token keyword", tok);
+        else if (next && next[1] === "(") addSpan(target, "token function", tok);
+        else target.appendChild(document.createTextNode(tok));
+      } else {
+        target.appendChild(document.createTextNode(tok));
+      }
+    }
+  }
+
+  function renderMarkdown(parent, source) {
+    const lines = source.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (line.trim() === "{{") {
+        const end = lines.findIndex((l, j) => j > i && l.trim() === "}}");
+        if (end > i) {
+          const block = document.createElement("pre");
+          block.className = "md-code language-arm";
+          const code = document.createElement("code");
+          highlightCode(code, lines.slice(i + 1, end).join("\n"));
+          block.appendChild(code);
+          parent.appendChild(block);
+          i = end;
+          continue;
+        }
+      }
+      const row = document.createElement("div");
+      row.className = "md-line";
+      let rest = line;
+      if (/^#\s+/.test(line)) { row.classList.add("md-heading"); rest = line.replace(/^#\s+/, ""); }
+      else if (/^>\s?/.test(line)) { row.classList.add("md-quote"); rest = line.replace(/^>\s?/, ""); }
+      else if (/^[-*]\s+/.test(line)) { rest = "\u2022 " + line.replace(/^[-*]\s+/, ""); }
+      addInlineMarkdown(row, rest);
+      parent.appendChild(row);
+    }
+  }
+
+  function renderList() {
+    const entries = loadEntries();
+    postList.innerHTML = "";
+    if (entries.length === 0) {
+      postList.innerHTML = '<div class="empty">“Present Day, Present Time!”</div>';
+      return;
+    }
+    entries.map((e, i) => ({ e, i })).forEach(({ e, i }) => {
+      const div = document.createElement("div");
+      div.className = "entry";
+
+      const entryHeader = document.createElement("div");
+      entryHeader.className = "entryHeader";
+
+      const time = document.createElement("span");
+      time.className = "time";
+      time.textContent = e.time + (e.edited ? " · Edited" : "");
+
+      entryHeader.appendChild(time);
+      div.appendChild(entryHeader);
+
+
+      if (safeMedia(e.photo, "image")) {
+
+
+        const img = document.createElement("img");
+
+
+        img.src = safeMedia(e.photo, "image");
+
+
+        img.alt = "";
+
+
+        div.appendChild(img);
+
+
+      }
+
+      if (safeMedia(e.video, "video")) {
+
+        const vid = document.createElement("video");
+
+        vid.src = safeMedia(e.video, "video");
+
+        vid.controls = true;
+
+        vid.playsInline = true;
+
+        vid.style.cssText = "width: 100%; border-radius: 8px; display: block; margin-bottom: 8px;";
+
+        div.appendChild(vid);
+
+      }
+
+      const pdfA = pdfLinkFor(e);
+      if (pdfA) div.appendChild(pdfA);
+      if (e.text) {
+        const text = document.createElement("div");
+        text.className = "text";
+        renderMarkdown(text, e.text);
+        div.appendChild(text);
+      }
+
+      if (e.emojis && e.emojis.length) {
+        const em = document.createElement("div");
+        em.className = "emojis";
+        em.textContent = e.emojis.join(" ");
+        div.appendChild(em);
+      }
+
+      postList.appendChild(makeSwipeable(div, () => deleteEntry(i), () => editEntry(i)));
+    });
+    // Keep the newest entry in view, at the bottom
+    postList.scrollTop = postList.scrollHeight;
+  }
+
+  // Load an entry back into the form so it can be corrected and saved again
+  function editEntry(index) {
+    const e = loadEntries()[index];
+    if (!e) return;
+    editIndex = index;
+    // Older entries kept their emoji in a separate list, so join them back into the text
+    messageBox.value = [e.text || "", ...(e.emojis || [])].filter(Boolean).join(" ");
+    currentPhoto = e.photo || null;
+    currentVideo = e.video || null;
+    currentPdf = safePdf(e.pdf) || null;
+    currentPdfName = e.pdfName || "";
+    previewPdfName.textContent = currentPdfName;
+    previewPdfBox.style.display = currentPdf ? "block" : "none";
+    if (currentVideo) {
+      previewVideo.src = currentVideo;
+      previewVideoBox.style.display = "block";
+    } else {
+      previewVideoBox.style.display = "none";
+      previewVideo.removeAttribute("src");
+    }
+    if (currentPhoto) {
+      previewImage.src = currentPhoto;
+      preview.style.display = "block";
+    } else {
+      preview.style.display = "none";
+      previewImage.src = "";
+    }
+    updateState();
+    window.scrollTo(0, 0);
+  }
+
+  function deleteEntry(index) {
+    const entries = loadEntries();
+    entries.splice(index, 1);
+    saveEntries(entries);
+    editIndex = null;
+    renderList();
+  }
+
+  // Grow the text box with its content, starting at the minimum height
+  // The text box grows with its content up to 40% of the screen height, then scrolls, so the buttons stay visible
+  function autoResizeComposer() {
+    messageBox.style.height = "auto";
+    const needed = messageBox.scrollHeight;
+    const max = Math.round(window.innerHeight * 0.4);
+    messageBox.style.height = Math.min(needed, max) + "px";
+    messageBox.style.overflowY = needed > max ? "auto" : "hidden";
+  }
+
+  function updateState() {
+    autoResizeComposer();
+    const hasContent = messageBox.value.trim().length > 0 || currentPhoto !== null || currentVideo !== null || currentPdf !== null;
+    sendBtn.disabled = !hasContent;
+  }
+
+  function now() {
+    const d = new Date();
+    // Format like "Fri 13. Nov 2026 @ 07:59 AM"
+    const weekday = d.toLocaleDateString("en-GB", { weekday: "short" });
+    const month = d.toLocaleDateString("en-GB", { month: "short" });
+    const clock = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+    return weekday + " " + d.getDate() + ". " + month + " " + d.getFullYear() + " @ " + clock;
+  }
+
+  // Shrink the photo so it fits into storage
+  function shrinkPhoto(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const max = 900;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(); };
+      img.src = url;
+    });
+  }
+
+  // Search overlay: finds entries whose text or emoji contain the query
+  const searchBtn = document.getElementById("searchBtn");
+  const searchOverlay = document.getElementById("searchOverlay");
+  const searchField = document.getElementById("searchField");
+  const searchList = document.getElementById("searchList");
+  const searchClose = document.getElementById("searchClose");
+
+  function renderSearch() {
+    const q = searchField.value.trim().toLowerCase();
+    searchList.innerHTML = "";
+    if (!q && !searchOnlyEdited) return;
+    const hits = loadEntries().map((e, i) => ({ e, i })).filter(({ e }) => {
+      if (searchOnlyEdited && !e.edited) return false;
+      if (!q) return true;
+      const content = ((e.time || "") + " " + (e.text || "") + " " + (e.emojis || []).join(" ")).toLowerCase();
+      return content.includes(q);
+    });
+    if (hits.length === 0) {
+      searchList.innerHTML = '<div class="empty">No matches</div>';
+      return;
+    }
+    hits.forEach(({ e, i }) => {
+      const div = document.createElement("div");
+      div.className = "entry";
+
+      // Same header as the posting page: date on the left
+      const entryHeader = document.createElement("div");
+      entryHeader.className = "entryHeader";
+      const time = document.createElement("span");
+      time.className = "time";
+      time.textContent = e.time + (e.edited ? " · Edited" : "");
+      entryHeader.appendChild(time);
+      div.appendChild(entryHeader);
+
+      if (safeMedia(e.photo, "image")) {
+
+        const img = document.createElement("img");
+
+        img.src = safeMedia(e.photo, "image");
+
+        img.alt = "";
+
+        div.appendChild(img);
+
+      }
+      if (safeMedia(e.video, "video")) {
+        const vid = document.createElement("video");
+        vid.src = safeMedia(e.video, "video");
+        vid.controls = true;
+        vid.playsInline = true;
+        vid.style.cssText = "width: 100%; border-radius: 8px; display: block; margin-bottom: 8px;";
+        div.appendChild(vid);
+      }
+      const pdfA = pdfLinkFor(e);
+      if (pdfA) div.appendChild(pdfA);
+      if (e.text) {
+        const text = document.createElement("div");
+        text.className = "text";
+        renderMarkdown(text, e.text);
+        div.appendChild(text);
+      }
+      if (e.emojis && e.emojis.length) {
+        const em = document.createElement("div");
+        em.className = "emojis";
+        em.textContent = e.emojis.join(" ");
+        div.appendChild(em);
+      }
+      searchList.appendChild(makeSwipeable(div, () => { deleteEntry(i); renderSearch(); }, () => { searchOverlay.hidden = true; editEntry(i); }));
+    });
+    searchList.scrollTop = searchList.scrollHeight;
+  }
+
+  searchBtn.addEventListener("click", () => {
+    searchField.value = "";
+    searchList.innerHTML = "";
+    searchOverlay.hidden = false;
+    searchField.focus();
+  });
+  searchClose.addEventListener("click", () => { searchOverlay.hidden = true; });
+  searchField.addEventListener("input", renderSearch);
+
+  // Filter: show only edited entries (works with or without a search term)
+  let searchOnlyEdited = false;
+  const searchFilter = document.getElementById("searchFilter");
+  searchFilter.addEventListener("click", () => {
+    searchOnlyEdited = !searchOnlyEdited;
+    searchFilter.setAttribute("aria-pressed", String(searchOnlyEdited));
+    renderSearch();
+  });
+
+  // "+" menu: opens Files
+  plusBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = plusMenu.hidden;
+    plusMenu.hidden = !open;
+    plusBtn.setAttribute("aria-expanded", String(open));
+  });
+  plusMenu.addEventListener("click", (e) => {
+    if (e.target.closest("button")) {
+      plusMenu.hidden = true;
+      plusBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("click", (e) => {
+    if (!plusMenu.contains(e.target) && e.target !== plusBtn) {
+      plusMenu.hidden = true;
+      plusBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  photoBtn.addEventListener("click", () => fileInput.click());
+
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    fileInput.value = "";
+
+    // Only one attachment per post: a picture or a video
+    if (currentPhoto || currentVideo || currentPdf) {
+      errorMsg.textContent = "Only one attachment per post.";
+      return;
+    }
+
+    if (file.type === "application/pdf") {
+      if (file.size > MAX_PDF_BYTES) {
+        errorMsg.textContent = "PDF too large (max 1 MB).";
+        return;
+      }
+      try {
+        currentPdf = await fileToDataUrl(file);
+        currentPdfName = file.name;
+        previewPdfName.textContent = file.name;
+        previewPdfBox.style.display = "block";
+        errorMsg.textContent = "";
+      } catch {
+        errorMsg.textContent = "Could not load PDF.";
+      }
+      updateState();
+      return;
+    }
+
+    if (file.type.startsWith("video/")) {
+      if (file.size > MAX_VIDEO_BYTES) {
+        errorMsg.textContent = "Video too large (max 1.5 MB).";
+        return;
+      }
+      try {
+        currentVideo = await fileToDataUrl(file);
+        previewVideo.src = currentVideo;
+        previewVideoBox.style.display = "block";
+        errorMsg.textContent = "";
+      } catch {
+        errorMsg.textContent = "Could not load video.";
+      }
+    } else {
+      try {
+        currentPhoto = await shrinkPhoto(file);
+        previewImage.src = currentPhoto;
+        preview.style.display = "block";
+        errorMsg.textContent = "";
+      } catch {
+        errorMsg.textContent = "Could not load photo.";
+      }
+    }
+    updateState();
+  });
+
+  removeVideoBtn.addEventListener("click", () => {
+    currentVideo = null;
+    previewVideoBox.style.display = "none";
+    previewVideo.removeAttribute("src");
+    updateState();
+  });
+
+  removePdfBtn.addEventListener("click", () => {
+    currentPdf = null;
+    currentPdfName = "";
+    previewPdfBox.style.display = "none";
+    previewPdfName.textContent = "";
+    updateState();
+  });
+
+  removePhotoBtn.addEventListener("click", () => {
+    currentPhoto = null;
+    preview.style.display = "none";
+    previewImage.src = "";
+    updateState();
+  });
+
+  messageBox.addEventListener("input", () => {
+    updateState();
+  });
+
+  sendBtn.addEventListener("click", () => {
+    const text = messageBox.value.trim();
+    if (!text && !currentPhoto && !currentVideo && !currentPdf) return;
+
+    // "@lain" at the start: the question (without the trigger and a leading "Claude") is answered from older posts
+    const aiQuery = editIndex === null && AI_TAG.test(text) && !GAME_TAG.test(text) ? text.replace(AI_TAG, "").replace(/^claude\s+/i, "").trim() : "";
+
+    const entries = loadEntries();
+    if (editIndex !== null && !entries[editIndex]) {
+      errorMsg.textContent = "This post no longer exists.";
+      return;
+    }
+    const entry = { time: now(), text: text, emojis: [], photo: currentPhoto, video: currentVideo, pdf: currentPdf, pdfName: currentPdfName };
+    if (editIndex !== null && entries[editIndex]) {
+      // Only a real change counts: same text, photo and video keep the old date and no "Edited" mark
+      const previous = entries[editIndex];
+      const changed = (previous.text || "") !== (text || "") || (previous.photo || null) !== (currentPhoto || null) || (previous.video || null) !== (currentVideo || null) || (previous.pdf || null) !== (currentPdf || null);
+      if (changed) {
+        // A changed entry gets the date and time of the save and is marked as edited
+        entry.edited = true;
+        entries[editIndex] = entry;
+      }
+    } else {
+      entries.push(entry);
+    }
+    const isGameStart = editIndex === null && GAME_TAG.test(text);
+    const lastGame = editIndex === null ? lastLainGame(entries) : null;
+    // A game turn needs text; a photo or video post is a normal post
+    const inGame = editIndex === null && !isGameStart && !aiQuery && !!text && !!lastGame && (lastGame.stage === "menu" || lastGame.stage === "playing");
+    let answer = null;
+    let answerGame = null;
+    if (isGameStart) {
+      answer = "Which game do you want to play?";
+      answerGame = { stage: "menu" };
+    } else if (inGame) {
+      const turn = playGame(lastGame, text);
+      answer = turn.text;
+      answerGame = turn.game;
+    } else if (aiQuery) {
+      answer = lainAnswer(aiQuery, entries);
+    }
+    if (answer !== null) {
+      const reply = { time: now(), text: LAIN_PREFIX + "\u201C" + answer + "\u201D", emojis: [], photo: null, video: null };
+      if (answerGame) reply.game = answerGame;
+      entries.push(reply);
+    }
+    if (!saveEntries(entries)) return;
+    editIndex = null;
+
+    messageBox.value = "";
+    currentPhoto = null;
+    currentVideo = null;
+    currentPdf = null;
+    currentPdfName = "";
+    previewPdfBox.style.display = "none";
+    previewPdfName.textContent = "";
+    preview.style.display = "none";
+    previewImage.src = "";
+    previewVideoBox.style.display = "none";
+    previewVideo.removeAttribute("src");
+    updateState();
+    renderList();
+  });
+
+  renderList();
+  updateState();
+  // Chevron button: opens the iPhone share sheet with the text in the box
+  const shareBtn = document.getElementById("shareBtn");
+  shareBtn.addEventListener("click", async () => {
+    const text = messageBox.value.trim();
+    if (!text || !navigator.share) return;
+    try {
+      await navigator.share({ text: text });
+    } catch {
+      // Share sheet closed or cancelled
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!doctype html>
+<!--
+  Lain License 1.0
+  Copyright (c) 2026 Robert J. Tomsons. All rights reserved.
+  Free for non-commercial use and sharing. Modified versions for private use only.
+  Commercial use requires written permission. See LICENSE.
+  Provided AS IS, without warranty.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#000000">
+<title>Wired documentation</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --text: #111111;
+    --head: #0a64d6;
+    --muted: #888888;
+    --line: #cccccc;
+    --btn-bg: #111111;
+    --btn-text: #ffffff;
+    --btn-disabled: #aaaaaa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --text: #f2f2f2;
+    --head: #6cb6ff;
+      --head: #6cb6ff;
+      --muted: #8e8e93;
+      --line: #3a3a3c;
+      --btn-bg: #f2f2f2;
+      --btn-text: #000000;
+      --btn-disabled: #48484a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000;
+    --card: #1c1c1e;
+    --text: #f2f2f2;
+    --muted: #8e8e93;
+    --line: #3a3a3c;
+    --btn-bg: #f2f2f2;
+    --btn-text: #000000;
+    --btn-disabled: #48484a;
+  }
+  html, body { height: 100%; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
+  /* Post list fills the middle; newest post sits at the bottom, next to the text box */
+  #postList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding-bottom: 8px; }
+  #postList > :first-child { margin-top: auto; }
+  /* Posts keep their full height in the list instead of being squeezed (and cut off) */
+  #postList > *, #searchList > * { flex-shrink: 0; }
+  /* Hide the scrollbar; the list still scrolls */
+  /* Hide the scroll bar; the list still scrolls */
+  #postList { scrollbar-width: none; -ms-overflow-style: none; }
+  #postList::-webkit-scrollbar { display: none; }
+
+  /* Composer card: text, counters, previews and the button row in one box */
+  .composer { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 14px 14px 12px; box-sizing: border-box; margin-bottom: 12px; }
+  .composer textarea { width: 100%; box-sizing: border-box; min-height: 22px; line-height: 22px; overflow: hidden; font-size: 17px; padding: 0; border: none; background: transparent; color: var(--text); font-family: inherit; resize: none; outline: none; }
+  .composer textarea::placeholder { color: var(--muted); }
+  .composerBar { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 6px; }
+  .plus-wrap { position: relative; }
+  .plus-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: var(--line); color: var(--text); display: flex; align-items: center; justify-content: center; }
+  .plus-btn svg { width: 20px; height: 20px; }
+  .plus-menu { position: absolute; bottom: 48px; left: 0; min-width: 190px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-sizing: border-box; z-index: 5; }
+  .plus-menu[hidden] { display: none; }
+  .menu-item { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); font-size: 16px; font-family: inherit; padding: 10px 12px; border-radius: 10px; }
+  .send-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: #c96442; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+  .send-btn:disabled { background: var(--btn-disabled); }
+  .send-btn svg { width: 20px; height: 20px; }
+
+  .errorMsg { color: var(--muted); font-size: 13px; min-height: 16px; margin-top: 4px; }
+  /* Other icons are drawn to the same visible height as the A (about 15 px) */
+  .hiddenInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .preview { position: relative; margin: 8px 0 12px; display: none; }
+  .preview img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; display: block; }
+  .circleX { width: 21px; height: 21px; min-width: 21px; padding: 0; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; }
+  .circleX svg { width: 9px; height: 9px; }
+  .preview .circleX { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); color: #fff; }
+  .entry { background: var(--card); border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+  .entryHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .entryHeader .time { line-height: 18px; }
+  .time { color: var(--muted); font-size: 13px; }
+  .entry .circleX { width: 18px; height: 18px; min-width: 18px; }
+  .entry .circleX svg { width: 8px; height: 8px; }
+  .entry img { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; }
+  .swipeWrap { position: relative; overflow: hidden; border-radius: 10px; margin-bottom: 10px; }
+  .swipeWrap > .entry { margin-bottom: 0; }
+  .swipeCard { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .trash-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: #ff3b30; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+  .trash-btn svg { width: 20px; height: 20px; }
+  .text { font-size: 17px; white-space: pre-wrap; word-wrap: break-word; }
+  .md-line:empty::before { content: "\00a0"; }
+  .md-heading { font-weight: 700; font-size: 1.15em; }
+  .md-quote { border-left: 3px solid var(--line); padding-left: 10px; color: var(--muted); }
+  .md-code { margin: 6px 0; padding: 10px; background: var(--line); border-radius: 8px; overflow-x: auto; white-space: pre; }
+  .md-code code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: none; padding: 0; }
+  .text code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; background: var(--line); padding: 0 4px; border-radius: 4px; }
+  .text a { color: inherit; text-decoration: underline; }
+  .emojis { font-size: 24px; margin-top: 6px; }
+  .version { text-align: left; color: var(--muted); font-size: 12px; margin: 0 0 4px; }
+  .empty { color: var(--muted); text-align: center; margin-top: 30px; }
+  .searchOverlay { position: fixed; inset: 0; background: var(--bg); padding: 16px; overflow: hidden; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; }
+  /* Results fill the middle; newest result sits at the bottom, next to the search bar */
+  #searchList { order: 1; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; -ms-overflow-style: none; }
+  #searchList::-webkit-scrollbar { display: none; }
+  #searchList > :first-child { margin-top: auto; }
+  .searchOverlay[hidden] { display: none; }
+  .searchHeader { order: 2; flex-shrink: 0; display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .searchHeader input { flex: 1; min-width: 0; height: 40px; font-size: 17px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; box-sizing: border-box; outline: none; }
+  .searchHeader input::placeholder { color: var(--muted); }
+  .filter-btn { height: 40px; font-size: 14px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; white-space: nowrap; box-sizing: border-box; }
+  .filter-btn[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
+
+  /* Documentation page: same colors and fonts as the app, scrollable */
+  html, body { height: auto; }
+  body { display: block; height: auto; overflow: auto; padding: 16px; max-width: 640px; margin: 0 auto; }
+  .doc h1 { font-size: 26px; margin: 8px 0 4px; }
+  .doc .lead { color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+  .doc h2 { font-size: 19px; margin: 0 0 10px; }
+  .doc .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+  .doc p, .doc li { line-height: 1.5; }
+  .doc ul { padding-left: 20px; margin: 6px 0; }
+  .doc li { margin-bottom: 6px; }
+  .doc table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .doc td, .doc th { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .doc th { color: var(--muted); font-weight: 600; }
+  .doc code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; background: var(--line); padding: 1px 5px; border-radius: 4px; }
+  .doc pre { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: var(--line); padding: 10px; border-radius: 8px; overflow-x: auto; margin: 8px 0; }
+  .doc .emo-grid { width: 100%; }
+  .doc .emo-grid td:first-child { font-size: 22px; width: 52px; }
+  .doc a { color: inherit; }
+  .doc h1, .doc h2, .doc h3 { color: var(--head); }
+  .doc strong, .doc b { color: #d2a8ff; font-weight: 700; }
+
+  /* Prism theme: B4T Classic A dark (Bram de Haan), used for code blocks */
+  code[class*='language-'], pre[class*='language-'] { color: #f9f6f6; background: none; font-family: Consolas, Menlo, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; -moz-tab-size: 4; -o-tab-size: 4; tab-size: 4; -webkit-hyphens: none; -moz-hyphens: none; -ms-hyphens: none; hyphens: none; }
+  pre[class*='language-']::-moz-selection, pre[class*='language-'] ::-moz-selection, code[class*='language-']::-moz-selection, code[class*='language-'] ::-moz-selection { background: #932d1f; }
+  pre[class*='language-']::selection, pre[class*='language-'] ::selection, code[class*='language-']::selection, code[class*='language-'] ::selection { background: #932d1f; }
+  pre[class*='language-'] { padding: 1em; margin: .5em 0; overflow: auto; }
+  pre[class*='language-'] { background: #211d1c; }
+  .token.comment, .token.prolog, .token.doctype, .token.cdata { color: #4d4342; }
+  .token.punctuation { color: #4d4342; }
+  .token.property, .token.tag, .token.boolean, .token.constant, .token.symbol, .token.deleted { color: #eb75c0; }
+  .token.selector, .token.attr-name, .token.string, .token.char, .token.builtin, .token.inserted { color: #fbbab1; }
+  .token.operator, .token.entity, .token.url { color: #91a404; background: #211d1c80; }
+  .token.number, .token.atrule, .token.attr-value, .token.keyword { color: #f3cd91; }
+  .token.function, .token.class-name { color: #eb75c0; }
+  .token.regex, .token.important, .token.variable { color: #91a404; }
+  .token.important, .token.bold { font-weight: bold; }
+  .token.italic { font-style: italic; }
+  .token.entity { cursor: help; }
+</style>
+</head>
+<body class="doc">
+<main class="doc">
+  <a class="plus-btn" href="wired.html" aria-label="Back" style="text-decoration:none;margin-bottom:12px"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg></a>
+  <h1>Wired documentation</h1>
+  <p class="lead">There is the world around us, a world of people, tactile sensation, and culture. There is the wired world, inside a computer, of images, personalities, virtual experiences, and a culture all of its own.</p>
+
+  <section class="card">
+    <h2>1. Writing posts and the buttons</h2>
+    <ul>
+      <li><strong>Text box (bottom):</strong> type your post here. There is no character limit. Each emoji counts as one character.</li>
+      <li><strong>Triangle (Navigate):</strong> not active yet.</li>
+      <li><strong>Magnifier (Search):</strong> opens the search page (see section 2).</li>
+      <li><strong>Plus (+):</strong> opens a menu with <em>Files</em>. Pick one photo or one video. A post can have only one attachment.</li>
+      <li><strong>Chevron (&rsaquo;):</strong> opens the iPhone share sheet with the text from the box, so you can send it to another app, such as Claude.</li>
+      <li><strong>Arrow (&uarr;, orange):</strong> saves your post. It appears at the bottom of the list, with the newest post closest to the text box.</li>
+    </ul>
+    <p><strong>Edit a post:</strong> tap it. Its text loads into the text box. Change it and save. The post shows <em>Edited</em> and the new time only if the text, photo, or video really changed.</p>
+    <p><strong>Delete a post:</strong> swipe it to the left and tap the red trash button.</p>
+    <p><strong>Scroll:</strong> swipe up and down in the list. The scrollbar is hidden.</p>
+  </section>
+
+  <section class="card">
+    <h2>2. Search</h2>
+    <ul>
+      <li>The round <strong>back</strong> button on the left returns to the posts.</li>
+      <li>Type in the search field (placeholder "Search text or emoji") to find posts by their text or emoji.</li>
+      <li>The <strong>Edited</strong> button shows only posts that were edited.</li>
+      <li>Results work like posts: tap one to load it into the text box, or swipe it to delete it.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>3. Markdown in posts</h2>
+    <p>Type these marks in your post. The text box stores what you type; the list shows the formatted result.</p>
+    <table>
+      <tr><th>You type</th><th>You get</th></tr>
+      <tr><td><code>**bold**</code></td><td><strong>bold</strong></td></tr>
+      <tr><td><code>*italic*</code></td><td><em>italic</em></td></tr>
+      <tr><td><code>~~text~~</code></td><td><s>text</s></td></tr>
+      <tr><td><code>{{text}}</code></td><td>inline code</td></tr>
+      <tr><td><code>[text](https://example.com)</code></td><td>a link that opens Safari</td></tr>
+      <tr><td><code># Title</code></td><td>a heading (start of a line)</td></tr>
+      <tr><td><code>- item</code></td><td>a list item with a dot</td></tr>
+      <tr><td><code>&gt; quote</code></td><td>a quote (start of a line)</td></tr>
+    </table>
+    <p><strong>Code over several lines:</strong> put <code>{{</code> alone on a line, your code on the lines below, and <code>}}</code> alone on the last line.</p>
+    <pre class="language-arm">{{
+<span class="token keyword">#include</span> <span class="token string">&lt;stdio.h&gt;</span>
+
+<span class="token keyword">int</span> <span class="token function">main</span>() {
+    <span class="token function">printf</span>(<span class="token string">"Hello World!<span class="token regex">\n</span>"</span>);
+    <span class="token keyword">return</span> <span class="token number">0</span>;
+}
+}}</pre>
+    <p>Code between <code>{{</code> and <code>}}</code> is coloured automatically: keywords (C and Arm pseudocode), <code>#include</code> lines, strings, escapes like <code>\n</code>, numbers, and comments.</p>
+    <p>Only web addresses starting with http or https become links. Anything typed as HTML shows as plain text.</p>
+  </section>
+
+  <section class="card">
+    <h2>4. Talking to Lain</h2>
+    <p>Lain is a simple helper. She does not understand meaning. She looks at your older posts for shared words and answers from them.</p>
+    <ul>
+      <li><strong>Start the post with</strong> <code>@lain</code> or <code>@👩🏻</code>, for example <code>@lain what did I do with my dog</code>.</li>
+      <li><strong>Her reply</strong> is a new post that starts with <code>👩🏻Lain:</code>.</li>
+      <li><strong>Matches:</strong> she takes up to three older posts that share words with your question, best match first. Posts with the same start are merged: <em>I like Soda</em> and <em>I like Monster Energy</em> become <em>You like Soda and Monster Energy.</em></li>
+      <li><strong>Pronouns:</strong> <em>I</em> becomes <em>You</em>, <em>my</em> becomes <em>your</em>, and the last <em>you</em> becomes <em>I</em> (when it is the subject, such as after <em>when</em> or <em>do</em>) or <em>me</em> (otherwise).</li>
+      <li><strong>Emoji questions:</strong> a question of only table emoji gets their words. <code>@👩🏻 🌱?</code> is answered with <em>Vegan</em>. Emoji can be joined with <em>and</em>, for example <code>@👩🏻 😈⚡️ and 🍏🎧?</code>.</li>
+      <li><strong>No match:</strong> <em>👩🏻Lain: “Ugh! You confuse me. 🌀”</em></li>
+    </ul>
+    <h3>Fixed replies</h3>
+    <p>These questions always get the same reply. Capitals and punctuation do not matter.</p>
+    <table>
+      <tr><th>You ask</th><th>Lain replies</th></tr>
+      <tr><td><code>@lain I love you</code></td><td>👩🏻Lain: “💕 I love you too”</td></tr>
+      <tr><td><code>@lain I hate you</code></td><td>👩🏻Lain: “😭 Why you hate me?”</td></tr>
+      <tr><td><code>@lain Friends?</code></td><td>👩🏻Lain: “Yes 🥰”</td></tr>
+      <tr><td><code>@lain Where am I?</code></td><td>👩🏻Lain: “No matter where you are, everyone is connected.”</td></tr>
+      <tr><td><code>@lain Who are you?</code></td><td>👩🏻Lain: “People only have substance within the memories of other people. And that's why there were all kinds of mes. There weren't a lot of mes per se, I was just inside all sorts of people, that's all.”</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>5. Playing games with Lain</h2>
+    <p>Games are a separate category. Each game turn is a new post. Lain answers in a new post.</p>
+    <ol>
+      <li>Post <code>@👩🏻💻</code>. Lain asks: <em>“Which game do you want to play?”</em></li>
+      <li>Post <code>gn</code> (short for guessing numbers). Lain thinks of a number from 1 to 100.</li>
+      <li>Post your guesses, one number per post. Lain answers <em>“Higher”</em> or <em>“Lower”</em>, shows your previous guesses, and tells you how many turns are left.</li>
+    </ol>
+    <ul>
+      <li><strong>Turns:</strong> you have 10 guesses. The game ends when you find the number or run out of turns.</li>
+      <li><strong>Invalid input:</strong> anything that is not a number from 1 to 100 does not use a turn.</li>
+      <li><strong>Answers:</strong> every answer of Lain is written in quotation marks.</li>
+      <li><strong>Repeated guess:</strong> a number you already tried does not use a turn.</li>
+      <li><strong>Leaving a game:</strong> a post that starts with <code>@lain</code> asks a normal question and ends the game. Post <code>@👩🏻💻</code> again to start a new game.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>6. Emoji table</h2>
+    <p>Lain reads each emoji as its word. Words start with a capital letter in her replies. The table is part of the app; it does not change on your phone.</p>
+    <p><a href="emoji_table.html"><strong>Open the full emoji table</strong></a> (all emoji and their words, with the plural rule).</p>
+    <p><strong>Plural:</strong> when a question has exactly three of the same emoji, Lain answers with the plural. <code>@👩🏻 🐈🐈🐈?</code> gets <em>“Cats”</em>. Two or four of the same emoji are answered one word each, for example <em>“Cat Cat”</em>.</p>
+  </section>
+
+  <section class="card">
+    <h2>7. Good to know</h2>
+    <ul>
+      <li><strong>Storage:</strong> posts are saved in Safari on this iPhone. There is no account and no internet connection is needed. Clearing the website data of this page in Safari deletes all posts.</li>
+      <li><strong>Pictures and videos:</strong> pictures are made smaller automatically. Videos can be up to 1.5 MB.</li>
+      <li><strong>Version:</strong> the line under the text box shows the year and the version. Alpha means work in progress. The last number goes up with each new build.</li>
+      <li><strong>Not yet:</strong> the Navigate button has no function, the chevron shares only text (not photos or videos), and Lain only matches words.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
