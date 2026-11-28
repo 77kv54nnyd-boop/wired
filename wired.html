@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.60</title>
+<title>wired Alpha 0.1.61</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -1153,7 +1153,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.60";
+  const APP_VERSION = "0.1.61";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1261,16 +1261,25 @@ function playGame(game, text) {
   function safePdf(src) {
     return typeof src === "string" && src.startsWith("data:application/pdf;") ? src : "";
   }
+  // Safari does not open a PDF from a data: link, so the stored data is turned into a Blob when the link is tapped
   function pdfLinkFor(e) {
     const src = safePdf(e.pdf);
     if (!src) return null;
     const a = document.createElement("a");
-    a.href = src;
-    a.target = "_blank";
-    a.rel = "noopener";
-    a.download = e.pdfName || "document.pdf";
+    a.href = "#";
     a.textContent = "Open PDF" + (e.pdfName ? ": " + e.pdfName : "");
     a.style.cssText = "display: block; margin-bottom: 8px; color: inherit;";
+    a.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      try {
+        const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        if (!window.open(url, "_blank")) window.location.href = url;
+        setTimeout(() => URL.revokeObjectURL(url), 300000);
+      } catch {
+        errorMsg.textContent = "Could not open PDF.";
+      }
+    });
     return a;
   }
 
