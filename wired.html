@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.67</title>
+<title>wired Alpha 0.1.68</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -1157,7 +1157,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.67";
+  const APP_VERSION = "0.1.68";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1746,7 +1746,9 @@ function playGame(game, text) {
     const hits = loadEntries().map((e, i) => ({ e, i })).filter(({ e }) => {
       if (searchOnlyEdited && !e.edited) return false;
       if (!q) return true;
-      const content = ((e.time || "") + " " + (e.text || "") + " " + (e.emojis || []).join(" ")).toLowerCase();
+      // A PDF post is found by its file name and by the words "pdf" and "open" (the words of its link)
+      const pdfWords = e.pdf ? " open pdf " + (e.pdfName || "") : "";
+      const content = ((e.time || "") + " " + (e.text || "") + " " + (e.emojis || []).join(" ") + pdfWords).toLowerCase();
       return content.includes(q);
     });
     if (hits.length === 0) {
