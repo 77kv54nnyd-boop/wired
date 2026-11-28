@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.77</title>
+<title>wired Alpha 0.1.78</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -1163,7 +1163,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.77";
+  const APP_VERSION = "0.1.78";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1222,6 +1222,20 @@ function playGame(game, text) {
   const MAX_PDF_BYTES = 1 * 1024 * 1024;
   const previewVideoBox = document.getElementById("previewVideoBox");
   const previewVideo = document.getElementById("previewVideo");
+  // The preview has the shape of the attached video: as tall as the video needs (at most 200 px), and as wide as that height allows
+  let previewShape = null; // [width, height] of the attached video in pixels
+  function fitVideoPreview() {
+    if (!previewShape || !previewShape[0] || !previewShape[1]) return;
+    const [w, h] = previewShape;
+    const height = Math.min(200, messageBox.clientWidth * h / w);
+    previewVideo.style.height = height + "px";
+    previewVideo.style.width = (height * w / h) + "px";
+  }
+  previewVideo.addEventListener("loadedmetadata", () => {
+    previewShape = [previewVideo.videoWidth, previewVideo.videoHeight];
+    fitVideoPreview();
+  });
+  window.addEventListener("resize", fitVideoPreview);
   const removeVideoBtn = document.getElementById("removeVideoBtn");
   const previewPdfBox = document.getElementById("previewPdfBox");
   const previewPdfName = document.getElementById("previewPdfName");
