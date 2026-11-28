@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.61</title>
+<title>wired Alpha 0.1.62</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -1153,7 +1153,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.61";
+  const APP_VERSION = "0.1.62";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1261,6 +1261,43 @@ function playGame(game, text) {
   function safePdf(src) {
     return typeof src === "string" && src.startsWith("data:application/pdf;") ? src : "";
   }
+  // LainPDF: shows the first page of a PDF post as a picture. The PDF library is loaded only when a PDF post is shown.
+  const lainPdfCache = new Map(); // data URL -> rendered picture, kept while the page is open
+  async function renderFirstPage(src) {
+    const lib = await import("./lainpdf.mjs");
+    lib.GlobalWorkerOptions.workerSrc = "./lainpdf.worker.mjs";
+    const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+    const doc = await lib.getDocument({ data: bytes }).promise;
+    const page = await doc.getPage(1);
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({ scale: 900 / base.width });
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(viewport.width);
+    canvas.height = Math.round(viewport.height);
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport: viewport }).promise;
+    if (typeof doc.destroy === "function") doc.destroy();
+    return canvas.toDataURL("image/jpeg", 0.85);
+  }
+
+  // Picture of the first PDF page, shown above the "Open PDF" link. Hidden if the PDF cannot be drawn.
+  function pdfPreviewFor(e) {
+    const src = safePdf(e.pdf);
+    const img = document.createElement("img");
+    img.alt = "";
+    img.style.cssText = "width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; background: #fff;";
+    if (lainPdfCache.has(src)) {
+      img.src = lainPdfCache.get(src);
+    } else {
+      renderFirstPage(src).then((url) => {
+        lainPdfCache.set(src, url);
+        img.src = url;
+      }).catch(() => {
+        img.style.display = "none";
+      });
+    }
+    return img;
+  }
+
   // Safari does not open a PDF from a data: link, so the stored data is turned into a Blob when the link is tapped
   function pdfLinkFor(e) {
     const src = safePdf(e.pdf);
@@ -1539,7 +1576,10 @@ function playGame(game, text) {
       }
 
       const pdfA = pdfLinkFor(e);
-      if (pdfA) div.appendChild(pdfA);
+      if (pdfA) {
+        div.appendChild(pdfPreviewFor(e));
+        div.appendChild(pdfA);
+      }
       if (e.text) {
         const text = document.createElement("div");
         text.className = "text";
@@ -1702,7 +1742,10 @@ function playGame(game, text) {
         div.appendChild(vid);
       }
       const pdfA = pdfLinkFor(e);
-      if (pdfA) div.appendChild(pdfA);
+      if (pdfA) {
+        div.appendChild(pdfPreviewFor(e));
+        div.appendChild(pdfA);
+      }
       if (e.text) {
         const text = document.createElement("div");
         text.className = "text";

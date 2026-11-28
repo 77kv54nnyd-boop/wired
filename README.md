@@ -2,7 +2,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Alpha 0.1.61**
+Current version: **Alpha 0.1.62**
 
 ## Files
 
@@ -14,7 +14,9 @@ Current version: **Alpha 0.1.61**
 | `lainjs.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game. Also embedded in `wired.html`. |
 | `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |
 | `icon-180.png` | App icon for the Home Screen (180 × 180). |
+| `lainpdf.mjs`, `lainpdf.worker.mjs` | LainPDF: the PDF library (pdf.js 6.2.108, Apache-2.0) that draws the first page of a PDF post. Loaded only when a PDF post is shown. |
 | `LICENSE` | The Lain License 1.0. |
+| `NOTICE.txt` | Notice for the third-party software used (LainPDF). |
 
 ## Running it
 
@@ -26,7 +28,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 
 ## Features
 
-- **Posts:** text, one photo or one video per post, or one PDF (up to 1 MB). Each post shows its date and time, and a line with the character count and an estimated token count.
+- **Posts:** text, one photo or one video per post, or one PDF (up to 1 MB). A PDF post shows the first page as a picture, and the "Open PDF" link opens the whole file. Each post shows its date and time, and a line with the character count and an estimated token count.
 - **Editing and deleting:** tap a post to edit it. Swipe a post to the left to reveal the delete button.
 - **Search:** the search button filters posts by text or emoji.
 - **Markdown:** basic formatting, and code blocks with syntax highlighting (including Arm ASL).

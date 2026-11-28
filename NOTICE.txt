@@ -1,0 +1,6 @@
+Wired contains the following third-party software:
+
+LainPDF (lainpdf.mjs, lainpdf.worker.mjs)
+Based on pdf.js 6.2.108, Copyright 2024 Mozilla Foundation and contributors.
+Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
+Used unchanged. The full license notice is included in the files themselves.
