@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.69</title>
+<title>wired Alpha 0.1.70</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -1157,7 +1157,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.69";
+  const APP_VERSION = "0.1.70";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -2010,14 +2010,40 @@ function playGame(game, text) {
   renderList();
   updateState();
   // Chevron button: opens the iPhone share sheet with the text in the box
-  const shareBtn = document.getElementById("shareBtn");
-  shareBtn.addEventListener("click", async () => {
+  // Turns the attachment in the composer (picture, video or PDF) into a File that the share sheet can send
+  function attachmentFile() {
+    const src = currentPhoto || currentVideo || currentPdf;
+    if (!src) return null;
+    const type = src.slice(5, src.indexOf(";")); // e.g. image/jpeg, video/mp4, application/pdf
+    const ext = type.split("/")[1].replace("quicktime", "mov");
+    const name = type === "application/pdf" ? (currentPdfName || "document.pdf") : "wired." + ext;
+    const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+    return new File([bytes], name, { type: type });
+  }
+
+  // Share sheet: the text and the attachment of the text box. Built synchronously so the tap still counts as the user's action.
+  shareBtn.addEventListener("click", () => {
+    if (!navigator.share) {
+      errorMsg.textContent = "Sharing is not supported in this browser.";
+      return;
+    }
+    const data = {};
     const text = messageBox.value.trim();
-    if (!text || !navigator.share) return;
+    if (text) data.text = text;
+    let file = null;
+    try { file = attachmentFile(); } catch { file = null; }
+    if (file) {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        data.files = [file];
+      } else {
+        errorMsg.textContent = "This browser cannot share this file.";
+      }
+    }
+    if (!data.text && !data.files) return;
     try {
-      await navigator.share({ text: text });
+      navigator.share(data).catch(() => {}); // share sheet closed or cancelled
     } catch {
-      // Share sheet closed or cancelled
+      errorMsg.textContent = "Sharing is not supported in this browser.";
     }
   });
 </script>
