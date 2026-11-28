@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.66</title>
+<title>wired Alpha 0.1.67</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -1157,7 +1157,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.66";
+  const APP_VERSION = "0.1.67";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1180,6 +1180,14 @@ function playGame(game, text) {
     window.visualViewport.addEventListener("scroll", fitToViewport);
   }
   window.addEventListener("resize", fitToViewport);
+  // Pictures (photos, PDF previews) finish loading after the list has been scrolled. If the list was at the newest post, it stays there.
+  let stickToBottom = true;
+  postList.addEventListener("scroll", () => {
+    stickToBottom = postList.scrollHeight - postList.scrollTop - postList.clientHeight < 40;
+  }, { passive: true });
+  postList.addEventListener("load", (ev) => {
+    if (ev.target.tagName === "IMG" && stickToBottom) postList.scrollTop = postList.scrollHeight;
+  }, true);
   messageBox.addEventListener("focus", () => setTimeout(() => { fitToViewport(); postList.scrollTop = postList.scrollHeight; }, 300));
   fitToViewport();
   const photoBtn = document.getElementById("photoBtn");
