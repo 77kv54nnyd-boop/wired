@@ -48,6 +48,10 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - Saved posts are never overwritten if they cannot be read. The app shows an error instead.
 - The Lain rules and the game run inside LainJS, a restricted interpreter, so they cannot access the page's data directly.
 
+## How it was made
+
+Wired is a vibe coding project, built with Claude Haiku 5.5 by Anthropic. The code was written by describing the wanted behaviour in plain language, then testing and refining it step by step. Find out more about Claude at [claude.ai](https://claude.ai).
+
 ## Testing
 
 Tests were run in headless Chromium with Playwright: 50 engine unit tests, comparisons of the Lain answers and the game against earlier versions, and checks of PDF attachments and the character and token counts. Safari on iPhone has not been fully tested yet.
