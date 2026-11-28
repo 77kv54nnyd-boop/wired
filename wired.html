@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.78</title>
+<title>wired Alpha 0.1.79</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -150,6 +150,12 @@
 <div id="postList"></div>
 
 <div class="composer" id="composer">
+  <div class="preview" id="previewVideoBox">
+    <button class="circleX" id="removeVideoBtn" aria-label="Remove video">
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
+    </button>
+    <video id="previewVideo" controls playsinline preload="metadata" style="max-width: 100%; max-height: 200px; border-radius: 10px; display: block;"></video>
+  </div>
   <textarea id="messageBox" rows="1" placeholder="lain@wired:~$"></textarea>
   <div class="errorMsg" id="errorMsg"></div>
 
@@ -158,13 +164,6 @@
     <button class="circleX" id="removePhotoBtn" aria-label="Remove photo">
       <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
     </button>
-  </div>
-
-  <div class="preview" id="previewVideoBox">
-    <button class="circleX" id="removeVideoBtn" aria-label="Remove video">
-      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
-    </button>
-    <video id="previewVideo" controls playsinline preload="metadata" style="max-width: 100%; max-height: 200px; border-radius: 10px; display: block;"></video>
   </div>
 
   <div class="preview" id="previewPdfBox">
@@ -1163,7 +1162,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.78";
+  const APP_VERSION = "0.1.79";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
