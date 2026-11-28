@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.73</title>
+<title>wired Alpha 0.1.74</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -1159,7 +1159,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.73";
+  const APP_VERSION = "0.1.74";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1296,6 +1296,13 @@ function playGame(game, text) {
   // A PDF is only shown when it is a PDF data URL
   function safePdf(src) {
     return typeof src === "string" && src.startsWith("data:application/pdf;") ? src : "";
+  }
+  // Gives up on a promise after a while, so a file the browser cannot show never blocks attaching
+  function withTimeout(promise, ms) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("timeout")), ms);
+      promise.then((value) => { clearTimeout(timer); resolve(value); }, (err) => { clearTimeout(timer); reject(err); });
+    });
   }
   // First frame of a video as a small JPEG, used as its picture (poster). Returns null if the browser cannot decode it.
   function videoThumbnail(file) {
@@ -1928,17 +1935,24 @@ function playGame(game, text) {
         return;
       }
       try {
-        currentVideo = await fileToDataUrl(file);
-        previewVideo.src = currentVideo;
+        // The video is attached only when it is fully read. A picture that takes too long is skipped.
+        const dataUrl = await fileToDataUrl(file);
+        let thumb = null;
         try {
-          currentVideoThumb = await videoThumbnail(file);
-          previewVideo.poster = currentVideoThumb;
+          thumb = await withTimeout(videoThumbnail(file), 5000);
         } catch {
-          currentVideoThumb = null;
+          thumb = null;
         }
+        currentVideo = dataUrl;
+        currentVideoThumb = thumb;
+        previewVideo.src = dataUrl;
+        if (thumb) previewVideo.poster = thumb;
+        else previewVideo.removeAttribute("poster");
         previewVideoBox.style.display = "block";
         errorMsg.textContent = "";
       } catch {
+        currentVideo = null;
+        currentVideoThumb = null;
         errorMsg.textContent = "Could not load video.";
       }
     } else {
