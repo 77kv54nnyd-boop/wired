@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.71</title>
+<title>wired Alpha 0.1.72</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -1157,7 +1157,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.71";
+  const APP_VERSION = "0.1.72";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1205,6 +1205,7 @@ function playGame(game, text) {
   let currentPhoto = null;
   let currentVideo = null;
   let currentPdf = null;
+  let currentVideoThumb = null; // first frame of the attached video, shown before it is played
   let currentPdfName = "";
   // Videos are kept in the browser's storage, so they must stay small
   const MAX_VIDEO_BYTES = 1.5 * 1024 * 1024;
@@ -1294,6 +1295,29 @@ function playGame(game, text) {
   function safePdf(src) {
     return typeof src === "string" && src.startsWith("data:application/pdf;") ? src : "";
   }
+  // First frame of a video as a small JPEG, used as its picture (poster). Returns null if the browser cannot decode it.
+  function videoThumbnail(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const v = document.createElement("video");
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = "auto";
+      v.onloadeddata = () => { v.currentTime = 0.1; };
+      v.onseeked = () => {
+        const scale = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight, 1));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(v.videoWidth * scale));
+        c.height = Math.max(1, Math.round(v.videoHeight * scale));
+        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL("image/jpeg", 0.8));
+      };
+      v.onerror = () => { URL.revokeObjectURL(url); reject(new Error("no video")); };
+      v.src = url;
+    });
+  }
+
   // LainPDF: shows the first page of a PDF post as a picture. The PDF library is loaded only when a PDF post is shown.
   const lainPdfCache = new Map(); // data URL -> rendered picture, kept while the page is open
   async function renderFirstPage(src) {
@@ -1614,6 +1638,7 @@ function playGame(game, text) {
         vid.src = safeMedia(e.video, "video");
 
         vid.controls = true;
+        if (safeMedia(e.videoThumb, "image")) vid.poster = safeMedia(e.videoThumb, "image");
 
         vid.playsInline = true;
 
@@ -1658,6 +1683,9 @@ function playGame(game, text) {
     messageBox.value = [e.text || "", ...(e.emojis || [])].filter(Boolean).join(" ");
     currentPhoto = e.photo || null;
     currentVideo = e.video || null;
+    currentVideoThumb = safeMedia(e.videoThumb, "image") || null;
+    if (currentVideoThumb) previewVideo.poster = currentVideoThumb;
+    else previewVideo.removeAttribute("poster");
     currentPdf = safePdf(e.pdf) || null;
     currentPdfName = e.pdfName || "";
     previewPdfName.textContent = currentPdfName;
@@ -1787,6 +1815,7 @@ function playGame(game, text) {
         const vid = document.createElement("video");
         vid.src = safeMedia(e.video, "video");
         vid.controls = true;
+        if (safeMedia(e.videoThumb, "image")) vid.poster = safeMedia(e.videoThumb, "image");
         vid.playsInline = true;
         vid.style.cssText = "width: 100%; border-radius: 8px; display: block; margin-bottom: 8px;";
         div.appendChild(vid);
@@ -1899,6 +1928,12 @@ function playGame(game, text) {
       try {
         currentVideo = await fileToDataUrl(file);
         previewVideo.src = currentVideo;
+        try {
+          currentVideoThumb = await videoThumbnail(file);
+          previewVideo.poster = currentVideoThumb;
+        } catch {
+          currentVideoThumb = null;
+        }
         previewVideoBox.style.display = "block";
         errorMsg.textContent = "";
       } catch {
@@ -1919,6 +1954,8 @@ function playGame(game, text) {
 
   removeVideoBtn.addEventListener("click", () => {
     currentVideo = null;
+    currentVideoThumb = null;
+    previewVideo.removeAttribute("poster");
     previewVideoBox.style.display = "none";
     previewVideo.removeAttribute("src");
     updateState();
@@ -1955,7 +1992,7 @@ function playGame(game, text) {
       errorMsg.textContent = "This post no longer exists.";
       return;
     }
-    const entry = { time: now(), text: text, emojis: [], photo: currentPhoto, video: currentVideo, pdf: currentPdf, pdfName: currentPdfName };
+    const entry = { time: now(), text: text, emojis: [], photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName };
     if (editIndex !== null && entries[editIndex]) {
       // Only a real change counts: same text, photo and video keep the old date and no "Edited" mark
       const previous = entries[editIndex];
@@ -1995,6 +2032,8 @@ function playGame(game, text) {
     messageBox.value = "";
     currentPhoto = null;
     currentVideo = null;
+    currentVideoThumb = null;
+    previewVideo.removeAttribute("poster");
     currentPdf = null;
     currentPdfName = "";
     previewPdfBox.style.display = "none";
