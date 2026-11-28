@@ -1,8 +1,12 @@
+<p align="center">
+  <img src="icon-180.png" width="120" alt="Wired logo">
+</p>
+
 # Wired
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Alpha 0.1.63**
+Current version: **Alpha 0.1.64**
 
 ## Files
 
@@ -16,6 +20,7 @@ Current version: **Alpha 0.1.63**
 | `icon-180.png` | App icon for the Home Screen (180 × 180). |
 | `lainpdf.mjs`, `lainpdf.worker.mjs` | LainPDF: the PDF library (pdf.js 6.2.108, Apache-2.0) that draws the first page of a PDF post. Loaded only when a PDF post is shown. |
 | `LICENSE` | The Lain License 1.0. |
+| `license.html` | The license text as a page, linked from the version line in the app. |
 | `NOTICE.txt` | Notice for the third-party software used (LainPDF). |
 
 ## Running it
