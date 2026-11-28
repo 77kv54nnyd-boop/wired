@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.74</title>
+<title>wired Alpha 0.1.75</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -82,8 +82,8 @@
   .circleX { width: 21px; height: 21px; min-width: 21px; padding: 0; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; }
   .circleX svg { width: 9px; height: 9px; }
   .preview .circleX { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); color: #fff; }
-  /* The video has its own mute control at the top right, so its remove button goes to the top left */
-  #previewVideoBox .circleX { left: 6px; right: auto; }
+  /* The video shows its own controls (full screen, picture in picture, mute), so its remove button sits above the video, on the right */
+  #previewVideoBox .circleX { position: static; margin: 0 0 6px auto; }
   .pdfPreview { padding: 16px 44px 16px 14px; background: var(--card); border-radius: 10px; color: var(--text); font-size: 15px; word-break: break-all; }
   .entry { background: var(--card); border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
   .entryHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
@@ -157,10 +157,10 @@
   </div>
 
   <div class="preview" id="previewVideoBox">
-    <video id="previewVideo" controls playsinline style="width: 100%; max-height: 200px; border-radius: 10px; display: block;"></video>
     <button class="circleX" id="removeVideoBtn" aria-label="Remove video">
       <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
     </button>
+    <video id="previewVideo" controls playsinline preload="metadata" style="width: 100%; max-height: 200px; border-radius: 10px; display: block;"></video>
   </div>
 
   <div class="preview" id="previewPdfBox">
@@ -1159,7 +1159,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.74";
+  const APP_VERSION = "0.1.75";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1193,6 +1193,10 @@ function playGame(game, text) {
   }, { passive: true });
   postList.addEventListener("load", (ev) => {
     if (ev.target.tagName === "IMG" && stickToBottom) postList.scrollTop = postList.scrollHeight;
+  }, true);
+  // A video gets its size when its metadata has loaded, which can push the newest post up
+  postList.addEventListener("loadedmetadata", (ev) => {
+    if (ev.target.tagName === "VIDEO" && stickToBottom) postList.scrollTop = postList.scrollHeight;
   }, true);
   messageBox.addEventListener("focus", () => setTimeout(() => { fitToViewport(); postList.scrollTop = postList.scrollHeight; }, 300));
   fitToViewport();
@@ -1296,6 +1300,17 @@ function playGame(game, text) {
   // A PDF is only shown when it is a PDF data URL
   function safePdf(src) {
     return typeof src === "string" && src.startsWith("data:application/pdf;") ? src : "";
+  }
+  // Videos are played from a short Blob address instead of the long data text, which Safari handles slowly
+  const videoAddresses = new Map(); // data URL -> Blob address, kept while the page is open
+  function videoSrc(dataUrl) {
+    if (videoAddresses.has(dataUrl)) return videoAddresses.get(dataUrl);
+    const raw = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    const address = URL.createObjectURL(new Blob([bytes], { type: dataUrl.slice(5, dataUrl.indexOf(";")) }));
+    videoAddresses.set(dataUrl, address);
+    return address;
   }
   // Gives up on a promise after a while, so a file the browser cannot show never blocks attaching
   function withTimeout(promise, ms) {
@@ -1434,6 +1449,8 @@ function playGame(game, text) {
     card.addEventListener("click", (ev) => {
       if (moved) { ev.stopPropagation(); moved = false; return; }
       if (open) { ev.stopPropagation(); open = false; setPosition(0, true); return; }
+      // Taps on a video (play, pause, its controls) play the video; they do not open the post for editing
+      if (ev.target.closest && ev.target.closest("video")) return;
       onTap();
     });
     return wrapper;
@@ -1644,9 +1661,10 @@ function playGame(game, text) {
 
         const vid = document.createElement("video");
 
-        vid.src = safeMedia(e.video, "video");
+        vid.src = videoSrc(safeMedia(e.video, "video"));
 
         vid.controls = true;
+        vid.preload = "metadata"; // only the first frame and length load, so a list of videos does not download them all
         if (safeMedia(e.videoThumb, "image")) vid.poster = safeMedia(e.videoThumb, "image");
 
         vid.playsInline = true;
@@ -1681,6 +1699,7 @@ function playGame(game, text) {
     });
     // Keep the newest entry in view, at the bottom
     postList.scrollTop = postList.scrollHeight;
+    stickToBottom = true;
   }
 
   // Load an entry back into the form so it can be corrected and saved again
@@ -1700,7 +1719,7 @@ function playGame(game, text) {
     previewPdfName.textContent = currentPdfName;
     previewPdfBox.style.display = currentPdf ? "block" : "none";
     if (currentVideo) {
-      previewVideo.src = currentVideo;
+      previewVideo.src = videoSrc(currentVideo);
       previewVideoBox.style.display = "block";
     } else {
       previewVideoBox.style.display = "none";
@@ -1822,8 +1841,9 @@ function playGame(game, text) {
       }
       if (safeMedia(e.video, "video")) {
         const vid = document.createElement("video");
-        vid.src = safeMedia(e.video, "video");
+        vid.src = videoSrc(safeMedia(e.video, "video"));
         vid.controls = true;
+        vid.preload = "metadata"; // only the first frame and length load, so a list of videos does not download them all
         if (safeMedia(e.videoThumb, "image")) vid.poster = safeMedia(e.videoThumb, "image");
         vid.playsInline = true;
         vid.style.cssText = "width: 100%; border-radius: 8px; display: block; margin-bottom: 8px;";
@@ -1945,7 +1965,7 @@ function playGame(game, text) {
         }
         currentVideo = dataUrl;
         currentVideoThumb = thumb;
-        previewVideo.src = dataUrl;
+        previewVideo.src = videoSrc(dataUrl);
         if (thumb) previewVideo.poster = thumb;
         else previewVideo.removeAttribute("poster");
         previewVideoBox.style.display = "block";
