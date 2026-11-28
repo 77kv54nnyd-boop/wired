@@ -1,0 +1,52 @@
+# Wired
+
+Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
+
+Current version: **Alpha 0.1.60**
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `wired.html` | The app. Everything (styles, script, Lain rules and the LainJS engine) is in this one file. |
+| `doc.html` | The user documentation, linked from the version line in the app. |
+| `emoji_table.html` | All emoji that Wired understands, with the words that trigger them. |
+| `lainjs.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game. Also embedded in `wired.html`. |
+| `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |
+| `icon-180.png` | App icon for the Home Screen (180 × 180). |
+| `LICENSE` | The Lain License 1.0. |
+
+## Running it
+
+1. Open `wired.html` in a modern browser (Safari on iPhone works).
+2. Write a post in the box at the bottom and tap the arrow to send.
+3. Your posts are stored locally under the key `wired_chat`.
+
+To use it from the Home Screen, host the files on any web server with HTTPS (for example GitHub Pages), open `wired.html` in Safari, and choose **Share → Add to Home Screen**.
+
+## Features
+
+- **Posts:** text, one photo or one video per post, or one PDF (up to 1 MB). Each post shows its date and time, and a line with the character count and an estimated token count.
+- **Editing and deleting:** tap a post to edit it. Swipe a post to the left to reveal the delete button.
+- **Search:** the search button filters posts by text or emoji.
+- **Markdown:** basic formatting, and code blocks with syntax highlighting (including Arm ASL).
+- **Emoji:** words in a post can trigger emoji. See `emoji_table.html` for the full list. When exactly three identical emoji are used, the Lain answer uses the plural form.
+- **Lain:** the assistant answers questions based on earlier posts and fixed replies. Its answers start with 👩🏻Lain and are shown in curly quotes.
+- **Number game:** start it with `@👩🏻💻` and `gn`. You get 10 turns to guess the number.
+
+## Technical notes
+
+- Everything runs offline in the browser. There are no external scripts or stylesheets.
+- Photos are shrunk to a maximum of 900 px before saving. Videos are limited to 1.5 MB, PDFs to 1 MB, because browser storage is limited.
+- Saved posts are never overwritten if they cannot be read. The app shows an error instead.
+- The Lain rules and the game run inside LainJS, a restricted interpreter, so they cannot access the page's data directly.
+
+## Testing
+
+Tests were run in headless Chromium with Playwright: 50 engine unit tests, comparisons of the Lain answers and the game against earlier versions, and checks of PDF attachments and the character and token counts. Safari on iPhone has not been fully tested yet.
+
+## License
+
+Copyright (c) 2026 Robert J. Tomsons. All rights reserved.
+
+Wired is released under the **Lain License 1.0**. It is free for non-commercial use and sharing. Modified versions are for private use only. Commercial use requires written permission from the copyright holder. See `LICENSE` for the full terms.
