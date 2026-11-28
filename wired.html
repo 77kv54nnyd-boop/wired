@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.65</title>
+<title>wired Alpha 0.1.66</title>
 <style>
   :root {
     --bg: #f5f5f7;
@@ -127,7 +127,7 @@
   .version a { color: inherit; text-decoration: underline; }
   .version { text-align: left; color: var(--muted); font-size: 12px; margin: 0 0 4px; }
   .empty { color: var(--muted); text-align: center; margin-top: 30px; }
-  .searchOverlay { position: fixed; inset: 0; background: var(--bg); padding: 16px; overflow: hidden; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; }
+  .searchOverlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: var(--app-h, 100dvh); transform: translateZ(0); background: var(--bg); padding: 16px; overflow: hidden; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; }
   /* Results fill the middle; newest result sits at the bottom, next to the search bar */
   #searchList { order: 1; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; -ms-overflow-style: none; }
   #searchList::-webkit-scrollbar { display: none; }
@@ -1157,7 +1157,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.65";
+  const APP_VERSION = "0.1.66";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1804,7 +1804,15 @@ function playGame(game, text) {
     searchField.value = "";
     searchList.innerHTML = "";
     searchOverlay.hidden = false;
-    searchField.focus();
+    // Firefox on iPhone can leave a newly shown full-screen layer unpainted (black) until the next touch.
+    // Re-measure it, scroll to the top, and move focus to the search field after the layer has been drawn.
+    fitToViewport();
+    void searchOverlay.offsetHeight;
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => {
+      fitToViewport();
+      searchField.focus();
+    });
   });
   searchClose.addEventListener("click", () => { searchOverlay.hidden = true; });
   searchField.addEventListener("input", renderSearch);
