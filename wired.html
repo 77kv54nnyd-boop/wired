@@ -251,7 +251,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.96";
+  const APP_VERSION = "0.1.97";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -266,10 +266,11 @@ function playGame(game, text) {
     const h = vv ? vv.height : window.innerHeight;
     const top = vv ? vv.offsetTop : 0;
     const wasAtBottom = postList.scrollHeight - postList.scrollTop - postList.clientHeight < 40;
-    document.documentElement.style.setProperty("--app-h", h + "px");
-    document.documentElement.style.setProperty("--app-top", top + "px");
+    const root = document.documentElement.style;
+    if (root.getPropertyValue("--app-h") !== h + "px") root.setProperty("--app-h", h + "px");
+    if (root.getPropertyValue("--app-top") !== top + "px") root.setProperty("--app-top", top + "px");
     // iPhone can pan the whole page to show the text box. The page is fixed to the visible area, so any pan is undone here.
-    window.scrollTo(0, 0);
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
     if (wasAtBottom) postList.scrollTop = postList.scrollHeight;
   }
   if (window.visualViewport) {
@@ -718,13 +719,14 @@ function playGame(game, text) {
     }
   }
 
-  function renderList() {
-    const entries = loadEntries();
+  function renderList(list) {
+    const entries = list || loadEntries();
     postList.innerHTML = "";
     if (entries.length === 0) {
       postList.innerHTML = '<div class="empty">“Present Day, Present Time!”</div>';
       return;
     }
+    const rows = document.createDocumentFragment();
     entries.map((e, i) => ({ e, i })).forEach(({ e, i }) => {
       const div = document.createElement("div");
       div.className = "entry";
@@ -795,8 +797,9 @@ function playGame(game, text) {
         div.appendChild(em);
       }
 
-      postList.appendChild(makeSwipeable(div, () => deleteEntry(i), () => editEntry(i)));
+      rows.appendChild(makeSwipeable(div, () => deleteEntry(i), () => editEntry(i)));
     });
+    postList.appendChild(rows);
     // Keep the newest entry in view, at the bottom
     postList.scrollTop = postList.scrollHeight;
     stickToBottom = true;
@@ -1267,7 +1270,7 @@ function playGame(game, text) {
     previewVideoBox.style.display = "none";
     previewVideo.removeAttribute("src");
     updateState();
-    renderList();
+    renderList(entries);
   });
 
   renderList();
