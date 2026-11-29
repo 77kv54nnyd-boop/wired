@@ -13,7 +13,16 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.89</title>
+<meta name="description" content="Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.">
+<link rel="canonical" href="https://77kv54nnyd-boop.github.io/wired/wired.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wired">
+<meta property="og:title" content="Wired: offline micro-posting app">
+<meta property="og:description" content="Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.">
+<meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/wired.html">
+<meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://77kv54nnyd-boop.github.io/wired/license.html"}</script>
+<title>Wired: offline micro-posting app</title>
 <link rel="stylesheet" href="lain.css">
 <script>
   // Settings: the chosen look (light, dark or a colour theme) is saved in this browser. Without a choice, the device setting is used.
@@ -1050,11 +1059,10 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.89";
+  const APP_VERSION = "0.1.90";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
-  document.title = "wired Alpha " + APP_VERSION;
   const errorMsg = document.getElementById("errorMsg");
   const sendBtn = document.getElementById("sendBtn");
   const postList = document.getElementById("postList");
