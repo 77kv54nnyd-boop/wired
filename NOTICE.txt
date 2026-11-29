@@ -14,4 +14,9 @@ The colour names and colours are from the Ugly Game Framework by UGLY ARTIST GAM
 Copyright UGLY ARTIST GAME STUDIO, All Rights Reserved, 2023.
 Website: https://ugly-artist-studio.itch.io/ugly-game-framework
 The studio describes the colour set as inspired by the DawnBringer 32 palette.
-The colour names and values in lain.css are sampled from the studio's palette image and may differ slightly from the original file.
+The Lain License 1.0 is based on the licence in the Ugly Game Framework readme.txt. The Ugly Artist licence covers graphics only.
+
+DawnBringer 32 palette
+Created by DawnBringer: http://pixeljoint.com/p/23821.htm
+Palette page: https://lospec.com/palette-list/dawnbringer-32
+The colours in lain.css are inspired by this palette. They are sampled from the studio's palette image and are not exact copies of the 32 hex codes.
