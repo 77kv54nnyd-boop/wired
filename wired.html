@@ -13,7 +13,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.88</title>
+<title>wired Alpha 0.1.89</title>
 <link rel="stylesheet" href="lain.css">
 <script>
   // Settings: the chosen look (light, dark or a colour theme) is saved in this browser. Without a choice, the device setting is used.
@@ -1050,7 +1050,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.88";
+  const APP_VERSION = "0.1.89";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1880,8 +1880,8 @@ function playGame(game, text) {
     if (!b) return;
     setTheme(b.dataset.themeChoice);
     closeSettings();
-    // Safari reads the toolbar colour when a page loads, so a colour theme is applied again on reload
-    if (COLOR_CHOICES.includes(b.dataset.themeChoice)) location.reload();
+    // Safari reads the toolbar colour when a page loads, so the page is loaded again after every choice
+    location.reload();
   });
 
   // "+" menu: opens Files
