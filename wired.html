@@ -13,11 +13,11 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.82</title>
+<title>wired Alpha 0.1.83</title>
 <link rel="stylesheet" href="lain.css">
 <script>
   // Settings: the chosen theme (light or dark) is saved in this browser. Without a choice, the device setting is used.
-  (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* storage blocked: the device setting is used */ } })();
+  (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark" || t === "color") document.documentElement.setAttribute("data-theme", t); } catch { /* storage blocked: the device setting is used */ } })();
 </script>
 </head>
 <body>
@@ -55,6 +55,7 @@
       <div class="plus-menu" id="settingsMenu" role="menu" hidden>
         <button class="menu-item" id="themeLight" role="menuitemradio" aria-checked="false" data-theme-choice="light" data-label="Light mode">Light mode</button>
         <button class="menu-item" id="themeDark" role="menuitemradio" aria-checked="false" data-theme-choice="dark" data-label="Dark mode">Dark mode</button>
+        <button class="menu-item" id="themeColor" role="menuitemradio" aria-checked="false" data-theme-choice="color" data-label="Color mode">Color mode</button>
       </div>
     </div>
     <button class="plus-btn" id="searchBtn" aria-label="Search">
@@ -1042,7 +1043,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.82";
+  const APP_VERSION = "0.1.83";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1799,14 +1800,14 @@ function playGame(game, text) {
   function savedTheme() {
     try {
       const t = localStorage.getItem(THEME_KEY);
-      return t === "light" || t === "dark" ? t : null;
+      return t === "light" || t === "dark" || t === "color" ? t : null;
     } catch {
       return null;
     }
   }
   // Applies a theme ("light", "dark" or null for the device setting), saves it and marks the current choice
   function setTheme(t) {
-    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    if (t === "light" || t === "dark" || t === "color") document.documentElement.setAttribute("data-theme", t);
     else document.documentElement.removeAttribute("data-theme");
     try {
       if (t) localStorage.setItem(THEME_KEY, t);
