@@ -251,7 +251,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.97";
+  const APP_VERSION = "0.1.100";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -398,10 +398,14 @@ function playGame(game, text) {
   function textStats(text) {
     const chars = [...text].length;
     const tokens = Math.ceil(chars / 4); // rough estimate: about 4 characters per token
+    const frag = document.createDocumentFragment();
+    const rule = document.createElement("div");
+    rule.className = "statRule";
     const el = document.createElement("div");
     el.className = "time textStats";
     el.textContent = "Tokens: " + tokens + " Chars: " + chars;
-    return el;
+    frag.append(rule, el);
+    return frag;
   }
 
   // A PDF is only shown when it is a PDF data URL
@@ -691,6 +695,112 @@ function playGame(game, text) {
     }
   }
 
+  // Code box: a header with the label, Copy and full-screen buttons, and a line under the header
+  const CODE_ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+  const CODE_ICON_FULL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M10 20H4v-6"/><path d="M20 4l-6 6"/><path d="M4 20l6-6"/></svg>';
+  const CODE_ICON_BACK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>';
+  function codeBox(block, code) {
+    const box = document.createElement("div");
+    box.className = "md-codeBox";
+    const head = document.createElement("div");
+    head.className = "md-codeHead";
+    const label = document.createElement("span");
+    label.textContent = "Code";
+    const tools = document.createElement("span");
+    tools.className = "md-codeTools";
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.setAttribute("aria-label", "Copy code");
+    copyBtn.innerHTML = CODE_ICON_COPY;
+    const fullBtn = document.createElement("button");
+    fullBtn.type = "button";
+    fullBtn.setAttribute("aria-label", "Show code full screen");
+    fullBtn.innerHTML = CODE_ICON_FULL;
+    tools.append(copyBtn, fullBtn);
+    head.append(label, tools);
+    box.append(head, block);
+    // The buttons do not open the post for editing
+    copyBtn.addEventListener("click", async (ev) => {
+      ev.stopPropagation();
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        label.textContent = "Copied";
+        setTimeout(() => { label.textContent = "Code"; }, 1500);
+      } catch { /* clipboard blocked: nothing is copied */ }
+    });
+    fullBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      openCodeFull(code);
+    });
+    return box;
+  }
+  // The code in a full-screen view
+  function openCodeFull(code) {
+    const pre = document.createElement("pre");
+    pre.className = "md-code language-arm codeFullText";
+    pre.appendChild(code.cloneNode(true));
+    openFullPanel(pre);
+  }
+  // Any content in a full-screen view, closed with the back button
+  function openFullPanel(content) {
+    const panel = document.createElement("div");
+    panel.className = "codeFull";
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "plus-btn";
+    back.setAttribute("aria-label", "Close");
+    back.innerHTML = CODE_ICON_BACK;
+    panel.append(back, content);
+    back.addEventListener("click", (ev) => { ev.stopPropagation(); panel.remove(); });
+    document.body.appendChild(panel);
+  }
+
+  // Post header: date and time on the left; Copy and full-screen buttons on the right; a line under it
+  function postHeader(e) {
+    const frag = document.createDocumentFragment();
+    const header = document.createElement("div");
+    header.className = "entryHeader";
+    const stamp = e.time + (e.edited ? " \u00B7 Edited" : "");
+    const time = document.createElement("span");
+    time.className = "time";
+    time.textContent = stamp;
+    header.appendChild(time);
+    if (e.text) {
+      const tools = document.createElement("span");
+      tools.className = "md-codeTools";
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.setAttribute("aria-label", "Copy post");
+      copyBtn.innerHTML = CODE_ICON_COPY;
+      const fullBtn = document.createElement("button");
+      fullBtn.type = "button";
+      fullBtn.setAttribute("aria-label", "Show post full screen");
+      fullBtn.innerHTML = CODE_ICON_FULL;
+      // The buttons do not open the post for editing
+      copyBtn.addEventListener("click", async (ev) => {
+        ev.stopPropagation();
+        try {
+          await navigator.clipboard.writeText(e.text);
+          time.textContent = "Copied";
+          setTimeout(() => { time.textContent = stamp; }, 1500);
+        } catch { /* clipboard blocked: nothing is copied */ }
+      });
+      fullBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const body = document.createElement("div");
+        body.className = "text";
+        renderLainScript(body, e.text);
+        openFullPanel(body);
+      });
+      tools.append(copyBtn, fullBtn);
+      header.appendChild(tools);
+    }
+    const rule = document.createElement("div");
+    rule.className = "statRule";
+    frag.append(header, rule);
+    return frag;
+  }
+
   function renderLainScript(parent, source) {
     const lines = source.split("\n");
     for (let i = 0; i < lines.length; i++) {
@@ -703,7 +813,7 @@ function playGame(game, text) {
           const code = document.createElement("code");
           highlightCode(code, lines.slice(i + 1, end).join("\n"));
           block.appendChild(code);
-          parent.appendChild(block);
+          parent.appendChild(codeBox(block, code));
           i = end;
           continue;
         }
@@ -731,15 +841,7 @@ function playGame(game, text) {
       const div = document.createElement("div");
       div.className = "entry";
 
-      const entryHeader = document.createElement("div");
-      entryHeader.className = "entryHeader";
-
-      const time = document.createElement("span");
-      time.className = "time";
-      time.textContent = e.time + (e.edited ? " · Edited" : "");
-
-      entryHeader.appendChild(time);
-      div.appendChild(entryHeader);
+      div.appendChild(postHeader(e));
 
 
       if (safeMedia(e.photo, "image")) {
@@ -923,14 +1025,8 @@ function playGame(game, text) {
       const div = document.createElement("div");
       div.className = "entry";
 
-      // Same header as the posting page: date on the left
-      const entryHeader = document.createElement("div");
-      entryHeader.className = "entryHeader";
-      const time = document.createElement("span");
-      time.className = "time";
-      time.textContent = e.time + (e.edited ? " · Edited" : "");
-      entryHeader.appendChild(time);
-      div.appendChild(entryHeader);
+      // Same header as the posting page
+      div.appendChild(postHeader(e));
 
       if (safeMedia(e.photo, "image")) {
 

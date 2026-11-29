@@ -246,3 +246,18 @@ html.doc-page, html.doc-page body { height: auto; }
 /* Back buttons on the documentation pages and the license text */
 .backLink { text-decoration: none; margin-bottom: 12px; }
 pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 14px; line-height: 1.5; margin: 0; }
+/* Post outline and lines: the same colour as the buttons (--line) */
+.entry { border: 1px solid var(--line); }
+.statRule { height: 1px; background: var(--line); margin: 8px 0 6px; }
+/* Code box in posts */
+.md-codeBox { margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.md-codeHead { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.md-codeTools { display: flex; gap: 2px; }
+.md-codeTools button { width: 36px; height: 36px; padding: 0; border: none; border-radius: 8px; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.md-codeTools svg { width: 20px; height: 20px; }
+.md-codeBox pre.md-code { margin: 0; border-radius: 0; }
+.entryHeader .md-codeTools { margin: -6px -6px -6px 0; }
+/* Full-screen code */
+.codeFull { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); padding: 16px; box-sizing: border-box; overflow: auto; z-index: 20; }
+.codeFull .plus-btn { margin-bottom: 12px; }
+.codeFull pre.codeFullText { white-space: pre; overflow: auto; margin: 0; border-radius: 8px; }
