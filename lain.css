@@ -124,6 +124,16 @@ html.doc-page, html.doc-page body { height: auto; }
     --line: var(--oiled-cedar); --btn-bg: var(--noble-skin); --btn-text: var(--blood-ruby); --btn-disabled: var(--nightsteel);
     --head: var(--dune); --send: var(--dwarf-beard); --del: var(--chaos-orb); --bold: var(--birds-nest);
   }
+  :root[data-theme="color"][data-palette="chaos"] {
+    --bg: var(--chaos-orb); --card: var(--odd-mite); --text: var(--paladins-soul); --muted: var(--witchers-hair);
+    --line: var(--capitals-banner); --btn-bg: var(--paladins-soul); --btn-text: var(--chaos-orb); --btn-disabled: var(--nightsteel);
+    --head: var(--princess-lake); --send: var(--dwarf-beard); --del: var(--pig-tail); --bold: var(--bard-panties);
+  }
+  :root[data-theme="color"][data-palette="snow"] {
+    --bg: var(--ice-desert); --card: var(--paladins-soul); --text: var(--chaos-orb); --muted: var(--stoneheart);
+    --line: var(--witchers-hair); --btn-bg: var(--chaos-orb); --btn-text: var(--paladins-soul); --btn-disabled: var(--witchers-hair);
+    --head: var(--wizards-hat); --send: var(--dwarf-beard); --del: var(--pig-tail); --bold: var(--bard-panties);
+  }
   html, body { height: 100%; }
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); position: fixed; top: var(--app-top, 0px); left: 0; right: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
   /* Post list fills the middle; newest post sits at the bottom, next to the text box */
