@@ -6,17 +6,17 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Alpha 0.1.95**
+Current version: **Alpha 0.1.96**
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `wired.html` | The app. The script, the Lain rules and the LainJS engine are in this one file. Its styles are in `lain.css`. |
+| `wired.html` | The app. The script and the Lain rules are in this file. Its styles are in `lain.css`, and it loads the LainJS engine from `lain.js`. Keep both files together. |
 | `lain.css` | LainCSS: the colour palette (named after the tiles of the Ugly Artist Game Studio palette) and the styles of all pages. Every page links to it. |
 | `doc.html` | The user documentation, linked from the version line in the app. |
 | `emoji_table.html` | All emoji that Wired understands, with the words that trigger them. |
-| `lain.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game. Also embedded in `wired.html`. |
+| `lain.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game. Loaded by `wired.html`. |
 | `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |
 | `robots.txt` | Tells search engines which pages may be crawled and where the sitemap is. |
 | `sitemap.xml` | List of the public pages for search engines. |
@@ -49,7 +49,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 
 ## Technical notes
 
-- Everything runs offline in the browser. There are no external scripts. The only stylesheet is `lain.css`, next to the pages.
+- Everything runs offline in the browser. There are no external scripts. The stylesheet is `lain.css` and the engine is `lain.js`, both next to the pages.
 - Photos are shrunk to a maximum of 900 px before saving. Videos are limited to 1.5 MB, PDFs to 1 MB, because browser storage is limited.
 - Saved posts are never overwritten if they cannot be read. The app shows an error instead.
 - The Lain rules and the game run inside LainJS, a restricted interpreter, so they cannot access the page's data directly.
