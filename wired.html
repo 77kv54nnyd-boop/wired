@@ -13,11 +13,11 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.85</title>
+<title>wired Alpha 0.1.86</title>
 <link rel="stylesheet" href="lain.css">
 <script>
   // Settings: the chosen look (light, dark or a colour theme) is saved in this browser. Without a choice, the device setting is used.
-  (function () { try { var m = { light: ["light"], dark: ["dark"], chaos: ["color", "chaos"], snow: ["color", "snow"], forest: ["color", "forest"], ocean: ["color", "ocean"], ember: ["color", "ember"] }, t = localStorage.getItem("wired_theme"); if (t && Object.prototype.hasOwnProperty.call(m, t)) { document.documentElement.setAttribute("data-theme", m[t][0]); if (m[t][1]) document.documentElement.setAttribute("data-palette", m[t][1]); } } catch { /* storage blocked: the device setting is used */ } })();
+  (function () { try { var m = { light: ["light"], dark: ["dark"], chaos: ["color", "chaos"], snow: ["color", "snow"], forest: ["color", "forest"], ocean: ["color", "ocean"], ember: ["color", "ember"] }, t = localStorage.getItem("wired_theme"); if (t && Object.prototype.hasOwnProperty.call(m, t)) { document.documentElement.setAttribute("data-theme", m[t][0]); if (m[t][1]) document.documentElement.setAttribute("data-palette", m[t][1]); if (m[t][0] === "color") { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()); } } } catch { /* storage blocked: the device setting is used */ } })();
 </script>
 </head>
 <body>
@@ -1050,7 +1050,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.85";
+  const APP_VERSION = "0.1.86";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1837,6 +1837,9 @@ function playGame(game, text) {
       if (t) localStorage.setItem(THEME_KEY, t);
       else localStorage.removeItem(THEME_KEY);
     } catch { /* storage blocked: the choice lasts until the page is closed */ }
+    // Browser toolbar tint: the colour themes use their own background; Light and Dark keep black
+    const tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute("content", look && look[0] === "color" ? getComputedStyle(root).getPropertyValue("--bg").trim() : "#000000");
     themeButtons.forEach((b) => {
       const on = b.dataset.themeChoice === t;
       b.setAttribute("aria-checked", String(on));

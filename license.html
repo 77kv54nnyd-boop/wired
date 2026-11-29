@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="lain.css">
 <script>
   // Settings: the chosen theme (light or dark) is saved in this browser. Without a choice, the device setting is used.
-  (function () { try { var m = { light: ["light"], dark: ["dark"], chaos: ["color", "chaos"], snow: ["color", "snow"], forest: ["color", "forest"], ocean: ["color", "ocean"], ember: ["color", "ember"] }, t = localStorage.getItem("wired_theme"); if (t && Object.prototype.hasOwnProperty.call(m, t)) { document.documentElement.setAttribute("data-theme", m[t][0]); if (m[t][1]) document.documentElement.setAttribute("data-palette", m[t][1]); } } catch { /* storage blocked: the device setting is used */ } })();
+  (function () { try { var m = { light: ["light"], dark: ["dark"], chaos: ["color", "chaos"], snow: ["color", "snow"], forest: ["color", "forest"], ocean: ["color", "ocean"], ember: ["color", "ember"] }, t = localStorage.getItem("wired_theme"); if (t && Object.prototype.hasOwnProperty.call(m, t)) { document.documentElement.setAttribute("data-theme", m[t][0]); if (m[t][1]) document.documentElement.setAttribute("data-palette", m[t][1]); if (m[t][0] === "color") { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()); } } } catch { /* storage blocked: the device setting is used */ } })();
 </script>
 </head>
 <body class="doc">

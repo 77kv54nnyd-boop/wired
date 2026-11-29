@@ -129,6 +129,8 @@ html.doc-page, html.doc-page body { height: auto; }
     --line: var(--capitals-banner); --btn-bg: var(--paladins-soul); --btn-text: var(--chaos-orb); --btn-disabled: var(--nightsteel);
     --head: var(--princess-lake); --send: var(--dwarf-beard); --del: var(--pig-tail); --bold: var(--bard-panties);
   }
+  /* The page behind the browser toolbars takes the theme's background (only in Color mode) */
+  :root[data-theme="color"] { background: var(--bg); }
   :root[data-theme="color"][data-palette="snow"] {
     --bg: var(--ice-desert); --card: var(--paladins-soul); --text: var(--chaos-orb); --muted: var(--stoneheart);
     --line: var(--witchers-hair); --btn-bg: var(--chaos-orb); --btn-text: var(--paladins-soul); --btn-disabled: var(--witchers-hair);
