@@ -2,9 +2,16 @@ Lain License 1.0
 Copyright (c) 2026 Robert J. Tomsons. All rights reserved.
 See LICENSE for the full terms. The Lain License applies to Wired itself; the third-party software below keeps its own license.
 
-Wired contains the following third-party software:
+Wired contains the following third-party software and material:
 
 LainPDF (lainpdf.mjs, lainpdf.worker.mjs)
 Based on pdf.js 6.2.108, Copyright 2024 Mozilla Foundation and contributors.
 Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
 Used unchanged. The full license notice is included in the files themselves.
+
+LainCSS colour palette (lain.css)
+The colour names and colours are from the Ugly Game Framework by UGLY ARTIST GAME STUDIO.
+Copyright UGLY ARTIST GAME STUDIO, All Rights Reserved, 2023.
+Website: https://ugly-artist-studio.itch.io/ugly-game-framework
+The studio describes the colour set as inspired by the DawnBringer 32 palette.
+The colour names and values in lain.css are sampled from the studio's palette image and may differ slightly from the original file.
