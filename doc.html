@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="lain.css">
 <script>
   // Settings: the chosen theme (light or dark) is saved in this browser. Without a choice, the device setting is used.
-  (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark" || t === "color") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+  (function () { try { var m = { light: ["light"], dark: ["dark"], chaos: ["dark"], snow: ["light"], forest: ["color", "forest"], ocean: ["color", "ocean"], ember: ["color", "ember"] }, t = localStorage.getItem("wired_theme"); if (t && Object.prototype.hasOwnProperty.call(m, t)) { document.documentElement.setAttribute("data-theme", m[t][0]); if (m[t][1]) document.documentElement.setAttribute("data-palette", m[t][1]); } } catch { /* storage blocked: the device setting is used */ } })();
 </script>
 </head>
 <body class="doc">
@@ -30,7 +30,7 @@
     <h2>1. Writing posts and the buttons</h2>
     <ul>
       <li><strong>Text box (bottom):</strong> type your post here. There is no character limit. Each emoji counts as one character.</li>
-      <li><strong>Settings (gear):</strong> opens a menu to choose light or dark mode. The choice is saved in this browser and is also used on the documentation pages.</li>
+      <li><strong>Settings (gear):</strong> opens a menu with Light mode, Dark mode and Color mode. Color mode opens five colour themes: Chaos (dark), Snow (light), Forest, Ocean and Ember. The choice is saved in this browser and is also used on the documentation pages.</li>
       <li><strong>Magnifier (Search):</strong> opens the search page (see section 2).</li>
       <li><strong>Plus (+):</strong> opens a menu with <em>Files</em>. Pick one photo, one video or one PDF. A post can have only one attachment.</li>
       <li><strong>Chevron (&rsaquo;):</strong> opens the iPhone share sheet with the text from the box and the attached photo, video or PDF, so you can send them to another app, such as Claude.</li>

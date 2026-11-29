@@ -73,7 +73,7 @@ html.doc-page, html.doc-page body { height: auto; }
 .doc .emo-grid td:first-child { font-size: 22px; width: 52px; }
 .doc a { color: inherit; }
 .doc h1, .doc h2, .doc h3 { color: var(--head); }
-.doc strong, .doc b { color: #d2a8ff; font-weight: 700; }
+.doc strong, .doc b { color: var(--bold, #d2a8ff); font-weight: 700; }
 
 /* Shared styles of the app and the documentation pages */
 :root {
@@ -108,6 +108,22 @@ html.doc-page, html.doc-page body { height: auto; }
     --btn-text: #000000;
     --btn-disabled: #48484a;
   }
+  /* Color mode: the colour themes (data-palette). Chaos and Snow use the dark and light looks above. */
+  :root[data-theme="color"][data-palette="forest"] {
+    --bg: var(--tearforest); --card: var(--poison-ivy); --text: var(--paladins-soul); --muted: var(--frog-orchid);
+    --line: var(--elfs-garmet); --btn-bg: var(--paladins-soul); --btn-text: var(--tearforest); --btn-disabled: var(--nightsteel);
+    --head: var(--frog-orchid); --send: var(--toxic-tongue); --del: var(--blood-ruby); --bold: var(--birds-nest);
+  }
+  :root[data-theme="color"][data-palette="ocean"] {
+    --bg: var(--imperial-armor); --card: var(--capitals-banner); --text: var(--paladins-soul); --muted: var(--ice-desert);
+    --line: var(--wizards-hat); --btn-bg: var(--paladins-soul); --btn-text: var(--imperial-armor); --btn-disabled: var(--nightsteel);
+    --head: var(--frost); --send: var(--princess-lake); --del: var(--pig-tail); --bold: var(--ice-desert);
+  }
+  :root[data-theme="color"][data-palette="ember"] {
+    --bg: var(--blood-ruby); --card: var(--deep-purple); --text: var(--noble-skin); --muted: var(--dune);
+    --line: var(--oiled-cedar); --btn-bg: var(--noble-skin); --btn-text: var(--blood-ruby); --btn-disabled: var(--nightsteel);
+    --head: var(--dune); --send: var(--dwarf-beard); --del: var(--chaos-orb); --bold: var(--birds-nest);
+  }
   html, body { height: 100%; }
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); position: fixed; top: var(--app-top, 0px); left: 0; right: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
   /* Post list fills the middle; newest post sits at the bottom, next to the text box */
@@ -132,7 +148,7 @@ html.doc-page, html.doc-page body { height: auto; }
   .plus-menu { position: absolute; bottom: 48px; left: 0; min-width: 190px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-sizing: border-box; z-index: 5; }
   .plus-menu[hidden] { display: none; }
   .menu-item { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); font-size: 16px; font-family: inherit; padding: 10px 12px; border-radius: 10px; }
-  .send-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: #c96442; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+  .send-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: var(--send, #c96442); color: #ffffff; display: flex; align-items: center; justify-content: center; }
   .send-btn:disabled { background: var(--btn-disabled); }
   .send-btn svg { width: 20px; height: 20px; }
 
@@ -159,7 +175,7 @@ html.doc-page, html.doc-page body { height: auto; }
   .swipeWrap { position: relative; overflow: hidden; border-radius: 10px; margin-bottom: 10px; }
   .swipeWrap > .entry { margin-bottom: 0; }
   .swipeCard { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-  .trash-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: #ff3b30; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+  .trash-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: var(--del, #ff3b30); color: #ffffff; display: flex; align-items: center; justify-content: center; }
   .trash-btn svg { width: 20px; height: 20px; }
   .text { font-size: 17px; white-space: pre-wrap; word-wrap: break-word; }
   .md-line:empty::before { content: "\00a0"; }
@@ -210,6 +226,9 @@ html.doc-page, html.doc-page body { height: auto; }
 .postImage { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; background: #fff; }
 .postVideo { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; }
 .postLink { display: block; margin-bottom: 8px; color: inherit; }
+/* Color mode submenu: indented entries inside the settings menu */
+.menu-item.sub { padding-left: 26px; }
+#colorMenu[hidden] { display: none; }
 /* Back buttons on the documentation pages and the license text */
 .backLink { text-decoration: none; margin-bottom: 12px; }
 pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 14px; line-height: 1.5; margin: 0; }
