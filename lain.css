@@ -241,6 +241,8 @@ html.doc-page, html.doc-page body { height: auto; }
 /* Color mode submenu: indented entries inside the settings menu */
 .menu-item.sub { padding-left: 26px; }
 #colorMenu[hidden] { display: none; }
+/* Heading for search engines and screen readers only: not shown on screen */
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Back buttons on the documentation pages and the license text */
 .backLink { text-decoration: none; margin-bottom: 12px; }
 pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 14px; line-height: 1.5; margin: 0; }

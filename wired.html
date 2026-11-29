@@ -30,6 +30,7 @@
 </script>
 </head>
 <body>
+<h1 class="srOnly">Wired</h1>
 <div id="postList"></div>
 
 <div class="composer" id="composer">
@@ -43,7 +44,7 @@
   <div class="errorMsg" id="errorMsg"></div>
 
   <div class="preview" id="preview">
-    <img id="previewImage" alt="">
+    <img id="previewImage" alt="Preview of the attached photo">
     <button class="circleX" id="removePhotoBtn" aria-label="Remove photo">
       <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
     </button>
@@ -1059,7 +1060,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.90";
+  const APP_VERSION = "0.1.91";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1278,7 +1279,7 @@ function playGame(game, text) {
   function pdfPreviewFor(e) {
     const src = safePdf(e.pdf);
     const img = document.createElement("img");
-    img.alt = "";
+    img.alt = "First page of the attached PDF";
     img.className = "postImage";
     if (lainPdfCache.has(src)) {
       img.src = lainPdfCache.get(src);
@@ -1557,7 +1558,7 @@ function playGame(game, text) {
         img.src = safeMedia(e.photo, "image");
 
 
-        img.alt = "";
+        img.alt = "Photo in this post";
 
 
         div.appendChild(img);
@@ -1743,7 +1744,7 @@ function playGame(game, text) {
 
         img.src = safeMedia(e.photo, "image");
 
-        img.alt = "";
+        img.alt = "Photo in this post";
 
         div.appendChild(img);
 
