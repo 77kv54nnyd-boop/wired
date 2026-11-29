@@ -1060,7 +1060,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.91";
+  const APP_VERSION = "0.1.92";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1425,7 +1425,7 @@ function playGame(game, text) {
     return lainRun("lain-game", "playGame(game, text);", { game: game, text: text, GUESS_MAX_TURNS: GUESS_MAX_TURNS, Math: Math });
   }
 
-  // Markdown for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
+  // LainScript for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
   function addInlineMarkdown(parent, s) {
     const pattern = /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\))/g;
     let last = 0;
@@ -1453,7 +1453,7 @@ function playGame(game, text) {
     if (last < s.length) parent.appendChild(document.createTextNode(s.slice(last)));
   }
 
-  // Block Markdown: one row per line; "# " heading, "> " quote, "- " list item.
+  // Block LainScript: one row per line; "# " heading, "> " quote, "- " list item.
   // A code block is a line with only {{ , the code lines, and a line with only }}
   // Syntax colouring for {{ }} blocks: C and Arm pseudocode (ASL) keywords, strings, numbers, comments. Builds DOM spans only (no innerHTML).
   const CODE_KEYWORDS = new Set(["auto","break","case","char","const","continue","default","do","double","else","enum","extern","float","for","goto","if","int","long","register","return","short","signed","sizeof","static","struct","switch","typedef","union","unsigned","void","volatile","while","bool","true","false","NULL","then","elsif","end","when","otherwise","to","downto","repeat","until","func","let","var","constant","integer","bits","boolean","enumeration","record","array","type","of","in","and","or","not","assert","TRUE","FALSE","DIV","MOD","EOR","UNDEFINED","UNPREDICTABLE","IMPLEMENTATION_DEFINED","SEE"]);
