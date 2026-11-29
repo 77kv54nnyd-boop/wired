@@ -248,7 +248,7 @@ html.doc-page, html.doc-page body { height: auto; }
 pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 14px; line-height: 1.5; margin: 0; }
 /* Post outline and lines: the same colour as the buttons (--line) */
 .entry { border: 1px solid var(--line); }
-.statRule { height: 1px; background: var(--line); margin: 8px 0 6px; }
+.statRule { height: 1px; background: var(--line); margin: 8px -12px 6px; }
 /* Code box in posts */
 .md-codeBox { margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .md-codeHead { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
