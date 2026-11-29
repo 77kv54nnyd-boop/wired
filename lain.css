@@ -1,0 +1,212 @@
+/*
+ * Lain License 1.0
+ * Copyright (c) 2026 Robert J. Tomsons. All rights reserved.
+ * Free for non-commercial use and sharing. Modified versions for private use only.
+ * Commercial use requires written permission. See LICENSE.
+ * Provided AS IS, without warranty.
+ *
+ * LainCSS: the styles of all Wired pages and the colour palette below.
+ * The palette (names and colours) is from Ugly Artist Game Studio, All Rights Reserved, 2023.
+ */
+
+:root {
+  --chaos-orb: #000000;
+  --odd-mite: #191933;
+  --deep-purple: #331933;
+  --oiled-cedar: #663319;
+  --rope: #7f4c33;
+  --dwarf-beard: #cc6633;
+  --dune: #cc9966;
+  --noble-skin: #e5b299;
+  --birds-nest: #e5e533;
+  --frog-orchid: #99cc4c;
+  --toxic-tongue: #66b219;
+  --elfs-garmet: #337f66;
+  --tearforest: #336619;
+  --gnome-poo: #4c3319;
+  --poison-ivy: #193333;
+  --capitals-banner: #333366;
+  --imperial-armor: #194c7f;
+  --wizards-hat: #4c66cc;
+  --princess-lake: #4c99ff;
+  --frost: #4ccccc;
+  --ice-desert: #b2cce5;
+  --paladins-soul: #ffffff;
+  --witchers-hair: #9999b2;
+  --teaspoon: #7f667f;
+  --stoneheart: #666666;
+  --nightsteel: #4c4c4c;
+  --love-powder: #66337f;
+  --blood-ruby: #991919;
+  --pig-tail: #cc4c4c;
+  --bard-panties: #cc66b2;
+  --marshlands: #7f7f33;
+  --rotten-swamp: #7f6619;
+}
+
+/* Documentation pages: first, so the Prism rules below keep their place in the cascade */
+/* Documentation pages: the class doc-page is set on the html element of each page */
+html.doc-page { --head: #0a64d6; }
+@media (prefers-color-scheme: dark) {
+  html.doc-page:not([data-theme="light"]) { --head: #6cb6ff; }
+}
+html.doc-page[data-theme="dark"] { --head: #6cb6ff; }
+html.doc-page body { font-family: -apple-system, sans-serif; margin: 0 auto; padding: 16px; max-width: 640px; background: var(--bg); color: var(--text); height: auto; box-sizing: border-box; display: block; overflow: auto; position: static; }
+html.doc-page, html.doc-page body { height: auto; }
+/* Documentation pages (html.doc-page): same colours and fonts as the app, scrollable */
+.doc h1 { font-size: 26px; margin: 8px 0 4px; }
+.doc .lead { color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
+.doc h2 { font-size: 19px; margin: 0 0 10px; }
+.doc .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+.doc p, .doc li { line-height: 1.5; }
+.doc ul { padding-left: 20px; margin: 6px 0; }
+.doc li { margin-bottom: 6px; }
+.doc table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.doc td, .doc th { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.doc th { color: var(--muted); font-weight: 600; }
+.doc code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; background: var(--line); padding: 1px 5px; border-radius: 4px; }
+.doc pre { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: var(--line); padding: 10px; border-radius: 8px; overflow-x: auto; margin: 8px 0; }
+.doc .emo-grid { width: 100%; }
+.doc .emo-grid td:first-child { font-size: 22px; width: 52px; }
+.doc a { color: inherit; }
+.doc h1, .doc h2, .doc h3 { color: var(--head); }
+.doc strong, .doc b { color: #d2a8ff; font-weight: 700; }
+
+/* Shared styles of the app and the documentation pages */
+:root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --text: #111111;
+    --muted: #888888;
+    --line: #cccccc;
+    --btn-bg: #111111;
+    --btn-text: #ffffff;
+    --btn-disabled: #aaaaaa;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #000000;
+      --card: #1c1c1e;
+      --text: #f2f2f2;
+      --muted: #8e8e93;
+      --line: #3a3a3c;
+      --btn-bg: #f2f2f2;
+      --btn-text: #000000;
+      --btn-disabled: #48484a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #000000;
+    --card: #1c1c1e;
+    --text: #f2f2f2;
+    --muted: #8e8e93;
+    --line: #3a3a3c;
+    --btn-bg: #f2f2f2;
+    --btn-text: #000000;
+    --btn-disabled: #48484a;
+  }
+  html, body { height: 100%; }
+  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); position: fixed; top: var(--app-top, 0px); left: 0; right: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
+  /* Post list fills the middle; newest post sits at the bottom, next to the text box */
+  #postList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding-bottom: 8px; }
+  #postList > :first-child { margin-top: auto; }
+  /* Posts keep their full height in the list instead of being squeezed (and cut off) */
+  #postList > *, #searchList > * { flex-shrink: 0; }
+  /* Hide the scrollbar; the list still scrolls */
+  #postList { scrollbar-width: none; -ms-overflow-style: none; }
+  #postList::-webkit-scrollbar { display: none; }
+
+  /* Composer card: text, counters, previews and the button row in one box */
+  .composer { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 14px 14px 12px; box-sizing: border-box; margin-bottom: 12px; }
+  .composer textarea { width: 100%; box-sizing: border-box; min-height: 22px; line-height: 22px; overflow: hidden; font-size: 17px; padding: 0; border: none; background: transparent; color: var(--text); font-family: inherit; resize: none; outline: none; }
+  .composer textarea::placeholder { color: var(--muted); }
+  /* While a video is attached, the prompt text is hidden */
+  .composer textarea.hasVideo::placeholder { color: transparent; }
+  .composerBar { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 6px; }
+  .plus-wrap { position: relative; }
+  .plus-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: var(--line); color: var(--text); display: flex; align-items: center; justify-content: center; }
+  .plus-btn svg { width: 20px; height: 20px; }
+  .plus-menu { position: absolute; bottom: 48px; left: 0; min-width: 190px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-sizing: border-box; z-index: 5; }
+  .plus-menu[hidden] { display: none; }
+  .menu-item { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); font-size: 16px; font-family: inherit; padding: 10px 12px; border-radius: 10px; }
+  .send-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: #c96442; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+  .send-btn:disabled { background: var(--btn-disabled); }
+  .send-btn svg { width: 20px; height: 20px; }
+
+  .errorMsg { color: var(--muted); font-size: 13px; min-height: 16px; margin-top: 4px; }
+  .hiddenInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .preview { position: relative; margin: 8px 0 12px; display: none; }
+  .preview img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; display: block; }
+  .circleX { width: 21px; height: 21px; min-width: 21px; padding: 0; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; }
+  .circleX svg { width: 9px; height: 9px; }
+  .preview .circleX { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); color: #fff; }
+  /* The video shows its own controls (full screen, picture in picture, mute), so its remove button sits above the video, on the right */
+  /* The box is only as wide as the video, so the remove button sits over the video's top right corner */
+  #previewVideoBox { width: fit-content; max-width: 100%; }
+  #previewVideoBox .circleX { position: static; margin: 0 0 6px auto; }
+  .pdfPreview { padding: 16px 44px 16px 14px; background: var(--card); border-radius: 10px; color: var(--text); font-size: 15px; word-break: break-all; }
+  .entry { background: var(--card); border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+  .entryHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .entryHeader .time { line-height: 18px; }
+  .time { color: var(--muted); font-size: 13px; }
+  .textStats { text-align: left; margin-top: 8px; }
+  .entry .circleX { width: 18px; height: 18px; min-width: 18px; }
+  .entry .circleX svg { width: 8px; height: 8px; }
+  .entry img { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; }
+  .swipeWrap { position: relative; overflow: hidden; border-radius: 10px; margin-bottom: 10px; }
+  .swipeWrap > .entry { margin-bottom: 0; }
+  .swipeCard { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .trash-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: #ff3b30; color: #ffffff; display: flex; align-items: center; justify-content: center; }
+  .trash-btn svg { width: 20px; height: 20px; }
+  .text { font-size: 17px; white-space: pre-wrap; word-wrap: break-word; }
+  .md-line:empty::before { content: "\00a0"; }
+  .md-heading { font-weight: 700; font-size: 1.15em; }
+  .md-quote { border-left: 3px solid var(--line); padding-left: 10px; color: var(--muted); }
+  .md-code { margin: 6px 0; padding: 10px; background: var(--line); border-radius: 8px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .md-code code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: none; padding: 0; }
+  /* Prism theme: B4T Classic A dark (Bram de Haan), used for code blocks */
+  code[class*='language-'], pre[class*='language-'] { color: #f9f6f6; background: none; font-family: Consolas, Menlo, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; -moz-tab-size: 4; -o-tab-size: 4; tab-size: 4; -webkit-hyphens: none; -moz-hyphens: none; -ms-hyphens: none; hyphens: none; }
+  pre[class*='language-']::-moz-selection, pre[class*='language-'] ::-moz-selection, code[class*='language-']::-moz-selection, code[class*='language-'] ::-moz-selection { background: #932d1f; }
+  pre[class*='language-']::selection, pre[class*='language-'] ::selection, code[class*='language-']::selection, code[class*='language-'] ::selection { background: #932d1f; }
+  pre[class*='language-'] { padding: 1em; margin: .5em 0; overflow: auto; }
+  pre[class*='language-'] { background: #211d1c; }
+  .token.comment, .token.prolog, .token.doctype, .token.cdata { color: #4d4342; }
+  .token.punctuation { color: #4d4342; }
+  .token.property, .token.tag, .token.boolean, .token.constant, .token.symbol, .token.deleted { color: #eb75c0; }
+  .token.selector, .token.attr-name, .token.string, .token.char, .token.builtin, .token.inserted { color: #fbbab1; }
+  .token.operator, .token.entity, .token.url { color: #91a404; background: #211d1c80; }
+  .token.number, .token.atrule, .token.attr-value, .token.keyword { color: #f3cd91; }
+  .token.function, .token.class-name { color: #eb75c0; }
+  .token.regex, .token.important, .token.variable { color: #91a404; }
+  .token.important, .token.bold { font-weight: bold; }
+  .token.italic { font-style: italic; }
+  .token.entity { cursor: help; }
+  /* Code blocks wrap their lines so a horizontal swipe reaches the post (overrides the theme) */
+  pre.md-code { white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; }
+  .text code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; background: var(--line); padding: 0 4px; border-radius: 4px; }
+  .text a { color: inherit; text-decoration: underline; }
+  .emojis { font-size: 24px; margin-top: 6px; }
+  .version a { color: inherit; text-decoration: underline; }
+  .version { text-align: left; color: var(--muted); font-size: 12px; margin: 0 0 4px; }
+  .empty { color: var(--muted); text-align: center; margin-top: 30px; }
+  .searchOverlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: var(--app-h, 100dvh); transform: translateZ(0); background: var(--bg); padding: 16px; overflow: hidden; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; }
+  /* Results fill the middle; newest result sits at the bottom, next to the search bar */
+  #searchList { order: 1; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; -ms-overflow-style: none; }
+  #searchList::-webkit-scrollbar { display: none; }
+  #searchList > :first-child { margin-top: auto; }
+  .searchOverlay[hidden] { display: none; }
+  .searchHeader { order: 2; flex-shrink: 0; display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .searchHeader input { flex: 1; min-width: 0; height: 40px; font-size: 17px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; box-sizing: border-box; outline: none; }
+  .searchHeader input::placeholder { color: var(--muted); }
+  .filter-btn { height: 40px; font-size: 14px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; white-space: nowrap; box-sizing: border-box; }
+  .filter-btn[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
+
+/* Video preview in the composer: its size is set by the script from the shape of the video */
+#previewVideo { max-width: 100%; max-height: 200px; border-radius: 10px; display: block; }
+/* Pictures, videos and links inside posts */
+.postImage { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; background: #fff; }
+.postVideo { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; }
+.postLink { display: block; margin-bottom: 8px; color: inherit; }
+/* Back buttons on the documentation pages and the license text */
+.backLink { text-decoration: none; margin-bottom: 12px; }
+pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 14px; line-height: 1.5; margin: 0; }
