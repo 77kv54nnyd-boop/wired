@@ -1060,7 +1060,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.92";
+  const APP_VERSION = "0.1.93";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1426,7 +1426,7 @@ function playGame(game, text) {
   }
 
   // LainScript for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
-  function addInlineMarkdown(parent, s) {
+  function addInlineLainScript(parent, s) {
     const pattern = /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\))/g;
     let last = 0;
     let m;
@@ -1499,7 +1499,7 @@ function playGame(game, text) {
     }
   }
 
-  function renderMarkdown(parent, source) {
+  function renderLainScript(parent, source) {
     const lines = source.split("\n");
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -1522,7 +1522,7 @@ function playGame(game, text) {
       if (/^#\s+/.test(line)) { row.classList.add("md-heading"); rest = line.replace(/^#\s+/, ""); }
       else if (/^>\s?/.test(line)) { row.classList.add("md-quote"); rest = line.replace(/^>\s?/, ""); }
       else if (/^[-*]\s+/.test(line)) { rest = "\u2022 " + line.replace(/^[-*]\s+/, ""); }
-      addInlineMarkdown(row, rest);
+      addInlineLainScript(row, rest);
       parent.appendChild(row);
     }
   }
@@ -1592,7 +1592,7 @@ function playGame(game, text) {
       if (e.text) {
         const text = document.createElement("div");
         text.className = "text";
-        renderMarkdown(text, e.text);
+        renderLainScript(text, e.text);
         div.appendChild(text);
         div.appendChild(textStats(e.text));
       }
@@ -1767,7 +1767,7 @@ function playGame(game, text) {
       if (e.text) {
         const text = document.createElement("div");
         text.className = "text";
-        renderMarkdown(text, e.text);
+        renderLainScript(text, e.text);
         div.appendChild(text);
         div.appendChild(textStats(e.text));
       }
