@@ -13,136 +13,12 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#000000">
-<title>wired Alpha 0.1.80</title>
-<style>
-  :root {
-    --bg: #f5f5f7;
-    --card: #ffffff;
-    --text: #111111;
-    --muted: #888888;
-    --line: #cccccc;
-    --btn-bg: #111111;
-    --btn-text: #ffffff;
-    --btn-disabled: #aaaaaa;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #000000;
-      --card: #1c1c1e;
-      --text: #f2f2f2;
-      --muted: #8e8e93;
-      --line: #3a3a3c;
-      --btn-bg: #f2f2f2;
-      --btn-text: #000000;
-      --btn-disabled: #48484a;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #000000;
-    --card: #1c1c1e;
-    --text: #f2f2f2;
-    --muted: #8e8e93;
-    --line: #3a3a3c;
-    --btn-bg: #f2f2f2;
-    --btn-text: #000000;
-    --btn-disabled: #48484a;
-  }
-  html, body { height: 100%; }
-  body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); position: fixed; top: var(--app-top, 0px); left: 0; right: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
-  /* Post list fills the middle; newest post sits at the bottom, next to the text box */
-  #postList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding-bottom: 8px; }
-  #postList > :first-child { margin-top: auto; }
-  /* Posts keep their full height in the list instead of being squeezed (and cut off) */
-  #postList > *, #searchList > * { flex-shrink: 0; }
-  /* Hide the scrollbar; the list still scrolls */
-  #postList { scrollbar-width: none; -ms-overflow-style: none; }
-  #postList::-webkit-scrollbar { display: none; }
-
-  /* Composer card: text, counters, previews and the button row in one box */
-  .composer { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 14px 14px 12px; box-sizing: border-box; margin-bottom: 12px; }
-  .composer textarea { width: 100%; box-sizing: border-box; min-height: 22px; line-height: 22px; overflow: hidden; font-size: 17px; padding: 0; border: none; background: transparent; color: var(--text); font-family: inherit; resize: none; outline: none; }
-  .composer textarea::placeholder { color: var(--muted); }
-  /* While a video is attached, the prompt text is hidden */
-  .composer textarea.hasVideo::placeholder { color: transparent; }
-  .composerBar { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 6px; }
-  .plus-wrap { position: relative; }
-  .plus-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: var(--line); color: var(--text); display: flex; align-items: center; justify-content: center; }
-  .plus-btn svg { width: 20px; height: 20px; }
-  .plus-menu { position: absolute; bottom: 48px; left: 0; min-width: 190px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-sizing: border-box; z-index: 5; }
-  .plus-menu[hidden] { display: none; }
-  .menu-item { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); font-size: 16px; font-family: inherit; padding: 10px 12px; border-radius: 10px; }
-  .send-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: #c96442; color: #ffffff; display: flex; align-items: center; justify-content: center; }
-  .send-btn:disabled { background: var(--btn-disabled); }
-  .send-btn svg { width: 20px; height: 20px; }
-
-  .errorMsg { color: var(--muted); font-size: 13px; min-height: 16px; margin-top: 4px; }
-  .hiddenInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-  .preview { position: relative; margin: 8px 0 12px; display: none; }
-  .preview img { width: 100%; max-height: 200px; object-fit: cover; border-radius: 10px; display: block; }
-  .circleX { width: 21px; height: 21px; min-width: 21px; padding: 0; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; }
-  .circleX svg { width: 9px; height: 9px; }
-  .preview .circleX { position: absolute; top: 6px; right: 6px; background: rgba(0,0,0,0.5); color: #fff; }
-  /* The video shows its own controls (full screen, picture in picture, mute), so its remove button sits above the video, on the right */
-  /* The box is only as wide as the video, so the remove button sits over the video's top right corner */
-  #previewVideoBox { width: fit-content; max-width: 100%; }
-  #previewVideoBox .circleX { position: static; margin: 0 0 6px auto; }
-  .pdfPreview { padding: 16px 44px 16px 14px; background: var(--card); border-radius: 10px; color: var(--text); font-size: 15px; word-break: break-all; }
-  .entry { background: var(--card); border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
-  .entryHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .entryHeader .time { line-height: 18px; }
-  .time { color: var(--muted); font-size: 13px; }
-  .textStats { text-align: left; margin-top: 8px; }
-  .entry .circleX { width: 18px; height: 18px; min-width: 18px; }
-  .entry .circleX svg { width: 8px; height: 8px; }
-  .entry img { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; }
-  .swipeWrap { position: relative; overflow: hidden; border-radius: 10px; margin-bottom: 10px; }
-  .swipeWrap > .entry { margin-bottom: 0; }
-  .swipeCard { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-  .trash-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: #ff3b30; color: #ffffff; display: flex; align-items: center; justify-content: center; }
-  .trash-btn svg { width: 20px; height: 20px; }
-  .text { font-size: 17px; white-space: pre-wrap; word-wrap: break-word; }
-  .md-line:empty::before { content: "\00a0"; }
-  .md-heading { font-weight: 700; font-size: 1.15em; }
-  .md-quote { border-left: 3px solid var(--line); padding-left: 10px; color: var(--muted); }
-  .md-code { margin: 6px 0; padding: 10px; background: var(--line); border-radius: 8px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .md-code code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: none; padding: 0; }
-  /* Prism theme: B4T Classic A dark (Bram de Haan), used for code blocks */
-  code[class*='language-'], pre[class*='language-'] { color: #f9f6f6; background: none; font-family: Consolas, Menlo, Monaco, 'Andale Mono', 'Ubuntu Mono', monospace; text-align: left; white-space: pre; word-spacing: normal; word-break: normal; word-wrap: normal; line-height: 1.5; -moz-tab-size: 4; -o-tab-size: 4; tab-size: 4; -webkit-hyphens: none; -moz-hyphens: none; -ms-hyphens: none; hyphens: none; }
-  pre[class*='language-']::-moz-selection, pre[class*='language-'] ::-moz-selection, code[class*='language-']::-moz-selection, code[class*='language-'] ::-moz-selection { background: #932d1f; }
-  pre[class*='language-']::selection, pre[class*='language-'] ::selection, code[class*='language-']::selection, code[class*='language-'] ::selection { background: #932d1f; }
-  pre[class*='language-'] { padding: 1em; margin: .5em 0; overflow: auto; }
-  pre[class*='language-'] { background: #211d1c; }
-  .token.comment, .token.prolog, .token.doctype, .token.cdata { color: #4d4342; }
-  .token.punctuation { color: #4d4342; }
-  .token.property, .token.tag, .token.boolean, .token.constant, .token.symbol, .token.deleted { color: #eb75c0; }
-  .token.selector, .token.attr-name, .token.string, .token.char, .token.builtin, .token.inserted { color: #fbbab1; }
-  .token.operator, .token.entity, .token.url { color: #91a404; background: #211d1c80; }
-  .token.number, .token.atrule, .token.attr-value, .token.keyword { color: #f3cd91; }
-  .token.function, .token.class-name { color: #eb75c0; }
-  .token.regex, .token.important, .token.variable { color: #91a404; }
-  .token.important, .token.bold { font-weight: bold; }
-  .token.italic { font-style: italic; }
-  .token.entity { cursor: help; }
-  /* Code blocks wrap their lines so a horizontal swipe reaches the post (overrides the theme) */
-  pre.md-code { white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; }
-  .text code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; background: var(--line); padding: 0 4px; border-radius: 4px; }
-  .text a { color: inherit; text-decoration: underline; }
-  .emojis { font-size: 24px; margin-top: 6px; }
-  .version a { color: inherit; text-decoration: underline; }
-  .version { text-align: left; color: var(--muted); font-size: 12px; margin: 0 0 4px; }
-  .empty { color: var(--muted); text-align: center; margin-top: 30px; }
-  .searchOverlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: var(--app-h, 100dvh); transform: translateZ(0); background: var(--bg); padding: 16px; overflow: hidden; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; }
-  /* Results fill the middle; newest result sits at the bottom, next to the search bar */
-  #searchList { order: 1; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none; -ms-overflow-style: none; }
-  #searchList::-webkit-scrollbar { display: none; }
-  #searchList > :first-child { margin-top: auto; }
-  .searchOverlay[hidden] { display: none; }
-  .searchHeader { order: 2; flex-shrink: 0; display: flex; gap: 8px; align-items: center; margin-top: 12px; }
-  .searchHeader input { flex: 1; min-width: 0; height: 40px; font-size: 17px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; box-sizing: border-box; outline: none; }
-  .searchHeader input::placeholder { color: var(--muted); }
-  .filter-btn { height: 40px; font-size: 14px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; white-space: nowrap; box-sizing: border-box; }
-  .filter-btn[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
-</style>
+<title>wired Alpha 0.1.82</title>
+<link rel="stylesheet" href="lain.css">
+<script>
+  // Settings: the chosen theme (light or dark) is saved in this browser. Without a choice, the device setting is used.
+  (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* storage blocked: the device setting is used */ } })();
+</script>
 </head>
 <body>
 <div id="postList"></div>
@@ -152,7 +28,7 @@
     <button class="circleX" id="removeVideoBtn" aria-label="Remove video">
       <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
     </button>
-    <video id="previewVideo" controls playsinline preload="metadata" style="max-width: 100%; max-height: 200px; border-radius: 10px; display: block;"></video>
+    <video id="previewVideo" controls playsinline preload="metadata"></video>
   </div>
   <textarea id="messageBox" rows="1" placeholder="lain@wired:~$"></textarea>
   <div class="errorMsg" id="errorMsg"></div>
@@ -172,9 +48,15 @@
   </div>
 
   <div class="composerBar">
-    <button class="plus-btn" id="navBtn" aria-label="Navigate">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11 L21 3 L13 21 L11 13 Z"/></svg>
-    </button>
+    <div class="plus-wrap">
+      <button class="plus-btn" id="navBtn" aria-label="Settings" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <div class="plus-menu" id="settingsMenu" role="menu" hidden>
+        <button class="menu-item" id="themeLight" role="menuitemradio" aria-checked="false" data-theme-choice="light" data-label="Light mode">Light mode</button>
+        <button class="menu-item" id="themeDark" role="menuitemradio" aria-checked="false" data-theme-choice="dark" data-label="Dark mode">Dark mode</button>
+      </div>
+    </div>
     <button class="plus-btn" id="searchBtn" aria-label="Search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
     </button>
@@ -1160,7 +1042,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.80";
+  const APP_VERSION = "0.1.82";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1381,7 +1263,7 @@ function playGame(game, text) {
     const src = safePdf(e.pdf);
     const img = document.createElement("img");
     img.alt = "";
-    img.style.cssText = "width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; background: #fff;";
+    img.className = "postImage";
     if (lainPdfCache.has(src)) {
       img.src = lainPdfCache.get(src);
     } else {
@@ -1402,7 +1284,7 @@ function playGame(game, text) {
     const a = document.createElement("a");
     a.href = "#";
     a.textContent = "Open PDF" + (e.pdfName ? ": " + e.pdfName : "");
-    a.style.cssText = "display: block; margin-bottom: 8px; color: inherit;";
+    a.className = "postLink";
     a.addEventListener("click", (ev) => {
       ev.preventDefault();
       try {
@@ -1679,7 +1561,7 @@ function playGame(game, text) {
 
         vid.playsInline = true;
 
-        vid.style.cssText = "width: 100%; border-radius: 8px; display: block; margin-bottom: 8px;";
+        vid.className = "postVideo";
 
         div.appendChild(vid);
 
@@ -1857,7 +1739,7 @@ function playGame(game, text) {
         vid.preload = "metadata"; // only the first frame and length load, so a list of videos does not download them all
         if (safeMedia(e.videoThumb, "image")) vid.poster = safeMedia(e.videoThumb, "image");
         vid.playsInline = true;
-        vid.style.cssText = "width: 100%; border-radius: 8px; display: block; margin-bottom: 8px;";
+        vid.className = "postVideo";
         div.appendChild(vid);
       }
       const pdfA = pdfLinkFor(e);
@@ -1909,12 +1791,60 @@ function playGame(game, text) {
     renderSearch();
   });
 
+  // Settings: light or dark mode. The choice is saved in this browser; without a choice the device setting is used.
+  const THEME_KEY = "wired_theme";
+  const navBtn = document.getElementById("navBtn");
+  const settingsMenu = document.getElementById("settingsMenu");
+  const themeButtons = [...settingsMenu.querySelectorAll("[data-theme-choice]")];
+  function savedTheme() {
+    try {
+      const t = localStorage.getItem(THEME_KEY);
+      return t === "light" || t === "dark" ? t : null;
+    } catch {
+      return null;
+    }
+  }
+  // Applies a theme ("light", "dark" or null for the device setting), saves it and marks the current choice
+  function setTheme(t) {
+    if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+    else document.documentElement.removeAttribute("data-theme");
+    try {
+      if (t) localStorage.setItem(THEME_KEY, t);
+      else localStorage.removeItem(THEME_KEY);
+    } catch { /* storage blocked: the choice lasts until the page is closed */ }
+    themeButtons.forEach((b) => {
+      const on = b.dataset.themeChoice === t;
+      b.setAttribute("aria-checked", String(on));
+      b.textContent = (on ? "\u2713 " : "") + b.dataset.label;
+    });
+  }
+  setTheme(savedTheme());
+  function closeSettings() {
+    settingsMenu.hidden = true;
+    navBtn.setAttribute("aria-expanded", "false");
+  }
+  navBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = settingsMenu.hidden;
+    settingsMenu.hidden = !open;
+    navBtn.setAttribute("aria-expanded", String(open));
+    plusMenu.hidden = true;
+    plusBtn.setAttribute("aria-expanded", "false");
+  });
+  settingsMenu.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-theme-choice]");
+    if (!b) return;
+    setTheme(b.dataset.themeChoice);
+    closeSettings();
+  });
+
   // "+" menu: opens Files
   plusBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     const open = plusMenu.hidden;
     plusMenu.hidden = !open;
     plusBtn.setAttribute("aria-expanded", String(open));
+    closeSettings();
   });
   plusMenu.addEventListener("click", (e) => {
     if (e.target.closest("button")) {
@@ -1927,6 +1857,7 @@ function playGame(game, text) {
       plusMenu.hidden = true;
       plusBtn.setAttribute("aria-expanded", "false");
     }
+    if (!settingsMenu.contains(e.target) && e.target !== navBtn) closeSettings();
   });
 
   photoBtn.addEventListener("click", () => fileInput.click());
