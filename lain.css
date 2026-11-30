@@ -280,3 +280,6 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 .scriptRow .md-codeTools { flex-shrink: 0; }
 .scriptsEmpty { color: var(--muted); padding: 12px 0; }
 #scriptsOverlay[hidden] { display: none; }
+
+/* Code in a code box: syntax colours only, no background behind the text (the .text code rule would add one) */
+.text .md-code code, .md-code code { background: none; padding: 0; border-radius: 0; }
