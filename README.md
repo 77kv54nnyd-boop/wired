@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Alpha 0.1.106**
+Current version: **Alpha 0.1.107**
 
 ## Files
 
@@ -16,7 +16,7 @@ Current version: **Alpha 0.1.106**
 | `lain.css` | LainCSS: the colour palette (named after the tiles of the Ugly Artist Game Studio palette) and the styles of all pages. Every page links to it. |
 | `doc.html` | The user documentation, linked from the version line in the app. |
 | `emoji_table.html` | All emoji that Wired understands, with the words that trigger them. |
-| `lain.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game. Loaded by `wired.html`. |
+| `lain.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game, and LainDB, the small wrapper around IndexedDB that stores videos. Loaded by `wired.html`. |
 | `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |
 | `robots.txt` | Tells search engines which pages may be crawled and where the sitemap is. |
 | `sitemap.xml` | List of the public pages for search engines. |

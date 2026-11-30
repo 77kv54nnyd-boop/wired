@@ -251,7 +251,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.106";
+  const APP_VERSION = "0.1.107";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -352,6 +352,34 @@ function playGame(game, text) {
     };
   }
 
+  // Videos are kept in LainDB (IndexedDB). The saved posts hold only a short reference to each video.
+  const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve() };
+  const VIDEO_REF = "lainDB:";
+  const mediaCache = new Map(); // key -> video data URL, loaded at start and kept while the page is open
+  const mediaKeys = new Map();  // video data URL -> key
+  let mediaOk = false; // true once LainDB is open; until then videos are stored inline, as before
+  // The key of a video; a new video is written to LainDB at once
+  function keyForVideo(dataUrl) {
+    if (mediaKeys.has(dataUrl)) return mediaKeys.get(dataUrl);
+    const key = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    mediaKeys.set(dataUrl, key);
+    mediaCache.set(key, dataUrl);
+    LainDB.put(key, dataUrl).catch(() => {
+      errorMsg.textContent = "Could not save the video.";
+    });
+    return key;
+  }
+  // A reference is replaced by its video; one that cannot be found stays a reference, so it is kept on save
+  function resolveVideos(list) {
+    for (const e of list) {
+      if (typeof e.video === "string" && e.video.startsWith(VIDEO_REF)) {
+        const dataUrl = mediaCache.get(e.video.slice(VIDEO_REF.length));
+        if (dataUrl) e.video = dataUrl;
+      }
+    }
+    return list;
+  }
+
   // Set when the saved posts cannot be read. Saving is then refused, so the old data is not overwritten.
   let storageUnreadable = false;
   function loadEntries() {
@@ -360,7 +388,7 @@ function playGame(game, text) {
       if (raw !== null) {
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed)) throw new Error("posts are not a list");
-        return parsed;
+        return resolveVideos(parsed);
       }
       // First start with the new key: move the old posts over once
       const legacy = localStorage.getItem(LEGACY_KEY);
@@ -378,13 +406,29 @@ function playGame(game, text) {
 
   function saveEntries(entries) {
     if (storageUnreadable) return false;
+    const used = new Set();
+    const stored = entries.map((e) => {
+      if (!mediaOk || typeof e.video !== "string" || !e.video.startsWith("data:")) return e;
+      const key = keyForVideo(e.video);
+      used.add(key);
+      return Object.assign({}, e, { video: VIDEO_REF + key });
+    });
     try {
-      localStorage.setItem(KEY, JSON.stringify(entries));
-      return true;
+      localStorage.setItem(KEY, JSON.stringify(stored));
     } catch {
       errorMsg.textContent = "Could not save (storage full?).";
       return false;
     }
+    // Videos that no post uses any more (deleted posts) are removed from LainDB
+    if (mediaOk) {
+      for (const [key, dataUrl] of mediaCache) {
+        if (used.has(key)) continue;
+        mediaCache.delete(key);
+        mediaKeys.delete(dataUrl);
+        LainDB.del(key).catch(() => { /* the record stays until the next save */ });
+      }
+    }
+    return true;
   }
 
   // Photos and videos are only shown when they are data URLs of the right type (stored text must not point elsewhere)
@@ -1477,8 +1521,18 @@ function playGame(game, text) {
     renderList(entries);
   });
 
-  renderList();
   updateState();
+  // The posts are shown once LainDB has loaded the videos
+  LainDB.ready.then((rows) => {
+    if (rows) {
+      mediaOk = true;
+      for (const [key, dataUrl] of rows) {
+        mediaCache.set(key, dataUrl);
+        mediaKeys.set(dataUrl, key);
+      }
+    }
+    renderList();
+  });
   // Chevron button: opens the iPhone share sheet with the text in the box
   // Turns the attachment in the composer (picture, video or PDF) into a File that the share sheet can send
   function attachmentFile() {

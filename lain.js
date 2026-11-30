@@ -813,3 +813,62 @@
   if (typeof module !== "undefined" && module.exports) module.exports = LainJS;
   if (typeof window !== "undefined") window.LainJS = LainJS;
 })();
+
+/*
+ * LainDB: a small wrapper around the browser's IndexedDB for large files (videos).
+ * Each file is one record in the store "files" of the database "LainDB".
+ * window.LainDB.ready resolves to the saved records as [key, value] pairs, or to null when IndexedDB is not available.
+ */
+(function () {
+  "use strict";
+  const NAME = "LainDB";
+  const STORE = "files";
+  let dbPromise = null;
+
+  function open() {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise((resolve, reject) => {
+      if (typeof indexedDB === "undefined") return reject(new Error("no IndexedDB"));
+      const req = indexedDB.open(NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => reject(new Error("blocked"));
+    });
+    return dbPromise;
+  }
+
+  // Runs one request in a transaction and resolves with its result
+  function run(mode, action) {
+    return open().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, mode);
+      const req = action(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    }));
+  }
+
+  // All records as [key, value] pairs
+  function all() {
+    return open().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, "readonly");
+      const store = tx.objectStore(STORE);
+      const keysReq = store.getAllKeys();
+      const valsReq = store.getAll();
+      tx.oncomplete = () => {
+        resolve(keysReq.result.map((k, i) => [k, valsReq.result[i]]));
+      };
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    }));
+  }
+
+  const LainDB = {
+    ready: open().then(all).catch(() => null),
+    put: (key, value) => run("readwrite", (s) => s.put(value, key)),
+    del: (key) => run("readwrite", (s) => s.delete(key)),
+    version: "1"
+  };
+  if (typeof window !== "undefined") window.LainDB = LainDB;
+})();
