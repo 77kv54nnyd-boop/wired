@@ -267,3 +267,4 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 .entry.hasMedia { overflow: hidden; }
 .entry > .headRule { margin: 8px -12px 0; }
 .entry > .headRule + .text { margin-top: 8px; }
+.codeFull .codeFullMedia { display: block; width: 100%; height: auto; border-radius: 8px; }

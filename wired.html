@@ -251,7 +251,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.102";
+  const APP_VERSION = "0.1.103";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -756,8 +756,34 @@ function playGame(game, text) {
   }
 
   // Post header: date and time on the left; Copy and full-screen buttons on the right; a line under it
+  // A picture as a PNG blob (the clipboard takes PNG)
+  function pngBlobOf(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        c.getContext("2d").drawImage(img, 0, 0);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error("no image"))), "image/png");
+      };
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+  // The clipboard cannot hold a video, so a video goes to the share sheet (Save Video, Files, etc.)
+  async function shareVideo(src) {
+    const blob = await (await fetch(src)).blob();
+    const file = new File([blob], "wired-video.mp4", { type: blob.type || "video/mp4" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: "Wired video" });
+    }
+  }
+
   function postHeader(e) {
     const frag = document.createDocumentFragment();
+    const photoSrc = safeMedia(e.photo, "image");
+    const videoFile = safeMedia(e.video, "video");
     const header = document.createElement("div");
     header.className = "entryHeader";
     const stamp = e.time + (e.edited ? " \u00B7 Edited" : "");
@@ -765,32 +791,57 @@ function playGame(game, text) {
     time.className = "time";
     time.textContent = stamp;
     header.appendChild(time);
-    if (e.text) {
+    if (e.text || photoSrc || videoFile) {
       const tools = document.createElement("span");
       tools.className = "md-codeTools";
       const copyBtn = document.createElement("button");
       copyBtn.type = "button";
-      copyBtn.setAttribute("aria-label", "Copy post");
+      copyBtn.setAttribute("aria-label", e.text ? "Copy post" : photoSrc ? "Copy picture" : "Share video");
       copyBtn.innerHTML = CODE_ICON_COPY;
       const fullBtn = document.createElement("button");
       fullBtn.type = "button";
       fullBtn.setAttribute("aria-label", "Show post full screen");
       fullBtn.innerHTML = CODE_ICON_FULL;
       // The buttons do not open the post for editing
+      const flash = () => {
+        time.textContent = "Copied";
+        setTimeout(() => { time.textContent = stamp; }, 1500);
+      };
       copyBtn.addEventListener("click", async (ev) => {
         ev.stopPropagation();
         try {
-          await navigator.clipboard.writeText(e.text);
-          time.textContent = "Copied";
-          setTimeout(() => { time.textContent = stamp; }, 1500);
-        } catch { /* clipboard blocked: nothing is copied */ }
+          if (e.text) {
+            await navigator.clipboard.writeText(e.text);
+            flash();
+          } else if (photoSrc) {
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlobOf(photoSrc) })]);
+            flash();
+          } else if (videoFile) {
+            await shareVideo(videoSrc(videoFile));
+          }
+        } catch { /* clipboard or share blocked: nothing is copied */ }
       });
       fullBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        const body = document.createElement("div");
-        body.className = "text";
-        renderLainScript(body, e.text);
-        openFullPanel(body);
+        if (e.text) {
+          const body = document.createElement("div");
+          body.className = "text";
+          renderLainScript(body, e.text);
+          openFullPanel(body);
+        } else if (photoSrc) {
+          const img = document.createElement("img");
+          img.className = "codeFullMedia";
+          img.alt = "Photo in this post";
+          img.src = photoSrc;
+          openFullPanel(img);
+        } else if (videoFile) {
+          const vid = document.createElement("video");
+          vid.className = "codeFullMedia";
+          vid.controls = true;
+          vid.playsInline = true;
+          vid.src = videoSrc(videoFile);
+          openFullPanel(vid);
+        }
       });
       tools.append(copyBtn, fullBtn);
       header.appendChild(tools);
