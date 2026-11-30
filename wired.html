@@ -251,7 +251,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.103";
+  const APP_VERSION = "0.1.104";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -431,26 +431,63 @@ function playGame(game, text) {
     });
   }
   // First frame of a video as a small JPEG, used as its picture (poster). Returns null if the browser cannot decode it.
-  function videoThumbnail(file) {
+  // Draws one frame of a video (a blob or data URL) as a picture. The video is in the page while it works, so iPhone Safari decodes the frame.
+  function videoFrame(url) {
     return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
       const v = document.createElement("video");
       v.muted = true;
       v.playsInline = true;
       v.preload = "auto";
+      v.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+      document.body.appendChild(v);
+      const finish = (fn, value) => { v.remove(); fn(value); };
       v.onloadeddata = () => { v.currentTime = 0.1; };
       v.onseeked = () => {
-        const scale = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight, 1));
-        const c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round(v.videoWidth * scale));
-        c.height = Math.max(1, Math.round(v.videoHeight * scale));
-        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url);
-        resolve(c.toDataURL("image/jpeg", 0.8));
+        try {
+          const scale = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight, 1));
+          const c = document.createElement("canvas");
+          c.width = Math.max(1, Math.round(v.videoWidth * scale));
+          c.height = Math.max(1, Math.round(v.videoHeight * scale));
+          c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+          finish(resolve, c.toDataURL("image/jpeg", 0.8));
+        } catch (err) {
+          finish(reject, err);
+        }
       };
-      v.onerror = () => { URL.revokeObjectURL(url); reject(new Error("no video")); };
+      v.onerror = () => finish(reject, new Error("no video"));
       v.src = url;
     });
+  }
+  function videoThumbnail(file) {
+    const url = URL.createObjectURL(file);
+    return videoFrame(url).finally(() => URL.revokeObjectURL(url));
+  }
+  // Posts saved without a picture: the first frame is made when the post comes into view
+  const posterSource = new WeakMap();
+  const posterCache = new Map();
+  function posterFor(dataUrl) {
+    if (!posterCache.has(dataUrl)) posterCache.set(dataUrl, videoFrame(videoSrc(dataUrl)));
+    return posterCache.get(dataUrl);
+  }
+  function makePoster(vid) {
+    const dataUrl = posterSource.get(vid);
+    if (!dataUrl) return;
+    posterFor(dataUrl).then((poster) => { vid.poster = poster; }).catch(() => { /* no picture: the player shows its own */ });
+  }
+  const posterObserver = "IntersectionObserver" in window
+    ? new IntersectionObserver((items, obs) => {
+        items.forEach((it) => {
+          if (!it.isIntersecting) return;
+          obs.unobserve(it.target);
+          makePoster(it.target);
+        });
+      }, { root: postList, rootMargin: "300px" })
+    : null;
+  function queuePoster(vid, dataUrl) {
+    if (!dataUrl) return;
+    posterSource.set(vid, dataUrl);
+    if (posterObserver) posterObserver.observe(vid);
+    else makePoster(vid);
   }
 
   // LainPDF: shows the first page of a PDF post as a picture. The PDF library is loaded only when a PDF post is shown.
@@ -923,6 +960,7 @@ function playGame(game, text) {
         vid.controls = true;
         vid.preload = "metadata"; // only the first frame and length load, so a list of videos does not download them all
         if (safeMedia(e.videoThumb, "image")) vid.poster = safeMedia(e.videoThumb, "image");
+        else queuePoster(vid, safeMedia(e.video, "video"));
 
         vid.playsInline = true;
 
@@ -1101,6 +1139,7 @@ function playGame(game, text) {
         vid.controls = true;
         vid.preload = "metadata"; // only the first frame and length load, so a list of videos does not download them all
         if (safeMedia(e.videoThumb, "image")) vid.poster = safeMedia(e.videoThumb, "image");
+        else queuePoster(vid, safeMedia(e.video, "video"));
         vid.playsInline = true;
         vid.className = "postVideo postMedia";
         div.classList.add("hasMedia");
