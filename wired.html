@@ -251,7 +251,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.109";
+  const APP_VERSION = "0.1.110";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -353,7 +353,7 @@ function playGame(game, text) {
   }
 
   // Videos are kept in LainDB (IndexedDB). The saved posts hold only a short reference to each video.
-  const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), keys: () => Promise.resolve([]), move: () => Promise.resolve() };
+  const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), get: () => Promise.resolve(undefined), keys: () => Promise.resolve([]), move: () => Promise.resolve() };
   const VIDEO_REF = "lainDB:";
   const mediaCache = new Map(); // key -> video data URL, loaded at start and kept while the page is open
   const mediaKeys = new Map();  // video data URL -> key
@@ -794,6 +794,7 @@ function playGame(game, text) {
   // Code box: a header with the label, Copy and full-screen buttons, and a line under the header
   const CODE_ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
   const CODE_ICON_FULL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M10 20H4v-6"/><path d="M20 4l-6 6"/><path d="M4 20l6-6"/></svg>';
+  const CODE_ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   const CODE_ICON_BACK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>';
   function codeBox(block, code) {
     const box = document.createElement("div");
@@ -876,6 +877,47 @@ function playGame(game, text) {
     }
   }
 
+  // Shares the file through the share sheet (Save to Files, etc.); if that is not possible, it downloads it
+  async function shareOrDownload(file) {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: file.name });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return; // the share sheet was closed
+      }
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  // Downloads a text post as its LainScript file from LainDB. A post without a file gets one now.
+  async function downloadTextFile(entry) {
+    try {
+      let name = entry.ls || null;
+      let text = name ? await LainDB.get(name, "scripts") : undefined;
+      if (typeof text !== "string") {
+        name = lsNameNow();
+        text = entry.text;
+        await LainDB.put(name, text, "scripts");
+        const entries = loadEntries();
+        const i = entries.findIndex((x) => x.time === entry.time && x.text === entry.text && !x.photo && !x.video && !x.pdf);
+        if (i >= 0) {
+          entries[i].ls = name;
+          saveEntries(entries);
+        }
+      }
+      await shareOrDownload(new File([text], name, { type: "text/plain" }));
+    } catch {
+      errorMsg.textContent = "Could not download the file.";
+    }
+  }
+
   function userPostHeader(e) {
     const frag = document.createDocumentFragment();
     const photoSrc = safeMedia(e.photo, "image");
@@ -898,6 +940,18 @@ function playGame(game, text) {
       fullBtn.type = "button";
       fullBtn.setAttribute("aria-label", "Show post full screen");
       fullBtn.innerHTML = CODE_ICON_FULL;
+      // Text-only posts can be downloaded as a LainScript file
+      let dlBtn = null;
+      if (e.text && !photoSrc && !videoFile && !safePdf(e.pdf)) {
+        dlBtn = document.createElement("button");
+        dlBtn.type = "button";
+        dlBtn.setAttribute("aria-label", "Download text file");
+        dlBtn.innerHTML = CODE_ICON_DOWNLOAD;
+        dlBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          downloadTextFile(e);
+        });
+      }
       // The buttons do not open the post for editing
       const flash = () => {
         time.textContent = "Copied";
@@ -949,7 +1003,7 @@ function playGame(game, text) {
           openFullPanel(img);
         }
       });
-      tools.append(copyBtn, fullBtn);
+      tools.append(copyBtn, ...(dlBtn ? [dlBtn] : []), fullBtn);
       header.appendChild(tools);
     }
     const rule = document.createElement("div");
