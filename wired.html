@@ -269,7 +269,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.114";
+  const APP_VERSION = "0.1.115";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1449,6 +1449,8 @@ function playGame(game, text) {
       const label = document.createElement("span");
       label.className = "scriptName";
       label.textContent = name;
+      // Tapping the name shows the file (text as it is, code blocks as code boxes); nothing is run
+      label.addEventListener("click", () => { openScriptFile(name, text); });
       const preview = document.createElement("span");
       preview.className = "scriptPreview";
       preview.textContent = String(text).slice(0, 80);
@@ -1465,6 +1467,17 @@ function playGame(game, text) {
       row.append(label, preview, tools);
       scriptsList.appendChild(row);
     }
+  }
+  // A LainScript file shown full screen, drawn like a post
+  function openScriptFile(name, text) {
+    const body = document.createElement("div");
+    body.className = "text";
+    const title = document.createElement("div");
+    title.className = "scriptFileTitle";
+    title.textContent = name;
+    body.appendChild(title);
+    renderLainScript(body, String(text));
+    openFullPanel(body);
   }
   async function openScripts() {
     closeSettings();

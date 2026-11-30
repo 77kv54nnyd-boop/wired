@@ -287,3 +287,5 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 .scriptsTools { display: flex; align-items: center; gap: 4px; }
 .scriptsMsg { min-height: 0; color: var(--del, #ff3b30); font-size: 14px; }
 .scriptsMsg:empty { display: none; }
+.scriptName { cursor: pointer; }
+.scriptFileTitle { font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: var(--muted); margin-bottom: 12px; }
