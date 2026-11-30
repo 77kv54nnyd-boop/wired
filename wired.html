@@ -251,7 +251,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.108";
+  const APP_VERSION = "0.1.109";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -454,14 +454,14 @@ function playGame(game, text) {
   }
 
   // Shown under a text: characters (code points, so an emoji counts as one) and a rough token estimate
-  function textStats(text) {
+  function userPostFooter(text) {
     const chars = [...text].length;
     const tokens = Math.ceil(chars / 4); // rough estimate: about 4 characters per token
     const frag = document.createDocumentFragment();
     const rule = document.createElement("div");
     rule.className = "statRule";
     const el = document.createElement("div");
-    el.className = "time textStats";
+    el.className = "time userPostFooter";
     el.textContent = "Tokens: " + tokens + " Chars: " + chars;
     frag.append(rule, el);
     return frag;
@@ -876,12 +876,12 @@ function playGame(game, text) {
     }
   }
 
-  function postHeader(e) {
+  function userPostHeader(e) {
     const frag = document.createDocumentFragment();
     const photoSrc = safeMedia(e.photo, "image");
     const videoFile = safeMedia(e.video, "video");
     const header = document.createElement("div");
-    header.className = "entryHeader";
+    header.className = "userPostHeader";
     const stamp = e.time + (e.edited ? " \u00B7 Edited" : "");
     const time = document.createElement("span");
     time.className = "time";
@@ -998,7 +998,7 @@ function playGame(game, text) {
       const div = document.createElement("div");
       div.className = "entry";
 
-      div.appendChild(postHeader(e));
+      div.appendChild(userPostHeader(e));
 
 
       if (safeMedia(e.photo, "image")) {
@@ -1050,7 +1050,7 @@ function playGame(game, text) {
         text.className = "text";
         renderLainScript(text, e.text);
         div.appendChild(text);
-        div.appendChild(textStats(e.text));
+        div.appendChild(userPostFooter(e.text));
       }
 
       if (e.emojis && e.emojis.length) {
@@ -1189,7 +1189,7 @@ function playGame(game, text) {
       div.className = "entry";
 
       // Same header as the posting page
-      div.appendChild(postHeader(e));
+      div.appendChild(userPostHeader(e));
 
       if (safeMedia(e.photo, "image")) {
 
@@ -1226,7 +1226,7 @@ function playGame(game, text) {
         text.className = "text";
         renderLainScript(text, e.text);
         div.appendChild(text);
-        div.appendChild(textStats(e.text));
+        div.appendChild(userPostFooter(e.text));
       }
       if (e.emojis && e.emojis.length) {
         const em = document.createElement("div");

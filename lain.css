@@ -177,10 +177,10 @@ html.doc-page, html.doc-page body { height: auto; }
   #previewVideoBox .circleX { position: static; margin: 0 0 6px auto; }
   .pdfPreview { padding: 16px 44px 16px 14px; background: var(--card); border-radius: 10px; color: var(--text); font-size: 15px; word-break: break-all; }
   .entry { background: var(--card); border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
-  .entryHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .entryHeader .time { line-height: 18px; }
+  .userPostHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .userPostHeader .time { line-height: 18px; }
   .time { color: var(--muted); font-size: 13px; }
-  .textStats { text-align: left; margin-top: 8px; }
+  .userPostFooter { text-align: left; margin-top: 8px; }
   .entry .circleX { width: 18px; height: 18px; min-width: 18px; }
   .entry .circleX svg { width: 8px; height: 8px; }
   .entry img { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; }
@@ -256,7 +256,7 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 .md-codeTools button { width: 36px; height: 36px; padding: 0; border: none; border-radius: 8px; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; }
 .md-codeTools svg { width: 20px; height: 20px; }
 .md-codeBox pre.md-code { margin: 0; border-radius: 0; }
-.entryHeader .md-codeTools { margin: -6px -6px -6px 0; }
+.userPostHeader .md-codeTools { margin: -6px -6px -6px 0; }
 /* Full-screen code */
 .codeFull { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); padding: 16px; box-sizing: border-box; overflow: auto; z-index: 20; }
 .codeFull .plus-btn { margin-bottom: 12px; }
