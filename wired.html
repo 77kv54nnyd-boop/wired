@@ -73,6 +73,7 @@
           <button class="menu-item sub" role="menuitemradio" aria-checked="false" data-theme-choice="ocean" data-label="Ocean">Ocean</button>
           <button class="menu-item sub" role="menuitemradio" aria-checked="false" data-theme-choice="ember" data-label="Ember">Ember</button>
         </div>
+        <button class="menu-item" id="scriptsBtn" role="menuitem">Script files</button>
       </div>
     </div>
     <button class="plus-btn" id="searchBtn" aria-label="Search">
@@ -107,6 +108,16 @@
     </button>
   </div>
   <div id="searchList"></div>
+</div>
+
+<div class="searchOverlay" id="scriptsOverlay" hidden>
+  <div class="scriptsHeader">
+    <span class="scriptsTitle">Script files</span>
+    <button class="plus-btn" id="scriptsClose" aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>
+    </button>
+  </div>
+  <div id="scriptsList"></div>
 </div>
 
 <script src="lain.js"></script>
@@ -251,7 +262,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.110";
+  const APP_VERSION = "0.1.111";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -353,7 +364,7 @@ function playGame(game, text) {
   }
 
   // Videos are kept in LainDB (IndexedDB). The saved posts hold only a short reference to each video.
-  const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), get: () => Promise.resolve(undefined), keys: () => Promise.resolve([]), move: () => Promise.resolve() };
+  const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), get: () => Promise.resolve(undefined), keys: () => Promise.resolve([]), move: () => Promise.resolve(), all: () => Promise.resolve([]) };
   const VIDEO_REF = "lainDB:";
   const mediaCache = new Map(); // key -> video data URL, loaded at start and kept while the page is open
   const mediaKeys = new Map();  // video data URL -> key
@@ -1403,6 +1414,52 @@ function playGame(game, text) {
     // Safari reads the toolbar colour when a page loads, so the page is loaded again after every choice
     location.reload();
   });
+
+  // Settings: Script files lists the LainScript files in LainDB, newest first
+  const scriptsOverlay = document.getElementById("scriptsOverlay");
+  const scriptsList = document.getElementById("scriptsList");
+  // The name as a sortable text: year, month, day, time
+  function lsSortKey(name) {
+    return name.slice(4, 8) + name.slice(2, 4) + name.slice(0, 2) + name.slice(8);
+  }
+  async function openScripts() {
+    closeSettings();
+    let rows = [];
+    try { rows = await LainDB.all("scripts"); } catch { rows = []; }
+    rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
+    scriptsList.textContent = "";
+    if (rows.length === 0) {
+      const none = document.createElement("div");
+      none.className = "scriptsEmpty";
+      none.textContent = "No script files yet.";
+      scriptsList.appendChild(none);
+    }
+    for (const [name, text] of rows) {
+      const row = document.createElement("div");
+      row.className = "scriptRow";
+      const label = document.createElement("span");
+      label.className = "scriptName";
+      label.textContent = name;
+      const preview = document.createElement("span");
+      preview.className = "scriptPreview";
+      preview.textContent = String(text).slice(0, 80);
+      const tools = document.createElement("span");
+      tools.className = "md-codeTools";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("aria-label", "Download " + name);
+      btn.innerHTML = CODE_ICON_DOWNLOAD;
+      btn.addEventListener("click", () => {
+        shareOrDownload(new File([text], name, { type: "text/plain" }));
+      });
+      tools.appendChild(btn);
+      row.append(label, preview, tools);
+      scriptsList.appendChild(row);
+    }
+    scriptsOverlay.hidden = false;
+  }
+  document.getElementById("scriptsBtn").addEventListener("click", openScripts);
+  document.getElementById("scriptsClose").addEventListener("click", () => { scriptsOverlay.hidden = true; });
 
   // "+" menu: opens Files
   plusBtn.addEventListener("click", (e) => {

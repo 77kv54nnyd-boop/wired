@@ -891,6 +891,7 @@
     ready: open().then(() => all("files")).catch(() => null),
     put: (key, value, store = "files") => run("readwrite", store, (s) => s.put(value, key)),
     del: (key, store = "files") => run("readwrite", store, (s) => s.delete(key)),
+    get: (key, store = "files") => run("readonly", store, (s) => s.get(key)),
     keys: (store) => open().then((db) => new Promise((resolve, reject) => {
       const tx = db.transaction(store, "readonly");
       const req = tx.objectStore(store).getAllKeys();
@@ -898,6 +899,7 @@
       tx.onerror = () => reject(tx.error);
     })),
     move: move,
+    all: all,
     version: "2"
   };
   if (typeof window !== "undefined") window.LainDB = LainDB;
