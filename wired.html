@@ -251,7 +251,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.101";
+  const APP_VERSION = "0.1.102";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -796,7 +796,7 @@ function playGame(game, text) {
       header.appendChild(tools);
     }
     const rule = document.createElement("div");
-    rule.className = "statRule";
+    rule.className = "statRule headRule";
     frag.append(header, rule);
     return frag;
   }
@@ -856,6 +856,8 @@ function playGame(game, text) {
         img.alt = "Photo in this post";
 
 
+        img.className = "postMedia";
+        div.classList.add("hasMedia");
         div.appendChild(img);
 
 
@@ -873,8 +875,9 @@ function playGame(game, text) {
 
         vid.playsInline = true;
 
-        vid.className = "postVideo";
+        vid.className = "postVideo postMedia";
 
+        div.classList.add("hasMedia");
         div.appendChild(vid);
 
       }
@@ -1036,6 +1039,8 @@ function playGame(game, text) {
 
         img.alt = "Photo in this post";
 
+        img.className = "postMedia";
+        div.classList.add("hasMedia");
         div.appendChild(img);
 
       }
@@ -1046,7 +1051,8 @@ function playGame(game, text) {
         vid.preload = "metadata"; // only the first frame and length load, so a list of videos does not download them all
         if (safeMedia(e.videoThumb, "image")) vid.poster = safeMedia(e.videoThumb, "image");
         vid.playsInline = true;
-        vid.className = "postVideo";
+        vid.className = "postVideo postMedia";
+        div.classList.add("hasMedia");
         div.appendChild(vid);
       }
       const pdfA = pdfLinkFor(e);

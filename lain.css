@@ -261,3 +261,9 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 .codeFull { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); padding: 16px; box-sizing: border-box; overflow: auto; z-index: 20; }
 .codeFull .plus-btn { margin-bottom: 12px; }
 .codeFull pre.codeFullText { white-space: pre; overflow: auto; margin: 0; border-radius: 8px; }
+/* Photos and videos in posts: edge to edge, up to the line under the header and down to the outline */
+.entry > .postMedia { display: block; width: calc(100% + 24px); max-width: none; height: auto; margin: 0 -12px 8px; border-radius: 0; }
+.entry > .postMedia:last-child { margin-bottom: -12px; }
+.entry.hasMedia { overflow: hidden; }
+.entry > .headRule { margin: 8px -12px 0; }
+.entry > .headRule + .text { margin-top: 8px; }
