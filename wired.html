@@ -123,6 +123,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>
     </button>
   </div>
+  <div class="scriptsMsg" id="scriptsMsg" role="alert"></div>
   <div id="scriptsList"></div>
 </div>
 
@@ -268,7 +269,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.113";
+  const APP_VERSION = "0.1.114";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1424,6 +1425,7 @@ function playGame(game, text) {
   // Settings: Script files lists the LainScript files in LainDB, newest first
   const scriptsOverlay = document.getElementById("scriptsOverlay");
   const scriptsList = document.getElementById("scriptsList");
+  const scriptsMsg = document.getElementById("scriptsMsg");
   // The name as a sortable text: year, month, day, time
   function lsSortKey(name) {
     return name.slice(4, 8) + name.slice(2, 4) + name.slice(0, 2) + name.slice(8);
@@ -1479,12 +1481,14 @@ function playGame(game, text) {
     const file = txtInput.files[0];
     txtInput.value = "";
     if (!file) return;
+    // Messages about the upload are shown here, at the top of this page
+    scriptsMsg.textContent = "";
     if (!/\.txt$/i.test(file.name) && file.type !== "text/plain") {
-      errorMsg.textContent = "Only .txt files can be uploaded.";
+      scriptsMsg.textContent = "Only .txt files can be uploaded.";
       return;
     }
     if (file.size > MAX_TXT_BYTES) {
-      errorMsg.textContent = "Text file too large (max 1 MB).";
+      scriptsMsg.textContent = "Text file too large (max 1 MB).";
       return;
     }
     try {
@@ -1492,7 +1496,7 @@ function playGame(game, text) {
       await LainDB.put(lsNameNow(), text, "scripts");
       await fillScripts();
     } catch {
-      errorMsg.textContent = "Could not save the file.";
+      scriptsMsg.textContent = "Could not save the file.";
     }
   });
 

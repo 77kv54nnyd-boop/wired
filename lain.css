@@ -285,3 +285,5 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 .text .md-code code, .md-code code { background: none; padding: 0; border-radius: 0; }
 
 .scriptsTools { display: flex; align-items: center; gap: 4px; }
+.scriptsMsg { min-height: 0; color: var(--del, #ff3b30); font-size: 14px; }
+.scriptsMsg:empty { display: none; }
