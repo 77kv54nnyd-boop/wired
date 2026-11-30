@@ -251,7 +251,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.104";
+  const APP_VERSION = "0.1.105";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -313,12 +313,10 @@ function playGame(game, text) {
   const previewVideo = document.getElementById("previewVideo");
   // The preview has the shape of the attached video: as tall as the video needs (at most 200 px), and as wide as that height allows
   let previewShape = null; // [width, height] of the attached video in pixels
+  // The preview takes the video's own shape (the browser knows its rotation), limited to 200 px high and the width of the text box
   function fitVideoPreview() {
-    if (!previewShape || !previewShape[0] || !previewShape[1]) return;
-    const [w, h] = previewShape;
-    const height = Math.min(200, messageBox.clientWidth * h / w);
-    previewVideo.style.height = height + "px";
-    previewVideo.style.width = (height * w / h) + "px";
+    previewVideo.style.width = "";
+    previewVideo.style.height = "";
   }
   previewVideo.addEventListener("loadedmetadata", () => {
     previewShape = [previewVideo.videoWidth, previewVideo.videoHeight];
@@ -1350,7 +1348,11 @@ function playGame(game, text) {
         currentVideoThumb = thumb;
         previewVideo.src = videoSrc(dataUrl);
         if (thumb) previewVideo.poster = thumb;
-        else previewVideo.removeAttribute("poster");
+        else {
+          // No picture was made on upload: the first frame is made for the preview
+          previewVideo.removeAttribute("poster");
+          posterFor(dataUrl).then((poster) => { if (currentVideo === dataUrl) previewVideo.poster = poster; }).catch(() => { /* the player shows its own */ });
+        }
         previewVideoBox.style.display = "block";
         errorMsg.textContent = "";
       } catch {
