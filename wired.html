@@ -251,7 +251,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.105";
+  const APP_VERSION = "0.1.106";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -858,7 +858,24 @@ function playGame(game, text) {
       });
       fullBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        if (e.text) {
+        if (videoFile) {
+          // A video shows first; the text of the post goes under it
+          const stack = document.createElement("div");
+          stack.className = "codeFullStack";
+          const vid = document.createElement("video");
+          vid.className = "codeFullMedia";
+          vid.controls = true;
+          vid.playsInline = true;
+          vid.src = videoSrc(videoFile);
+          stack.appendChild(vid);
+          if (e.text) {
+            const body = document.createElement("div");
+            body.className = "text";
+            renderLainScript(body, e.text);
+            stack.appendChild(body);
+          }
+          openFullPanel(stack);
+        } else if (e.text) {
           const body = document.createElement("div");
           body.className = "text";
           renderLainScript(body, e.text);
@@ -869,13 +886,6 @@ function playGame(game, text) {
           img.alt = "Photo in this post";
           img.src = photoSrc;
           openFullPanel(img);
-        } else if (videoFile) {
-          const vid = document.createElement("video");
-          vid.className = "codeFullMedia";
-          vid.controls = true;
-          vid.playsInline = true;
-          vid.src = videoSrc(videoFile);
-          openFullPanel(vid);
         }
       });
       tools.append(copyBtn, fullBtn);
