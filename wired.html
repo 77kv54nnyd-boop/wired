@@ -251,7 +251,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.107";
+  const APP_VERSION = "0.1.108";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -353,7 +353,7 @@ function playGame(game, text) {
   }
 
   // Videos are kept in LainDB (IndexedDB). The saved posts hold only a short reference to each video.
-  const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve() };
+  const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), keys: () => Promise.resolve([]), move: () => Promise.resolve() };
   const VIDEO_REF = "lainDB:";
   const mediaCache = new Map(); // key -> video data URL, loaded at start and kept while the page is open
   const mediaKeys = new Map();  // video data URL -> key
@@ -368,6 +368,23 @@ function playGame(game, text) {
       errorMsg.textContent = "Could not save the video.";
     });
     return key;
+  }
+  // LainScript files of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
+  const lsNames = new Set(); // every name in use (files and archive)
+  function lsNameNow() {
+    const d = new Date();
+    const p2 = (n) => String(n).padStart(2, "0");
+    const base = p2(d.getDate()) + p2(d.getMonth() + 1) + d.getFullYear() + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
+    let name = base + ".ls";
+    for (let n = 2; lsNames.has(name); n++) name = base + "-" + n + ".ls"; // two saves in the same second
+    lsNames.add(name);
+    return name;
+  }
+  // Keeps the text of a text-only post as a file. An edited post gets a new file; its old file goes to LainArchive.
+  function keepTextFile(entry, replaced) {
+    const oldName = replaced ? replaced.ls : null;
+    if (oldName) LainDB.move(oldName, "scripts", "LainArchive").catch(() => { /* the old file stays where it is */ });
+    if (entry.ls) LainDB.put(entry.ls, entry.text, "scripts").catch(() => { /* the post itself is saved */ });
   }
   // A reference is replaced by its video; one that cannot be found stays a reference, so it is kept on save
   function resolveVideos(list) {
@@ -1087,8 +1104,10 @@ function playGame(game, text) {
 
   function deleteEntry(index) {
     const entries = loadEntries();
+    const removed = entries[index];
     entries.splice(index, 1);
     saveEntries(entries);
+    if (removed && removed.ls) LainDB.del(removed.ls, "scripts").catch(() => { /* nothing else to do */ });
     editIndex = null;
     renderList();
   }
@@ -1468,6 +1487,8 @@ function playGame(game, text) {
       return;
     }
     const entry = { time: now(), text: text, emojis: [], photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName };
+    const previousEntry = editIndex !== null ? entries[editIndex] : null;
+    let replaced = null; // the earlier version of a changed post
     if (editIndex !== null && entries[editIndex]) {
       // Only a real change counts: same text, photo and video keep the old date and no "Edited" mark
       const previous = entries[editIndex];
@@ -1476,10 +1497,13 @@ function playGame(game, text) {
         // A changed entry gets the date and time of the save and is marked as edited
         entry.edited = true;
         entries[editIndex] = entry;
+        replaced = previousEntry;
       }
     } else {
       entries.push(entry);
     }
+    // Only a text-only post is kept as a LainScript file (pictures, videos and PDFs stay out)
+    if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf) entry.ls = lsNameNow();
     const isGameStart = editIndex === null && GAME_TAG.test(text);
     const lastGame = editIndex === null ? lastLainGame(entries) : null;
     // A game turn needs text; a photo or video post is a normal post
@@ -1502,6 +1526,7 @@ function playGame(game, text) {
       entries.push(reply);
     }
     if (!saveEntries(entries)) return;
+    if (entries.includes(entry) && (entry.ls || replaced)) keepTextFile(entry, replaced);
     editIndex = null;
 
     messageBox.value = "";
@@ -1523,6 +1548,10 @@ function playGame(game, text) {
 
   updateState();
   // The posts are shown once LainDB has loaded the videos
+  // The names already in use, so a new file never replaces an old one
+  Promise.all([LainDB.keys("scripts"), LainDB.keys("LainArchive")]).then((lists) => {
+    for (const list of lists) for (const name of list) lsNames.add(name);
+  }).catch(() => { /* IndexedDB not available: the names are then checked only in this session */ });
   LainDB.ready.then((rows) => {
     if (rows) {
       mediaOk = true;

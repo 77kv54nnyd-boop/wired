@@ -815,22 +815,30 @@
 })();
 
 /*
- * LainDB: a small wrapper around the browser's IndexedDB for large files (videos).
- * Each file is one record in the store "files" of the database "LainDB".
- * window.LainDB.ready resolves to the saved records as [key, value] pairs, or to null when IndexedDB is not available.
+ * LainDB: a small wrapper around the browser's IndexedDB.
+ * Stores in the database "LainDB":
+ *   files       videos (data URLs), kept by key
+ *   scripts     LainScript files (name like 30112026101907.ls -> text)
+ *   LainArchive old versions of scripts, kept for later
+ * window.LainDB.ready resolves to the video records as [key, value] pairs, or to null when IndexedDB is not available.
  */
 (function () {
   "use strict";
   const NAME = "LainDB";
-  const STORE = "files";
+  const VERSION = 2;
+  const STORES = ["files", "scripts", "LainArchive"];
   let dbPromise = null;
 
   function open() {
     if (dbPromise) return dbPromise;
     dbPromise = new Promise((resolve, reject) => {
       if (typeof indexedDB === "undefined") return reject(new Error("no IndexedDB"));
-      const req = indexedDB.open(NAME, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+      const req = indexedDB.open(NAME, VERSION);
+      req.onupgradeneeded = () => {
+        for (const name of STORES) {
+          if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
+        }
+      };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
       req.onblocked = () => reject(new Error("blocked"));
@@ -838,37 +846,59 @@
     return dbPromise;
   }
 
-  // Runs one request in a transaction and resolves with its result
-  function run(mode, action) {
+  // Runs one request in one store and resolves with its result
+  function run(mode, store, action) {
     return open().then((db) => new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, mode);
-      const req = action(tx.objectStore(STORE));
+      const tx = db.transaction(store, mode);
+      const req = action(tx.objectStore(store));
       tx.oncomplete = () => resolve(req.result);
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     }));
   }
 
-  // All records as [key, value] pairs
-  function all() {
+  // All records of a store as [key, value] pairs
+  function all(store) {
     return open().then((db) => new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE, "readonly");
-      const store = tx.objectStore(STORE);
-      const keysReq = store.getAllKeys();
-      const valsReq = store.getAll();
-      tx.oncomplete = () => {
-        resolve(keysReq.result.map((k, i) => [k, valsReq.result[i]]));
+      const tx = db.transaction(store, "readonly");
+      const s = tx.objectStore(store);
+      const keysReq = s.getAllKeys();
+      const valsReq = s.getAll();
+      tx.oncomplete = () => resolve(keysReq.result.map((k, i) => [k, valsReq.result[i]]));
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    }));
+  }
+
+  // Moves one record from one store to another in one transaction
+  function move(key, from, to) {
+    return open().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction([from, to], "readwrite");
+      const get = tx.objectStore(from).get(key);
+      get.onsuccess = () => {
+        if (get.result !== undefined) {
+          tx.objectStore(to).put(get.result, key);
+          tx.objectStore(from).delete(key);
+        }
       };
+      tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error);
     }));
   }
 
   const LainDB = {
-    ready: open().then(all).catch(() => null),
-    put: (key, value) => run("readwrite", (s) => s.put(value, key)),
-    del: (key) => run("readwrite", (s) => s.delete(key)),
-    version: "1"
+    ready: open().then(() => all("files")).catch(() => null),
+    put: (key, value, store = "files") => run("readwrite", store, (s) => s.put(value, key)),
+    del: (key, store = "files") => run("readwrite", store, (s) => s.delete(key)),
+    keys: (store) => open().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(store, "readonly");
+      const req = tx.objectStore(store).getAllKeys();
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = () => reject(tx.error);
+    })),
+    move: move,
+    version: "2"
   };
   if (typeof window !== "undefined") window.LainDB = LainDB;
 })();
