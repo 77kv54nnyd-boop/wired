@@ -113,6 +113,12 @@
 <div class="searchOverlay" id="scriptsOverlay" hidden>
   <div class="scriptsHeader">
     <span class="scriptsTitle">Script files</span>
+    <span class="scriptsTools">
+      <button class="plus-btn" id="scriptsUpload" aria-label="Upload text file">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg>
+      </button>
+      <input type="file" id="txtInput" accept=".txt,text/plain" class="hiddenInput">
+    </span>
     <button class="plus-btn" id="scriptsClose" aria-label="Back">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>
     </button>
@@ -262,7 +268,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.112";
+  const APP_VERSION = "0.1.113";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1422,8 +1428,9 @@ function playGame(game, text) {
   function lsSortKey(name) {
     return name.slice(4, 8) + name.slice(2, 4) + name.slice(0, 2) + name.slice(8);
   }
-  async function openScripts() {
-    closeSettings();
+  const MAX_TXT_BYTES = 1024 * 1024; // 1 MB of text
+  // Fills the list from LainDB, newest first
+  async function fillScripts() {
     let rows = [];
     try { rows = await LainDB.all("scripts"); } catch { rows = []; }
     rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
@@ -1456,10 +1463,38 @@ function playGame(game, text) {
       row.append(label, preview, tools);
       scriptsList.appendChild(row);
     }
+  }
+  async function openScripts() {
+    closeSettings();
+    await fillScripts();
     scriptsOverlay.hidden = false;
   }
   document.getElementById("scriptsBtn").addEventListener("click", openScripts);
   document.getElementById("scriptsClose").addEventListener("click", () => { scriptsOverlay.hidden = true; });
+
+  // Upload: a .txt file is saved as a LainScript file in LainDB; its text is kept as it is
+  const txtInput = document.getElementById("txtInput");
+  document.getElementById("scriptsUpload").addEventListener("click", () => { txtInput.click(); });
+  txtInput.addEventListener("change", async () => {
+    const file = txtInput.files[0];
+    txtInput.value = "";
+    if (!file) return;
+    if (!/\.txt$/i.test(file.name) && file.type !== "text/plain") {
+      errorMsg.textContent = "Only .txt files can be uploaded.";
+      return;
+    }
+    if (file.size > MAX_TXT_BYTES) {
+      errorMsg.textContent = "Text file too large (max 1 MB).";
+      return;
+    }
+    try {
+      const text = await file.text();
+      await LainDB.put(lsNameNow(), text, "scripts");
+      await fillScripts();
+    } catch {
+      errorMsg.textContent = "Could not save the file.";
+    }
+  });
 
   // "+" menu: opens Files
   plusBtn.addEventListener("click", (e) => {

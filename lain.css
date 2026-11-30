@@ -283,3 +283,5 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 
 /* Code in a code box: syntax colours only, no background behind the text (the .text code rule would add one) */
 .text .md-code code, .md-code code { background: none; padding: 0; border-radius: 0; }
+
+.scriptsTools { display: flex; align-items: center; gap: 4px; }
