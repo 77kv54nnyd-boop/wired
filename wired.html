@@ -269,7 +269,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.115";
+  const APP_VERSION = "0.1.116";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -417,22 +417,51 @@ function playGame(game, text) {
 
   // Set when the saved posts cannot be read. Saving is then refused, so the old data is not overwritten.
   let storageUnreadable = false;
-  function loadEntries() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw !== null) {
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error("posts are not a list");
-        return resolveVideos(parsed);
-      }
-      // First start with the new key: move the old posts over once
-      const legacy = localStorage.getItem(LEGACY_KEY);
-      if (legacy === null) return [];
-      const converted = JSON.parse(legacy).map(convertLegacyEntry);
-      localStorage.setItem(KEY, JSON.stringify(converted));
-      return converted;
+  // The posts are kept in LainDB. postsCache holds them at start and after every save (videos as references),
+  // so reading and saving stay simple. Without IndexedDB the posts stay in localStorage, as before.
+  const POSTS_KEY = "list";
+  let postsBackend = "none"; // "none" while loading, then "db" or "local"
+  let postsCache = [];
+  // The posts as they are kept in localStorage (or by the first version of the app)
+  function readLocalPosts() {
+    const raw = localStorage.getItem(KEY);
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) throw new Error("posts are not a list");
+      return parsed;
     }
-    catch {
+    const legacy = localStorage.getItem(LEGACY_KEY);
+    if (legacy === null) return [];
+    return JSON.parse(legacy).map(convertLegacyEntry);
+  }
+  // Loads the posts at start. Posts in localStorage move to LainDB once; the old copy is removed only after the move is checked.
+  async function startPosts(rows) {
+    if (rows === null) {
+      postsBackend = "local";
+      return;
+    }
+    let list = await LainDB.get(POSTS_KEY, "posts");
+    if (!Array.isArray(list)) {
+      list = readLocalPosts().map((e) => {
+        // A video moves to LainDB as a file, and the post keeps only a reference to it
+        if (!mediaOk || typeof e.video !== "string" || !e.video.startsWith("data:")) return e;
+        return Object.assign({}, e, { video: VIDEO_REF + keyForVideo(e.video) });
+      });
+      await LainDB.put(POSTS_KEY, list, "posts");
+      const check = await LainDB.get(POSTS_KEY, "posts");
+      if (Array.isArray(check) && check.length === list.length && localStorage.getItem(KEY) !== null) {
+        localStorage.removeItem(KEY);
+      }
+    }
+    postsCache = list;
+    postsBackend = "db";
+  }
+  function loadEntries() {
+    if (postsBackend === "db") return resolveVideos(postsCache.map((e) => Object.assign({}, e)));
+    if (postsBackend === "none") return [];
+    try {
+      return resolveVideos(readLocalPosts());
+    } catch {
       storageUnreadable = true;
       errorMsg.textContent = "Saved posts could not be read. Nothing will be saved over them.";
       return [];
@@ -441,6 +470,10 @@ function playGame(game, text) {
 
   function saveEntries(entries) {
     if (storageUnreadable) return false;
+    if (postsBackend === "none") {
+      errorMsg.textContent = "Still loading, please wait.";
+      return false;
+    }
     const used = new Set();
     const stored = entries.map((e) => {
       if (!mediaOk || typeof e.video !== "string" || !e.video.startsWith("data:")) return e;
@@ -448,11 +481,18 @@ function playGame(game, text) {
       used.add(key);
       return Object.assign({}, e, { video: VIDEO_REF + key });
     });
-    try {
-      localStorage.setItem(KEY, JSON.stringify(stored));
-    } catch {
-      errorMsg.textContent = "Could not save (storage full?).";
-      return false;
+    if (postsBackend === "db") {
+      postsCache = stored;
+      LainDB.put(POSTS_KEY, stored, "posts").catch(() => {
+        errorMsg.textContent = "Could not save (storage full?).";
+      });
+    } else {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(stored));
+      } catch {
+        errorMsg.textContent = "Could not save (storage full?).";
+        return false;
+      }
     }
     // Videos that no post uses any more (deleted posts) are removed from LainDB
     if (mediaOk) {
@@ -1715,13 +1755,18 @@ function playGame(game, text) {
   Promise.all([LainDB.keys("scripts"), LainDB.keys("LainArchive")]).then((lists) => {
     for (const list of lists) for (const name of list) lsNames.add(name);
   }).catch(() => { /* IndexedDB not available: the names are then checked only in this session */ });
-  LainDB.ready.then((rows) => {
+  LainDB.ready.then(async (rows) => {
     if (rows) {
       mediaOk = true;
       for (const [key, dataUrl] of rows) {
         mediaCache.set(key, dataUrl);
         mediaKeys.set(dataUrl, key);
       }
+    }
+    try {
+      await startPosts(rows);
+    } catch {
+      postsBackend = "local";
     }
     renderList();
   });

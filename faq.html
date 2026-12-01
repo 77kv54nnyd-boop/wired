@@ -35,7 +35,7 @@
 
   <section class="card">
     <h2>How much space does Wired have in the browser?</h2>
-    <p>Wired stores its posts in the browser&#x27;s local storage. On iPhone Safari this is about 5 MB per website. The exact limit can vary by browser and version. In practice: text posts take very little space, so thousands fit. Photos are shrunk to about 900 px before saving, so a few dozen to about a hundred fit. Videos (up to 1.5 MB) take about 2 MB each, so a few fit. PDFs (up to 1 MB) take about 1.4 MB each, because they are stored as text, so only a few fit. When the storage is full, saving fails and the app shows &quot;Could not save (storage full?)&quot;. Posts that are already saved stay as they are.</p>
+    <p>Wired stores its posts in LainDB, a part of the browser called IndexedDB, which holds much more than the old local storage. Older versions stored the posts in local storage, which on iPhone Safari is about 5 MB per website. The exact limit can vary by browser and version. Videos are kept in a separate part of the browser called IndexedDB, which is named LainDB in Wired and holds much more, so many videos fit. In practice: text posts take very little space, so thousands fit. Photos are shrunk to about 900 px before saving, so a few dozen to about a hundred fit. PDFs (up to 1 MB) take about 1.4 MB each, because they are stored as text, so only a few fit. When the storage is full, saving fails and the app shows &quot;Could not save (storage full?)&quot;. Posts that are already saved stay as they are.</p>
   </section>
   <section class="card">
     <h2>What is Wired?</h2>
