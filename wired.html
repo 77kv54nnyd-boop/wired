@@ -269,7 +269,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.117";
+  const APP_VERSION = "0.1.118";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -557,8 +557,19 @@ function playGame(game, text) {
       v.preload = "auto";
       v.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
       document.body.appendChild(v);
-      const finish = (fn, value) => { v.remove(); fn(value); };
-      v.onloadeddata = () => { v.currentTime = 0.1; };
+      let timer = null;
+      const finish = (fn, value) => { clearTimeout(timer); v.remove(); fn(value); };
+      // Without an answer in 8 seconds the picture is given up, so the post does not wait forever
+      timer = setTimeout(() => finish(reject, new Error("timeout")), 8000);
+      // Some browsers report only the length at first, so the frame is taken as soon as the length or the first data is there
+      let seeking = false;
+      const ready = () => {
+        if (seeking) return;
+        seeking = true;
+        v.currentTime = 0.1;
+      };
+      v.onloadedmetadata = ready;
+      v.onloadeddata = ready;
       v.onseeked = () => {
         try {
           const scale = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight, 1));
