@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.129";
+  const APP_VERSION = "0.1.130";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -1625,17 +1625,36 @@ function playGame(game, text) {
     const m = /^data:([^;,]+)/.exec(String(dataUrl));
     return { mime: m ? m[1] : fallbackMime, data: dataUrl };
   }
-  // The files of one group, newest first. LainMedia also lists the pictures, videos and PDFs of the posts.
+  // The code blocks ({{ on a line of its own, }} ends it) of a text, in order
+  function codeBlocksOf(text) {
+    const lines = String(text || "").split("\n");
+    const blocks = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].trim() !== "{{") continue;
+      const end = lines.findIndex((l, j) => j > i && l.trim() === "}}");
+      if (end > i) {
+        blocks.push(lines.slice(i + 1, end).join("\n"));
+        i = end;
+      }
+    }
+    return blocks;
+  }
+  // The files of one group, newest first. LainMedia also lists the pictures, videos and PDFs of the posts,
+  // and LainCodes the code blocks of the posts.
   async function groupRows(key) {
     const g = SCRIPT_GROUPS[key];
     let rows = [];
     try { rows = await LainDB.all(g.store); } catch { rows = []; }
     if (g.ending) rows = rows.filter(([name]) => name.endsWith(g.ending));
     rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
-    if (key !== "media") return rows;
+    if (key !== "media" && key !== "codes") return rows;
     const fromPosts = [];
     for (const e of loadEntries().filter((x) => !(x.text && x.text.startsWith(LAIN_PREFIX))).reverse()) {
       const when = e.time || "";
+      if (key === "codes") {
+        codeBlocksOf(e.text).forEach((code) => fromPosts.push(["Code in post " + when + ".lc", code]));
+        continue;
+      }
       if (e.photo) fromPosts.push(["Picture in post " + when, mediaValue(e.photo, "image/jpeg")]);
       if (e.video) fromPosts.push(["Video in post " + when, mediaValue(e.video, "video/mp4")]);
       if (e.pdf) fromPosts.push(["PDF in post " + when, mediaValue(e.pdf, "application/pdf")]);
