@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.123";
+  const APP_VERSION = "0.1.124";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -659,6 +659,17 @@ function playGame(game, text) {
     return img;
   }
 
+  // Opens a PDF (a data URL) in a new tab. Safari does not open a PDF from a data: link, so it is turned into a Blob first
+  function openPdfData(src) {
+    try {
+      const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+      if (!window.open(url, "_blank")) errorMsg.textContent = "Allow pop-ups to open the PDF.";
+      setTimeout(() => URL.revokeObjectURL(url), 300000);
+    } catch {
+      errorMsg.textContent = "Could not open PDF.";
+    }
+  }
   // Safari does not open a PDF from a data: link, so the stored data is turned into a Blob when the link is tapped
   function pdfLinkFor(e) {
     const src = safePdf(e.pdf);
@@ -669,14 +680,7 @@ function playGame(game, text) {
     a.className = "postLink";
     a.addEventListener("click", (ev) => {
       ev.preventDefault();
-      try {
-        const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
-        const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-        if (!window.open(url, "_blank")) errorMsg.textContent = "Allow pop-ups to open the PDF.";
-        setTimeout(() => URL.revokeObjectURL(url), 300000);
-      } catch {
-        errorMsg.textContent = "Could not open PDF.";
-      }
+      openPdfData(src);
     });
     return a;
   }
@@ -1018,6 +1022,7 @@ function playGame(game, text) {
     const frag = document.createDocumentFragment();
     const photoSrc = safeMedia(e.photo, "image");
     const videoFile = safeMedia(e.video, "video");
+    const pdfFile = safePdf(e.pdf);
     const header = document.createElement("div");
     header.className = "userPostHeader";
     const stamp = e.time + (e.edited ? " \u00B7 Edited" : "");
@@ -1025,12 +1030,12 @@ function playGame(game, text) {
     time.className = "time";
     time.textContent = stamp;
     header.appendChild(time);
-    if (e.text || photoSrc || videoFile) {
+    if (e.text || photoSrc || videoFile || pdfFile) {
       const tools = document.createElement("span");
       tools.className = "md-codeTools";
       const copyBtn = document.createElement("button");
       copyBtn.type = "button";
-      copyBtn.setAttribute("aria-label", e.text ? "Copy post" : photoSrc ? "Copy picture" : "Share video");
+      copyBtn.setAttribute("aria-label", e.text ? "Copy post" : photoSrc ? "Copy picture" : videoFile ? "Share video" : "Share PDF");
       copyBtn.innerHTML = CODE_ICON_COPY;
       const fullBtn = document.createElement("button");
       fullBtn.type = "button";
@@ -1064,6 +1069,10 @@ function playGame(game, text) {
             flash();
           } else if (videoFile) {
             await shareVideo(videoSrc(videoFile));
+          } else if (pdfFile) {
+            // The PDF goes to the share sheet (Save to Files, etc.), or is downloaded
+            const blob = await (await fetch(pdfFile)).blob();
+            await shareOrDownload(new File([blob], e.pdfName || "document.pdf", { type: "application/pdf" }));
           }
         } catch { /* clipboard or share blocked: nothing is copied */ }
       });
@@ -1099,6 +1108,8 @@ function playGame(game, text) {
           body.className = "text";
           renderLainScript(body, e.text);
           openFullPanel(body);
+        } else if (pdfFile) {
+          openPdfData(pdfFile);
         }
       });
       tools.append(copyBtn, ...(dlBtn ? [dlBtn] : []), fullBtn);
