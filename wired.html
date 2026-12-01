@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.124";
+  const APP_VERSION = "0.1.125";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -796,12 +796,14 @@ function playGame(game, text) {
 
   // LainScript for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
   function addInlineLainScript(parent, s) {
-    const pattern = /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\))/g;
+    const pattern = /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|@[\p{L}\p{N}_]{1,32})/gu;
     let last = 0;
     let m;
     while ((m = pattern.exec(s))) {
-      if (m.index > last) parent.appendChild(document.createTextNode(s.slice(last, m.index)));
       const t = m[0];
+      // An @ inside an address such as name@host is plain text, not a mention
+      if (t.startsWith("@") && /[\p{L}\p{N}_.]/u.test(m.index > 0 ? s.charAt(m.index - 1) : "")) continue;
+      if (m.index > last) parent.appendChild(document.createTextNode(s.slice(last, m.index)));
       let el;
       if (t.startsWith("**")) { el = document.createElement("strong"); el.textContent = t.slice(2, -2); }
       else if (t.startsWith("~~")) { el = document.createElement("s"); el.textContent = t.slice(2, -2); }
@@ -815,11 +817,59 @@ function playGame(game, text) {
         el.textContent = parts[1];
         el.addEventListener("click", (ev) => ev.stopPropagation()); // do not also load the post into the text box
       }
+      else if (t.startsWith("@")) {
+        // A mention: tapping it opens every post that mentions the name
+        el = document.createElement("a");
+        el.href = "#";
+        el.className = "mention";
+        el.textContent = t;
+        el.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation(); // the post is not opened for editing
+          openMentions(t.slice(1));
+        });
+      }
       else { el = document.createElement("em"); el.textContent = t.slice(1, -1); }
       parent.appendChild(el);
       last = m.index + t.length;
     }
     if (last < s.length) parent.appendChild(document.createTextNode(s.slice(last)));
+  }
+
+  // The names mentioned in a text (lower case, without the @); an @ inside an address does not count
+  function mentionsOf(text) {
+    return [...text.matchAll(/(?:^|[^\p{L}\p{N}_.])@([\p{L}\p{N}_]{1,32})/gu)].map((m) => m[1].toLowerCase());
+  }
+  // A page with every post of the user that mentions @name, newest first. Lain's replies are not user posts.
+  function openMentions(name) {
+    const key = name.toLowerCase();
+    document.querySelectorAll(".codeFull").forEach((p) => p.remove()); // replaces an open page
+    const posts = loadEntries().filter((e) => e.text && !e.text.startsWith(LAIN_PREFIX) && mentionsOf(e.text).includes(key)).reverse();
+    const page = document.createElement("div");
+    page.className = "mentionPage";
+    const title = document.createElement("div");
+    title.className = "scriptFileTitle";
+    title.textContent = "@" + name + " \u00B7 " + posts.length + (posts.length === 1 ? " post" : " posts");
+    page.appendChild(title);
+    if (posts.length === 0) {
+      const none = document.createElement("div");
+      none.className = "scriptsEmpty";
+      none.textContent = "No posts mention @" + name + ".";
+      page.appendChild(none);
+    }
+    for (const e of posts) {
+      const item = document.createElement("div");
+      item.className = "mentionPost";
+      const when = document.createElement("div");
+      when.className = "time";
+      when.textContent = e.time + (e.edited ? " \u00B7 Edited" : "");
+      const body = document.createElement("div");
+      body.className = "text";
+      renderLainScript(body, e.text);
+      item.append(when, body);
+      page.appendChild(item);
+    }
+    openFullPanel(page);
   }
 
   // Block LainScript: one row per line; "# " heading, "> " quote, "- " list item.
