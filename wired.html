@@ -269,7 +269,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Alpha stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.116";
+  const APP_VERSION = "0.1.117";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Alpha " + APP_VERSION;
@@ -1031,16 +1031,24 @@ function playGame(game, text) {
       });
       fullBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        if (videoFile) {
-          // A video shows first; the text of the post goes under it
+        if (videoFile || photoSrc) {
+          // A picture or video shows first; the text of the post goes under it
           const stack = document.createElement("div");
           stack.className = "codeFullStack";
-          const vid = document.createElement("video");
-          vid.className = "codeFullMedia";
-          vid.controls = true;
-          vid.playsInline = true;
-          vid.src = videoSrc(videoFile);
-          stack.appendChild(vid);
+          if (videoFile) {
+            const vid = document.createElement("video");
+            vid.className = "codeFullMedia";
+            vid.controls = true;
+            vid.playsInline = true;
+            vid.src = videoSrc(videoFile);
+            stack.appendChild(vid);
+          } else {
+            const img = document.createElement("img");
+            img.className = "codeFullMedia";
+            img.alt = "Photo in this post";
+            img.src = photoSrc;
+            stack.appendChild(img);
+          }
           if (e.text) {
             const body = document.createElement("div");
             body.className = "text";
@@ -1053,12 +1061,6 @@ function playGame(game, text) {
           body.className = "text";
           renderLainScript(body, e.text);
           openFullPanel(body);
-        } else if (photoSrc) {
-          const img = document.createElement("img");
-          img.className = "codeFullMedia";
-          img.alt = "Photo in this post";
-          img.src = photoSrc;
-          openFullPanel(img);
         }
       });
       tools.append(copyBtn, ...(dlBtn ? [dlBtn] : []), fullBtn);
