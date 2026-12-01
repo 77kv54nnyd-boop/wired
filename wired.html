@@ -269,7 +269,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.119";
+  const APP_VERSION = "0.1.120";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -902,10 +902,33 @@ function playGame(game, text) {
   }
   // The code in a full-screen view
   function openCodeFull(code) {
+    // The same bar as in the post: the label "Code" and the copy button
+    const box = document.createElement("div");
+    box.className = "md-codeBox";
+    const head = document.createElement("div");
+    head.className = "md-codeHead";
+    const label = document.createElement("span");
+    label.textContent = "Code";
+    const tools = document.createElement("span");
+    tools.className = "md-codeTools";
+    const copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.setAttribute("aria-label", "Copy code");
+    copyBtn.innerHTML = CODE_ICON_COPY;
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        label.textContent = "Copied";
+        setTimeout(() => { label.textContent = "Code"; }, 1500);
+      } catch { /* clipboard blocked: nothing is copied */ }
+    });
+    tools.appendChild(copyBtn);
+    head.append(label, tools);
     const pre = document.createElement("pre");
     pre.className = "md-code language-arm codeFullText";
     pre.appendChild(code.cloneNode(true));
-    openFullPanel(pre);
+    box.append(head, pre);
+    openFullPanel(box);
   }
   // Any content in a full-screen view, closed with the back button
   function openFullPanel(content) {

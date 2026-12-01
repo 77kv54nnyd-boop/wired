@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.119**
+Current version: **Layer:01 0.1.120**
 
 ## Files
 

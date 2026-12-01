@@ -289,3 +289,8 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 .scriptsMsg:empty { display: none; }
 .scriptName { cursor: pointer; }
 .scriptFileTitle { font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: var(--muted); margin-bottom: 12px; }
+
+/* Full-screen code: the bar has the post's colour, and the code box sits inside the screen */
+.codeFull .md-codeBox { border: 1px solid var(--line); border-radius: 8px; }
+.codeFull .md-codeHead { background: var(--card); border-radius: 8px 8px 0 0; }
+.codeFull .md-codeBox pre.codeFullText { border-radius: 0 0 8px 8px; }
