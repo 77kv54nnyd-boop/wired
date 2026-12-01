@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.122**
+Current version: **Layer:01 0.1.123**
 
 ## Files
 
@@ -16,11 +16,12 @@ Current version: **Layer:01 0.1.122**
 | `lain.css` | LainCSS: the colour palette (named after the tiles of the Ugly Artist Game Studio palette) and the styles of all pages. Every page links to it. |
 | `doc.html` | The user documentation, linked from the version line in the app. |
 | `emoji_table.html` | All emoji that Wired understands, with the words that trigger them. |
-| `lain.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game, and LainDB, the small wrapper around IndexedDB that stores videos. Loaded by `wired.html`. |
+| `lain.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game, and LainDB, the small wrapper around IndexedDB that stores the posts, the videos and the Script files. Loaded by `wired.html`. |
 | `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |
 | `robots.txt` | Tells search engines which pages may be crawled and where the sitemap is. |
 | `sitemap.xml` | List of the public pages for search engines. |
 | `icon-180.png` | App icon for the Home Screen (180 × 180). |
+| `favicon.ico`, `favicon-32.png` | Browser tab icons, made from the app icon. |
 | `lainpdf.mjs`, `lainpdf.worker.mjs` | LainPDF: the PDF library (pdf.js 6.2.108, Apache-2.0) that draws the first page of a PDF post. Loaded only when a PDF post is shown. |
 | `LICENSE` | The Lain License 1.0. |
 | `license.html` | The license text as a page, linked from the version line in the app. |

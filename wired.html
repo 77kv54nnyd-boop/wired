@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.122";
+  const APP_VERSION = "0.1.123";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -807,7 +807,7 @@ function playGame(game, text) {
         el = document.createElement("a");
         el.href = parts[2];
         el.target = "_blank";
-        el.rel = "noopener";
+        el.rel = "noopener noreferrer";
         el.textContent = parts[1];
         el.addEventListener("click", (ev) => ev.stopPropagation()); // do not also load the post into the text box
       }
