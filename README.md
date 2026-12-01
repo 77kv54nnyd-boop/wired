@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.125**
+Current version: **Layer:01 0.1.126**
 
 ## Files
 
@@ -42,6 +42,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Posts:** text, one photo or one video per post, or one PDF (up to 1 MB). A PDF post shows the first page as a picture, and the "Open PDF" link opens the whole file. A video post shows its first frame as a picture. Each post shows its date and time, and a line with the character count and an estimated token count.
 - **Editing and deleting:** tap a post to edit it. Swipe a post to the left to reveal the delete button.
 - **Search:** the search button filters posts by text or emoji.
+- **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
 - **Settings:** the gear button opens a menu with Light mode, Dark mode and Color mode. Light and dark mode are the default for most users. Color mode opens a submenu with five colour themes from the LainCSS palette: Chaos (dark), Snow (light), Forest, Ocean and Ember. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view.
 - **Emoji:** words in a post can trigger emoji. See `emoji_table.html` for the full list. When exactly three identical emoji are used, the Lain answer uses the plural form.

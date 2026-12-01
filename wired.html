@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.125";
+  const APP_VERSION = "0.1.126";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -796,13 +796,13 @@ function playGame(game, text) {
 
   // LainScript for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
   function addInlineLainScript(parent, s) {
-    const pattern = /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|@[\p{L}\p{N}_]{1,32})/gu;
+    const pattern = /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|@[\p{L}\p{N}_]{1,32}|#[\p{L}\p{N}_]{1,32})/gu;
     let last = 0;
     let m;
     while ((m = pattern.exec(s))) {
       const t = m[0];
       // An @ inside an address such as name@host is plain text, not a mention
-      if (t.startsWith("@") && /[\p{L}\p{N}_.]/u.test(m.index > 0 ? s.charAt(m.index - 1) : "")) continue;
+      if (/^[@#]/.test(t) && /[\p{L}\p{N}_.&\/]/u.test(m.index > 0 ? s.charAt(m.index - 1) : "")) continue;
       if (m.index > last) parent.appendChild(document.createTextNode(s.slice(last, m.index)));
       let el;
       if (t.startsWith("**")) { el = document.createElement("strong"); el.textContent = t.slice(2, -2); }
@@ -817,16 +817,16 @@ function playGame(game, text) {
         el.textContent = parts[1];
         el.addEventListener("click", (ev) => ev.stopPropagation()); // do not also load the post into the text box
       }
-      else if (t.startsWith("@")) {
-        // A mention: tapping it opens every post that mentions the name
+      else if (t.startsWith("@") || t.startsWith("#")) {
+        // A mention (@name) or a hashtag (#word): tapping it opens every post that uses it
         el = document.createElement("a");
         el.href = "#";
-        el.className = "mention";
+        el.className = t.startsWith("@") ? "mention" : "hashtag";
         el.textContent = t;
         el.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation(); // the post is not opened for editing
-          openMentions(t.slice(1));
+          openTagPage(t[0], t.slice(1));
         });
       }
       else { el = document.createElement("em"); el.textContent = t.slice(1, -1); }
@@ -836,25 +836,26 @@ function playGame(game, text) {
     if (last < s.length) parent.appendChild(document.createTextNode(s.slice(last)));
   }
 
-  // The names mentioned in a text (lower case, without the @); an @ inside an address does not count
-  function mentionsOf(text) {
-    return [...text.matchAll(/(?:^|[^\p{L}\p{N}_.])@([\p{L}\p{N}_]{1,32})/gu)].map((m) => m[1].toLowerCase());
+  // The @names or #words in a text (lower case, without the sign); an @ in an address does not count
+  function tagsOf(text, sign) {
+    const re = sign === "@" ? /(?:^|[^\p{L}\p{N}_.&\/])@([\p{L}\p{N}_]{1,32})/gu : /(?:^|[^\p{L}\p{N}_.&\/])#([\p{L}\p{N}_]{1,32})/gu;
+    return [...text.matchAll(re)].map((m) => m[1].toLowerCase());
   }
-  // A page with every post of the user that mentions @name, newest first. Lain's replies are not user posts.
-  function openMentions(name) {
+  // A page with every user post that uses @name or #word, newest first. Lain's replies are not user posts.
+  function openTagPage(sign, name) {
     const key = name.toLowerCase();
     document.querySelectorAll(".codeFull").forEach((p) => p.remove()); // replaces an open page
-    const posts = loadEntries().filter((e) => e.text && !e.text.startsWith(LAIN_PREFIX) && mentionsOf(e.text).includes(key)).reverse();
+    const posts = loadEntries().filter((e) => e.text && !e.text.startsWith(LAIN_PREFIX) && tagsOf(e.text, sign).includes(key)).reverse();
     const page = document.createElement("div");
     page.className = "mentionPage";
     const title = document.createElement("div");
     title.className = "scriptFileTitle";
-    title.textContent = "@" + name + " \u00B7 " + posts.length + (posts.length === 1 ? " post" : " posts");
+    title.textContent = sign + name + " \u00B7 " + posts.length + (posts.length === 1 ? " post" : " posts");
     page.appendChild(title);
     if (posts.length === 0) {
       const none = document.createElement("div");
       none.className = "scriptsEmpty";
-      none.textContent = "No posts mention @" + name + ".";
+      none.textContent = "No posts with " + sign + name + ".";
       page.appendChild(none);
     }
     for (const e of posts) {
