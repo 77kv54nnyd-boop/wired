@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.121";
+  const APP_VERSION = "0.1.122";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -391,12 +391,12 @@ function playGame(game, text) {
   }
   // LainScript files of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
   const lsNames = new Set(); // every name in use (files and archive)
-  function lsNameNow() {
+  function lsNameNow(ext = ".lt") {
     const d = new Date();
     const p2 = (n) => String(n).padStart(2, "0");
     const base = p2(d.getDate()) + p2(d.getMonth() + 1) + d.getFullYear() + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
-    let name = base + ".ls";
-    for (let n = 2; lsNames.has(name); n++) name = base + "-" + n + ".ls"; // two saves in the same second
+    let name = base + ext;
+    for (let n = 2; lsNames.has(name); n++) name = base + "-" + n + ext; // two saves in the same second
     lsNames.add(name);
     return name;
   }
@@ -457,6 +457,8 @@ function playGame(game, text) {
     }
     postsCache = list;
     postsBackend = "db";
+    // Old .ls files are renamed to .lt; a failure here leaves the names as they are
+    await renameLsFiles(list).catch(() => { /* names stay as they are */ });
   }
   function loadEntries() {
     if (postsBackend === "db") return resolveVideos(postsCache.map((e) => Object.assign({}, e)));
@@ -1509,10 +1511,51 @@ function playGame(game, text) {
     return name.slice(4, 8) + name.slice(2, 4) + name.slice(0, 2) + name.slice(8);
   }
   const MAX_TXT_BYTES = 1024 * 1024; // 1 MB of text
-  // Fills the list from LainDB, newest first
+  const MAX_PIC_BYTES = 1.5 * 1024 * 1024;
+  const TEXT_ENDINGS = ["txt", "md"];                                  // LainText (.lt)
+  const CODE_ENDINGS = ["json", "css", "html", "htm", "xml", "js"];    // LainCode (.lc)
+  const MEDIA_MIME = { mp4: "video/mp4", m4v: "video/x-m4v", mov: "video/quicktime", webm: "video/webm", pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", heic: "image/heic" };
+  // What kind of file is uploaded, from its ending: text, code or media (LainMedia, .lm). Null when it cannot be uploaded.
+  function fileKind(file) {
+    const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
+    if (TEXT_ENDINGS.includes(ext)) return { ext: ".lt", mime: "text/plain", max: MAX_TXT_BYTES, text: true };
+    if (CODE_ENDINGS.includes(ext)) return { ext: ".lc", mime: "text/plain", max: MAX_TXT_BYTES, text: true };
+    const mime = MEDIA_MIME[ext];
+    if (!mime) return null;
+    const max = mime === "application/pdf" ? MAX_PDF_BYTES : mime.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_PIC_BYTES;
+    return { ext: ".lm", mime: mime, max: max, text: false };
+  }
+  // Old .ls files become .lt: the saved names of the files and the posts that use them
+  async function renameLsFiles(list) {
+    let changed = false;
+    for (const e of list) {
+      if (typeof e.ls === "string" && e.ls.endsWith(".ls")) {
+        e.ls = e.ls.slice(0, -3) + ".lt";
+        changed = true;
+      }
+    }
+    for (const store of ["scripts", "LainArchive"]) {
+      const keys = (await LainDB.keys(store)).filter((k) => k.endsWith(".ls"));
+      for (const k of keys) {
+        const value = await LainDB.get(k, store);
+        await LainDB.put(k.slice(0, -3) + ".lt", value, store);
+      }
+      if (keys.length) changed = true;
+    }
+    // The posts are saved first, then the old copies are removed
+    if (changed) await LainDB.put(POSTS_KEY, list, "posts");
+    for (const store of ["scripts", "LainArchive"]) {
+      const keys = (await LainDB.keys(store)).filter((k) => k.endsWith(".ls"));
+      for (const k of keys) await LainDB.del(k, store);
+    }
+  }
+  // Fills the list from LainDB, newest first: text files (.lt, .lc) and media (.lm)
   async function fillScripts() {
-    let rows = [];
-    try { rows = await LainDB.all("scripts"); } catch { rows = []; }
+    let texts = [];
+    let media = [];
+    try { texts = await LainDB.all("scripts"); } catch { texts = []; }
+    try { media = await LainDB.all("lm"); } catch { media = []; }
+    const rows = [...texts, ...media];
     rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
     scriptsList.textContent = "";
     if (rows.length === 0) {
@@ -1521,32 +1564,41 @@ function playGame(game, text) {
       none.textContent = "No script files yet.";
       scriptsList.appendChild(none);
     }
-    for (const [name, text] of rows) {
+    for (const [name, value] of rows) {
+      const isMedia = name.endsWith(".lm");
       const row = document.createElement("div");
       row.className = "scriptRow";
       const label = document.createElement("span");
       label.className = "scriptName";
       label.textContent = name;
-      // Tapping the name shows the file (text as it is, code blocks as code boxes); nothing is run
-      label.addEventListener("click", () => { openScriptFile(name, text); });
+      // Tapping the name shows the file; nothing is run
+      label.addEventListener("click", () => {
+        if (isMedia) openMediaFile(name, value);
+        else openScriptFile(name, value);
+      });
       const preview = document.createElement("span");
       preview.className = "scriptPreview";
-      preview.textContent = String(text).slice(0, 80);
+      preview.textContent = isMedia ? (value.mime || "media") : String(value).slice(0, 80);
       const tools = document.createElement("span");
       tools.className = "md-codeTools";
       const btn = document.createElement("button");
       btn.type = "button";
       btn.setAttribute("aria-label", "Download " + name);
       btn.innerHTML = CODE_ICON_DOWNLOAD;
-      btn.addEventListener("click", () => {
-        shareOrDownload(new File([text], name, { type: "text/plain" }));
+      btn.addEventListener("click", async () => {
+        if (isMedia) {
+          const blob = await (await fetch(value.data)).blob();
+          shareOrDownload(new File([blob], name, { type: value.mime }));
+        } else {
+          shareOrDownload(new File([value], name, { type: "text/plain" }));
+        }
       });
       tools.appendChild(btn);
       row.append(label, preview, tools);
       scriptsList.appendChild(row);
     }
   }
-  // A LainScript file shown full screen, drawn like a post
+  // A text file (LainText .lt) shown full screen, drawn like a post; a code file (LainCode .lc) as a code box
   function openScriptFile(name, text) {
     const body = document.createElement("div");
     body.className = "text";
@@ -1554,7 +1606,46 @@ function playGame(game, text) {
     title.className = "scriptFileTitle";
     title.textContent = name;
     body.appendChild(title);
-    renderLainScript(body, String(text));
+    if (name.endsWith(".lc")) {
+      const code = document.createElement("code");
+      code.textContent = String(text);
+      const pre = document.createElement("pre");
+      pre.className = "md-code language-arm";
+      pre.appendChild(code);
+      body.appendChild(codeBox(pre, code));
+    } else {
+      renderLainScript(body, String(text));
+    }
+    openFullPanel(body);
+  }
+  // A LainMedia file (.lm) shown full screen: a video, a picture or a PDF
+  function openMediaFile(name, value) {
+    const body = document.createElement("div");
+    body.className = "text";
+    const title = document.createElement("div");
+    title.className = "scriptFileTitle";
+    title.textContent = name;
+    body.appendChild(title);
+    if (value.mime.startsWith("video/")) {
+      const vid = document.createElement("video");
+      vid.className = "codeFullMedia";
+      vid.controls = true;
+      vid.playsInline = true;
+      vid.src = videoSrc(value.data);
+      body.appendChild(vid);
+    } else if (value.mime.startsWith("image/")) {
+      const img = document.createElement("img");
+      img.className = "codeFullMedia";
+      img.alt = name;
+      img.src = value.data;
+      body.appendChild(img);
+    } else {
+      const frame = document.createElement("iframe");
+      frame.className = "scriptPdf";
+      frame.title = name;
+      frame.src = value.data;
+      body.appendChild(frame);
+    }
     openFullPanel(body);
   }
   async function openScripts() {
@@ -1574,17 +1665,23 @@ function playGame(game, text) {
     if (!file) return;
     // Messages about the upload are shown here, at the top of this page
     scriptsMsg.textContent = "";
-    if (!/\.txt$/i.test(file.name) && file.type !== "text/plain") {
-      scriptsMsg.textContent = "Only .txt files can be uploaded.";
+    const kind = fileKind(file);
+    if (!kind) {
+      scriptsMsg.textContent = "This file type cannot be uploaded.";
       return;
     }
-    if (file.size > MAX_TXT_BYTES) {
-      scriptsMsg.textContent = "Text file too large (max 1 MB).";
+    if (file.size > kind.max) {
+      scriptsMsg.textContent = "File too large (max " + Math.round(kind.max / (1024 * 1024) * 10) / 10 + " MB).";
       return;
     }
     try {
-      const text = await file.text();
-      await LainDB.put(lsNameNow(), text, "scripts");
+      const name = lsNameNow(kind.ext);
+      if (kind.ext === ".lm") {
+        const data = await fileToDataUrl(file);
+        await LainDB.put(name, { mime: kind.mime, data: data }, "lm");
+      } else {
+        await LainDB.put(name, await file.text(), "scripts");
+      }
       await fillScripts();
     } catch {
       scriptsMsg.textContent = "Could not save the file.";
@@ -1790,7 +1887,7 @@ function playGame(game, text) {
   updateState();
   // The posts are shown once LainDB has loaded the videos
   // The names already in use, so a new file never replaces an old one
-  Promise.all([LainDB.keys("scripts"), LainDB.keys("LainArchive")]).then((lists) => {
+  Promise.all([LainDB.keys("scripts"), LainDB.keys("LainArchive"), LainDB.keys("lm")]).then((lists) => {
     for (const list of lists) for (const name of list) lsNames.add(name);
   }).catch(() => { /* IndexedDB not available: the names are then checked only in this session */ });
   LainDB.ready.then(async (rows) => {

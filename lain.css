@@ -294,3 +294,4 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 .codeFull .md-codeBox { border: 1px solid var(--line); border-radius: 8px; }
 .codeFull .md-codeHead { background: var(--card); border-radius: 8px 8px 0 0; }
 .codeFull .md-codeBox pre.codeFullText { border-radius: 0 0 8px 8px; }
+.scriptPdf { width: 100%; height: 70vh; border: 0; border-radius: 8px; background: var(--card); }
