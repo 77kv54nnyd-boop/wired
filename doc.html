@@ -41,7 +41,7 @@
     <h2>1. Writing posts and the buttons</h2>
     <ul>
       <li><strong>Text box (bottom):</strong> type your post here. There is no character limit. Each emoji counts as one character.</li>
-      <li><strong>Settings (gear):</strong> opens a menu with Light mode, Dark mode and Color mode. Color mode opens five colour themes: Chaos (dark), Snow (light), Forest, Ocean and Ember. The choice is saved in this browser and is also used on the documentation pages.</li>
+      <li><strong>Settings (gear):</strong> opens a menu with Light mode, Dark mode, Color mode and Script files. Color mode opens five colour themes: Chaos (dark), Snow (light), Forest, Ocean and Ember. The theme choice is saved in this browser and is also used on the documentation pages. Script files opens the page described in section 9.</li>
       <li><strong>Magnifier (Search):</strong> opens the search page (see section 2).</li>
       <li><strong>Plus (+):</strong> opens a menu with <em>Files</em>. Pick one photo, one video or one PDF. A post can have only one attachment.</li>
       <li><strong>Chevron (&rsaquo;):</strong> opens the iPhone share sheet with the text from the box and the attached photo, video or PDF, so you can send them to another app, such as Claude.</li>
@@ -94,7 +94,7 @@
     <h2>4. Talking to Lain</h2>
     <p>Lain is a simple helper. She does not understand meaning. She looks at your older posts for shared words and answers from them.</p>
     <ul>
-      <li><strong>Start the post with</strong> <code>@lain</code> or <code>@👩🏻</code>, for example <code>@lain what did I do with my dog</code>.</li>
+      <li><strong>Start the post with</strong> <code>@lain</code> or <code>@👩🏻</code>, for example <code>@lain what did I do with my dog</code>. Written anywhere in a post, <code>@lain</code> is a mention link that opens the posts mentioning lain (section 10).</li>
       <li><strong>Her reply</strong> is a new post that starts with <code>👩🏻Lain:</code>.</li>
       <li><strong>Matches:</strong> she takes up to three older posts that share words with your question, best match first. Posts with the same start are merged: <em>I like Soda</em> and <em>I like Monster Energy</em> become <em>You like Soda and Monster Energy.</em></li>
       <li><strong>Pronouns:</strong> <em>I</em> becomes <em>You</em>, <em>my</em> becomes <em>your</em>, and the last <em>you</em> becomes <em>I</em> (when it is the subject, such as after <em>when</em> or <em>do</em>) or <em>me</em> (otherwise).</li>
@@ -146,7 +146,7 @@
       <li><strong>PDFs:</strong> up to 1 MB. A PDF post shows its first page as a picture. Tap <em>Open PDF</em> to read the whole file. Saved PDFs take up browser storage, so a few large ones can fill it; then saving fails with a message.</li>
       <li><strong>Version:</strong> the line under the text box shows the year and the version. Layer:01 means work in progress. The last number goes up with each new build.</li>
       <li><strong>Disclaimer:</strong> <a href="disclaimer.html">read the disclaimer</a> about the heavy development of this project.</li>
-      <li><strong>Not yet:</strong> the Navigate button has no function, the chevron shares only text (not photos or videos), and Lain only matches words.</li>
+      <li><strong>Not yet:</strong> Lain only matches words.</li>
     </ul>
   </section>
   <section class="card">
@@ -159,7 +159,7 @@
     <p>Open the settings menu and tap <em>Script files</em>. The page lists four groups: <em>LainTexts</em> (.lt files), <em>LainCodes</em> (the code blocks of the posts, newest first, then the .lc files), <em>LainArchive</em> (the old versions of edited text posts) and <em>LainMedia</em> (the pictures, videos and PDFs of the posts, newest first, then the uploaded media files). Tap a group to see its files, and tap a file name to read it full screen. Nothing in the file is run.</p>
     <ul>
       <li><strong>Text posts</strong> are saved as LainText files (<code>.lt</code>). An edited post gets a new file, and the old version is kept in the archive. Deleting a post deletes its file.</li>
-      <li><strong>Upload:</strong> tap the upload button at the top of the page and choose a file. Text files (<code>.txt</code>, <code>.md</code>) are saved as <code>.lt</code>. Code files (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) are saved as LainCode (<code>.lc</code>), and shown as a code box.</li>
+      <li><strong>Upload:</strong> on the Script files page itself (not inside one of its subpages), tap the upload button at the top and choose a file. Text files (<code>.txt</code>, <code>.md</code>) are saved as <code>.lt</code>. Code files (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) are saved as LainCode (<code>.lc</code>), and shown as a code box.</li>
       <li><strong>Media:</strong> videos, PDFs and pictures are saved as LainMedia (<code>.lm</code>). Videos up to 1.5 MB, pictures up to 1.5 MB, PDFs up to 1 MB. Other file types cannot be uploaded.</li>
       <li><strong>Names</strong> are the date and time of saving, for example <code>30112026101907.lt</code>. The original file name is not kept.</li>
       <li><strong>Download:</strong> every file has a download button. It opens the share sheet, where you can save the file to Files or send it.</li>
