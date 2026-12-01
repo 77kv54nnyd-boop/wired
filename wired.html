@@ -200,7 +200,7 @@ function normalizeQuestion(s) {
   return s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
 }
 const EMOJI_WORDS = new Map([
-  ["\u{1F469}\u{1F3FB}\u200D\u{1F4BC}", "skully"], ["\u{1F469}\u{1F3FB}", "lain"], ["\u{1F608}", "monster"], ["\u26A1", "energy"], ["\u2764", "love"],
+  ["\u{1F469}\u{1F3FB}\u200D\u{1F9B0}", "scully"], ["\u{1F9D1}\u{1F3FB}\u200D\u{1F9B1}", "mulder"], ["\u{1F469}\u{1F3FB}", "lain"], ["\u{1F608}", "monster"], ["\u26A1", "energy"], ["\u2764", "love"],
   ["\u{1F916}", "ai"], ["\u{1F331}", "vegan"], ["\u{1F47D}", "alien"], ["\u{1F41E}", "bug"],
   ["\u{1F34F}", "apple"], ["\u{1F355}", "pizza"],
   ["\u{1FAE5}", "VPN"], ["\u{1F42C}", "hacker"], ["\u{1F451}", "King"], ["\u{1F4A9}", "fuarrrk"], ["\u{1F98A}", "fox"], ["\u{1F968}", "German"],
@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.130";
+  const APP_VERSION = "0.1.131";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
