@@ -820,13 +820,14 @@
  *   files       videos (data URLs), kept by key
  *   scripts     LainScript files (name like 30112026101907.ls -> text)
  *   LainArchive old versions of scripts, kept for later
+ *   posts       the saved post list (one record, key "list")
  * window.LainDB.ready resolves to the video records as [key, value] pairs, or to null when IndexedDB is not available.
  */
 (function () {
   "use strict";
   const NAME = "LainDB";
-  const VERSION = 2;
-  const STORES = ["files", "scripts", "LainArchive"];
+  const VERSION = 3;
+  const STORES = ["files", "scripts", "LainArchive", "posts"];
   let dbPromise = null;
 
   function open() {
