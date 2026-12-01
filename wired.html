@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.126";
+  const APP_VERSION = "0.1.128";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -1611,19 +1611,47 @@ function playGame(game, text) {
       for (const k of keys) await LainDB.del(k, store);
     }
   }
-  // Fills the list from LainDB, newest first: text files (.lt, .lc) and media (.lm)
-  async function fillScripts() {
-    let texts = [];
-    let media = [];
-    try { texts = await LainDB.all("scripts"); } catch { texts = []; }
-    try { media = await LainDB.all("lm"); } catch { media = []; }
-    const rows = [...texts, ...media];
+  // The Script files page: an index of the four groups, and one subpage per group
+  const scriptsTitle = document.querySelector(".scriptsTitle");
+  const SCRIPT_GROUPS = {
+    texts: { title: "LainTexts", store: "scripts", ending: ".lt" },
+    codes: { title: "LainCodes", store: "scripts", ending: ".lc" },
+    archive: { title: "LainArchive", store: "LainArchive", ending: "" },
+    media: { title: "LainMedia", store: "lm", ending: "" }
+  };
+  let scriptsGroup = null; // null: the index; otherwise the key of the subpage shown
+  // The files of one group, newest first
+  async function groupRows(key) {
+    const g = SCRIPT_GROUPS[key];
+    let rows = [];
+    try { rows = await LainDB.all(g.store); } catch { rows = []; }
+    if (g.ending) rows = rows.filter(([name]) => name.endsWith(g.ending));
     rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
+    return rows;
+  }
+  // Fills the page: the index of the groups, or the files of the subpage shown
+  async function fillScripts() {
     scriptsList.textContent = "";
+    document.getElementById("scriptsUpload").style.display = scriptsGroup === null ? "" : "none";
+    if (scriptsGroup === null) {
+      scriptsTitle.textContent = "Script files";
+      for (const key of Object.keys(SCRIPT_GROUPS)) {
+        const count = (await groupRows(key)).length;
+        const row = document.createElement("button");
+        row.type = "button";
+        row.className = "scriptGroup";
+        row.textContent = SCRIPT_GROUPS[key].title + " (" + count + ")";
+        row.addEventListener("click", () => { scriptsGroup = key; fillScripts(); });
+        scriptsList.appendChild(row);
+      }
+      return;
+    }
+    scriptsTitle.textContent = SCRIPT_GROUPS[scriptsGroup].title;
+    const rows = await groupRows(scriptsGroup);
     if (rows.length === 0) {
       const none = document.createElement("div");
       none.className = "scriptsEmpty";
-      none.textContent = "No script files yet.";
+      none.textContent = "No files here yet.";
       scriptsList.appendChild(none);
     }
     for (const [name, value] of rows) {
@@ -1712,11 +1740,16 @@ function playGame(game, text) {
   }
   async function openScripts() {
     closeSettings();
+    scriptsGroup = null;
     await fillScripts();
     scriptsOverlay.hidden = false;
   }
   document.getElementById("scriptsBtn").addEventListener("click", openScripts);
-  document.getElementById("scriptsClose").addEventListener("click", () => { scriptsOverlay.hidden = true; });
+  // The back button leaves a subpage for the index, and closes the index
+  document.getElementById("scriptsClose").addEventListener("click", () => {
+    if (scriptsGroup !== null) { scriptsGroup = null; scriptsMsg.textContent = ""; fillScripts(); return; }
+    scriptsOverlay.hidden = true;
+  });
 
   // Upload: a .txt file is saved as a LainScript file in LainDB; its text is kept as it is
   const txtInput = document.getElementById("txtInput");

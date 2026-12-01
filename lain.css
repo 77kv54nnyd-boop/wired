@@ -300,3 +300,6 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 .mention, .hashtag { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; color: inherit; }
 .mentionPost { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .mentionPost .time { margin-bottom: 6px; }
+
+/* The Script files index: one button per group of files */
+.scriptGroup { display: block; width: 100%; text-align: left; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; cursor: pointer; }
