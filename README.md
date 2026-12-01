@@ -33,7 +33,7 @@ Current version: **Layer:01 0.1.130**
 
 1. Open `wired.html` in a modern browser (Safari on iPhone works).
 2. Write a post in the box at the bottom and tap the arrow to send.
-3. Your posts are stored locally under the key `wired_chat`.
+3. Your posts are stored locally in the browser database LainDB (IndexedDB).
 
 To use it from the Home Screen, host the files on any web server with HTTPS (for example GitHub Pages), open `wired.html` in Safari, and choose **Share → Add to Home Screen**.
 
@@ -43,6 +43,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Editing and deleting:** tap a post to edit it. Swipe a post to the left to reveal the delete button.
 - **Search:** the search button filters posts by text or emoji.
 - **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
+- **Script files:** the settings menu opens a page with four subpages: LainTexts, LainCodes, LainArchive (old versions of edited posts) and LainMedia (pictures, videos and PDFs of the posts and uploaded media).
 - **Settings:** the gear button opens a menu with Light mode, Dark mode and Color mode. Light and dark mode are the default for most users. Color mode opens a submenu with five colour themes from the LainCSS palette: Chaos (dark), Snow (light), Forest, Ocean and Ember. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view.
 - **Emoji:** words in a post can trigger emoji. See `emoji_table.html` for the full list. When exactly three identical emoji are used, the Lain answer uses the plural form.
