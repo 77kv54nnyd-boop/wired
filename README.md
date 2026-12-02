@@ -18,6 +18,7 @@ Current version: **Layer:01 0.1.142**
 | `emoji_table.html` | All emoji that Wired understands, with the words that trigger them. |
 | `dev_blog.html` | The dev blog: release notes and technical news, linked from the version line. |
 | `doc.md`, `faq.md`, `emoji_table.md`, `license.md`, `disclaimer.md` | Markdown copies of the public pages, for AI tools and search. Each page links to its copy in its head. |
+| `dev_blog.md` | Markdown copy of the dev blog, for AI tools and search. |
 | `llms.txt` | Index of the public pages and their Markdown copies, for AI tools (the llms.txt convention). |
 | `lain.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game, and LainDB, the small wrapper around IndexedDB that stores the posts, the videos and the Script files. Loaded by `wired.html`. |
 | `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |

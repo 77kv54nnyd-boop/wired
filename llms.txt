@@ -7,6 +7,7 @@
 - [User documentation](doc.md): writing posts, search, LainScript, talking to Lain, the number game, Script files, mentions and hashtags.
 - [Frequently asked questions](faq.md): storage, size limits, Home Screen installation, mentions and hashtags.
 - [Emoji table](emoji_table.md): all emoji Wired understands and their words.
+- [Dev blog](dev_blog.md): release notes and articles about how Wired is built, with the measured numbers and the known problems.
 
 ## Legal
 
