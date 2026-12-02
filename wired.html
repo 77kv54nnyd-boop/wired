@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -33,6 +33,7 @@
 </head>
 <body>
 <h1 class="srOnly">Wired</h1>
+<noscript><p>Wired needs JavaScript to run. Posts are saved only in this browser on this device, and nothing is sent to a server. <a href="doc.html">Read the documentation</a> or the <a href="faq.html">FAQ</a>.</p></noscript>
 <div id="postList"></div>
 
 <div class="composer" id="composer">
@@ -271,7 +272,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.136";
+  const APP_VERSION = "0.1.137";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
