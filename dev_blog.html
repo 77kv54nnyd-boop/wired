@@ -37,6 +37,37 @@
   <p>Release notes and technical news about Wired, written by the project. Wired is a vibe coding project, built with Claude Haiku 5.5 by Anthropic.</p>
 
   <section class="card">
+    <h2>Building Wired: A Zero-Backend, Offline Micro-Posting App</h2>
+    <p><em>2 Dec 2026</em></p>
+    <p>Wired is a small micro-posting app that runs as one web page. It has no server, no account, and it needs no internet connection. This article explains how it was built, what I learned, and what comes next.</p>
+
+    <h3>1. The Vision: Local-First and Private by Design</h3>
+    <p><strong>Why I built a micro-posting app without a server.</strong> Most posting apps keep your words on someone else's computer. I wanted the opposite: your posts stay on your device and nothing is sent anywhere. Without a server there is also less to break and nothing to pay for.</p>
+    <p><strong>Defining the constraints.</strong> Every feature had to work with the network switched off, and all data had to live in the browser. That rule shaped almost every decision below.</p>
+    <p><strong>Core features and philosophy.</strong> Short posts, photos, videos and PDFs, LainScript formatting, mentions and hashtags, a small assistant called Lain, and a number game. Lain is deliberately simple: she matches words from your older posts and does not understand their meaning.</p>
+    <p><strong>Why I use Claude.</strong> Wired is a vibe coding project, built with Claude Haiku 5.5 by Anthropic. I described the wanted behaviour in plain language, tested each step in headless Chromium, and refined it. Claude wrote most of the code. I decided what the app should do and checked that it did.</p>
+
+    <h3>2. Architecture and Client-Side Storage</h3>
+    <p><strong>Designing a zero-backend web app.</strong> The app is one HTML page, one stylesheet and one JavaScript engine, lain.js. The engine also contains LainDB, a small wrapper around IndexedDB. The app loads nothing from other websites.</p>
+    <p><strong>Saving posts locally in the browser.</strong> Posts, videos and Script files are stored in IndexedDB, in the database LainDB (version 4). Older versions kept posts in localStorage. Those posts are moved on the first start, and the app falls back to localStorage if IndexedDB is not available.</p>
+    <p><strong>Managing Script files and dependencies.</strong> Each saved file is named by its date and time and gets an ending that says what it is: .lt for text, .lc for code, .lm for media. Old versions of edited posts go to an archive. The Script files page groups everything into LainTexts, LainCodes, LainArchive and LainMedia. The only outside code is the PDF library LainPDF, which loads only when a PDF post is shown.</p>
+
+    <h3>3. Building the UI and the Multi-Theme Engine</h3>
+    <p><strong>A distraction-free interface.</strong> The list of posts is the main screen, the text box sits at the bottom, and most controls are icons. Each post shows its time and a line with the character count and a rough token estimate.</p>
+    <p><strong>Light, dark and custom colour modes.</strong> Light and dark are the default choices. Colour mode offers five themes from the LainCSS palette: Chaos (dark), Snow (light), Forest, Ocean and Ember. The colours are defined once as CSS tokens and switched by an attribute on the page.</p>
+    <p><strong>Handling theme persistence.</strong> The choice is saved in the browser and is also used on the documentation pages. Without a choice, the device setting is used. The page reloads after a change, so every element takes the new colours.</p>
+
+    <h3>4. Handling Media and Offline Edge Cases</h3>
+    <p><strong>Supporting photo previews without server uploads.</strong> Photos are shrunk to a maximum of 900 px in the browser before they are saved. A photo never leaves the device.</p>
+    <p><strong>Navigating browser storage limits and data portability.</strong> Videos and pictures are limited to 1.5 MB and PDFs to 1 MB, because browser storage is limited. When storage is full, saving fails with a message, and saved posts stay as they are. Portability is still weak: each file can be downloaded, but there is no full export yet.</p>
+    <p><strong>Designing helpful empty states and no-JS fallbacks.</strong> Empty lists say what is missing, for example "No files here yet." or "No posts with @name." With JavaScript off, a message explains that Wired needs it and links to the documentation. I added that fallback late, after I checked the page the way a search crawler sees it.</p>
+
+    <h3>5. Lessons Learned and What's Next</h3>
+    <p><strong>What building local-first taught me.</strong> Storage limits shape the design more than any single feature. Browsers differ, especially on iPhone, and a test in Chromium does not replace a test on the device. Small details matter too: GitHub Pages stopped building once, because two pairs of curly braces in a Markdown file were read as template code.</p>
+    <p><strong>Future roadmap.</strong> Export and import of all posts and files, so that a user can back up and move their data. Better PWA support beyond the Home Screen icon that already works. Proper testing on Safari for iPhone before the first stable release.</p>
+    <p><strong>Try Wired and explore the documentation.</strong> <a href="wired.html">Open Wired</a>, read the <a href="doc.html">documentation</a>, or check the <a href="faq.html">FAQ</a>. Wired is in Alpha, so keep copies of anything important.</p>
+  </section>
+  <section class="card">
     <h2>2 Dec 2026 · Layer:01 0.1.140 (Alpha)</h2>
     <p>First alpha release on GitHub. Wired is still under heavy development: features can change and data can be lost.</p>
     <h3>New</h3>
