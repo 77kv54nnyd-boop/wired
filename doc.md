@@ -36,15 +36,16 @@ Type these marks in your post. The text box stores what you type; the list shows
 | `**bold**` | **bold** |
 | `*italic*` | *italic* |
 | `~~text~~` | ~~text~~ |
-| `{{text}}` | inline code |
+| {% raw %}`{{text}}`{% endraw %} | inline code |
 | `[text](https://example.com)` | a link that opens in the browser |
 | `# Title` | a heading (start of a line) |
 | `- item` | a list item with a dot |
 | `> quote` | a quote (start of a line) |
 | `\|\|text\|\|` | a spoiler: hidden under a black bar, tap it to show the text, tap again to hide it |
 
-**Code over several lines:** put `{{` alone on a line, your code on the lines below, and `}}` alone on the last line. The code box has a *Copy* button and a full-screen button.
+**Code over several lines:** put {% raw %}`{{`{% endraw %} alone on a line, your code on the lines below, and {% raw %}`}}`{% endraw %} alone on the last line. The code box has a *Copy* button and a full-screen button.
 
+{% raw %}
 ```text
 {{
 #include <stdio.h>
@@ -55,8 +56,9 @@ int main() {
 }
 }}
 ```
+{% endraw %}
 
-Code between `{{` and `}}` is coloured automatically: keywords (C and Arm pseudocode), `#include` lines, strings, escapes like `\n`, numbers, and comments.
+Code between {% raw %}`{{`{% endraw %} and {% raw %}`}}`{% endraw %} is coloured automatically: keywords (C and Arm pseudocode), `#include` lines, strings, escapes like `\n`, numbers, and comments.
 
 Only web addresses starting with http or https become links. Anything typed as HTML shows as plain text.
 
