@@ -303,3 +303,7 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 
 /* The Script files index: one button per group of files */
 .scriptGroup { display: block; width: 100%; text-align: left; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; cursor: pointer; }
+
+/* Spoiler (||text||): hidden under a black bar until it is tapped */
+.spoiler { background: #000; color: #000; border-radius: 3px; padding: 0 2px; cursor: pointer; }
+.spoiler.revealed { background: none; color: inherit; }

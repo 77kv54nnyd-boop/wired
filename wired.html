@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.131";
+  const APP_VERSION = "0.1.132";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -796,7 +796,7 @@ function playGame(game, text) {
 
   // LainScript for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
   function addInlineLainScript(parent, s) {
-    const pattern = /(\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|@[\p{L}\p{N}_]{1,32}|#[\p{L}\p{N}_]{1,32})/gu;
+    const pattern = /(\|\|[^|\n]+\|\||\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|@[\p{L}\p{N}_]{1,32}|#[\p{L}\p{N}_]{1,32})/gu;
     let last = 0;
     let m;
     while ((m = pattern.exec(s))) {
@@ -805,7 +805,17 @@ function playGame(game, text) {
       if (/^[@#]/.test(t) && /[\p{L}\p{N}_.&\/]/u.test(m.index > 0 ? s.charAt(m.index - 1) : "")) continue;
       if (m.index > last) parent.appendChild(document.createTextNode(s.slice(last, m.index)));
       let el;
-      if (t.startsWith("**")) { el = document.createElement("strong"); el.textContent = t.slice(2, -2); }
+      if (t.startsWith("||")) {
+        // A spoiler: hidden until it is tapped, tapped again hides it
+        el = document.createElement("span");
+        el.className = "spoiler";
+        el.textContent = t.slice(2, -2);
+        el.addEventListener("click", (ev) => {
+          ev.stopPropagation(); // the post is not opened for editing
+          el.classList.toggle("revealed");
+        });
+      }
+      else if (t.startsWith("**")) { el = document.createElement("strong"); el.textContent = t.slice(2, -2); }
       else if (t.startsWith("~~")) { el = document.createElement("s"); el.textContent = t.slice(2, -2); }
       else if (t.startsWith("{{")) { el = document.createElement("code"); el.textContent = t.slice(2, -2); }
       else if (t.startsWith("[")) {
