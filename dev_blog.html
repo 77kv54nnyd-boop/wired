@@ -1,0 +1,72 @@
+<!doctype html>
+<!--
+  Lain License 1.0
+  Copyright (c) 2026 Robert J. Tomsons. All rights reserved.
+  Free for non-commercial use and sharing. Modified versions for private use only.
+  Commercial use requires written permission. See LICENSE.
+  Provided AS IS, without warranty.
+-->
+<html lang="en" class="doc-page">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="The Wired dev blog: release notes and technical news about the offline micro-posting app.">
+<link rel="canonical" href="https://77kv54nnyd-boop.github.io/wired/dev_blog.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Wired">
+<meta property="og:title" content="Wired dev blog">
+<meta property="og:description" content="The Wired dev blog: release notes and technical news about the offline micro-posting app.">
+<meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/dev_blog.html">
+<meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
+<title>Wired dev blog</title>
+<link rel="stylesheet" href="lain.css">
+<script>
+  // Settings: the chosen theme (light or dark) is saved in this browser. Without a choice, the device setting is used.
+  (function () { try { var m = { light: ["light"], dark: ["dark"], chaos: ["color", "chaos"], snow: ["color", "snow"], forest: ["color", "forest"], ocean: ["color", "ocean"], ember: ["color", "ember"] }, t = localStorage.getItem("wired_theme"); if (t && Object.prototype.hasOwnProperty.call(m, t)) { document.documentElement.setAttribute("data-theme", m[t][0]); if (m[t][1]) document.documentElement.setAttribute("data-palette", m[t][1]); if (m[t][0] === "color") { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", {chaos: "#000000", snow: "#b2cce5", forest: "#336619", ocean: "#194c7f", ember: "#991919"}[t]); } } } catch { /* storage blocked: the device setting is used */ } })();
+</script>
+</head>
+<body class="doc">
+<main class="doc">
+  <a class="plus-btn backLink" href="wired.html" aria-label="Back to Wired"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></a>
+  <h1>Dev blog</h1>
+  <p>Release notes and technical news about Wired, written by the project. Wired is a vibe coding project, built with Claude Haiku 5.5 by Anthropic.</p>
+
+  <section class="card">
+    <h2>2 Dec 2026 · Layer:01 0.1.140 (Alpha)</h2>
+    <p>First alpha release on GitHub. Wired is still under heavy development: features can change and data can be lost.</p>
+    <h3>New</h3>
+    <ul>
+      <li><strong>Mentions and hashtags:</strong> <code>@name</code> (including <code>@lain</code>) and <code>#word</code> are links. A tap opens every user post that uses them. Matching ignores case.</li>
+      <li><strong>Spoilers:</strong> <code>||text||</code> is hidden under a black bar until it is tapped.</li>
+      <li><strong>Script files:</strong> four subpages (LainTexts, LainCodes, LainArchive, LainMedia), first words and file names in each row, and 56 px thumbnails for media.</li>
+      <li><strong>Date labels:</strong> a year heading when the year changes and a day label when the day changes.</li>
+      <li><strong>Public documentation:</strong> <code>llms.txt</code> and Markdown copies of the public pages.</li>
+      <li><strong>Emoji:</strong> Scully and Mulder added. The 📱 word is now HandiNAVI.</li>
+    </ul>
+    <h3>Fixed</h3>
+    <ul>
+      <li>Pinch-zoom works on the app page again.</li>
+      <li>A message explains that Wired needs JavaScript when scripts are off.</li>
+      <li>Pictures, PDFs and post code blocks are listed in LainMedia and LainCodes.</li>
+    </ul>
+    <p>The full technical notes are in the release on GitHub. Read the <a href="doc.html">documentation</a> for how the features work.</p>
+  </section>
+
+  <section class="card">
+    <h2>More pages</h2>
+    <ul>
+      <li><a href="doc.html">User documentation</a></li>
+      <li><a href="faq.html">Frequently asked questions</a></li>
+      <li><a href="emoji_table.html">Emoji table</a></li>
+      <li><a href="license.html">Lain License 1.0</a></li>
+      <li><a href="disclaimer.html">Disclaimer</a></li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>
