@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.133";
+  const APP_VERSION = "0.1.134";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -1666,10 +1666,69 @@ function playGame(game, text) {
         continue;
       }
       if (e.photo) fromPosts.push(["Picture in post " + when, mediaValue(e.photo, "image/jpeg")]);
-      if (e.video) fromPosts.push(["Video in post " + when, mediaValue(e.video, "video/mp4")]);
+      if (e.video) fromPosts.push(["Video in post " + when, Object.assign(mediaValue(e.video, "video/mp4"), { thumb: e.videoThumb || null })]);
       if (e.pdf) fromPosts.push(["PDF in post " + when, mediaValue(e.pdf, "application/pdf")]);
     }
     return [...fromPosts, ...rows];
+  }
+  // Thumbnails of the LainMedia list: a small picture of each file, made when its row comes into view
+  const thumbCache = new Map(); // media data URL -> thumbnail promise
+  const scriptThumbObserver = "IntersectionObserver" in window
+    ? new IntersectionObserver((items, obs) => {
+        items.forEach((it) => {
+          if (!it.isIntersecting) return;
+          obs.unobserve(it.target);
+          it.target.__run();
+        });
+      }, { root: scriptsList, rootMargin: "200px" })
+    : null;
+  // A picture scaled down so its longer side is at most max pixels
+  function scaleTo(dataUrl, max) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * k));
+        c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = () => reject(new Error("no picture"));
+      img.src = dataUrl;
+    });
+  }
+  // The thumbnail of a media file: a picture, the first frame of a video, or the first page of a PDF
+  function thumbOf(value) {
+    if (!thumbCache.has(value.data)) {
+      const mime = String(value.mime || "");
+      let source;
+      if (mime.startsWith("image/")) source = Promise.resolve(value.data);
+      else if (mime.startsWith("video/")) source = value.thumb ? Promise.resolve(value.thumb) : posterFor(value.data);
+      else source = lainPdfCache.has(value.data) ? Promise.resolve(lainPdfCache.get(value.data)) : renderFirstPage(value.data).then((url) => { lainPdfCache.set(value.data, url); return url; });
+      const made = source.then((url) => scaleTo(url, 120));
+      made.catch(() => thumbCache.delete(value.data));
+      thumbCache.set(value.data, made);
+    }
+    return thumbCache.get(value.data);
+  }
+  // The box for a thumbnail in a row; it fills in when the row is seen
+  function makeThumb(value) {
+    const box = document.createElement("div");
+    box.className = "scriptThumb";
+    box.setAttribute("aria-hidden", "true");
+    const kind = String(value.mime || "").startsWith("video/") ? "Video" : String(value.mime || "").startsWith("image/") ? "Picture" : "PDF";
+    box.__run = () => {
+      thumbOf(value).then((url) => {
+        const img = document.createElement("img");
+        img.alt = "";
+        img.src = url;
+        box.replaceChildren(img);
+      }).catch(() => { box.textContent = kind; });
+    };
+    if (scriptThumbObserver) scriptThumbObserver.observe(box);
+    else box.__run();
+    return box;
   }
   // The first words of a file for the list: markup marks are left out; a media file shows its kind
   function previewOf(name, value) {
@@ -1713,7 +1772,7 @@ function playGame(game, text) {
     for (const [name, value] of rows) {
       const isMedia = typeof value === "object"; // a LainMedia value; text files are strings
       const row = document.createElement("div");
-      row.className = "scriptRow";
+      row.className = isMedia ? "scriptRow mediaRow" : "scriptRow";
       const main = document.createElement("div");
       main.className = "scriptMain";
       // Tapping the text shows the file; nothing is run
@@ -1743,6 +1802,7 @@ function playGame(game, text) {
         }
       });
       tools.appendChild(btn);
+      if (isMedia) row.append(makeThumb(value));
       row.append(main, tools);
       scriptsList.appendChild(row);
     }
