@@ -210,7 +210,7 @@ const EMOJI_WORDS = new Map([
   ["\u2B50", "star"], ["\u{1F680}", "ship"], ["\u{1FA96}", "trooper"], ["\u{1F329}", "thunder"], ["\u{1F408}", "cat"],
   ["\u{1F9BE}", "cyber"], ["\u{1F510}", "security"], ["\u{1F4E6}", "amazon"], ["\u{1F911}", "crypto"],
   ["\u{1F92B}", "secret"], ["\u2699", "machine"], ["\u{1F9CA}", "ice"], ["\u{1F36F}", "honeypot"],
-    ["\u{1FA9F}", "window"], ["\u{1F427}", "linux"], ["\u{1F923}", "lol"], ["\u{1F42E}", "cow"], ["\u{1F577}", "spider"], ["\u{1F578}", "www"], ["\u{1F4F1}", "handy"], ["\u{1F4F2}", "update"], ["\u{1F36A}", "keks"], ["\u{1F5A5}", "desktop"], ["\u{1F4E7}", "email"], ["\u{1F6E0}", "tool"]
+    ["\u{1FA9F}", "window"], ["\u{1F427}", "linux"], ["\u{1F923}", "lol"], ["\u{1F42E}", "cow"], ["\u{1F577}", "spider"], ["\u{1F578}", "www"], ["\u{1F4F1}", "HandiNAVI"], ["\u{1F4F2}", "update"], ["\u{1F36A}", "keks"], ["\u{1F5A5}", "desktop"], ["\u{1F4E7}", "email"], ["\u{1F6E0}", "tool"]
 ]);
 function translateEmoji(s, plural) {
   let out = s.replace(/\uFE0F/g, "");
@@ -272,7 +272,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.137";
+  const APP_VERSION = "0.1.138";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;

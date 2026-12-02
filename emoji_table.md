@@ -22,7 +22,7 @@ Lain reads each emoji as its word. Her replies start each word with a capital le
 | 💩 | Fuarrrk |
 | 🥨 | German |
 | 🐬 | Hacker |
-| 📱 | Handy |
+| 📱 | HandiNAVI |
 | 🍯 | Honeypot |
 | 🧊 | Ice |
 | 🪬 | ITSec |
