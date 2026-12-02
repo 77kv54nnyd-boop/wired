@@ -37,6 +37,52 @@
   <p>Release notes and technical news about Wired, written by the project. Wired is a vibe coding project, built with Claude Haiku 5.5 by Anthropic.</p>
 
   <section class="card">
+    <h2>Show HN: Wired, a micro-posting app in three core files, with no server and no account</h2>
+    <p><em>2 Dec 2026 · Layer:01 0.1.141 (Alpha)</em></p>
+
+    <h3>TL;DR</h3>
+    <p>Wired is an offline micro-posting web app. The core app is three files, about 158 KB, or 43 KB gzipped. It has no server, no account, no npm packages and no build step. Posts, photos, videos and PDFs stay in the browser's IndexedDB. Below: the numbers, what broke, and what I would not do again.</p>
+    <p>Try it: <a href="https://77kv54nnyd-boop.github.io/wired/wired.html">wired.html</a>. Source: <a href="https://github.com/77kv54nnyd-boop/wired">github.com/77kv54nnyd-boop/wired</a>.</p>
+
+    <h3>The problem</h3>
+    <p>I wanted a posting tool where the data never leaves the device. Most tools I could find keep the text on someone else's server. A server means accounts, backups, costs and things to break. I wanted a page that works with the network switched off.</p>
+
+    <h3>The architecture</h3>
+    <ul>
+      <li><strong>Storage:</strong> IndexedDB, database LainDB, version 4, with five object stores: files, scripts, LainArchive, posts and lm. localStorage is only a fallback when IndexedDB is missing.</li>
+      <li><strong>Page:</strong> plain DOM, no framework. wired.html has the markup and the logic, lain.css the styles, lain.js the engine and the storage wrapper.</li>
+      <li><strong>Lain:</strong> not a language model. She takes up to three older posts that share words with your question and answers from them. The rules run in a small interpreter (LainJS) that cannot reach the page's data.</li>
+      <li><strong>PDF:</strong> the only outside code is pdf.js, loaded only when a PDF post is shown.</li>
+    </ul>
+
+    <h3>The hardest part: storage limits and migration</h3>
+    <p>The first version kept posts and videos in localStorage. Browser storage for one website is small, so the limit was reached quickly. The fix was to move posts and videos into IndexedDB. A video is stored as its own record, and the post keeps only a reference to it. Unused video records are removed when posts are saved. On the first start, the old localStorage posts are copied over, checked, and only then deleted. Files are named by their save time, so an edit creates a new file and the old version goes to an archive.</p>
+    <p>Posts are rendered as DOM nodes, never as HTML strings. LainScript (bold, strike-through, code, spoilers, links, @mentions and #hashtags) is one regular-expression pass that creates elements and inserts text with textContent. A post that contains HTML shows the HTML as text.</p>
+
+    <h3>Benchmarks (before and after are not compared; these are the current numbers)</h3>
+    <p>Measured in headless Chromium with Playwright, one run each, on a Linux container. This is not an iPhone.</p>
+    <ul>
+      <li>500 posts: the first entries appear after 147 ms, with 17,000 DOM nodes in the list.</li>
+      <li>2,000 posts: 547 ms, with 68,000 DOM nodes.</li>
+      <li>Size: wired.html 101 KB (28 KB gzipped), lain.js 34 KB (9 KB), lain.css 23 KB (6 KB).</li>
+      <li>Tests: 50 engine unit tests, plus comparisons of the Lain answers and the number game against earlier versions.</li>
+    </ul>
+
+    <h3>What broke</h3>
+    <ol>
+      <li><strong>Every post stays in the DOM.</strong> There is no virtual list. At 2,000 posts that is 68,000 nodes. I have not measured 10,000 posts, but I expect scrolling to suffer well before that.</li>
+      <li><strong>iOS storage is not measured.</strong> I have not tested Safari on iPhone. I do not know how long IndexedDB data survives when the device is short on space.</li>
+      <li><strong>GitHub Pages stopped building once.</strong> Jekyll reads {{ }} in .md files as template code. Two pairs of braces in a documentation file broke the build until I wrapped them in raw tags.</li>
+      <li><strong>Lain is shallow.</strong> She matches words, so she misses almost any question that is phrased differently from the posts.</li>
+    </ol>
+
+    <h3>What I would not do</h3>
+    <p>I would not use this for anything shared between people. There is no sync and no account, so a post exists on one device only. Export and import of all data are not built yet. A reinstall or cleared website data deletes everything.</p>
+
+    <h3>Question for HN</h3>
+    <p>Has anyone measured how long IndexedDB data survives on iOS Safari when the device is low on storage? Wired keeps posts and media there, and I have no reliable number for when the browser might evict them.</p>
+  </section>
+  <section class="card">
     <h2>Building Wired: A Zero-Backend, Offline Micro-Posting App</h2>
     <p><em>2 Dec 2026</em></p>
     <p>Wired is a small micro-posting app that runs as one web page. It has no server, no account, and it needs no internet connection. This article explains how it was built, what I learned, and what comes next.</p>
