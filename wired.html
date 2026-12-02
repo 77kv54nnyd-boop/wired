@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.134";
+  const APP_VERSION = "0.1.135";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -1730,6 +1730,15 @@ function playGame(game, text) {
     else box.__run();
     return box;
   }
+  // The day of a file (its name starts with DDMMYYYY) or of a post (its time text, e.g. "Tue 1. Dec 2026 @ 11:17 AM")
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function dayOf(name) {
+    let m = /^(\d{2})(\d{2})(\d{4})\d{6}/.exec(name);
+    if (m) return { d: +m[1], m: +m[2], y: +m[3] };
+    m = /(\d{1,2})\. (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})/.exec(name);
+    if (m) return { d: +m[1], m: MONTHS.indexOf(m[2]) + 1, y: +m[3] };
+    return null;
+  }
   // The first words of a file for the list: markup marks are left out; a media file shows its kind
   function previewOf(name, value) {
     if (typeof value === "object") {
@@ -1769,7 +1778,29 @@ function playGame(game, text) {
       none.textContent = "No files here yet.";
       scriptsList.appendChild(none);
     }
+    // A heading when the year changes, and a day label on the divider when the day changes (newest first)
+    let lastYear = null;
+    let lastDay = null;
     for (const [name, value] of rows) {
+      const dt = dayOf(name);
+      if (dt) {
+        if (dt.y !== lastYear) {
+          const year = document.createElement("div");
+          year.className = "yearMark";
+          year.textContent = String(dt.y);
+          scriptsList.appendChild(year);
+          lastYear = dt.y;
+          lastDay = null;
+        }
+        const key = dt.y * 10000 + dt.m * 100 + dt.d;
+        if (key !== lastDay) {
+          const mark = document.createElement("div");
+          mark.className = "dayMark";
+          mark.textContent = dt.d + " " + MONTHS[dt.m - 1];
+          scriptsList.appendChild(mark);
+          lastDay = key;
+        }
+      }
       const isMedia = typeof value === "object"; // a LainMedia value; text files are strings
       const row = document.createElement("div");
       row.className = isMedia ? "scriptRow mediaRow" : "scriptRow";
