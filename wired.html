@@ -273,7 +273,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.142";
+  const APP_VERSION = "0.1.143";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -333,18 +333,6 @@ function playGame(game, text) {
   const MAX_PDF_BYTES = 1 * 1024 * 1024;
   const previewVideoBox = document.getElementById("previewVideoBox");
   const previewVideo = document.getElementById("previewVideo");
-  // The preview has the shape of the attached video: as tall as the video needs (at most 200 px), and as wide as that height allows
-  let previewShape = null; // [width, height] of the attached video in pixels
-  // The preview takes the video's own shape (the browser knows its rotation), limited to 200 px high and the width of the text box
-  function fitVideoPreview() {
-    previewVideo.style.width = "";
-    previewVideo.style.height = "";
-  }
-  previewVideo.addEventListener("loadedmetadata", () => {
-    previewShape = [previewVideo.videoWidth, previewVideo.videoHeight];
-    fitVideoPreview();
-  });
-  window.addEventListener("resize", fitVideoPreview);
   const removeVideoBtn = document.getElementById("removeVideoBtn");
   const previewPdfBox = document.getElementById("previewPdfBox");
   const previewPdfName = document.getElementById("previewPdfName");
@@ -553,8 +541,7 @@ function playGame(game, text) {
       promise.then((value) => { clearTimeout(timer); resolve(value); }, (err) => { clearTimeout(timer); reject(err); });
     });
   }
-  // First frame of a video as a small JPEG, used as its picture (poster). Returns null if the browser cannot decode it.
-  // Draws one frame of a video (a blob or data URL) as a picture. The video is in the page while it works, so iPhone Safari decodes the frame.
+  // Draws one frame of a video (a blob or data URL) as a small JPEG, used as its picture (poster). The video is in the page while it works, so iPhone Safari decodes the frame.
   function videoFrame(url) {
     return new Promise((resolve, reject) => {
       const v = document.createElement("video");
@@ -742,16 +729,10 @@ function playGame(game, text) {
     return wrapper;
   }
 
-  // Fixed Lain replies, checked before the word matching. Keys are lowercase questions without punctuation.
-  // To add a reply, add one line here.
-
-  // Emoji that Lain reads as words (one-to-one). Keys are stored without the variation selector (U+FE0F).
-  // Replaces every known emoji with its word, e.g. "found a 🐞" -> "found a bug"
-  // With plural = true (answers only), exactly three of the same emoji become one plural word: 🐈🐈🐈 -> "Cats"
-  // Trigger: "@lain" or "@👩🏻" at the start of the post
+  // Trigger: "@lain" or "@👩🏻" at the start of a post. The answer rules are in the lain-rules block above.
   const AI_TAG = /^\s*(?:@lain\b|@\u{1F469}\u{1F3FB})\s*/iu;
 
-  // True when the question is only known emoji, optionally joined by "and" and ending with "?", e.g. "😈⚡️ and 🍏🎧?"
+  // Words that Lain ignores when it matches a question to older posts
   const AI_STOP = new Set(["the", "and", "for", "are", "but", "not", "you", "your", "with", "this", "that", "what", "when", "where", "which", "who", "how", "is", "it", "of", "to", "in", "on", "a", "an", "my", "me", "i", "be", "do", "does", "was", "can"]);
 
   // Lain answer rules (retrieval, merging, pronouns) run in LainJS, see the lain-rules block
@@ -1015,7 +996,6 @@ function playGame(game, text) {
     document.body.appendChild(panel);
   }
 
-  // Post header: date and time on the left; Copy and full-screen buttons on the right; a line under it
   // A picture as a PNG blob (the clipboard takes PNG)
   function pngBlobOf(src) {
     return new Promise((resolve, reject) => {
@@ -1081,6 +1061,7 @@ function playGame(game, text) {
     }
   }
 
+  // Post header: date and time on the left; Copy and full-screen buttons on the right; a line under it
   function userPostHeader(e) {
     const frag = document.createDocumentFragment();
     const photoSrc = safeMedia(e.photo, "image");
@@ -1225,45 +1206,25 @@ function playGame(game, text) {
       div.className = "entry";
 
       div.appendChild(userPostHeader(e));
-
-
       if (safeMedia(e.photo, "image")) {
-
-
         const img = document.createElement("img");
-
-
         img.src = safeMedia(e.photo, "image");
-
-
         img.alt = "Photo in this post";
-
-
         img.className = "postMedia";
         div.classList.add("hasMedia");
         div.appendChild(img);
-
-
       }
-
       if (safeMedia(e.video, "video")) {
-
         const vid = document.createElement("video");
-
         vid.src = videoSrc(safeMedia(e.video, "video"));
-
         vid.controls = true;
         vid.preload = "metadata"; // only the first frame and length load, so a list of videos does not download them all
         if (safeMedia(e.videoThumb, "image")) vid.poster = safeMedia(e.videoThumb, "image");
         else queuePoster(vid, safeMedia(e.video, "video"));
-
         vid.playsInline = true;
-
         vid.className = "postVideo postMedia";
-
         div.classList.add("hasMedia");
         div.appendChild(vid);
-
       }
 
       const pdfA = pdfLinkFor(e);
@@ -1710,13 +1671,16 @@ function playGame(game, text) {
     const posts = loadEntries().filter((e) => !(e.text && e.text.startsWith(LAIN_PREFIX)));
     // A text post is also saved as a file; that copy is in posts/, so it is not listed twice
     const postFiles = new Set(posts.map((e) => e.ls).filter(Boolean));
+    let missing = 0;
     let n = 0;
     for (const e of posts) {
       n += 1;
       const id = "post_" + String(n).padStart(4, "0");
       if (e.text) files.push(["posts/" + (e.ls || id + ".lt"), text.encode(e.text)]);
       if (e.photo) files.push(["posts/" + id + "_picture" + extOf(e.photo, ".jpg"), await bytesOfDataUrl(e.photo)]);
-      if (e.video) files.push(["posts/" + id + "_video" + extOf(e.video, ".mp4"), await bytesOfDataUrl(e.video)]);
+      // A video that cannot be found in LainDB is counted and left out, so the backup itself still runs
+      if (e.video && !safeMedia(e.video, "video")) missing += 1;
+      else if (e.video) files.push(["posts/" + id + "_video" + extOf(e.video, ".mp4"), await bytesOfDataUrl(e.video)]);
       if (e.pdf) files.push(["posts/" + id + "_pdf.pdf", await bytesOfDataUrl(e.pdf)]);
     }
     for (const store of ["scripts", "LainArchive", "lm"]) {
@@ -1728,13 +1692,14 @@ function playGame(game, text) {
         files.push(["ScriptFiles/" + store + "/" + name, bytes]);
       }
     }
-    return files;
+    return { files: files, missing: missing };
   }
   async function backupAll() {
     closeSettings();
     try {
-      const files = await backupFiles();
+      const { files, missing } = await backupFiles();
       if (files.length === 0) { alert("There are no files to back up yet."); return; }
+      if (missing) alert(missing + (missing === 1 ? " video" : " videos") + " could not be found and " + (missing === 1 ? "is" : "are") + " not in the backup.");
       const d = new Date();
       const p2 = (x) => String(x).padStart(2, "0");
       const stamp = p2(d.getDate()) + p2(d.getMonth() + 1) + d.getFullYear() + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
@@ -1790,7 +1755,7 @@ function playGame(game, text) {
         continue;
       }
       if (e.photo) fromPosts.push(["Picture in post " + when, mediaValue(e.photo, "image/jpeg")]);
-      if (e.video) fromPosts.push(["Video in post " + when, Object.assign(mediaValue(e.video, "video/mp4"), { thumb: e.videoThumb || null })]);
+      if (safeMedia(e.video, "video")) fromPosts.push(["Video in post " + when, Object.assign(mediaValue(e.video, "video/mp4"), { thumb: e.videoThumb || null })]);
       if (e.pdf) fromPosts.push(["PDF in post " + when, mediaValue(e.pdf, "application/pdf")]);
     }
     return [...fromPosts, ...rows];
@@ -2254,11 +2219,11 @@ function playGame(game, text) {
   });
 
   updateState();
-  // The posts are shown once LainDB has loaded the videos
   // The names already in use, so a new file never replaces an old one
   Promise.all([LainDB.keys("scripts"), LainDB.keys("LainArchive"), LainDB.keys("lm")]).then((lists) => {
     for (const list of lists) for (const name of list) lsNames.add(name);
   }).catch(() => { /* IndexedDB not available: the names are then checked only in this session */ });
+  // The posts are shown once LainDB has loaded the videos
   LainDB.ready.then(async (rows) => {
     if (rows) {
       mediaOk = true;
@@ -2274,7 +2239,7 @@ function playGame(game, text) {
     }
     renderList();
   });
-  // Chevron button: opens the iPhone share sheet with the text in the box
+  // Share button: opens the share sheet with the text and the attachment in the text box
   // Turns the attachment in the composer (picture, video or PDF) into a File that the share sheet can send
   function attachmentFile() {
     const src = currentPhoto || currentVideo || currentPdf;
