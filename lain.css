@@ -273,6 +273,9 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 /* Script files: the list of LainScript files in LainDB */
 .scriptsHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .scriptsTitle { font-size: 18px; color: var(--text); }
+/* On a subpage the back button is on the left and the title on the right */
+.scriptsHeader.subpage { flex-direction: row-reverse; }
+.scriptsHeader.subpage .scriptsTitle { text-align: right; }
 #scriptsList { flex: 1; min-height: 0; overflow-y: auto; }
 .scriptRow { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); min-width: 0; }
 .scriptMain { flex: 1; min-width: 0; cursor: pointer; }

@@ -272,7 +272,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.138";
+  const APP_VERSION = "0.1.139";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -1757,6 +1757,7 @@ function playGame(game, text) {
   // Fills the page: the index of the groups, or the files of the subpage shown
   async function fillScripts() {
     scriptsList.textContent = "";
+    document.querySelector(".scriptsHeader").classList.toggle("subpage", scriptsGroup !== null);
     document.getElementById("scriptsUpload").style.display = scriptsGroup === null ? "" : "none";
     if (scriptsGroup === null) {
       scriptsTitle.textContent = "Script files";
