@@ -271,7 +271,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.132";
+  const APP_VERSION = "0.1.133";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -1671,6 +1671,20 @@ function playGame(game, text) {
     }
     return [...fromPosts, ...rows];
   }
+  // The first words of a file for the list: markup marks are left out; a media file shows its kind
+  function previewOf(name, value) {
+    if (typeof value === "object") {
+      const kind = String(value.mime || "");
+      return kind.startsWith("video/") ? "Video" : kind.startsWith("image/") ? "Picture" : "PDF";
+    }
+    const first = String(value).split("\n").map((l) => l.trim()).filter((l) => l && l !== "{{" && l !== "}}").join(" ")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/\*\*|~~|\|\||\{\{|\}\}|\*/g, "")
+      .replace(/^[#>-]\s*/, "")
+      .trim();
+    const text = first || "(empty)";
+    return name.endsWith(".lc") ? "Code: " + text : text;
+  }
   // Fills the page: the index of the groups, or the files of the subpage shown
   async function fillScripts() {
     scriptsList.textContent = "";
@@ -1700,17 +1714,20 @@ function playGame(game, text) {
       const isMedia = typeof value === "object"; // a LainMedia value; text files are strings
       const row = document.createElement("div");
       row.className = "scriptRow";
-      const label = document.createElement("span");
-      label.className = "scriptName";
-      label.textContent = name;
-      // Tapping the name shows the file; nothing is run
-      label.addEventListener("click", () => {
+      const main = document.createElement("div");
+      main.className = "scriptMain";
+      // Tapping the text shows the file; nothing is run
+      main.addEventListener("click", () => {
         if (isMedia) openMediaFile(name, value);
         else openScriptFile(name, value);
       });
-      const preview = document.createElement("span");
+      const preview = document.createElement("div");
       preview.className = "scriptPreview";
-      preview.textContent = isMedia ? (value.mime || "media") : String(value).slice(0, 80);
+      preview.textContent = previewOf(name, value);
+      const label = document.createElement("span");
+      label.className = "scriptName";
+      label.textContent = name;
+      main.append(preview, label);
       const tools = document.createElement("span");
       tools.className = "md-codeTools";
       const btn = document.createElement("button");
@@ -1726,7 +1743,7 @@ function playGame(game, text) {
         }
       });
       tools.appendChild(btn);
-      row.append(label, preview, tools);
+      row.append(main, tools);
       scriptsList.appendChild(row);
     }
   }
