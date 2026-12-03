@@ -167,14 +167,31 @@
         ["Hacker News", "https://news.ycombinator.com/submitlink?u=" + enc(url) + "&t=" + enc(title)],
         ["Reddit", "https://www.reddit.com/submit?url=" + enc(url) + "&title=" + enc(title)],
         ["X", "https://x.com/intent/post?url=" + enc(url) + "&text=" + enc(title)],
-        ["LinkedIn", "https://www.linkedin.com/sharing/share-offsite/?url=" + enc(url)]
+        ["LinkedIn", "https://www.linkedin.com/sharing/share-offsite/?url=" + enc(url)],
+        ["Pinterest", "https://www.pinterest.com/pin/create/button/?url=" + enc(url) + "&description=" + enc(title)],
+        ["Facebook", "https://www.facebook.com/sharer/sharer.php?u=" + enc(url)],
+        ["WhatsApp", "https://wa.me/?text=" + enc(title + " " + url)],
+        ["Telegram", "https://t.me/share/url?url=" + enc(url) + "&text=" + enc(title)],
+        ["Microsoft Teams", "https://teams.microsoft.com/share?href=" + enc(url) + "&msgText=" + enc(title)],
+        ["Claude", "https://claude.ai/new?q=" + enc(title + "\n" + url)],
+        ["GitHub", "https://github.com/77kv54nnyd-boop/wired"],
+        // Instagram has no link to share into: the link is copied, then Instagram opens
+        ["Instagram (copies link)", "https://www.instagram.com/", "copy"]
       ];
       targets.forEach(function (t) {
-        var a = document.createElement("a");
+        var a = document.createElement(t[2] === "copy" ? "button" : "a");
         a.className = "shareBtn";
-        a.href = t[1];
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
+        if (t[2] === "copy") {
+          a.type = "button";
+          a.addEventListener("click", function () {
+            if (navigator.clipboard) navigator.clipboard.writeText(url).catch(function () {});
+            window.open(t[1], "_blank", "noopener");
+          });
+        } else {
+          a.href = t[1];
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+        }
         a.textContent = t[0];
         row.appendChild(a);
       });
