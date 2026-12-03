@@ -285,7 +285,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.149";
+  const APP_VERSION = "0.1.150";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -391,22 +391,48 @@ function playGame(game, text) {
     };
   }
 
-  // Videos are kept in LainDB (IndexedDB). The saved posts hold only a short reference to each video.
+  // Media of the posts (pictures, videos, sound files, PDFs and their small pictures) is kept as Blobs in LainDB (IndexedDB).
+  // The saved posts hold only a short reference to each one.
   const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), get: () => Promise.resolve(undefined), keys: () => Promise.resolve([]), move: () => Promise.resolve(), all: () => Promise.resolve([]) };
   const VIDEO_REF = "lainDB:";
-  const mediaCache = new Map(); // key -> video data URL, loaded at start and kept while the page is open
-  const mediaKeys = new Map();  // video data URL -> key
-  let mediaOk = false; // true once LainDB is open; until then videos are stored inline, as before
-  // The key of a video or sound file; a new one is written to LainDB at once
-  function keyForMedia(dataUrl) {
-    if (mediaKeys.has(dataUrl)) return mediaKeys.get(dataUrl);
+  const MEDIA_FIELDS = ["photo", "videoThumb", "video", "pdf", "audio", "audioCover"];
+  const mediaUrls = new Map(); // key -> Blob address (blob:) of the media, loaded at start and kept while the page is open
+  const mediaInfo = new Map(); // Blob address -> { key, mime, blob }
+  const pendingMedia = [];     // LainDB writes of new media; the posts are saved after they are done
+  let mediaOk = false; // true once LainDB is open; until then media is stored inline, as before
+  // The type of a data URL, a Blob address or a Blob
+  function mimeOf(src) {
+    if (src instanceof Blob) return src.type;
+    if (mediaInfo.has(src)) return mediaInfo.get(src).mime;
+    const m = /^data:([^;,]+)/.exec(String(src));
+    return m ? m[1] : "";
+  }
+  // A data URL as a Blob
+  function dataUrlToBlob(dataUrl) {
+    const raw = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return new Blob([bytes], { type: mimeOf(dataUrl) });
+  }
+  // A Blob gets its Blob address, which is what the page shows and what a post keeps while the page is open
+  function addMedia(key, blob) {
+    const url = URL.createObjectURL(blob);
+    mediaUrls.set(key, url);
+    mediaInfo.set(url, { key: key, mime: blob.type, blob: blob });
+    return url;
+  }
+  // The key of a media value (a data URL from the composer, or a Blob address); a new one is written to LainDB at once
+  function keyForMedia(src) {
+    if (mediaInfo.has(src)) return mediaInfo.get(src).key;
     const key = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    mediaKeys.set(dataUrl, key);
-    mediaCache.set(key, dataUrl);
-    LainDB.put(key, dataUrl).catch(() => {
-      errorMsg.textContent = "Could not save the video.";
-    });
+    const blob = dataUrlToBlob(src);
+    addMedia(key, blob);
+    pendingMedia.push(LainDB.put(key, blob).then(() => true, () => false));
     return key;
+  }
+  // Waits for the media written so far. Resolves to false when one of them could not be saved.
+  function flushMedia() {
+    return Promise.all(pendingMedia.splice(0)).then((oks) => oks.every(Boolean));
   }
   // LainScript files of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
   const lsNames = new Set(); // every name in use (files and archive)
@@ -425,29 +451,48 @@ function playGame(game, text) {
     if (oldName) LainDB.move(oldName, "scripts", "LainArchive").catch(() => { /* the old file stays where it is */ });
     if (entry.ls) LainDB.put(entry.ls, entry.text, "scripts").catch(() => { /* the post itself is saved */ });
   }
-  // A reference is replaced by its video; one that cannot be found stays a reference, so it is kept on save
-  function resolveVideos(list) {
+  // A reference is replaced by its media address; one that cannot be found stays a reference, so it is kept on save
+  function resolveMedia(list) {
     for (const e of list) {
-      for (const field of ["video", "audio"]) {
+      for (const field of MEDIA_FIELDS) {
         if (typeof e[field] === "string" && e[field].startsWith(VIDEO_REF)) {
-          const dataUrl = mediaCache.get(e[field].slice(VIDEO_REF.length));
-          if (dataUrl) e[field] = dataUrl;
+          const url = mediaUrls.get(e[field].slice(VIDEO_REF.length));
+          if (url) e[field] = url;
         }
       }
     }
     return list;
   }
-  // The video and the sound file of a post are kept in LainDB; the post keeps a short reference to each.
-  // Returns the entry with references. The keys in use are added to used (when it is given).
-  function mediaRefsOf(e, used) {
+  // The media of a post is kept in LainDB; the post keeps a short reference to each one. Returns the entry with references.
+  function mediaRefsOf(e) {
     let out = e;
-    for (const field of ["video", "audio"]) {
-      if (typeof e[field] !== "string" || !e[field].startsWith("data:")) continue;
-      const key = keyForMedia(e[field]);
-      if (used) used.add(key);
-      out = Object.assign({}, out, { [field]: VIDEO_REF + key });
+    for (const field of MEDIA_FIELDS) {
+      const src = e[field];
+      if (typeof src !== "string" || !(src.startsWith("data:") || mediaInfo.has(src))) continue;
+      out = Object.assign({}, out, { [field]: VIDEO_REF + keyForMedia(src) });
     }
     return out;
+  }
+  // The keys of the media that the posts refer to
+  function mediaKeysIn(list) {
+    const keys = new Set();
+    for (const e of list) {
+      for (const field of MEDIA_FIELDS) {
+        if (typeof e[field] === "string" && e[field].startsWith(VIDEO_REF)) keys.add(e[field].slice(VIDEO_REF.length));
+      }
+    }
+    return keys;
+  }
+  // Removes the media that no post refers to any more, from the page and from LainDB
+  function removeUnusedMedia() {
+    const used = mediaKeysIn(postsCache);
+    for (const [key, url] of [...mediaUrls]) {
+      if (used.has(key)) continue;
+      URL.revokeObjectURL(url);
+      mediaInfo.delete(url);
+      mediaUrls.delete(key);
+      LainDB.del(key).catch(() => { /* the record stays until the next save */ });
+    }
   }
 
   // Set when the saved posts cannot be read. Saving is then refused, so the old data is not overwritten.
@@ -470,18 +515,26 @@ function playGame(game, text) {
     return JSON.parse(legacy).map(convertLegacyEntry);
   }
   // Loads the posts at start. Posts in localStorage move to LainDB once; the old copy is removed only after the move is checked.
+  // Media still kept inline (from before the Blob change, or from localStorage) is moved to Blobs here.
   async function startPosts(rows) {
     if (rows === null) {
       postsBackend = "local";
       return;
     }
     let list = await LainDB.get(POSTS_KEY, "posts");
-    if (!Array.isArray(list)) {
-      list = readLocalPosts().map((e) => (mediaOk ? mediaRefsOf(e, null) : e));
+    const fromLocal = !Array.isArray(list);
+    if (fromLocal) list = readLocalPosts();
+    const before = list;
+    if (mediaOk) list = list.map((e) => mediaRefsOf(e));
+    const moved = list.some((e, i) => e !== before[i]);
+    if (fromLocal || moved) {
+      if (!(await flushMedia())) throw new Error("media");
       await LainDB.put(POSTS_KEY, list, "posts");
-      const check = await LainDB.get(POSTS_KEY, "posts");
-      if (Array.isArray(check) && check.length === list.length && localStorage.getItem(KEY) !== null) {
-        localStorage.removeItem(KEY);
+      if (fromLocal) {
+        const check = await LainDB.get(POSTS_KEY, "posts");
+        if (Array.isArray(check) && check.length === list.length && localStorage.getItem(KEY) !== null) {
+          localStorage.removeItem(KEY);
+        }
       }
     }
     postsCache = list;
@@ -490,10 +543,10 @@ function playGame(game, text) {
     await renameLsFiles(list).catch(() => { /* names stay as they are */ });
   }
   function loadEntries() {
-    if (postsBackend === "db") return resolveVideos(postsCache.map((e) => Object.assign({}, e)));
+    if (postsBackend === "db") return resolveMedia(postsCache.map((e) => Object.assign({}, e)));
     if (postsBackend === "none") return [];
     try {
-      return resolveVideos(readLocalPosts());
+      return resolveMedia(readLocalPosts());
     } catch {
       storageUnreadable = true;
       errorMsg.textContent = "Saved posts could not be read. Nothing will be saved over them.";
@@ -507,12 +560,15 @@ function playGame(game, text) {
       errorMsg.textContent = "Still loading, please wait.";
       return false;
     }
-    const used = new Set();
-    const stored = entries.map((e) => (mediaOk ? mediaRefsOf(e, used) : e));
+    const stored = entries.map((e) => (mediaOk ? mediaRefsOf(e) : e));
     if (postsBackend === "db") {
       postsCache = stored;
-      LainDB.put(POSTS_KEY, stored, "posts").catch(() => {
-        errorMsg.textContent = "Could not save (storage full?).";
+      // The posts are written after their new media, so a post never refers to media that is not in LainDB
+      flushMedia().then((ok) => {
+        if (!ok) throw new Error("media");
+        return LainDB.put(POSTS_KEY, stored, "posts");
+      }).then(() => { if (mediaOk) removeUnusedMedia(); }).catch((err) => {
+        errorMsg.textContent = err.message === "media" ? "Could not save the media." : "Could not save (storage full?).";
       });
     } else {
       try {
@@ -522,21 +578,14 @@ function playGame(game, text) {
         return false;
       }
     }
-    // Videos that no post uses any more (deleted posts) are removed from LainDB
-    if (mediaOk) {
-      for (const [key, dataUrl] of mediaCache) {
-        if (used.has(key)) continue;
-        mediaCache.delete(key);
-        mediaKeys.delete(dataUrl);
-        LainDB.del(key).catch(() => { /* the record stays until the next save */ });
-      }
-    }
     return true;
   }
 
-  // Photos and videos are only shown when they are data URLs of the right type (stored text must not point elsewhere)
+  // Pictures, videos and sound files are only shown when they are of the right type (stored text must not point elsewhere)
   function safeMedia(src, kind) {
-    return typeof src === "string" && src.startsWith("data:" + kind + "/") ? src : "";
+    if (typeof src !== "string") return "";
+    if (mediaInfo.has(src)) return mimeOf(src).startsWith(kind + "/") ? src : "";
+    return src.startsWith("data:" + kind + "/") ? src : "";
   }
 
   // Shown under a text: characters (code points, so an emoji counts as one) and a rough token estimate
@@ -555,11 +604,14 @@ function playGame(game, text) {
 
   // A PDF is only shown when it is a PDF data URL
   function safePdf(src) {
-    return typeof src === "string" && src.startsWith("data:application/pdf;") ? src : "";
+    if (typeof src !== "string") return "";
+    if (mediaInfo.has(src)) return mimeOf(src) === "application/pdf" ? src : "";
+    return src.startsWith("data:application/pdf;") ? src : "";
   }
   // Videos are played from a short Blob address instead of the long data text, which Safari handles slowly
   const videoAddresses = new Map(); // data URL -> Blob address, kept while the page is open
   function videoSrc(dataUrl) {
+    if (mediaInfo.has(dataUrl)) return dataUrl; // already a Blob address
     if (videoAddresses.has(dataUrl)) return videoAddresses.get(dataUrl);
     const raw = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
     const bytes = new Uint8Array(raw.length);
@@ -678,7 +730,7 @@ function playGame(game, text) {
   async function renderFirstPage(src) {
     const lib = await import("./lainpdf.mjs");
     lib.GlobalWorkerOptions.workerSrc = "./lainpdf.worker.mjs";
-    const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+    const bytes = await bytesOf(src);
     const doc = await lib.getDocument({ data: bytes }).promise;
     const page = await doc.getPage(1);
     const base = page.getViewport({ scale: 1 });
@@ -713,6 +765,10 @@ function playGame(game, text) {
   // Opens a PDF (a data URL) in a new tab. Safari does not open a PDF from a data: link, so it is turned into a Blob first
   function openPdfData(src) {
     try {
+      if (mediaInfo.has(src)) {
+        if (!window.open(src, "_blank")) errorMsg.textContent = "Allow pop-ups to open the PDF.";
+        return;
+      }
       const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
       if (!window.open(url, "_blank")) errorMsg.textContent = "Allow pop-ups to open the PDF.";
@@ -1943,15 +1999,16 @@ function playGame(game, text) {
     end.setUint32(16, offset, true);
     return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
   }
-  // The bytes of a data URL (a picture, video or PDF of a post, or an uploaded media file)
-  async function bytesOfDataUrl(dataUrl) {
-    return new Uint8Array(await (await fetch(dataUrl)).arrayBuffer());
+  // The bytes of a picture, video, sound file or PDF of a post, or of an uploaded media file: a Blob, a Blob address or a data URL
+  async function bytesOf(src) {
+    if (src instanceof Blob) return new Uint8Array(await src.arrayBuffer());
+    return new Uint8Array(await (await fetch(src)).arrayBuffer());
   }
-  // A file ending from a data URL's type, for example image/jpeg gives .jpg
-  function extOf(dataUrl, fallback) {
-    const m = /^data:([^;,]+)/.exec(String(dataUrl));
-    if (!m) return fallback;
-    const sub = m[1].split("/")[1] || "bin";
+  // A file ending from the type of a media value, for example image/jpeg gives .jpg
+  function extOf(src, fallback) {
+    const mime = mimeOf(src);
+    if (!mime) return fallback;
+    const sub = mime.split("/")[1] || "bin";
     return "." + sub.replace("jpeg", "jpg").replace("quicktime", "mov").replace("mpeg", "mp3");
   }
   // Every file the user made: the text posts, the photos, videos and PDFs of the posts, and the Script files.
@@ -1968,20 +2025,20 @@ function playGame(game, text) {
       n += 1;
       const id = "post_" + String(n).padStart(4, "0");
       if (e.text) files.push(["posts/" + (e.ls || id + ".lt"), text.encode(e.text)]);
-      if (e.photo) files.push(["posts/" + id + "_picture" + extOf(e.photo, ".jpg"), await bytesOfDataUrl(e.photo)]);
+      if (e.photo) files.push(["posts/" + id + "_picture" + extOf(e.photo, ".jpg"), await bytesOf(e.photo)]);
       // A video that cannot be found in LainDB is counted and left out, so the backup itself still runs
       if (e.video && !safeMedia(e.video, "video")) missing += 1;
-      else if (e.video) files.push(["posts/" + id + "_video" + extOf(e.video, ".mp4"), await bytesOfDataUrl(e.video)]);
+      else if (e.video) files.push(["posts/" + id + "_video" + extOf(e.video, ".mp4"), await bytesOf(e.video)]);
       if (e.audio && !safeMedia(e.audio, "audio")) missing += 1;
-      else if (e.audio) files.push(["posts/" + id + "_sound" + extOf(e.audio, ".mp3"), await bytesOfDataUrl(e.audio)]);
-      if (e.pdf) files.push(["posts/" + id + "_pdf.pdf", await bytesOfDataUrl(e.pdf)]);
+      else if (e.audio) files.push(["posts/" + id + "_sound" + extOf(e.audio, ".mp3"), await bytesOf(e.audio)]);
+      if (e.pdf) files.push(["posts/" + id + "_pdf.pdf", await bytesOf(e.pdf)]);
     }
     for (const store of ["scripts", "LainArchive", "lm"]) {
       let rows = [];
       try { rows = await LainDB.all(store); } catch { rows = []; }
       for (const [name, value] of rows) {
         if (store === "scripts" && postFiles.has(name)) continue;
-        const bytes = typeof value === "string" ? text.encode(value) : await bytesOfDataUrl(value.data);
+        const bytes = typeof value === "string" ? text.encode(value) : await bytesOf(value.data);
         files.push(["ScriptFiles/" + store + "/" + name, bytes]);
       }
     }
@@ -2012,10 +2069,19 @@ function playGame(game, text) {
     media: { title: "LainMedia", store: "lm", ending: "" }
   };
   let scriptsGroup = null; // null: the index; otherwise the key of the subpage shown
-  // A picture, video or PDF as a LainMedia value: its type comes from the data URL
-  function mediaValue(dataUrl, fallbackMime) {
-    const m = /^data:([^;,]+)/.exec(String(dataUrl));
-    return { mime: m ? m[1] : fallbackMime, data: dataUrl };
+  // A picture, video, sound file or PDF as a LainMedia value: its type comes from the media itself
+  function mediaValue(src, fallbackMime) {
+    return { mime: mimeOf(src) || fallbackMime, data: src };
+  }
+  // The Blob address of a LainMedia file, made once and kept while the page is open
+  const lmAddresses = new Map(); // LainMedia name -> Blob address
+  function lmAddress(name, blob) {
+    if (!lmAddresses.has(name)) {
+      const url = URL.createObjectURL(blob);
+      lmAddresses.set(name, url);
+      mediaInfo.set(url, { key: name, mime: blob.type, blob: blob });
+    }
+    return lmAddresses.get(name);
   }
   // The code blocks ({{ on a line of its own, }} ends it) of a text, in order
   function codeBlocksOf(text) {
@@ -2038,6 +2104,8 @@ function playGame(game, text) {
     let rows = [];
     try { rows = await LainDB.all(g.store); } catch { rows = []; }
     if (g.ending) rows = rows.filter(([name]) => name.endsWith(g.ending));
+    // LainMedia files are kept as Blobs; their rows show a Blob address instead
+    rows = rows.map(([name, value]) => [name, value && value.data instanceof Blob ? { mime: value.mime, data: lmAddress(name, value.data) } : value]);
     rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
     if (key !== "media" && key !== "codes") return rows;
     const fromPosts = [];
@@ -2311,8 +2379,7 @@ function playGame(game, text) {
     try {
       const name = lsNameNow(kind.ext);
       if (kind.ext === ".lm") {
-        const data = await fileToDataUrl(file);
-        await LainDB.put(name, { mime: kind.mime, data: data }, "lm");
+        await LainDB.put(name, { mime: kind.mime, data: new Blob([file], { type: kind.mime }) }, "lm");
       } else {
         await LainDB.put(name, await file.text(), "scripts");
       }
@@ -2552,13 +2619,27 @@ function playGame(game, text) {
   Promise.all([LainDB.keys("scripts"), LainDB.keys("LainArchive"), LainDB.keys("lm")]).then((lists) => {
     for (const list of lists) for (const name of list) lsNames.add(name);
   }).catch(() => { /* IndexedDB not available: the names are then checked only in this session */ });
-  // The posts are shown once LainDB has loaded the videos
+  // Media saved as data text (before the Blob change) is saved again as a Blob, once. The rows are changed in place.
+  async function moveMediaToBlobs(rows) {
+    for (const row of rows) {
+      if (typeof row[1] !== "string" || !row[1].startsWith("data:")) continue;
+      row[1] = dataUrlToBlob(row[1]);
+      await LainDB.put(row[0], row[1]).catch(() => { /* the media is still shown this time */ });
+    }
+    let lm = [];
+    try { lm = await LainDB.all("lm"); } catch { lm = []; }
+    for (const [name, value] of lm) {
+      if (!value || typeof value.data !== "string" || !value.data.startsWith("data:")) continue;
+      await LainDB.put(name, { mime: value.mime, data: dataUrlToBlob(value.data) }, "lm").catch(() => { /* kept as it is */ });
+    }
+  }
+  // The posts are shown once LainDB has loaded the media
   LainDB.ready.then(async (rows) => {
     if (rows) {
       mediaOk = true;
-      for (const [key, dataUrl] of rows) {
-        mediaCache.set(key, dataUrl);
-        mediaKeys.set(dataUrl, key);
+      await moveMediaToBlobs(rows);
+      for (const [key, value] of rows) {
+        if (value instanceof Blob) addMedia(key, value);
       }
     }
     try {
@@ -2573,11 +2654,11 @@ function playGame(game, text) {
   function attachmentFile() {
     const src = currentPhoto || currentVideo || currentPdf || currentAudio;
     if (!src) return null;
-    const type = src.slice(5, src.indexOf(";")); // e.g. image/jpeg, video/mp4, application/pdf, audio/mpeg
+    const type = mimeOf(src); // e.g. image/jpeg, video/mp4, application/pdf, audio/mpeg
     const ext = type.split("/")[1].replace("quicktime", "mov").replace("mpeg", "mp3");
     const name = type === "application/pdf" ? (currentPdfName || "document.pdf") : type.startsWith("audio/") ? ((currentAudioMeta && currentAudioMeta.name) || "sound.mp3") : "wired." + ext;
-    const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
-    return new File([bytes], name, { type: type });
+    const blob = mediaInfo.has(src) ? mediaInfo.get(src).blob : dataUrlToBlob(src);
+    return new File([blob], name, { type: type });
   }
 
   // Share sheet: the text and the attachment of the text box. Built synchronously so the tap still counts as the user's action.
