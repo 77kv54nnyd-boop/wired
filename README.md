@@ -74,6 +74,6 @@ Tests were run in headless Chromium with Playwright: 50 engine unit tests, compa
 
 ## License
 
-Copyright (c) 2026 Robert J. Tomsons. All rights reserved.
+Copyright (c) 2026 rnk4k5. All rights reserved.
 
 Wired is released under the **Lain License 1.0**. It is free for non-commercial use and sharing. Modified versions are for private use only. Commercial use requires written permission from the copyright holder. See `LICENSE` for the full terms.
