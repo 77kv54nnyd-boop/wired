@@ -285,7 +285,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.148";
+  const APP_VERSION = "0.1.149";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -617,25 +617,33 @@ function playGame(game, text) {
     const url = URL.createObjectURL(file);
     return videoFrame(url).finally(() => URL.revokeObjectURL(url));
   }
-  // A blank video thumbnail (16:9, black) with the Wired logo in the top right corner. It is used when a video has no picture of its own.
+  // A blank black picture with the Wired logo in the top right corner, in the given size
+  function blankPicture(W, H) {
+    return new Promise((resolve) => {
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#000000";
+      ctx.fillRect(0, 0, W, H);
+      const S = Math.round(H * 0.156), M = Math.round(H * 0.044); // logo size and margin
+      const logo = new Image();
+      logo.onload = () => { ctx.drawImage(logo, W - S - M, M, S, S); resolve(c.toDataURL("image/jpeg", 0.85)); };
+      logo.onerror = () => resolve(c.toDataURL("image/jpeg", 0.85)); // without the logo the blank picture is still shown
+      logo.src = "icon-180.png";
+    });
+  }
+  // The default picture of a video (16:9), used when the video has no picture of its own
   let placeholderPromise = null;
   function videoPlaceholder() {
-    if (!placeholderPromise) {
-      placeholderPromise = new Promise((resolve) => {
-        const W = 640, H = 360, S = 56, M = 16;
-        const c = document.createElement("canvas");
-        c.width = W;
-        c.height = H;
-        const ctx = c.getContext("2d");
-        ctx.fillStyle = "#000000";
-        ctx.fillRect(0, 0, W, H);
-        const logo = new Image();
-        logo.onload = () => { ctx.drawImage(logo, W - S - M, M, S, S); resolve(c.toDataURL("image/jpeg", 0.85)); };
-        logo.onerror = () => resolve(c.toDataURL("image/jpeg", 0.85)); // without the logo the blank picture is still shown
-        logo.src = "icon-180.png";
-      });
-    }
+    if (!placeholderPromise) placeholderPromise = blankPicture(640, 360);
     return placeholderPromise;
+  }
+  // The default picture of a sound file (square), used when the track has no cover
+  let audioPlaceholderPromise = null;
+  function audioPlaceholder() {
+    if (!audioPlaceholderPromise) audioPlaceholderPromise = blankPicture(480, 480);
+    return audioPlaceholderPromise;
   }
   // Posts saved without a picture: the first frame is made when the post comes into view
   const posterSource = new WeakMap();
@@ -820,10 +828,11 @@ function playGame(game, text) {
   // Shows the attached sound file in the text box: its cover (when it has one), its title and its artist
   function showAudioPreview(meta) {
     previewAudioName.textContent = meta ? [meta.title, meta.artist].filter(Boolean).join(" – ") : "";
-    previewAudioCover.hidden = !(meta && meta.cover);
-    if (meta && meta.cover) previewAudioCover.src = meta.cover;
-    else previewAudioCover.removeAttribute("src");
     previewAudioBox.style.display = meta ? "block" : "none";
+    previewAudioCover.hidden = !meta;
+    if (!meta) { previewAudioCover.removeAttribute("src"); return; }
+    if (meta.cover) previewAudioCover.src = meta.cover;
+    else audioPlaceholder().then((url) => { if (currentAudioMeta === meta) previewAudioCover.src = url; });
   }
   // A sound file is attached like a video: its tags are read now, and the file is kept in LainDB when the post is saved
   async function attachSound(file) {
@@ -872,8 +881,10 @@ function playGame(game, text) {
       img.src = picture;
       cover.appendChild(img);
     } else {
-      cover.classList.add("audioNoCover");
-      cover.textContent = "♪";
+      const img = document.createElement("img");
+      img.alt = "Cover of " + (e.audioTitle || "this track");
+      audioPlaceholder().then((url) => { img.src = url; });
+      cover.appendChild(img);
     }
     const play = document.createElement("button");
     play.type = "button";
@@ -2077,7 +2088,7 @@ function playGame(game, text) {
       let source;
       if (mime.startsWith("image/")) source = Promise.resolve(value.data);
       else if (mime.startsWith("video/")) source = value.thumb ? Promise.resolve(value.thumb) : posterFor(value.data).catch(() => videoPlaceholder());
-      else if (mime.startsWith("audio/")) source = value.thumb ? Promise.resolve(value.thumb) : Promise.reject(new Error("no cover"));
+      else if (mime.startsWith("audio/")) source = value.thumb ? Promise.resolve(value.thumb) : audioPlaceholder();
       else source = lainPdfCache.has(value.data) ? Promise.resolve(lainPdfCache.get(value.data)) : renderFirstPage(value.data).then((url) => { lainPdfCache.set(value.data, url); return url; });
       const made = source.then((url) => scaleTo(url, 120));
       made.catch(() => thumbCache.delete(value.data));
