@@ -11,7 +11,7 @@ Wired is a small, offline micro-posting app. This page explains how to write, ed
 - **Magnifier (Search):** opens the search page (see section 2).
 - **Plus (+):** opens a menu with *Files* and *Sound file*. With Files, pick one photo, one video or one PDF. With Sound file, pick one sound file (mp3, m4a, aac, wav or ogg) from the Files browser. A post can have only one attachment.
 - **Chevron (›):** opens the iPhone share sheet with the text from the box and the attached photo, video, PDF or sound file, so you can send them to another app, such as Claude.
-- **Post header:** the date and time, and on the right a *Copy* button (copies the post text) and a full-screen button (shows the post full screen). A line separates the header, the text and the Tokens and Chars line.
+- **Post header:** the date and time, and on the right a *Copy* button (copies the post text) a full-screen button (shows the post full screen), and a download button. The download button saves the post's picture, video, PDF or sound file, or a text-only post as its LainScript file. A line separates the header, the text and the Tokens and Chars line.
 - **Arrow (↑, orange):** saves your post. It appears at the bottom of the list, with the newest post closest to the text box.
 
 **Edit a post:** tap it. Its text loads into the text box. Change it and save. The post shows *Edited* and the new time only if the text, photo, video, PDF or sound file really changed.
