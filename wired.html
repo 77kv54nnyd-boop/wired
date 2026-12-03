@@ -285,7 +285,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.146";
+  const APP_VERSION = "0.1.147";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -323,6 +323,16 @@ function playGame(game, text) {
   // A video gets its size when its metadata has loaded, which can push the newest post up
   postList.addEventListener("loadedmetadata", (ev) => {
     if (ev.target.tagName === "VIDEO" && stickToBottom) postList.scrollTop = postList.scrollHeight;
+  }, true);
+  // A tapped button in the list (Copy, full screen, Play) gets focus, and the browser then scrolls the list to the top.
+  // The list keeps the place it had before the tap.
+  let tapScrollKeep = null;
+  postList.addEventListener("pointerdown", (ev) => {
+    tapScrollKeep = ev.target.closest && ev.target.closest("button") ? postList.scrollTop : null;
+  }, true);
+  postList.addEventListener("click", (ev) => {
+    if (tapScrollKeep !== null && ev.target.closest && ev.target.closest("button")) postList.scrollTop = tapScrollKeep;
+    tapScrollKeep = null;
   }, true);
   messageBox.addEventListener("focus", () => setTimeout(() => { fitToViewport(); postList.scrollTop = postList.scrollHeight; }, 300));
   fitToViewport();
