@@ -99,12 +99,14 @@
       </button>
       <div class="plus-menu" id="plusMenu" hidden>
         <button class="menu-item" id="photoBtn">Files</button>
+        <button class="menu-item" id="soundBtn">Sound file</button>
       </div>
     </div>
     <button class="plus-btn" id="shareBtn" aria-label="Share">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg>
     </button>
-    <input type="file" id="fileInput" accept="image/*,video/*,audio/*,application/pdf" class="hiddenInput">
+    <input type="file" id="fileInput" accept="image/*,video/*,application/pdf" class="hiddenInput">
+    <input type="file" id="soundInput" accept=".mp3,.m4a,.aac,.wav,.ogg,audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg" class="hiddenInput">
     <button class="send-btn" id="sendBtn" disabled aria-label="Save">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
     </button>
@@ -283,7 +285,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.144";
+  const APP_VERSION = "0.1.145";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -2301,6 +2303,20 @@ function playGame(game, text) {
   });
 
   photoBtn.addEventListener("click", () => fileInput.click());
+  // Sound files have their own picker, which accepts only audio files, so the Files browser opens and not the photo or music library
+  const soundBtn = document.getElementById("soundBtn");
+  const soundInput = document.getElementById("soundInput");
+  soundBtn.addEventListener("click", () => soundInput.click());
+  soundInput.addEventListener("change", async () => {
+    const file = soundInput.files && soundInput.files[0];
+    soundInput.value = "";
+    if (!file) return;
+    if (currentPhoto || currentVideo || currentPdf || currentAudio) {
+      errorMsg.textContent = "Only one attachment per post.";
+      return;
+    }
+    await attachSound(file);
+  });
 
   fileInput.addEventListener("change", async () => {
     const file = fileInput.files && fileInput.files[0];
