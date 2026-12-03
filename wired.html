@@ -285,7 +285,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.147";
+  const APP_VERSION = "0.1.148";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -617,6 +617,26 @@ function playGame(game, text) {
     const url = URL.createObjectURL(file);
     return videoFrame(url).finally(() => URL.revokeObjectURL(url));
   }
+  // A blank video thumbnail (16:9, black) with the Wired logo in the top right corner. It is used when a video has no picture of its own.
+  let placeholderPromise = null;
+  function videoPlaceholder() {
+    if (!placeholderPromise) {
+      placeholderPromise = new Promise((resolve) => {
+        const W = 640, H = 360, S = 56, M = 16;
+        const c = document.createElement("canvas");
+        c.width = W;
+        c.height = H;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, W, H);
+        const logo = new Image();
+        logo.onload = () => { ctx.drawImage(logo, W - S - M, M, S, S); resolve(c.toDataURL("image/jpeg", 0.85)); };
+        logo.onerror = () => resolve(c.toDataURL("image/jpeg", 0.85)); // without the logo the blank picture is still shown
+        logo.src = "icon-180.png";
+      });
+    }
+    return placeholderPromise;
+  }
   // Posts saved without a picture: the first frame is made when the post comes into view
   const posterSource = new WeakMap();
   const posterCache = new Map();
@@ -627,7 +647,7 @@ function playGame(game, text) {
   function makePoster(vid) {
     const dataUrl = posterSource.get(vid);
     if (!dataUrl) return;
-    posterFor(dataUrl).then((poster) => { vid.poster = poster; }).catch(() => { /* no picture: the player shows its own */ });
+    posterFor(dataUrl).catch(() => videoPlaceholder()).then((poster) => { vid.poster = poster; }).catch(() => { /* the player shows its own */ });
   }
   const posterObserver = "IntersectionObserver" in window
     ? new IntersectionObserver((items, obs) => {
@@ -2056,7 +2076,7 @@ function playGame(game, text) {
       const mime = String(value.mime || "");
       let source;
       if (mime.startsWith("image/")) source = Promise.resolve(value.data);
-      else if (mime.startsWith("video/")) source = value.thumb ? Promise.resolve(value.thumb) : posterFor(value.data);
+      else if (mime.startsWith("video/")) source = value.thumb ? Promise.resolve(value.thumb) : posterFor(value.data).catch(() => videoPlaceholder());
       else if (mime.startsWith("audio/")) source = value.thumb ? Promise.resolve(value.thumb) : Promise.reject(new Error("no cover"));
       else source = lainPdfCache.has(value.data) ? Promise.resolve(lainPdfCache.get(value.data)) : renderFirstPage(value.data).then((url) => { lainPdfCache.set(value.data, url); return url; });
       const made = source.then((url) => scaleTo(url, 120));
@@ -2384,7 +2404,7 @@ function playGame(game, text) {
         else {
           // No picture was made on upload: the first frame is made for the preview
           previewVideo.removeAttribute("poster");
-          posterFor(dataUrl).then((poster) => { if (currentVideo === dataUrl) previewVideo.poster = poster; }).catch(() => { /* the player shows its own */ });
+          posterFor(dataUrl).catch(() => videoPlaceholder()).then((poster) => { if (currentVideo === dataUrl) previewVideo.poster = poster; }).catch(() => { /* the player shows its own */ });
         }
         previewVideoBox.style.display = "block";
         errorMsg.textContent = "";
