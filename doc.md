@@ -150,6 +150,18 @@ Tap a group to see its files, and tap a file name to read it full screen. Nothin
 - An address such as `anna@example.com`, a # inside a web address, or a word stuck to another word (`a#navi`) stays plain text.
 - Lain's own replies are not listed on these pages.
 
+## 11. Backup
+
+Open the settings menu and tap *Backup*. Wired saves every file you made in one ZIP file:
+
+- your text posts, as text files
+- the pictures, videos, sound files and PDFs of your posts
+- your Script files (LainTexts, LainCodes, LainArchive and the uploaded LainMedia files)
+
+The ZIP file is named `lainBackup_DDMMYYYYHHMMSS.zip`, for example `lainBackup_02122026214800.zip`. Lain's replies are not included. The file opens in the share sheet, so you can save it to Files or send it; where there is no share sheet, it is downloaded.
+
+If a video cannot be found in the browser's database, the backup still runs. Wired then tells you how many videos are missing from the backup.
+
 ## More pages
 
 - [Frequently asked questions](faq.md)
