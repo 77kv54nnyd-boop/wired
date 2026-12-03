@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.156**
+Current version: **Layer:01 0.1.162**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -18,9 +18,7 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 | `lain.css` | LainCSS: the colour palette (named after the tiles of the Ugly Artist Game Studio palette) and the styles of all pages. Every page links to it. |
 | `doc.html` | The user documentation, linked from the version line in the app. |
 | `emoji_table.html` | All emoji that Wired understands, with the words that trigger them. |
-| `dev_blog.html` | The dev blog: release notes and technical news, linked from the version line. |
 | `doc.md`, `faq.md`, `emoji_table.md`, `license.md`, `disclaimer.md` | Markdown copies of the public pages, for AI tools and search. Each page links to its copy in its head. |
-| `dev_blog.md` | Markdown copy of the dev blog, for AI tools and search. |
 | `llms.txt` | Index of the public pages and their Markdown copies, for AI tools (the llms.txt convention). |
 | `lain.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game, and LainDB, the small wrapper around IndexedDB that stores the posts, their media (pictures, videos, sound files and PDFs) and the Script files. Loaded by `wired.html`. |
 | `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |
@@ -51,7 +49,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
 - **Backup:** the settings menu item Backup saves all your files (posts, their photos, videos, sound files and PDFs, and Script files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`.
 - **Script files:** the settings menu opens a page with four subpages: LainTexts, LainCodes, LainArchive (old versions of edited posts) and LainMedia (pictures, videos, sound files and PDFs of the posts and uploaded media).
-- **Settings:** the gear button opens a menu with Light mode, Dark mode, Color mode and Script files. Light and dark mode are the default for most users. Color mode opens a submenu with five colour themes from the LainCSS palette: Chaos (dark), Snow (light), Forest, Ocean and Ember. The choice is saved in this browser and is also used on the documentation pages.
+- **Settings:** the gear button opens a menu with Light mode, Dark mode and Script files. Light and dark mode are the default for most users. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.
 - **Emoji:** words in a post can trigger emoji. See `emoji_table.html` for the full list. When exactly three identical emoji are used, the Lain answer uses the plural form.
 - **Lain:** the assistant answers questions based on earlier posts and fixed replies. Its answers start with 👩🏻Lain and are shown in curly quotes.

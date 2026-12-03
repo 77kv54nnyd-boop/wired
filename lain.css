@@ -49,18 +49,18 @@
 
 /* Documentation pages: first, so the Prism rules below keep their place in the cascade */
 /* Documentation pages: the class doc-page is set on the html element of each page */
-html.doc-page { --head: #0a64d6; }
+html.doc-page { --head: #0f1115; }
 @media (prefers-color-scheme: dark) {
-  html.doc-page:not([data-theme="light"]) { --head: #6cb6ff; }
+  html.doc-page:not([data-theme="light"]) { --head: #f2f4f7; }
 }
-html.doc-page[data-theme="dark"] { --head: #6cb6ff; }
+html.doc-page[data-theme="dark"] { --head: #f2f4f7; }
 html.doc-page body { font-family: -apple-system, sans-serif; margin: 0 auto; padding: 16px; max-width: 640px; background: var(--bg); color: var(--text); height: auto; box-sizing: border-box; display: block; overflow: auto; position: static; }
 html.doc-page, html.doc-page body { height: auto; }
 /* Documentation pages (html.doc-page): same colours and fonts as the app, scrollable */
 .doc h1 { font-size: 26px; margin: 8px 0 4px; }
 .doc .lead { color: var(--muted); margin: 0 0 18px; line-height: 1.5; }
 .doc h2 { font-size: 19px; margin: 0 0 10px; }
-.doc .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px; margin-bottom: 14px; }
+.doc .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
 .doc p, .doc li { line-height: 1.5; }
 .doc ul { padding-left: 20px; margin: 6px 0; }
 .doc li { margin-bottom: 6px; }
@@ -75,66 +75,50 @@ html.doc-page, html.doc-page body { height: auto; }
 .doc h1, .doc h2, .doc h3 { color: var(--head); }
 .doc strong, .doc b { color: var(--bold, #d2a8ff); font-weight: 700; }
 
-/* Shared styles of the app and the documentation pages */
+/* Shared styles of the app and the documentation pages: the Wired design, light and dark */
 :root {
-    --bg: #f5f5f7;
-    --card: #ffffff;
-    --text: #111111;
-    --muted: #888888;
-    --line: #cccccc;
-    --btn-bg: #111111;
-    --btn-text: #ffffff;
-    --btn-disabled: #aaaaaa;
-  }
+  --bg: #f4f5f7;
+  --card: #ffffff;
+  --text: #0f1115;
+  --muted: #5b6270;
+  --line: #e3e6eb;
+  --btn-bg: #0f1115;
+  --btn-text: #ffffff;
+  --btn-disabled: #b8bdc6;
+  --send: #ea580c;
+  --send-ink: #ffffff;
+  --bold: #c2410c;
+  --shadow: 0 1px 2px rgba(15, 17, 21, 0.06);
+}
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #000000;
-      --card: #1c1c1e;
-      --text: #f2f2f2;
-      --muted: #8e8e93;
-      --line: #3a3a3c;
-      --btn-bg: #f2f2f2;
-      --btn-text: #000000;
-      --btn-disabled: #48484a;
+    --bg: #0b0d12;
+    --card: #141821;
+    --text: #f2f4f7;
+    --muted: #9aa3b2;
+    --line: #272e3b;
+    --btn-bg: #f2f4f7;
+    --btn-text: #0b0d12;
+    --btn-disabled: #3a4353;
+    --send: #fb923c;
+    --send-ink: #0b0d12;
+    --bold: #fdba74;
+    --shadow: none;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #000000;
-    --card: #1c1c1e;
-    --text: #f2f2f2;
-    --muted: #8e8e93;
-    --line: #3a3a3c;
-    --btn-bg: #f2f2f2;
-    --btn-text: #000000;
-    --btn-disabled: #48484a;
-  }
-  /* Color mode: the colour themes (data-palette). Chaos and Snow use the dark and light looks above. */
-  :root[data-theme="color"][data-palette="forest"] {
-    --bg: var(--tearforest); --card: var(--poison-ivy); --text: var(--paladins-soul); --muted: var(--frog-orchid);
-    --line: var(--elfs-garmet); --btn-bg: var(--paladins-soul); --btn-text: var(--tearforest); --btn-disabled: var(--nightsteel);
-    --head: var(--frog-orchid); --send: var(--toxic-tongue); --del: var(--blood-ruby); --bold: var(--birds-nest);
-  }
-  :root[data-theme="color"][data-palette="ocean"] {
-    --bg: var(--imperial-armor); --card: var(--capitals-banner); --text: var(--paladins-soul); --muted: var(--ice-desert);
-    --line: var(--wizards-hat); --btn-bg: var(--paladins-soul); --btn-text: var(--imperial-armor); --btn-disabled: var(--nightsteel);
-    --head: var(--frost); --send: var(--princess-lake); --del: var(--pig-tail); --bold: var(--ice-desert);
-  }
-  :root[data-theme="color"][data-palette="ember"] {
-    --bg: var(--blood-ruby); --card: var(--deep-purple); --text: var(--noble-skin); --muted: var(--dune);
-    --line: var(--oiled-cedar); --btn-bg: var(--noble-skin); --btn-text: var(--blood-ruby); --btn-disabled: var(--nightsteel);
-    --head: var(--dune); --send: var(--dwarf-beard); --del: var(--chaos-orb); --bold: var(--birds-nest);
-  }
-  :root[data-theme="color"][data-palette="chaos"] {
-    --bg: var(--chaos-orb); --card: var(--odd-mite); --text: var(--paladins-soul); --muted: var(--witchers-hair);
-    --line: var(--capitals-banner); --btn-bg: var(--paladins-soul); --btn-text: var(--chaos-orb); --btn-disabled: var(--nightsteel);
-    --head: var(--princess-lake); --send: var(--dwarf-beard); --del: var(--pig-tail); --bold: var(--bard-panties);
-  }
-  /* The page behind the browser toolbars takes the theme's background (only in Color mode) */
-  :root[data-theme="color"] { background: var(--bg); }
-  :root[data-theme="color"][data-palette="snow"] {
-    --bg: var(--ice-desert); --card: var(--paladins-soul); --text: var(--chaos-orb); --muted: var(--stoneheart);
-    --line: var(--witchers-hair); --btn-bg: var(--chaos-orb); --btn-text: var(--paladins-soul); --btn-disabled: var(--witchers-hair);
-    --head: var(--wizards-hat); --send: var(--dwarf-beard); --del: var(--pig-tail); --bold: var(--bard-panties);
+    --bg: #0b0d12;
+    --card: #141821;
+    --text: #f2f4f7;
+    --muted: #9aa3b2;
+    --line: #272e3b;
+    --btn-bg: #f2f4f7;
+    --btn-text: #0b0d12;
+    --btn-disabled: #3a4353;
+    --send: #fb923c;
+    --send-ink: #0b0d12;
+    --bold: #fdba74;
+    --shadow: none;
   }
   html, body { height: 100%; }
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); position: fixed; top: var(--app-top, 0px); left: 0; right: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
@@ -154,15 +138,28 @@ html.doc-page, html.doc-page body { height: auto; }
   /* While a video is attached, the prompt text is hidden */
   .composer textarea.hasVideo::placeholder { color: transparent; }
   .composerBar { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; gap: 6px; }
+/* Top bar: the wordmark on the left, search and settings on the right */
+.topBar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.wordmark { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--text); }
+.topTools { display: flex; gap: 8px; align-items: center; }
+.topTools .plus-menu { top: 48px; bottom: auto; left: auto; right: 0; }
+.topTools .plus-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); }
+.searchHeader .plus-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
   .plus-wrap { position: relative; }
   .plus-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: var(--line); color: var(--text); display: flex; align-items: center; justify-content: center; }
   .plus-btn svg { width: 20px; height: 20px; }
   .plus-menu { position: absolute; bottom: 48px; left: 0; min-width: 190px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 6px; box-sizing: border-box; z-index: 5; }
   .plus-menu[hidden] { display: none; }
   .menu-item { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); font-size: 16px; font-family: inherit; padding: 10px 12px; border-radius: 10px; }
-  .send-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: var(--send, #c96442); color: #ffffff; display: flex; align-items: center; justify-content: center; }
+  .send-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: var(--send, #ea580c); color: var(--send-ink, #ffffff); display: flex; align-items: center; justify-content: center; }
   .send-btn:disabled { background: var(--btn-disabled); }
   .send-btn svg { width: 20px; height: 20px; }
+  /* Composer: one row with the plus button, the text box and the send button */
+  .composer { padding: 10px; }
+  .composerBar { margin-top: 0; align-items: flex-end; gap: 8px; }
+  .composerBar textarea { flex: 1 1 0; min-width: 0; width: auto; min-height: 44px; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); font-size: 17px; line-height: 22px; }
+  .composerBar .plus-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
+  .composerBar .send-btn { width: 44px; height: 44px; }
 
   .errorMsg { color: var(--muted); font-size: 13px; min-height: 16px; margin-top: 4px; }
   .hiddenInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -176,7 +173,7 @@ html.doc-page, html.doc-page body { height: auto; }
   #previewVideoBox { width: fit-content; max-width: 100%; }
   #previewVideoBox .circleX { position: static; margin: 0 0 6px auto; }
   .pdfPreview { padding: 16px 44px 16px 14px; background: var(--card); border-radius: 10px; color: var(--text); font-size: 15px; word-break: break-all; }
-  .entry { background: var(--card); border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; }
+  .entry { background: var(--card); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer; box-shadow: var(--shadow); }
   .userPostHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .userPostHeader .time { line-height: 18px; }
   .time { color: var(--muted); font-size: 13px; }
@@ -184,7 +181,7 @@ html.doc-page, html.doc-page body { height: auto; }
   .entry .circleX { width: 18px; height: 18px; min-width: 18px; }
   .entry .circleX svg { width: 8px; height: 8px; }
   .entry img { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; }
-  .swipeWrap { position: relative; overflow: hidden; border-radius: 10px; margin-bottom: 10px; }
+  .swipeWrap { position: relative; overflow: hidden; border-radius: 16px; margin-bottom: 10px; }
   .swipeWrap > .entry { margin-bottom: 0; }
   .swipeCard { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .trash-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: var(--del, #ff3b30); color: #ffffff; display: flex; align-items: center; justify-content: center; }
@@ -227,9 +224,9 @@ html.doc-page, html.doc-page body { height: auto; }
   #searchList > :first-child { margin-top: auto; }
   .searchOverlay[hidden] { display: none; }
   .searchHeader { order: 2; flex-shrink: 0; display: flex; gap: 8px; align-items: center; margin-top: 12px; }
-  .searchHeader input { flex: 1; min-width: 0; height: 40px; font-size: 17px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; box-sizing: border-box; outline: none; }
+  .searchHeader input { flex: 1; min-width: 0; height: 44px; font-size: 17px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; box-sizing: border-box; outline: none; }
   .searchHeader input::placeholder { color: var(--muted); }
-  .filter-btn { height: 40px; font-size: 14px; padding: 0 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; white-space: nowrap; box-sizing: border-box; }
+  .filter-btn { height: 44px; font-size: 14px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; white-space: nowrap; box-sizing: border-box; }
   .filter-btn[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
 
 /* Video preview in the composer: its size is set by the script from the shape of the video */
@@ -238,9 +235,6 @@ html.doc-page, html.doc-page body { height: auto; }
 .postImage { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; background: #fff; }
 .postVideo { width: 100%; border-radius: 8px; display: block; margin-bottom: 8px; }
 .postLink { display: block; margin-bottom: 8px; color: inherit; }
-/* Color mode submenu: indented entries inside the settings menu */
-.menu-item.sub { padding-left: 26px; }
-#colorMenu[hidden] { display: none; }
 /* Heading for search engines and screen readers only: not shown on screen */
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Back buttons on the documentation pages and the license text */
@@ -248,7 +242,7 @@ html.doc-page, html.doc-page body { height: auto; }
 pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inherit; font-size: 14px; line-height: 1.5; margin: 0; }
 /* Post outline and lines: the same colour as the buttons (--line) */
 .entry { border: 1px solid var(--line); }
-.statRule { height: 1px; background: var(--line); margin: 8px -12px 6px; }
+.statRule { height: 1px; background: var(--line); margin: 8px -16px 6px; }
 /* Code box in posts */
 .md-codeBox { margin: 6px 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .md-codeHead { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
@@ -262,10 +256,10 @@ pre.licenseText { white-space: pre-wrap; word-wrap: break-word; font-family: inh
 .codeFull .plus-btn { margin-bottom: 12px; }
 .codeFull pre.codeFullText { white-space: pre; overflow: auto; margin: 0; border-radius: 8px; }
 /* Photos and videos in posts: edge to edge, up to the line under the header and down to the outline */
-.entry > .postMedia { display: block; width: calc(100% + 24px); max-width: none; height: auto; margin: 0 -12px 8px; border-radius: 0; }
-.entry > .postMedia:last-child { margin-bottom: -12px; }
+.entry > .postMedia { display: block; width: calc(100% + 32px); max-width: none; height: auto; margin: 0 -16px 8px; border-radius: 0; }
+.entry > .postMedia:last-child { margin-bottom: -14px; }
 .entry.hasMedia { overflow: hidden; }
-.entry > .headRule { margin: 8px -12px 0; }
+.entry > .headRule { margin: 8px -16px 0; }
 .entry > .headRule + .text { margin-top: 8px; }
 .codeFull .codeFullMedia { display: block; width: 100%; height: auto; border-radius: 8px; }
 .codeFull .codeFullStack .text { margin-top: 12px; }

@@ -25,15 +25,34 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://77kv54nnyd-boop.github.io/wired/license.html"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.156">
+<link rel="stylesheet" href="lain.css?v=0.1.162">
 <script>
-  // Settings: the chosen look (light, dark or a colour theme) is saved in this browser. Without a choice, the device setting is used.
-  (function () { try { var m = { light: ["light"], dark: ["dark"], chaos: ["color", "chaos"], snow: ["color", "snow"], forest: ["color", "forest"], ocean: ["color", "ocean"], ember: ["color", "ember"] }, t = localStorage.getItem("wired_theme"); if (t && Object.prototype.hasOwnProperty.call(m, t)) { document.documentElement.setAttribute("data-theme", m[t][0]); if (m[t][1]) document.documentElement.setAttribute("data-palette", m[t][1]); if (m[t][0] === "color") { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", {chaos: "#000000", snow: "#b2cce5", forest: "#336619", ocean: "#194c7f", ember: "#991919"}[t]); } } } catch { /* storage blocked: the device setting is used */ } })();
+  // Settings: the chosen look (light or dark) is saved in this browser. Without a choice, the device setting is used.
+  (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* storage blocked: the device setting is used */ } })();
 </script>
 </head>
 <body>
 <h1 class="srOnly">Wired</h1>
 <noscript><p>Wired needs JavaScript to run. Posts are saved only in this browser on this device, and nothing is sent to a server. <a href="doc.html">Read the documentation</a> or the <a href="faq.html">FAQ</a>.</p></noscript>
+<header class="topBar">
+  <span class="wordmark">Wired</span>
+  <div class="topTools">
+    <button class="plus-btn" id="searchBtn" aria-label="Search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+    </button>
+    <div class="plus-wrap">
+      <button class="plus-btn" id="navBtn" aria-label="Settings" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <div class="plus-menu" id="settingsMenu" role="menu" hidden>
+        <button class="menu-item" id="themeLight" role="menuitemradio" aria-checked="false" data-theme-choice="light" data-label="Light mode">Light mode</button>
+        <button class="menu-item" id="themeDark" role="menuitemradio" aria-checked="false" data-theme-choice="dark" data-label="Dark mode">Dark mode</button>
+        <button class="menu-item" id="scriptsBtn" role="menuitem">Script files</button>
+        <button class="menu-item" id="backupBtn" role="menuitem">Backup</button>
+      </div>
+    </div>
+  </div>
+</header>
 <div id="postList"></div>
 
 <div class="composer" id="composer">
@@ -43,7 +62,6 @@
     </button>
     <video id="previewVideo" controls playsinline preload="metadata"></video>
   </div>
-  <textarea id="messageBox" rows="1" placeholder="lain@wired:~$"></textarea>
   <div class="errorMsg" id="errorMsg"></div>
 
   <div class="preview" id="preview">
@@ -72,28 +90,6 @@
 
   <div class="composerBar">
     <div class="plus-wrap">
-      <button class="plus-btn" id="navBtn" aria-label="Settings" aria-expanded="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
-      </button>
-      <div class="plus-menu" id="settingsMenu" role="menu" hidden>
-        <button class="menu-item" id="themeLight" role="menuitemradio" aria-checked="false" data-theme-choice="light" data-label="Light mode">Light mode</button>
-        <button class="menu-item" id="themeDark" role="menuitemradio" aria-checked="false" data-theme-choice="dark" data-label="Dark mode">Dark mode</button>
-        <button class="menu-item" id="themeColor" role="menuitem" aria-haspopup="true" aria-expanded="false" aria-controls="colorMenu">Color mode ›</button>
-        <div id="colorMenu" role="group" aria-label="Color mode" hidden>
-          <button class="menu-item sub" role="menuitemradio" aria-checked="false" data-theme-choice="chaos" data-label="Chaos">Chaos</button>
-          <button class="menu-item sub" role="menuitemradio" aria-checked="false" data-theme-choice="snow" data-label="Snow">Snow</button>
-          <button class="menu-item sub" role="menuitemradio" aria-checked="false" data-theme-choice="forest" data-label="Forest">Forest</button>
-          <button class="menu-item sub" role="menuitemradio" aria-checked="false" data-theme-choice="ocean" data-label="Ocean">Ocean</button>
-          <button class="menu-item sub" role="menuitemradio" aria-checked="false" data-theme-choice="ember" data-label="Ember">Ember</button>
-        </div>
-        <button class="menu-item" id="scriptsBtn" role="menuitem">Script files</button>
-        <button class="menu-item" id="backupBtn" role="menuitem">Backup</button>
-      </div>
-    </div>
-    <button class="plus-btn" id="searchBtn" aria-label="Search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
-    </button>
-    <div class="plus-wrap">
       <button class="plus-btn" id="plusBtn" aria-label="More options" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
       </button>
@@ -104,13 +100,14 @@
     </div>
     <input type="file" id="fileInput" accept="image/*,video/*,application/pdf" class="hiddenInput">
     <input type="file" id="soundInput" accept=".mp3,.m4a,.aac,.wav,.ogg,audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg" class="hiddenInput">
+    <textarea id="messageBox" rows="1" placeholder="lain@wired:~$"></textarea>
     <button class="send-btn" id="sendBtn" disabled aria-label="Save">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
     </button>
   </div>
 </div>
 
-<div class="version"><span id="version"></span> · <a class="doc-link" href="doc.html">Doc</a> · <a class="doc-link" href="license.html">License</a> · <a class="doc-link" href="faq.html">FAQ</a> · <a class="doc-link" href="dev_blog.html">Dev blog</a></div>
+<div class="version"><span id="version"></span> · <a class="doc-link" href="doc.html">Doc</a> · <a class="doc-link" href="license.html">License</a> · <a class="doc-link" href="faq.html">FAQ</a></div>
 
 <div class="searchOverlay" id="searchOverlay" hidden>
   <div class="searchHeader">
@@ -140,7 +137,7 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.156"></script>
+<script src="lain.js?v=0.1.162"></script>
 <script type="text/lainjs" id="lain-rules">
 const SUBJECT_BEFORE = /\b(when|if|that|because|while|since|until|as|than|do|does|did|can|could|will|would|should|are|were|have|has|am|why|how|where|what|who)$/i;
 function aiWords(s) {
@@ -282,7 +279,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.156";
+  const APP_VERSION = "0.1.162";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -1238,7 +1235,6 @@ function playGame(game, text) {
   // Code box: a header with the label, Copy and full-screen buttons, and a line under the header
   const CODE_ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
   const CODE_ICON_FULL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M10 20H4v-6"/><path d="M20 4l-6 6"/><path d="M4 20l6-6"/></svg>';
-  const CODE_ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg>';
   const CODE_ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   const CODE_ICON_BACK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>';
   function codeBox(block, code) {
@@ -1403,28 +1399,6 @@ function playGame(game, text) {
     const blob = mediaInfo.has(src) ? mediaInfo.get(src).blob : dataUrlToBlob(src);
     return new File([blob], name, { type: mimeOf(src) });
   }
-  // The share button of a post: its text and its picture, video, PDF or sound file go to the share sheet
-  function sharePost(e) {
-    if (!navigator.share) {
-      errorMsg.textContent = "Sharing is not supported in this browser.";
-      return;
-    }
-    const data = {};
-    if (e.text) data.text = e.text;
-    const mediaFile = postMediaFile(e);
-    if (mediaFile) {
-      let file = null;
-      try { file = fileOfMedia(mediaFile.src, mediaFile.name); } catch { file = null; }
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
-      else errorMsg.textContent = "This browser cannot share this file.";
-    }
-    if (!data.text && !data.files) return;
-    try {
-      navigator.share(data).catch(() => {}); // share sheet closed or cancelled
-    } catch {
-      errorMsg.textContent = "Sharing is not supported in this browser.";
-    }
-  }
   // Saves a picture, video, PDF or sound file of a post through the share sheet, or as a download where there is none
   function downloadMediaFile(src, name) {
     let file;
@@ -1460,15 +1434,6 @@ function playGame(game, text) {
       fullBtn.type = "button";
       fullBtn.setAttribute("aria-label", "Show post full screen");
       fullBtn.innerHTML = CODE_ICON_FULL;
-      // The share button: the text and the attachment of the post go to the share sheet
-      const shareHeaderBtn = document.createElement("button");
-      shareHeaderBtn.type = "button";
-      shareHeaderBtn.setAttribute("aria-label", "Share post");
-      shareHeaderBtn.innerHTML = CODE_ICON_SHARE;
-      shareHeaderBtn.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        sharePost(e);
-      });
       // A post with a picture, video, PDF or sound file downloads that file; a text-only post downloads its LainScript file
       let dlBtn = null;
       const mediaFile = postMediaFile(e);
@@ -1558,7 +1523,7 @@ function playGame(game, text) {
           openPdfData(pdfFile);
         }
       });
-      tools.append(shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), fullBtn);
+      tools.append(copyBtn, ...(dlBtn ? [dlBtn] : []), fullBtn);
       header.appendChild(tools);
     }
     const rule = document.createElement("div");
@@ -1864,21 +1829,12 @@ function playGame(game, text) {
     renderSearch();
   });
 
-  // Settings: light mode, dark mode or Color mode (a submenu with five colour themes). The choice is saved in this browser;
-  // without a choice the device setting is used.
+  // Settings: light mode or dark mode. The choice is saved in this browser; without a choice the device setting is used.
   const THEME_KEY = "wired_theme";
-  // Stored choice -> look of the page: data-theme (light, dark or color) and, for the colour themes, data-palette
-  const THEME_LOOK = {
-    light: ["light"], dark: ["dark"], chaos: ["color", "chaos"], snow: ["color", "snow"],
-    forest: ["color", "forest"], ocean: ["color", "ocean"], ember: ["color", "ember"]
-  };
-  const COLOR_CHOICES = ["chaos", "snow", "forest", "ocean", "ember"];
-  // Browser toolbar colour of each colour theme (the background of the theme)
-  const COLOUR_TINT = { chaos: "#000000", snow: "#b2cce5", forest: "#336619", ocean: "#194c7f", ember: "#991919" };
+  // Stored choice -> data-theme of the page
+  const THEME_LOOK = { light: "light", dark: "dark" };
   const navBtn = document.getElementById("navBtn");
   const settingsMenu = document.getElementById("settingsMenu");
-  const colorBtn = document.getElementById("themeColor");
-  const colorMenu = document.getElementById("colorMenu");
   const themeButtons = [...settingsMenu.querySelectorAll("[data-theme-choice]")];
   function savedTheme() {
     try {
@@ -1891,54 +1847,30 @@ function playGame(game, text) {
   // Applies a stored choice (or null for the device setting), saves it and marks the current choice
   function setTheme(t) {
     const root = document.documentElement;
-    const look = t && Object.prototype.hasOwnProperty.call(THEME_LOOK, t) ? THEME_LOOK[t] : null;
-    if (look) {
-      root.setAttribute("data-theme", look[0]);
-      if (look[1]) root.setAttribute("data-palette", look[1]);
-      else root.removeAttribute("data-palette");
-    } else {
-      root.removeAttribute("data-theme");
-      root.removeAttribute("data-palette");
-    }
+    if (t) root.setAttribute("data-theme", THEME_LOOK[t]);
+    else root.removeAttribute("data-theme");
     try {
       if (t) localStorage.setItem(THEME_KEY, t);
       else localStorage.removeItem(THEME_KEY);
     } catch { /* storage blocked: the choice lasts until the page is closed */ }
-    // Browser toolbar tint: the colour themes use their own background; Light and Dark keep black
-    const tc = document.querySelector('meta[name="theme-color"]');
-    if (tc) tc.setAttribute("content", t in COLOUR_TINT ? COLOUR_TINT[t] : "#000000");
     themeButtons.forEach((b) => {
       const on = b.dataset.themeChoice === t;
       b.setAttribute("aria-checked", String(on));
       b.textContent = (on ? "\u2713 " : "") + b.dataset.label;
     });
-    const inColor = COLOR_CHOICES.includes(t);
-    colorBtn.setAttribute("aria-checked", String(inColor));
-    colorBtn.textContent = (inColor ? "\u2713 " : "") + "Color mode \u203A";
   }
   setTheme(savedTheme());
   function closeSettings() {
     settingsMenu.hidden = true;
-    colorMenu.hidden = true;
     navBtn.setAttribute("aria-expanded", "false");
-    colorBtn.setAttribute("aria-expanded", "false");
   }
   navBtn.addEventListener("click", (e) => {
     e.stopPropagation();
     const open = settingsMenu.hidden;
     settingsMenu.hidden = !open;
     navBtn.setAttribute("aria-expanded", String(open));
-    colorMenu.hidden = true;
-    colorBtn.setAttribute("aria-expanded", "false");
     plusMenu.hidden = true;
     plusBtn.setAttribute("aria-expanded", "false");
-  });
-  // Color mode opens its submenu; it does not close the settings menu
-  colorBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const open = colorMenu.hidden;
-    colorMenu.hidden = !open;
-    colorBtn.setAttribute("aria-expanded", String(open));
   });
   settingsMenu.addEventListener("click", (e) => {
     const b = e.target.closest("[data-theme-choice]");
