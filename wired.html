@@ -25,7 +25,7 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://77kv54nnyd-boop.github.io/wired/license.html"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.152">
+<link rel="stylesheet" href="lain.css?v=0.1.153">
 <script>
   // Settings: the chosen look (light, dark or a colour theme) is saved in this browser. Without a choice, the device setting is used.
   (function () { try { var m = { light: ["light"], dark: ["dark"], chaos: ["color", "chaos"], snow: ["color", "snow"], forest: ["color", "forest"], ocean: ["color", "ocean"], ember: ["color", "ember"] }, t = localStorage.getItem("wired_theme"); if (t && Object.prototype.hasOwnProperty.call(m, t)) { document.documentElement.setAttribute("data-theme", m[t][0]); if (m[t][1]) document.documentElement.setAttribute("data-palette", m[t][1]); if (m[t][0] === "color") { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", {chaos: "#000000", snow: "#b2cce5", forest: "#336619", ocean: "#194c7f", ember: "#991919"}[t]); } } } catch { /* storage blocked: the device setting is used */ } })();
@@ -102,9 +102,6 @@
         <button class="menu-item" id="soundBtn">Sound file</button>
       </div>
     </div>
-    <button class="plus-btn" id="shareBtn" aria-label="Share">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg>
-    </button>
     <input type="file" id="fileInput" accept="image/*,video/*,application/pdf" class="hiddenInput">
     <input type="file" id="soundInput" accept=".mp3,.m4a,.aac,.wav,.ogg,audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg" class="hiddenInput">
     <button class="send-btn" id="sendBtn" disabled aria-label="Save">
@@ -143,7 +140,7 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.152"></script>
+<script src="lain.js?v=0.1.153"></script>
 <script type="text/lainjs" id="lain-rules">
 const SUBJECT_BEFORE = /\b(when|if|that|because|while|since|until|as|than|do|does|did|can|could|will|would|should|are|were|have|has|am|why|how|where|what|who)$/i;
 function aiWords(s) {
@@ -285,7 +282,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.152";
+  const APP_VERSION = "0.1.153";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -343,7 +340,6 @@ function playGame(game, text) {
   const removePhotoBtn = document.getElementById("removePhotoBtn");
   const plusBtn = document.getElementById("plusBtn");
   const plusMenu = document.getElementById("plusMenu");
-  const shareBtn = document.getElementById("shareBtn");
 
   let currentPhoto = null;
   let currentVideo = null;
@@ -1242,6 +1238,7 @@ function playGame(game, text) {
   // Code box: a header with the label, Copy and full-screen buttons, and a line under the header
   const CODE_ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
   const CODE_ICON_FULL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M10 20H4v-6"/><path d="M20 4l-6 6"/><path d="M4 20l6-6"/></svg>';
+  const CODE_ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg>';
   const CODE_ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   const CODE_ICON_BACK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>';
   function codeBox(block, code) {
@@ -1401,12 +1398,38 @@ function playGame(game, text) {
     if (audio) return { src: audio, name: e.audioName || "sound" + extOf(audio, ".mp3"), label: "sound file" };
     return null;
   }
+  // A picture, video, PDF or sound file of a post as a File, from its Blob or data URL
+  function fileOfMedia(src, name) {
+    const blob = mediaInfo.has(src) ? mediaInfo.get(src).blob : dataUrlToBlob(src);
+    return new File([blob], name, { type: mimeOf(src) });
+  }
+  // The share button of a post: its text and its picture, video, PDF or sound file go to the share sheet
+  function sharePost(e) {
+    if (!navigator.share) {
+      errorMsg.textContent = "Sharing is not supported in this browser.";
+      return;
+    }
+    const data = {};
+    if (e.text) data.text = e.text;
+    const mediaFile = postMediaFile(e);
+    if (mediaFile) {
+      let file = null;
+      try { file = fileOfMedia(mediaFile.src, mediaFile.name); } catch { file = null; }
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
+      else errorMsg.textContent = "This browser cannot share this file.";
+    }
+    if (!data.text && !data.files) return;
+    try {
+      navigator.share(data).catch(() => {}); // share sheet closed or cancelled
+    } catch {
+      errorMsg.textContent = "Sharing is not supported in this browser.";
+    }
+  }
   // Saves a picture, video, PDF or sound file of a post through the share sheet, or as a download where there is none
   function downloadMediaFile(src, name) {
     let file;
     try {
-      const blob = mediaInfo.has(src) ? mediaInfo.get(src).blob : dataUrlToBlob(src);
-      file = new File([blob], name, { type: mimeOf(src) });
+      file = fileOfMedia(src, name);
     } catch {
       errorMsg.textContent = "Could not save this file.";
       return;
@@ -1437,6 +1460,15 @@ function playGame(game, text) {
       fullBtn.type = "button";
       fullBtn.setAttribute("aria-label", "Show post full screen");
       fullBtn.innerHTML = CODE_ICON_FULL;
+      // The share button: the text and the attachment of the post go to the share sheet
+      const shareHeaderBtn = document.createElement("button");
+      shareHeaderBtn.type = "button";
+      shareHeaderBtn.setAttribute("aria-label", "Share post");
+      shareHeaderBtn.innerHTML = CODE_ICON_SHARE;
+      shareHeaderBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        sharePost(e);
+      });
       // A post with a picture, video, PDF or sound file downloads that file; a text-only post downloads its LainScript file
       let dlBtn = null;
       const mediaFile = postMediaFile(e);
@@ -1526,7 +1558,7 @@ function playGame(game, text) {
           openPdfData(pdfFile);
         }
       });
-      tools.append(copyBtn, ...(dlBtn ? [dlBtn] : []), fullBtn);
+      tools.append(shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), fullBtn);
       header.appendChild(tools);
     }
     const rule = document.createElement("div");
@@ -2683,43 +2715,6 @@ function playGame(game, text) {
       postsBackend = "local";
     }
     renderList();
-  });
-  // Share button: opens the share sheet with the text and the attachment in the text box
-  // Turns the attachment in the composer (picture, video or PDF) into a File that the share sheet can send
-  function attachmentFile() {
-    const src = currentPhoto || currentVideo || currentPdf || currentAudio;
-    if (!src) return null;
-    const type = mimeOf(src); // e.g. image/jpeg, video/mp4, application/pdf, audio/mpeg
-    const ext = type.split("/")[1].replace("quicktime", "mov").replace("mpeg", "mp3");
-    const name = type === "application/pdf" ? (currentPdfName || "document.pdf") : type.startsWith("audio/") ? ((currentAudioMeta && currentAudioMeta.name) || "sound.mp3") : "wired." + ext;
-    const blob = mediaInfo.has(src) ? mediaInfo.get(src).blob : dataUrlToBlob(src);
-    return new File([blob], name, { type: type });
-  }
-
-  // Share sheet: the text and the attachment of the text box. Built synchronously so the tap still counts as the user's action.
-  shareBtn.addEventListener("click", () => {
-    if (!navigator.share) {
-      errorMsg.textContent = "Sharing is not supported in this browser.";
-      return;
-    }
-    const data = {};
-    const text = messageBox.value.trim();
-    if (text) data.text = text;
-    let file = null;
-    try { file = attachmentFile(); } catch { file = null; }
-    if (file) {
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        data.files = [file];
-      } else {
-        errorMsg.textContent = "This browser cannot share this file.";
-      }
-    }
-    if (!data.text && !data.files) return;
-    try {
-      navigator.share(data).catch(() => {}); // share sheet closed or cancelled
-    } catch {
-      errorMsg.textContent = "Sharing is not supported in this browser.";
-    }
   });
 </script>
 </body>
