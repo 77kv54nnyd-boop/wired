@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.153**
+Current version: **Layer:01 0.1.154**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -51,7 +51,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
 - **Backup:** the settings menu item Backup saves all your files (posts, their photos, videos, sound files and PDFs, and Script files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`.
 - **Script files:** the settings menu opens a page with four subpages: LainTexts, LainCodes, LainArchive (old versions of edited posts) and LainMedia (pictures, videos, sound files and PDFs of the posts and uploaded media).
-- **Settings:** the gear button opens a menu with Light mode, Dark mode, Color mode and Script files. Light and dark mode are the default for most users. Color mode opens a submenu with five colour themes from the LainCSS palette: Chaos (dark), Snow (light), Forest, Ocean and Ember. The choice is saved in this browser and is also used on the documentation pages.
+- **Settings:** the gear button opens a menu with Light mode, Dark mode, Color mode and Script files. Light and dark mode are the default for most users. Color mode opens a submenu with six colour themes: Chaos (dark), Snow (light), Forest, Ocean, Ember and Neon. The first five come from the LainCSS palette; Neon is a dark cyberpunk theme with neon pink and phosphor green. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.
 - **Emoji:** words in a post can trigger emoji. See `emoji_table.html` for the full list. When exactly three identical emoji are used, the Lain answer uses the plural form.
 - **Lain:** the assistant answers questions based on earlier posts and fixed replies. Its answers start with 👩🏻Lain and are shown in curly quotes.

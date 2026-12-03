@@ -136,6 +136,12 @@ html.doc-page, html.doc-page body { height: auto; }
     --line: var(--witchers-hair); --btn-bg: var(--chaos-orb); --btn-text: var(--paladins-soul); --btn-disabled: var(--witchers-hair);
     --head: var(--wizards-hat); --send: var(--dwarf-beard); --del: var(--pig-tail); --bold: var(--bard-panties);
   }
+  /* Neon: a dark cyberpunk look with neon pink and phosphor green (colours chosen for this project) */
+  :root[data-theme="color"][data-palette="neon"] {
+    --bg: #07060d; --card: #13102a; --text: #f2e9ff; --muted: #8f86b8;
+    --line: #3a2f63; --btn-bg: #ff2bd6; --btn-text: #07060d; --btn-disabled: #4a4470;
+    --head: #39ff9c; --send: #39ff9c; --del: #ff3b5c; --bold: #ff7ae6;
+  }
   html, body { height: 100%; }
   body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; height: var(--app-h, 100dvh); position: fixed; top: var(--app-top, 0px); left: 0; right: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
   /* Post list fills the middle; newest post sits at the bottom, next to the text box */
