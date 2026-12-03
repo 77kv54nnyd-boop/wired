@@ -2006,6 +2006,7 @@ function playGame(game, text) {
       if (e.photo) fromPosts.push(["Picture in post " + when, mediaValue(e.photo, "image/jpeg")]);
       if (safeMedia(e.video, "video")) fromPosts.push(["Video in post " + when, Object.assign(mediaValue(e.video, "video/mp4"), { thumb: e.videoThumb || null })]);
       if (e.pdf) fromPosts.push(["PDF in post " + when, mediaValue(e.pdf, "application/pdf")]);
+      if (safeMedia(e.audio, "audio")) fromPosts.push(["Sound in post " + when, Object.assign(mediaValue(e.audio, "audio/mpeg"), { thumb: e.audioCover || null })]);
     }
     return [...fromPosts, ...rows];
   }
@@ -2043,6 +2044,7 @@ function playGame(game, text) {
       let source;
       if (mime.startsWith("image/")) source = Promise.resolve(value.data);
       else if (mime.startsWith("video/")) source = value.thumb ? Promise.resolve(value.thumb) : posterFor(value.data);
+      else if (mime.startsWith("audio/")) source = value.thumb ? Promise.resolve(value.thumb) : Promise.reject(new Error("no cover"));
       else source = lainPdfCache.has(value.data) ? Promise.resolve(lainPdfCache.get(value.data)) : renderFirstPage(value.data).then((url) => { lainPdfCache.set(value.data, url); return url; });
       const made = source.then((url) => scaleTo(url, 120));
       made.catch(() => thumbCache.delete(value.data));
@@ -2055,7 +2057,7 @@ function playGame(game, text) {
     const box = document.createElement("div");
     box.className = "scriptThumb";
     box.setAttribute("aria-hidden", "true");
-    const kind = String(value.mime || "").startsWith("video/") ? "Video" : String(value.mime || "").startsWith("image/") ? "Picture" : "PDF";
+    const kind = String(value.mime || "").startsWith("video/") ? "Video" : String(value.mime || "").startsWith("image/") ? "Picture" : String(value.mime || "").startsWith("audio/") ? "Sound" : "PDF";
     box.__run = () => {
       thumbOf(value).then((url) => {
         const img = document.createElement("img");
@@ -2081,7 +2083,7 @@ function playGame(game, text) {
   function previewOf(name, value) {
     if (typeof value === "object") {
       const kind = String(value.mime || "");
-      return kind.startsWith("video/") ? "Video" : kind.startsWith("image/") ? "Picture" : "PDF";
+      return kind.startsWith("video/") ? "Video" : kind.startsWith("image/") ? "Picture" : kind.startsWith("audio/") ? "Sound" : "PDF";
     }
     const first = String(value).split("\n").map((l) => l.trim()).filter((l) => l && l !== "{{" && l !== "}}").join(" ")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
@@ -2217,6 +2219,11 @@ function playGame(game, text) {
       img.alt = name;
       img.src = value.data;
       body.appendChild(img);
+    } else if (value.mime.startsWith("audio/")) {
+      const player = document.createElement("audio");
+      player.controls = true;
+      player.src = videoSrc(value.data);
+      body.appendChild(player);
     } else {
       const frame = document.createElement("iframe");
       frame.className = "scriptPdf";
@@ -2506,11 +2513,11 @@ function playGame(game, text) {
   // Share button: opens the share sheet with the text and the attachment in the text box
   // Turns the attachment in the composer (picture, video or PDF) into a File that the share sheet can send
   function attachmentFile() {
-    const src = currentPhoto || currentVideo || currentPdf;
+    const src = currentPhoto || currentVideo || currentPdf || currentAudio;
     if (!src) return null;
-    const type = src.slice(5, src.indexOf(";")); // e.g. image/jpeg, video/mp4, application/pdf
-    const ext = type.split("/")[1].replace("quicktime", "mov");
-    const name = type === "application/pdf" ? (currentPdfName || "document.pdf") : "wired." + ext;
+    const type = src.slice(5, src.indexOf(";")); // e.g. image/jpeg, video/mp4, application/pdf, audio/mpeg
+    const ext = type.split("/")[1].replace("quicktime", "mov").replace("mpeg", "mp3");
+    const name = type === "application/pdf" ? (currentPdfName || "document.pdf") : type.startsWith("audio/") ? ((currentAudioMeta && currentAudioMeta.name) || "sound.mp3") : "wired." + ext;
     const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
     return new File([bytes], name, { type: type });
   }

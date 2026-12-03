@@ -9,12 +9,12 @@ Wired is a small, offline micro-posting app. This page explains how to write, ed
 - **Text box (bottom):** type your post here. There is no character limit. Each emoji counts as one character.
 - **Settings (gear):** opens a menu with Light mode, Dark mode, Color mode and Script files. Color mode opens five colour themes: Chaos (dark), Snow (light), Forest, Ocean and Ember. The theme choice is saved in this browser and is also used on the documentation pages. Script files opens the page described in section 9.
 - **Magnifier (Search):** opens the search page (see section 2).
-- **Plus (+):** opens a menu with *Files*. Pick one photo, one video or one PDF. A post can have only one attachment.
-- **Chevron (›):** opens the iPhone share sheet with the text from the box and the attached photo, video or PDF, so you can send them to another app, such as Claude.
+- **Plus (+):** opens a menu with *Files*. Pick one photo, one video, one PDF or one sound file (mp3, m4a, aac, wav or ogg). A post can have only one attachment.
+- **Chevron (›):** opens the iPhone share sheet with the text from the box and the attached photo, video, PDF or sound file, so you can send them to another app, such as Claude.
 - **Post header:** the date and time, and on the right a *Copy* button (copies the post text) and a full-screen button (shows the post full screen). A line separates the header, the text and the Tokens and Chars line.
 - **Arrow (↑, orange):** saves your post. It appears at the bottom of the list, with the newest post closest to the text box.
 
-**Edit a post:** tap it. Its text loads into the text box. Change it and save. The post shows *Edited* and the new time only if the text, photo, video or PDF really changed.
+**Edit a post:** tap it. Its text loads into the text box. Change it and save. The post shows *Edited* and the new time only if the text, photo, video, PDF or sound file really changed.
 
 **Delete a post:** swipe it to the left and tap the red trash button.
 
@@ -112,6 +112,7 @@ Lain reads each emoji as its word. Words start with a capital letter in her repl
 - **Counts:** under each post, a line shows the number of characters (an emoji counts as one) and a rough token estimate of about one token per four characters. It is an estimate, not the count of any particular AI model.
 - **Storage:** posts are saved in the browser on this device. There is no account and no internet connection is needed. Clearing the website data of this page in the browser deletes all posts.
 - **Pictures and videos:** pictures are made smaller automatically. Videos can be up to 1.5 MB. A video post shows its first frame as a picture, and the Play button plays the video. Tapping the video itself does not open the post for editing.
+- **Sound files:** mp3, m4a, aac, wav or ogg, up to 8 MB. The post shows the cover picture from the file's ID3 tags, with the title, artist, album, year and length under it. The round Play button in the bottom right corner of the cover plays the track; while it plays, the button shows a pause button. Only one track plays at a time. A file without a cover shows a ♪ sign, and its title is taken from the file name when it has no title tag. Tapping anywhere else on the post opens it for editing.
 - **PDFs:** up to 1 MB. A PDF post shows its first page as a picture. Tap *Open PDF* to read the whole file. Saved PDFs take up browser storage, so a few large ones can fill it; then saving fails with a message.
 - **Version:** the line under the text box shows the year and the version. Layer:01 means work in progress. The last number goes up with each new build.
 - **Disclaimer:** [read the disclaimer](disclaimer.md) about the heavy development of this project.
@@ -132,7 +133,7 @@ The page lists four groups:
 - **LainTexts** (`.lt` files)
 - **LainCodes** (the code blocks of the posts, newest first, then the `.lc` files)
 - **LainArchive** (the old versions of edited text posts)
-- **LainMedia** (the pictures, videos and PDFs of the posts, newest first, then the uploaded media files; each has a small thumbnail: a picture, the first frame of a video, or the first page of a PDF)
+- **LainMedia** (the pictures, videos, sound files and PDFs of the posts, newest first, then the uploaded media files; each has a small thumbnail: a picture, the first frame of a video, the cover of a sound file (a sound file without a cover shows the word Sound), or the first page of a PDF)
 
 Tap a group to see its files, and tap a file name to read it full screen. Nothing in the file is run.
 

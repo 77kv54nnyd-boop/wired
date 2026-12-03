@@ -24,7 +24,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.142">
+<link rel="stylesheet" href="lain.css?v=0.1.144">
 <link rel="alternate" type="text/markdown" href="doc.md">
 <script>
   // Settings: the chosen theme (light or dark) is saved in this browser. Without a choice, the device setting is used.
@@ -44,12 +44,12 @@
       <li><strong>Text box (bottom):</strong> type your post here. There is no character limit. Each emoji counts as one character.</li>
       <li><strong>Settings (gear):</strong> opens a menu with Light mode, Dark mode, Color mode and Script files. Color mode opens five colour themes: Chaos (dark), Snow (light), Forest, Ocean and Ember. The theme choice is saved in this browser and is also used on the documentation pages. Script files opens the page described in section 9.</li>
       <li><strong>Magnifier (Search):</strong> opens the search page (see section 2).</li>
-      <li><strong>Plus (+):</strong> opens a menu with <em>Files</em>. Pick one photo, one video or one PDF. A post can have only one attachment.</li>
-      <li><strong>Chevron (&rsaquo;):</strong> opens the iPhone share sheet with the text from the box and the attached photo, video or PDF, so you can send them to another app, such as Claude.</li>
+      <li><strong>Plus (+):</strong> opens a menu with <em>Files</em>. Pick one photo, one video, one PDF or one sound file (mp3, m4a, aac, wav or ogg). A post can have only one attachment.</li>
+      <li><strong>Chevron (&rsaquo;):</strong> opens the iPhone share sheet with the text from the box and the attached photo, video, PDF or sound file, so you can send them to another app, such as Claude.</li>
       <li><strong>Post header:</strong> the date and time, and on the right a <em>Copy</em> button (copies the post text) and a full-screen button (shows the post full screen). A line separates the header, the text and the Tokens and Chars line.</li>
       <li><strong>Arrow (&uarr;, orange):</strong> saves your post. It appears at the bottom of the list, with the newest post closest to the text box.</li>
     </ul>
-    <p><strong>Edit a post:</strong> tap it. Its text loads into the text box. Change it and save. The post shows <em>Edited</em> and the new time only if the text, photo, video or PDF really changed.</p>
+    <p><strong>Edit a post:</strong> tap it. Its text loads into the text box. Change it and save. The post shows <em>Edited</em> and the new time only if the text, photo, video, PDF or sound file really changed.</p>
     <p><strong>Delete a post:</strong> swipe it to the left and tap the red trash button.</p>
     <p><strong>Scroll:</strong> swipe up and down in the list. The scrollbar is hidden.</p>
   </section>
@@ -145,6 +145,7 @@
       <li><strong>Counts:</strong> under each post, a line shows the number of characters (an emoji counts as one) and a rough token estimate of about one token per four characters. It is an estimate, not the count of any particular AI model.</li>
       <li><strong>Storage:</strong> posts are saved in the browser on this device. There is no account and no internet connection is needed. Clearing the website data of this page in the browser deletes all posts.</li>
       <li><strong>Pictures and videos:</strong> pictures are made smaller automatically. Videos can be up to 1.5 MB. A video post shows its first frame as a picture, and the Play button plays the video. Tapping the video itself does not open the post for editing.</li>
+      <li><strong>Sound files:</strong> mp3, m4a, aac, wav or ogg, up to 8 MB. The post shows the cover picture from the file's ID3 tags, with the title, artist, album, year and length under it. The round Play button in the bottom right corner of the cover plays the track; while it plays, the button shows a pause button. Only one track plays at a time. A file without a cover shows a &#9834; sign, and its title is taken from the file name when it has no title tag. Tapping anywhere else on the post opens it for editing.</li>
       <li><strong>PDFs:</strong> up to 1 MB. A PDF post shows its first page as a picture. Tap <em>Open PDF</em> to read the whole file. Saved PDFs take up browser storage, so a few large ones can fill it; then saving fails with a message.</li>
       <li><strong>Version:</strong> the line under the text box shows the year and the version. Layer:01 means work in progress. The last number goes up with each new build.</li>
       <li><strong>Disclaimer:</strong> <a href="disclaimer.html">read the disclaimer</a> about the heavy development of this project.</li>
@@ -158,13 +159,13 @@
   </section>
   <section class="card">
     <h2>9. Script files</h2>
-    <p>Open the settings menu and tap <em>Script files</em>. Each file shows its first words; its name is below them. The files are sorted by date, newest first: a year heading appears when the year changes, and a day label (for example <em>2 Dec</em>) appears when the day changes. The page lists four groups: <em>LainTexts</em> (.lt files), <em>LainCodes</em> (the code blocks of the posts, newest first, then the .lc files), <em>LainArchive</em> (the old versions of edited text posts) and <em>LainMedia</em> (the pictures, videos and PDFs of the posts, newest first, then the uploaded media files; each has a small thumbnail: a picture, the first frame of a video, or the first page of a PDF). Tap a group to see its files, and tap a file name to read it full screen. Nothing in the file is run.</p>
+    <p>Open the settings menu and tap <em>Script files</em>. Each file shows its first words; its name is below them. The files are sorted by date, newest first: a year heading appears when the year changes, and a day label (for example <em>2 Dec</em>) appears when the day changes. The page lists four groups: <em>LainTexts</em> (.lt files), <em>LainCodes</em> (the code blocks of the posts, newest first, then the .lc files), <em>LainArchive</em> (the old versions of edited text posts) and <em>LainMedia</em> (the pictures, videos, sound files and PDFs of the posts, newest first, then the uploaded media files; each has a small thumbnail: a picture, the first frame of a video, the cover of a sound file (a sound file without a cover shows the word Sound), or the first page of a PDF). Tap a group to see its files, and tap a file name to read it full screen. Nothing in the file is run.</p>
     <ul>
       <li><strong>Text posts</strong> are saved as LainText files (<code>.lt</code>). An edited post gets a new file, and the old version is kept in the archive. Deleting a post deletes its file.</li>
       <li><strong>Upload:</strong> on the Script files page itself (not inside one of its subpages), tap the upload button at the top and choose a file. Text files (<code>.txt</code>, <code>.md</code>) are saved as <code>.lt</code>. Code files (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) are saved as LainCode (<code>.lc</code>), and shown as a code box.</li>
       <li><strong>Media:</strong> videos, PDFs and pictures are saved as LainMedia (<code>.lm</code>). Videos up to 1.5 MB, pictures up to 1.5 MB, PDFs up to 1 MB. Other file types cannot be uploaded.</li>
       <li><strong>Names</strong> are the date and time of saving, for example <code>30112026101907.lt</code>. The original file name is not kept.</li>
-      <li><strong>Backup:</strong> the settings menu has a Backup item. It saves every file you made (your text posts, the photos, videos and PDFs of your posts, and your Script files) in one ZIP file named lainBackup_DDMMYYYYHHMMSS.zip, for example lainBackup_02122026214800.zip. Lain's replies are not included. The file is opened in the share sheet, or downloaded where there is no share sheet.</li>
+      <li><strong>Backup:</strong> the settings menu has a Backup item. It saves every file you made (your text posts, the photos, videos, sound files and PDFs of your posts, and your Script files) in one ZIP file named lainBackup_DDMMYYYYHHMMSS.zip, for example lainBackup_02122026214800.zip. Lain's replies are not included. The file is opened in the share sheet, or downloaded where there is no share sheet.</li>
       <li><strong>Download:</strong> every file has a download button. It opens the share sheet, where you can save the file to Files or send it.</li>
     </ul>
   </section>

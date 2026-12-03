@@ -24,17 +24,17 @@ All posts are deleted. Keep a copy of anything important.
 
 Host the files on a web server with HTTPS, for example GitHub Pages. Open `wired.html` in Safari, tap Share, and then choose Add to Home Screen.
 
-## What are the size limits for photos, videos and PDFs?
+## What are the size limits for photos, videos, sound files and PDFs?
 
-Photos are shrunk to a maximum of 900 px before saving. Videos are limited to 1.5 MB and PDFs to 1 MB, because browser storage is limited.
+Photos are shrunk to a maximum of 900 px before saving. Videos are limited to 1.5 MB, sound files to 8 MB and PDFs to 1 MB, because browser storage is limited.
 
 ## What are mentions and hashtags?
 
 Write @ and a name, or # and a word, in a post. The mention or hashtag becomes a link. Tap it to see every post that uses it. Lain works as a mention too: @lain. See section 10 of the [user documentation](doc.md).
 
-## Where are my uploaded files and the pictures, videos and PDFs of my posts?
+## Where are my uploaded files and the pictures, videos, sound files and PDFs of my posts?
 
-Open the settings menu and tap Script files. The page has four subpages: LainTexts (text files), LainCodes (code blocks and code files), LainArchive (old versions of edited posts) and LainMedia (pictures, videos and PDFs). See section 9 of the [user documentation](doc.md).
+Open the settings menu and tap Script files. The page has four subpages: LainTexts (text files), LainCodes (code blocks and code files), LainArchive (old versions of edited posts) and LainMedia (pictures, videos, sound files and PDFs). See section 9 of the [user documentation](doc.md).
 
 ## More pages
 
