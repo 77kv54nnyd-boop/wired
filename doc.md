@@ -7,7 +7,7 @@ Wired is a small, offline micro-posting app. This page explains how to write, ed
 ## 1. Writing posts and the buttons
 
 - **Text box (bottom):** type your post here. There is no character limit. Each emoji counts as one character.
-- **Settings (gear):** opens a menu with Light mode, Dark mode, Color mode and Script files. Color mode opens six colour themes: Chaos (dark), Snow (light), Forest, Ocean, Ember and Neon (a dark cyberpunk theme with neon pink and phosphor green). The theme choice is saved in this browser and is also used on the documentation pages. Script files opens the page described in section 9.
+- **Settings (gear):** opens a menu with Light mode, Dark mode, Color mode and Script files. Color mode opens five colour themes: Chaos (dark), Snow (light), Forest, Ocean and Ember. The theme choice is saved in this browser and is also used on the documentation pages. Script files opens the page described in section 9.
 - **Magnifier (Search):** opens the search page (see section 2).
 - **Plus (+):** opens a menu with *Files* and *Sound file*. With Files, pick one photo, one video or one PDF. With Sound file, pick one sound file (mp3, m4a, aac, wav or ogg) from the Files browser. A post can have only one attachment.
 - **Post header:** the date and time, and on the right a *Share* button (Chevron ›, opens the iPhone share sheet with the post's text and its picture, video, PDF or sound file, so you can send them to another app, such as Claude), a *Copy* button (copies the post text), a download button and a full-screen button (shows the post full screen). The download button saves the post's picture, video, PDF or sound file, or a text-only post as its LainScript file. A line separates the header, the text and the Tokens and Chars line.
