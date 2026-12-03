@@ -25,7 +25,7 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://77kv54nnyd-boop.github.io/wired/license.html"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.142">
+<link rel="stylesheet" href="lain.css?v=0.1.144">
 <script>
   // Settings: the chosen look (light, dark or a colour theme) is saved in this browser. Without a choice, the device setting is used.
   (function () { try { var m = { light: ["light"], dark: ["dark"], chaos: ["color", "chaos"], snow: ["color", "snow"], forest: ["color", "forest"], ocean: ["color", "ocean"], ember: ["color", "ember"] }, t = localStorage.getItem("wired_theme"); if (t && Object.prototype.hasOwnProperty.call(m, t)) { document.documentElement.setAttribute("data-theme", m[t][0]); if (m[t][1]) document.documentElement.setAttribute("data-palette", m[t][1]); if (m[t][0] === "color") { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", {chaos: "#000000", snow: "#b2cce5", forest: "#336619", ocean: "#194c7f", ember: "#991919"}[t]); } } } catch { /* storage blocked: the device setting is used */ } })();
@@ -56,6 +56,16 @@
   <div class="preview" id="previewPdfBox">
     <div class="pdfPreview" id="previewPdfName"></div>
     <button class="circleX" id="removePdfBtn" aria-label="Remove PDF">
+      <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
+    </button>
+  </div>
+
+  <div class="preview" id="previewAudioBox">
+    <div class="pdfPreview audioPreview">
+      <img id="previewAudioCover" alt="" hidden>
+      <span id="previewAudioName"></span>
+    </div>
+    <button class="circleX" id="removeAudioBtn" aria-label="Remove sound file">
       <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
     </button>
   </div>
@@ -94,7 +104,7 @@
     <button class="plus-btn" id="shareBtn" aria-label="Share">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg>
     </button>
-    <input type="file" id="fileInput" accept="image/*,video/*,application/pdf" class="hiddenInput">
+    <input type="file" id="fileInput" accept="image/*,video/*,audio/*,application/pdf" class="hiddenInput">
     <button class="send-btn" id="sendBtn" disabled aria-label="Save">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
     </button>
@@ -273,7 +283,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.143";
+  const APP_VERSION = "0.1.144";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -328,15 +338,22 @@ function playGame(game, text) {
   let currentPdf = null;
   let currentVideoThumb = null; // first frame of the attached video, shown before it is played
   let currentPdfName = "";
+  let currentAudio = null; // data URL of the attached sound file
+  let currentAudioMeta = null; // its tags: name, title, artist, album, year, duration, cover
   // Videos are kept in the browser's storage, so they must stay small
   const MAX_VIDEO_BYTES = 1.5 * 1024 * 1024;
   const MAX_PDF_BYTES = 1 * 1024 * 1024;
+  const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
   const previewVideoBox = document.getElementById("previewVideoBox");
   const previewVideo = document.getElementById("previewVideo");
   const removeVideoBtn = document.getElementById("removeVideoBtn");
   const previewPdfBox = document.getElementById("previewPdfBox");
   const previewPdfName = document.getElementById("previewPdfName");
   const removePdfBtn = document.getElementById("removePdfBtn");
+  const previewAudioBox = document.getElementById("previewAudioBox");
+  const previewAudioName = document.getElementById("previewAudioName");
+  const previewAudioCover = document.getElementById("previewAudioCover");
+  const removeAudioBtn = document.getElementById("removeAudioBtn");
 
   function fileToDataUrl(file) {
     return new Promise((resolve, reject) => {
@@ -368,8 +385,8 @@ function playGame(game, text) {
   const mediaCache = new Map(); // key -> video data URL, loaded at start and kept while the page is open
   const mediaKeys = new Map();  // video data URL -> key
   let mediaOk = false; // true once LainDB is open; until then videos are stored inline, as before
-  // The key of a video; a new video is written to LainDB at once
-  function keyForVideo(dataUrl) {
+  // The key of a video or sound file; a new one is written to LainDB at once
+  function keyForMedia(dataUrl) {
     if (mediaKeys.has(dataUrl)) return mediaKeys.get(dataUrl);
     const key = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     mediaKeys.set(dataUrl, key);
@@ -399,12 +416,26 @@ function playGame(game, text) {
   // A reference is replaced by its video; one that cannot be found stays a reference, so it is kept on save
   function resolveVideos(list) {
     for (const e of list) {
-      if (typeof e.video === "string" && e.video.startsWith(VIDEO_REF)) {
-        const dataUrl = mediaCache.get(e.video.slice(VIDEO_REF.length));
-        if (dataUrl) e.video = dataUrl;
+      for (const field of ["video", "audio"]) {
+        if (typeof e[field] === "string" && e[field].startsWith(VIDEO_REF)) {
+          const dataUrl = mediaCache.get(e[field].slice(VIDEO_REF.length));
+          if (dataUrl) e[field] = dataUrl;
+        }
       }
     }
     return list;
+  }
+  // The video and the sound file of a post are kept in LainDB; the post keeps a short reference to each.
+  // Returns the entry with references. The keys in use are added to used (when it is given).
+  function mediaRefsOf(e, used) {
+    let out = e;
+    for (const field of ["video", "audio"]) {
+      if (typeof e[field] !== "string" || !e[field].startsWith("data:")) continue;
+      const key = keyForMedia(e[field]);
+      if (used) used.add(key);
+      out = Object.assign({}, out, { [field]: VIDEO_REF + key });
+    }
+    return out;
   }
 
   // Set when the saved posts cannot be read. Saving is then refused, so the old data is not overwritten.
@@ -434,11 +465,7 @@ function playGame(game, text) {
     }
     let list = await LainDB.get(POSTS_KEY, "posts");
     if (!Array.isArray(list)) {
-      list = readLocalPosts().map((e) => {
-        // A video moves to LainDB as a file, and the post keeps only a reference to it
-        if (!mediaOk || typeof e.video !== "string" || !e.video.startsWith("data:")) return e;
-        return Object.assign({}, e, { video: VIDEO_REF + keyForVideo(e.video) });
-      });
+      list = readLocalPosts().map((e) => (mediaOk ? mediaRefsOf(e, null) : e));
       await LainDB.put(POSTS_KEY, list, "posts");
       const check = await LainDB.get(POSTS_KEY, "posts");
       if (Array.isArray(check) && check.length === list.length && localStorage.getItem(KEY) !== null) {
@@ -469,12 +496,7 @@ function playGame(game, text) {
       return false;
     }
     const used = new Set();
-    const stored = entries.map((e) => {
-      if (!mediaOk || typeof e.video !== "string" || !e.video.startsWith("data:")) return e;
-      const key = keyForVideo(e.video);
-      used.add(key);
-      return Object.assign({}, e, { video: VIDEO_REF + key });
-    });
+    const stored = entries.map((e) => (mediaOk ? mediaRefsOf(e, used) : e));
     if (postsBackend === "db") {
       postsCache = stored;
       LainDB.put(POSTS_KEY, stored, "posts").catch(() => {
@@ -672,6 +694,204 @@ function playGame(game, text) {
       openPdfData(src);
     });
     return a;
+  }
+
+  // ---- Sound files (mp3 and similar): the ID3 tags give the title, artist, album, year and cover picture ----
+  const AUDIO_MIME = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg" };
+  const AUDIO_ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19"/></svg>';
+  const AUDIO_ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+  function isSoundFile(file) {
+    return file.type.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg)$/i.test(file.name);
+  }
+  // Bytes as a data URL of the given type
+  function bytesToDataUrl(bytes, mime) {
+    let s = "";
+    for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
+    return "data:" + mime + ";base64," + btoa(s);
+  }
+  // The text of an ID3 frame; its first byte is the encoding (0 Latin-1, 1 and 2 UTF-16, 3 UTF-8)
+  function id3Text(bytes) {
+    const enc = bytes[0];
+    const label = enc === 1 ? "utf-16" : enc === 2 ? "utf-16be" : enc === 3 ? "utf-8" : "iso-8859-1";
+    return new TextDecoder(label).decode(bytes.subarray(1)).split("\u0000")[0].trim();
+  }
+  // The cover picture of an APIC frame: encoding, MIME type, picture type, description, then the image
+  function id3Picture(bytes) {
+    const enc = bytes[0];
+    const i = bytes.indexOf(0, 1); // the MIME type ends with a zero byte
+    if (i < 0) return null;
+    let j = i + 2; // after the picture type byte
+    if (enc === 1 || enc === 2) {
+      while (j + 1 < bytes.length && (bytes[j] !== 0 || bytes[j + 1] !== 0)) j += 2;
+      j += 2;
+    } else {
+      while (j < bytes.length && bytes[j] !== 0) j++;
+      j += 1;
+    }
+    const image = bytes.subarray(j);
+    const mime = image[0] === 0xFF && image[1] === 0xD8 ? "image/jpeg" : image[0] === 0x89 && image[1] === 0x50 ? "image/png" : "";
+    return mime ? { mime: mime, bytes: image } : null;
+  }
+  // Reads the ID3 tags (versions 2.3 and 2.4) at the start of a file. Missing tags are left out.
+  function readId3(buf) {
+    const b = new Uint8Array(buf);
+    const tags = {};
+    if (b.length < 10 || b[0] !== 0x49 || b[1] !== 0x44 || b[2] !== 0x33) return tags; // "ID3"
+    const major = b[3];
+    if (major !== 3 && major !== 4) return tags;
+    const syncsafe = (i) => (b[i] << 21) | (b[i + 1] << 14) | (b[i + 2] << 7) | b[i + 3];
+    const plain = (i) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+    const sizeOf = major === 4 ? syncsafe : plain;
+    const end = Math.min(b.length, 10 + syncsafe(6));
+    let pos = 10;
+    if (b[5] & 0x40) pos += major === 4 ? syncsafe(10) : 4 + plain(10); // extended header
+    while (pos + 10 <= end && b[pos] !== 0) {
+      const id = String.fromCharCode(b[pos], b[pos + 1], b[pos + 2], b[pos + 3]);
+      const size = sizeOf(pos + 4);
+      const flags = b[pos + 9];
+      const packed = major === 4 ? flags & 0x0C : flags & 0xC0; // compressed or encrypted frames are skipped
+      const dataStart = pos + 10;
+      const data = b.subarray(dataStart, Math.min(end, dataStart + size));
+      if (!packed && data.length) {
+        if (id === "TIT2") tags.title = id3Text(data);
+        else if (id === "TPE1") tags.artist = id3Text(data);
+        else if (id === "TALB") tags.album = id3Text(data);
+        else if (id === "TYER" || id === "TDRC") tags.year = id3Text(data).slice(0, 4);
+        else if (id === "APIC" && !tags.cover) tags.cover = id3Picture(data);
+      }
+      pos = dataStart + size;
+    }
+    return tags;
+  }
+  // The length of a sound file in seconds (0 when the browser cannot tell)
+  function audioLength(file) {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const a = new Audio();
+      const done = (seconds) => { URL.revokeObjectURL(url); resolve(seconds); };
+      a.preload = "metadata";
+      a.onloadedmetadata = () => done(isFinite(a.duration) ? a.duration : 0);
+      a.onerror = () => done(0);
+      setTimeout(() => done(0), 5000);
+      a.src = url;
+    });
+  }
+  function durationText(seconds) {
+    if (!seconds || !isFinite(seconds)) return "";
+    return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+  }
+  // The fields a post keeps for its sound file (empty when it has none)
+  function audioFieldsOf(audio, meta) {
+    if (!audio || !meta) return { audio: null, audioName: "", audioTitle: "", audioArtist: "", audioAlbum: "", audioYear: "", audioDuration: 0, audioCover: null };
+    return { audio: audio, audioName: meta.name, audioTitle: meta.title, audioArtist: meta.artist, audioAlbum: meta.album, audioYear: meta.year, audioDuration: meta.duration, audioCover: meta.cover };
+  }
+  // Shows the attached sound file in the text box: its cover (when it has one), its title and its artist
+  function showAudioPreview(meta) {
+    previewAudioName.textContent = meta ? [meta.title, meta.artist].filter(Boolean).join(" – ") : "";
+    previewAudioCover.hidden = !(meta && meta.cover);
+    if (meta && meta.cover) previewAudioCover.src = meta.cover;
+    else previewAudioCover.removeAttribute("src");
+    previewAudioBox.style.display = meta ? "block" : "none";
+  }
+  // A sound file is attached like a video: its tags are read now, and the file is kept in LainDB when the post is saved
+  async function attachSound(file) {
+    if (file.size > MAX_AUDIO_BYTES) {
+      errorMsg.textContent = "Sound file too large (max 8 MB).";
+      return;
+    }
+    try {
+      const buf = await file.arrayBuffer();
+      const tags = readId3(buf);
+      const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
+      const dataUrl = bytesToDataUrl(new Uint8Array(buf), AUDIO_MIME[ext] || file.type || "audio/mpeg");
+      const cover = tags.cover ? await scaleTo(bytesToDataUrl(tags.cover.bytes, tags.cover.mime), 480).catch(() => null) : null;
+      const duration = await audioLength(file);
+      currentAudio = dataUrl;
+      currentAudioMeta = {
+        name: file.name,
+        title: tags.title || file.name.replace(/\.[^.]+$/, ""),
+        artist: tags.artist || "",
+        album: tags.album || "",
+        year: tags.year || "",
+        duration: duration,
+        cover: cover
+      };
+      showAudioPreview(currentAudioMeta);
+      errorMsg.textContent = "";
+    } catch {
+      currentAudio = null;
+      currentAudioMeta = null;
+      errorMsg.textContent = "Could not load sound file.";
+    }
+    updateState();
+  }
+  // The sound file of a post: its cover with a play button in the bottom right corner, and the tags under the cover
+  function audioCardFor(e) {
+    const src = safeMedia(e.audio, "audio");
+    if (!src) return null;
+    const card = document.createElement("div");
+    card.className = "audioCard";
+    const cover = document.createElement("div");
+    cover.className = "audioCover";
+    const picture = safeMedia(e.audioCover, "image");
+    if (picture) {
+      const img = document.createElement("img");
+      img.alt = "Cover of " + (e.audioTitle || "this track");
+      img.src = picture;
+      cover.appendChild(img);
+    } else {
+      cover.classList.add("audioNoCover");
+      cover.textContent = "♪";
+    }
+    const play = document.createElement("button");
+    play.type = "button";
+    play.className = "send-btn audioPlay";
+    showAudioState(play, false);
+    play.addEventListener("click", (ev) => {
+      ev.stopPropagation(); // the post is not opened for editing
+      toggleTrack(src, play);
+    });
+    cover.appendChild(play);
+    const meta = document.createElement("div");
+    meta.className = "audioMeta";
+    const info = [e.audioYear, durationText(e.audioDuration)].filter(Boolean).join(" · ");
+    [[e.audioTitle || e.audioName || "Sound file", "audioTitle"], [e.audioArtist, "audioArtist"], [e.audioAlbum, "audioAlbum"], [info, "audioInfo"]].forEach(([text, cls]) => {
+      if (!text) return;
+      const line = document.createElement("div");
+      line.className = cls;
+      line.textContent = text;
+      meta.appendChild(line);
+    });
+    card.append(cover, meta);
+    return card;
+  }
+  // The track that was played last. Only one track plays at a time, and it stops when the list is drawn again.
+  let currentTrack = null; // { audio, button }
+  function showAudioState(button, playing) {
+    button.innerHTML = playing ? AUDIO_ICON_PAUSE : AUDIO_ICON_PLAY;
+    button.setAttribute("aria-label", playing ? "Pause" : "Play");
+  }
+  function stopAudioTrack() {
+    if (!currentTrack) return;
+    currentTrack.audio.pause();
+    showAudioState(currentTrack.button, false);
+    currentTrack = null;
+  }
+  // Plays or pauses the track of a play button; the button shows a pause button while the track plays
+  function toggleTrack(src, button) {
+    if (!currentTrack || currentTrack.button !== button) {
+      stopAudioTrack();
+      const audio = new Audio(videoSrc(src));
+      audio.addEventListener("ended", () => showAudioState(button, false));
+      currentTrack = { audio: audio, button: button };
+    }
+    const audio = currentTrack.audio;
+    if (audio.paused) {
+      audio.play().then(() => showAudioState(button, true)).catch(() => showAudioState(button, false));
+    } else {
+      audio.pause();
+      showAudioState(button, false);
+    }
   }
 
   // Swipe a post to the left to reveal the red trash button
@@ -1067,6 +1287,7 @@ function playGame(game, text) {
     const photoSrc = safeMedia(e.photo, "image");
     const videoFile = safeMedia(e.video, "video");
     const pdfFile = safePdf(e.pdf);
+    const audioFile = safeMedia(e.audio, "audio");
     const header = document.createElement("div");
     header.className = "userPostHeader";
     const stamp = e.time + (e.edited ? " \u00B7 Edited" : "");
@@ -1074,12 +1295,12 @@ function playGame(game, text) {
     time.className = "time";
     time.textContent = stamp;
     header.appendChild(time);
-    if (e.text || photoSrc || videoFile || pdfFile) {
+    if (e.text || photoSrc || videoFile || pdfFile || audioFile) {
       const tools = document.createElement("span");
       tools.className = "md-codeTools";
       const copyBtn = document.createElement("button");
       copyBtn.type = "button";
-      copyBtn.setAttribute("aria-label", e.text ? "Copy post" : photoSrc ? "Copy picture" : videoFile ? "Share video" : "Share PDF");
+      copyBtn.setAttribute("aria-label", e.text ? "Copy post" : photoSrc ? "Copy picture" : videoFile ? "Share video" : audioFile ? "Share sound file" : "Share PDF");
       copyBtn.innerHTML = CODE_ICON_COPY;
       const fullBtn = document.createElement("button");
       fullBtn.type = "button";
@@ -1117,11 +1338,27 @@ function playGame(game, text) {
             // The PDF goes to the share sheet (Save to Files, etc.), or is downloaded
             const blob = await (await fetch(pdfFile)).blob();
             await shareOrDownload(new File([blob], e.pdfName || "document.pdf", { type: "application/pdf" }));
+          } else if (audioFile) {
+            const blob = await (await fetch(audioFile)).blob();
+            await shareOrDownload(new File([blob], e.audioName || "sound.mp3", { type: blob.type || "audio/mpeg" }));
           }
         } catch { /* clipboard or share blocked: nothing is copied */ }
       });
       fullBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
+        if (audioFile) {
+          const stack = document.createElement("div");
+          stack.className = "codeFullStack";
+          stack.appendChild(audioCardFor(e));
+          if (e.text) {
+            const body = document.createElement("div");
+            body.className = "text";
+            renderLainScript(body, e.text);
+            stack.appendChild(body);
+          }
+          openFullPanel(stack);
+          return;
+        }
         if (videoFile || photoSrc) {
           // A picture or video shows first; the text of the post goes under it
           const stack = document.createElement("div");
@@ -1194,6 +1431,7 @@ function playGame(game, text) {
   }
 
   function renderList(list) {
+    stopAudioTrack();
     const entries = list || loadEntries();
     postList.innerHTML = "";
     if (entries.length === 0) {
@@ -1232,6 +1470,8 @@ function playGame(game, text) {
         div.appendChild(pdfPreviewFor(e));
         div.appendChild(pdfA);
       }
+      const audioCard = audioCardFor(e);
+      if (audioCard) div.appendChild(audioCard);
       if (e.text) {
         const text = document.createElement("div");
         text.className = "text";
@@ -1271,6 +1511,9 @@ function playGame(game, text) {
     currentPdfName = e.pdfName || "";
     previewPdfName.textContent = currentPdfName;
     previewPdfBox.style.display = currentPdf ? "block" : "none";
+    currentAudio = safeMedia(e.audio, "audio") || null;
+    currentAudioMeta = currentAudio ? { name: e.audioName || "", title: e.audioTitle || "", artist: e.audioArtist || "", album: e.audioAlbum || "", year: e.audioYear || "", duration: e.audioDuration || 0, cover: safeMedia(e.audioCover, "image") || null } : null;
+    showAudioPreview(currentAudioMeta);
     if (currentVideo) {
       previewVideo.src = videoSrc(currentVideo);
       previewVideoBox.style.display = "block";
@@ -1311,7 +1554,7 @@ function playGame(game, text) {
 
   function updateState() {
     autoResizeComposer();
-    const hasContent = messageBox.value.trim().length > 0 || currentPhoto !== null || currentVideo !== null || currentPdf !== null;
+    const hasContent = messageBox.value.trim().length > 0 || currentPhoto !== null || currentVideo !== null || currentPdf !== null || currentAudio !== null;
     sendBtn.disabled = !hasContent;
     messageBox.classList.toggle("hasVideo", currentVideo !== null);
   }
@@ -1356,6 +1599,7 @@ function playGame(game, text) {
   const searchClose = document.getElementById("searchClose");
 
   function renderSearch() {
+    stopAudioTrack();
     const q = searchField.value.trim().toLowerCase();
     searchList.innerHTML = "";
     if (!q && !searchOnlyEdited) return;
@@ -1364,7 +1608,8 @@ function playGame(game, text) {
       if (!q) return true;
       // A PDF post is found by its file name and by the words "pdf" and "open" (the words of its link)
       const pdfWords = e.pdf ? " open pdf " + (e.pdfName || "") : "";
-      const content = ((e.time || "") + " " + (e.text || "") + " " + (e.emojis || []).join(" ") + pdfWords).toLowerCase();
+      const audioWords = e.audio ? " " + [e.audioTitle, e.audioArtist, e.audioAlbum].filter(Boolean).join(" ") : "";
+      const content = ((e.time || "") + " " + (e.text || "") + " " + (e.emojis || []).join(" ") + pdfWords + audioWords).toLowerCase();
       return content.includes(q);
     });
     if (hits.length === 0) {
@@ -1408,6 +1653,8 @@ function playGame(game, text) {
         div.appendChild(pdfPreviewFor(e));
         div.appendChild(pdfA);
       }
+      const audioCard = audioCardFor(e);
+      if (audioCard) div.appendChild(audioCard);
       if (e.text) {
         const text = document.createElement("div");
         text.className = "text";
@@ -1661,7 +1908,7 @@ function playGame(game, text) {
     const m = /^data:([^;,]+)/.exec(String(dataUrl));
     if (!m) return fallback;
     const sub = m[1].split("/")[1] || "bin";
-    return "." + sub.replace("jpeg", "jpg").replace("quicktime", "mov");
+    return "." + sub.replace("jpeg", "jpg").replace("quicktime", "mov").replace("mpeg", "mp3");
   }
   // Every file the user made: the text posts, the photos, videos and PDFs of the posts, and the Script files.
   // Lain's replies are not the user's files and are left out.
@@ -1681,6 +1928,8 @@ function playGame(game, text) {
       // A video that cannot be found in LainDB is counted and left out, so the backup itself still runs
       if (e.video && !safeMedia(e.video, "video")) missing += 1;
       else if (e.video) files.push(["posts/" + id + "_video" + extOf(e.video, ".mp4"), await bytesOfDataUrl(e.video)]);
+      if (e.audio && !safeMedia(e.audio, "audio")) missing += 1;
+      else if (e.audio) files.push(["posts/" + id + "_sound" + extOf(e.audio, ".mp3"), await bytesOfDataUrl(e.audio)]);
       if (e.pdf) files.push(["posts/" + id + "_pdf.pdf", await bytesOfDataUrl(e.pdf)]);
     }
     for (const store of ["scripts", "LainArchive", "lm"]) {
@@ -2052,7 +2301,7 @@ function playGame(game, text) {
     fileInput.value = "";
 
     // Only one attachment per post: a picture or a video
-    if (currentPhoto || currentVideo || currentPdf) {
+    if (currentPhoto || currentVideo || currentPdf || currentAudio) {
       errorMsg.textContent = "Only one attachment per post.";
       return;
     }
@@ -2072,6 +2321,11 @@ function playGame(game, text) {
         errorMsg.textContent = "Could not load PDF.";
       }
       updateState();
+      return;
+    }
+
+    if (isSoundFile(file)) {
+      await attachSound(file);
       return;
     }
 
@@ -2135,6 +2389,13 @@ function playGame(game, text) {
     updateState();
   });
 
+  removeAudioBtn.addEventListener("click", () => {
+    currentAudio = null;
+    currentAudioMeta = null;
+    showAudioPreview(null);
+    updateState();
+  });
+
   removePhotoBtn.addEventListener("click", () => {
     currentPhoto = null;
     preview.style.display = "none";
@@ -2148,7 +2409,7 @@ function playGame(game, text) {
 
   sendBtn.addEventListener("click", () => {
     const text = messageBox.value.trim();
-    if (!text && !currentPhoto && !currentVideo && !currentPdf) return;
+    if (!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) return;
 
     // "@lain" at the start: the question (without the trigger and a leading "Claude") is answered from older posts
     const aiQuery = editIndex === null && AI_TAG.test(text) && !GAME_TAG.test(text) ? text.replace(AI_TAG, "").replace(/^claude\s+/i, "").trim() : "";
@@ -2158,13 +2419,13 @@ function playGame(game, text) {
       errorMsg.textContent = "This post no longer exists.";
       return;
     }
-    const entry = { time: now(), text: text, emojis: [], photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName };
+    const entry = Object.assign({ time: now(), text: text, emojis: [], photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName }, audioFieldsOf(currentAudio, currentAudioMeta));
     const previousEntry = editIndex !== null ? entries[editIndex] : null;
     let replaced = null; // the earlier version of a changed post
     if (editIndex !== null && entries[editIndex]) {
       // Only a real change counts: same text, photo and video keep the old date and no "Edited" mark
       const previous = entries[editIndex];
-      const changed = (previous.text || "") !== (text || "") || (previous.photo || null) !== (currentPhoto || null) || (previous.video || null) !== (currentVideo || null) || (previous.pdf || null) !== (currentPdf || null);
+      const changed = (previous.text || "") !== (text || "") || (previous.photo || null) !== (currentPhoto || null) || (previous.video || null) !== (currentVideo || null) || (previous.pdf || null) !== (currentPdf || null) || (previous.audio || null) !== (currentAudio || null);
       if (changed) {
         // A changed entry gets the date and time of the save and is marked as edited
         entry.edited = true;
@@ -2175,7 +2436,7 @@ function playGame(game, text) {
       entries.push(entry);
     }
     // Only a text-only post is kept as a LainScript file (pictures, videos and PDFs stay out)
-    if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf) entry.ls = lsNameNow();
+    if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) entry.ls = lsNameNow();
     const isGameStart = editIndex === null && GAME_TAG.test(text);
     const lastGame = editIndex === null ? lastLainGame(entries) : null;
     // A game turn needs text; a photo or video post is a normal post
@@ -2210,6 +2471,9 @@ function playGame(game, text) {
     currentPdfName = "";
     previewPdfBox.style.display = "none";
     previewPdfName.textContent = "";
+    currentAudio = null;
+    currentAudioMeta = null;
+    showAudioPreview(null);
     preview.style.display = "none";
     previewImage.src = "";
     previewVideoBox.style.display = "none";
