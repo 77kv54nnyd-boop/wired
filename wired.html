@@ -285,7 +285,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.145";
+  const APP_VERSION = "0.1.146";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -856,8 +856,9 @@ function playGame(game, text) {
     cover.appendChild(play);
     const meta = document.createElement("div");
     meta.className = "audioMeta";
-    const info = [e.audioYear, durationText(e.audioDuration)].filter(Boolean).join(" · ");
-    [[e.audioTitle || e.audioName || "Sound file", "audioTitle"], [e.audioArtist, "audioArtist"], [e.audioAlbum, "audioAlbum"], [info, "audioInfo"]].forEach(([text, cls]) => {
+    // The title, then the artist, album and year in one row (the artist's size), then the length
+    const artistRow = [e.audioArtist, e.audioAlbum, e.audioYear].filter(Boolean).join(", ");
+    [[e.audioTitle || e.audioName || "Sound file", "audioTitle"], [artistRow, "audioArtist"], [durationText(e.audioDuration), "audioInfo"]].forEach(([text, cls]) => {
       if (!text) return;
       const line = document.createElement("div");
       line.className = cls;
