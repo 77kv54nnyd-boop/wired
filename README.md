@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.150**
+Current version: **Layer:01 0.1.151**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -22,7 +22,7 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 | `doc.md`, `faq.md`, `emoji_table.md`, `license.md`, `disclaimer.md` | Markdown copies of the public pages, for AI tools and search. Each page links to its copy in its head. |
 | `dev_blog.md` | Markdown copy of the dev blog, for AI tools and search. |
 | `llms.txt` | Index of the public pages and their Markdown copies, for AI tools (the llms.txt convention). |
-| `lain.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game, and LainDB, the small wrapper around IndexedDB that stores the posts, the videos and the Script files. Loaded by `wired.html`. |
+| `lain.js` | LainJS 0.1, the small JavaScript interpreter that runs the Lain rules and the number game, and LainDB, the small wrapper around IndexedDB that stores the posts, their media (pictures, videos, sound files and PDFs) and the Script files. Loaded by `wired.html`. |
 | `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |
 | `robots.txt` | Tells search engines which pages may be crawled and where the sitemap is. |
 | `sitemap.xml` | List of the public pages for search engines. |
@@ -45,12 +45,12 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 
 ## Features
 
-- **Posts:** text, one photo or one video per post, or one PDF (up to 1 MB). A PDF post shows the first page as a picture, and the "Open PDF" link opens the whole file. A video post shows its first frame as a picture. Each post shows its date and time, and a line with the character count and an estimated token count.
+- **Posts:** text, one photo, one video, one sound file or one PDF per post. A sound file (mp3, m4a, aac, wav or ogg, up to 8 MB) shows its cover, title, artist, album, year and length, with a play button. A PDF is up to 1 MB. A PDF post shows the first page as a picture, and the "Open PDF" link opens the whole file. A video post shows its first frame as a picture. Each post shows its date and time, and a line with the character count and an estimated token count.
 - **Editing and deleting:** tap a post to edit it. Swipe a post to the left to reveal the delete button.
 - **Search:** the search button filters posts by text or emoji.
 - **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
-- **Backup:** the settings menu item Backup saves all your files (posts, their photos, videos and PDFs, and Script files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`.
-- **Script files:** the settings menu opens a page with four subpages: LainTexts, LainCodes, LainArchive (old versions of edited posts) and LainMedia (pictures, videos and PDFs of the posts and uploaded media).
+- **Backup:** the settings menu item Backup saves all your files (posts, their photos, videos, sound files and PDFs, and Script files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`.
+- **Script files:** the settings menu opens a page with four subpages: LainTexts, LainCodes, LainArchive (old versions of edited posts) and LainMedia (pictures, videos, sound files and PDFs of the posts and uploaded media).
 - **Settings:** the gear button opens a menu with Light mode, Dark mode, Color mode and Script files. Light and dark mode are the default for most users. Color mode opens a submenu with five colour themes from the LainCSS palette: Chaos (dark), Snow (light), Forest, Ocean and Ember. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.
 - **Emoji:** words in a post can trigger emoji. See `emoji_table.html` for the full list. When exactly three identical emoji are used, the Lain answer uses the plural form.
@@ -60,7 +60,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 ## Technical notes
 
 - Everything runs offline in the browser. There are no external scripts. The stylesheet is `lain.css` and the engine is `lain.js`, both next to the pages.
-- Photos are shrunk to a maximum of 900 px before saving. Videos are limited to 1.5 MB, PDFs to 1 MB, because browser storage is limited.
+- Photos are shrunk to a maximum of 900 px before saving. Videos are limited to 1.5 MB, sound files to 8 MB and PDFs to 1 MB, because browser storage is limited. Media is stored as Blobs in LainDB, and each post keeps only a reference to each file.
 - Saved posts are never overwritten if they cannot be read. The app shows an error instead.
 - The Lain rules and the game run inside LainJS, a restricted interpreter, so they cannot access the page's data directly.
 

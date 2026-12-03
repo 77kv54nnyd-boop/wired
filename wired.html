@@ -25,7 +25,7 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://77kv54nnyd-boop.github.io/wired/license.html"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.144">
+<link rel="stylesheet" href="lain.css?v=0.1.151">
 <script>
   // Settings: the chosen look (light, dark or a colour theme) is saved in this browser. Without a choice, the device setting is used.
   (function () { try { var m = { light: ["light"], dark: ["dark"], chaos: ["color", "chaos"], snow: ["color", "snow"], forest: ["color", "forest"], ocean: ["color", "ocean"], ember: ["color", "ember"] }, t = localStorage.getItem("wired_theme"); if (t && Object.prototype.hasOwnProperty.call(m, t)) { document.documentElement.setAttribute("data-theme", m[t][0]); if (m[t][1]) document.documentElement.setAttribute("data-palette", m[t][1]); if (m[t][0] === "color") { var tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute("content", {chaos: "#000000", snow: "#b2cce5", forest: "#336619", ocean: "#194c7f", ember: "#991919"}[t]); } } } catch { /* storage blocked: the device setting is used */ } })();
@@ -143,7 +143,7 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.142"></script>
+<script src="lain.js?v=0.1.151"></script>
 <script type="text/lainjs" id="lain-rules">
 const SUBJECT_BEFORE = /\b(when|if|that|because|while|since|until|as|than|do|does|did|can|could|will|would|should|are|were|have|has|am|why|how|where|what|who)$/i;
 function aiWords(s) {
@@ -285,7 +285,7 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.150";
+  const APP_VERSION = "0.1.151";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
@@ -528,9 +528,13 @@ function playGame(game, text) {
     if (mediaOk) list = list.map((e) => mediaRefsOf(e));
     const moved = list.some((e, i) => e !== before[i]);
     if (fromLocal || moved) {
-      if (!(await flushMedia())) throw new Error("media");
-      await LainDB.put(POSTS_KEY, list, "posts");
-      if (fromLocal) {
+      const written = (await flushMedia()) && (await LainDB.put(POSTS_KEY, list, "posts").then(() => true, () => false));
+      if (!written) {
+        // Posts still in localStorage stay there; saved posts in LainDB keep their inline media for now
+        if (fromLocal) throw new Error("media");
+        list = before;
+        errorMsg.textContent = "Could not update the saved media.";
+      } else if (fromLocal) {
         const check = await LainDB.get(POSTS_KEY, "posts");
         if (Array.isArray(check) && check.length === list.length && localStorage.getItem(KEY) !== null) {
           localStorage.removeItem(KEY);
@@ -562,12 +566,15 @@ function playGame(game, text) {
     }
     const stored = entries.map((e) => (mediaOk ? mediaRefsOf(e) : e));
     if (postsBackend === "db") {
+      const previous = postsCache;
       postsCache = stored;
-      // The posts are written after their new media, so a post never refers to media that is not in LainDB
+      // The posts are written after their new media, so a post never refers to media that is not in LainDB.
+      // When that fails, the posts go back to the saved version, so the page and LainDB agree again.
       flushMedia().then((ok) => {
         if (!ok) throw new Error("media");
         return LainDB.put(POSTS_KEY, stored, "posts");
       }).then(() => { if (mediaOk) removeUnusedMedia(); }).catch((err) => {
+        if (postsCache === stored) postsCache = previous;
         errorMsg.textContent = err.message === "media" ? "Could not save the media." : "Could not save (storage full?).";
       });
     } else {
@@ -2025,13 +2032,15 @@ function playGame(game, text) {
       n += 1;
       const id = "post_" + String(n).padStart(4, "0");
       if (e.text) files.push(["posts/" + (e.ls || id + ".lt"), text.encode(e.text)]);
-      if (e.photo) files.push(["posts/" + id + "_picture" + extOf(e.photo, ".jpg"), await bytesOf(e.photo)]);
+      if (e.photo && !safeMedia(e.photo, "image")) missing += 1;
+      else if (e.photo) files.push(["posts/" + id + "_picture" + extOf(e.photo, ".jpg"), await bytesOf(e.photo)]);
       // A video that cannot be found in LainDB is counted and left out, so the backup itself still runs
       if (e.video && !safeMedia(e.video, "video")) missing += 1;
       else if (e.video) files.push(["posts/" + id + "_video" + extOf(e.video, ".mp4"), await bytesOf(e.video)]);
       if (e.audio && !safeMedia(e.audio, "audio")) missing += 1;
       else if (e.audio) files.push(["posts/" + id + "_sound" + extOf(e.audio, ".mp3"), await bytesOf(e.audio)]);
-      if (e.pdf) files.push(["posts/" + id + "_pdf.pdf", await bytesOf(e.pdf)]);
+      if (e.pdf && !safePdf(e.pdf)) missing += 1;
+      else if (e.pdf) files.push(["posts/" + id + "_pdf.pdf", await bytesOf(e.pdf)]);
     }
     for (const store of ["scripts", "LainArchive", "lm"]) {
       let rows = [];
@@ -2049,7 +2058,7 @@ function playGame(game, text) {
     try {
       const { files, missing } = await backupFiles();
       if (files.length === 0) { alert("There are no files to back up yet."); return; }
-      if (missing) alert(missing + (missing === 1 ? " video" : " videos") + " could not be found and " + (missing === 1 ? "is" : "are") + " not in the backup.");
+      if (missing) alert(missing + (missing === 1 ? " file" : " files") + " could not be found and " + (missing === 1 ? "is" : "are") + " not in the backup.");
       const d = new Date();
       const p2 = (x) => String(x).padStart(2, "0");
       const stamp = p2(d.getDate()) + p2(d.getMonth() + 1) + d.getFullYear() + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
@@ -2115,9 +2124,9 @@ function playGame(game, text) {
         codeBlocksOf(e.text).forEach((code) => fromPosts.push(["Code in post " + when + ".lc", code]));
         continue;
       }
-      if (e.photo) fromPosts.push(["Picture in post " + when, mediaValue(e.photo, "image/jpeg")]);
+      if (safeMedia(e.photo, "image")) fromPosts.push(["Picture in post " + when, mediaValue(e.photo, "image/jpeg")]);
       if (safeMedia(e.video, "video")) fromPosts.push(["Video in post " + when, Object.assign(mediaValue(e.video, "video/mp4"), { thumb: e.videoThumb || null })]);
-      if (e.pdf) fromPosts.push(["PDF in post " + when, mediaValue(e.pdf, "application/pdf")]);
+      if (safePdf(e.pdf)) fromPosts.push(["PDF in post " + when, mediaValue(e.pdf, "application/pdf")]);
       if (safeMedia(e.audio, "audio")) fromPosts.push(["Sound in post " + when, Object.assign(mediaValue(e.audio, "audio/mpeg"), { thumb: e.audioCover || null })]);
     }
     return [...fromPosts, ...rows];
