@@ -23,9 +23,9 @@
 <meta property="og:description" content="Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.">
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/wired.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://77kv54nnyd-boop.github.io/wired/license.html"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.163">
+<link rel="stylesheet" href="lain.css?v=0.1.164">
 <script>
   // Settings: the chosen look (light or dark) is saved in this browser. Without a choice, the device setting is used.
   (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* storage blocked: the device setting is used */ } })();
@@ -35,7 +35,7 @@
 <h1 class="srOnly">Wired</h1>
 <noscript><p>Wired needs JavaScript to run. Posts are saved only in this browser on this device, and nothing is sent to a server. <a href="doc.html">Read the documentation</a> or the <a href="faq.html">FAQ</a>.</p></noscript>
 <header class="topBar">
-  <span class="wordmark">Wired</span>
+  <div class="brand"><span class="wordmark">Wired</span><span class="topVersion" id="version"></span></div>
   <div class="topTools">
     <button class="plus-btn" id="searchBtn" aria-label="Search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
@@ -49,6 +49,9 @@
         <button class="menu-item" id="themeDark" role="menuitemradio" aria-checked="false" data-theme-choice="dark" data-label="Dark mode">Dark mode</button>
         <button class="menu-item" id="scriptsBtn" role="menuitem">Script files</button>
         <button class="menu-item" id="backupBtn" role="menuitem">Backup</button>
+        <a class="menu-item" href="doc.html" role="menuitem">Docs</a>
+        <a class="menu-item" href="https://github.com/77kv54nnyd-boop/wired" target="_blank" rel="noopener" role="menuitem">GitHub</a>
+        <a class="menu-item" href="faq.html" role="menuitem">FAQ</a>
       </div>
     </div>
   </div>
@@ -107,7 +110,7 @@
   </div>
 </div>
 
-<div class="version"><span id="version"></span> · <a class="doc-link" href="doc.html">Doc</a> · <a class="doc-link" href="license.html">License</a> · <a class="doc-link" href="faq.html">FAQ</a></div>
+<footer class="appFooter">Wired (c) 2026 by rnk4k5, All rights reserved</footer>
 
 <div class="searchOverlay" id="searchOverlay" hidden>
   <div class="searchHeader">
@@ -137,7 +140,7 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.163"></script>
+<script src="lain.js?v=0.1.164"></script>
 <script type="text/lainjs" id="lain-rules">
 const SUBJECT_BEFORE = /\b(when|if|that|because|while|since|until|as|than|do|does|did|can|could|will|would|should|are|were|have|has|am|why|how|where|what|who)$/i;
 function aiWords(s) {
@@ -279,10 +282,10 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.163";
+  const APP_VERSION = "0.1.164";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
-  document.getElementById("version").textContent = "Wired " + new Date().getFullYear() + " · Layer:01 " + APP_VERSION;
+  document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
   const errorMsg = document.getElementById("errorMsg");
   const sendBtn = document.getElementById("sendBtn");
   const postList = document.getElementById("postList");

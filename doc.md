@@ -7,7 +7,7 @@ Wired is a small, offline micro-posting app. This page explains how to write, ed
 ## 1. Writing posts and the buttons
 
 - **Text box (bottom):** type your post here. There is no character limit. Each emoji counts as one character.
-- **Settings (gear):** opens a menu with Light mode, Dark mode and Script files. The theme choice is saved in this browser and is also used on the documentation pages. Script files opens the page described in section 9.
+- **Settings (gear):** opens a menu with Light mode, Dark mode, Script files, Backup, Docs, GitHub and FAQ. The theme choice is saved in this browser and is also used on the documentation pages. Script files opens the page described in section 9.
 - **Magnifier (Search):** opens the search page (see section 2).
 - **Plus (+):** opens a menu with *Files* and *Sound file*. With Files, pick one photo, one video or one PDF. With Sound file, pick one sound file (mp3, m4a, aac, wav or ogg) from the Files browser. A post can have only one attachment.
 - **Post header:** the date and time, and on the right a *Share* button (Chevron ›, opens the iPhone share sheet with the post's text and its picture, video, PDF or sound file, so you can send them to another app, such as Claude), a *Copy* button (copies the post text), a download button and a full-screen button (shows the post full screen). The download button saves the post's picture, video, PDF or sound file, or a text-only post as its LainScript file. A line separates the header, the text and the Tokens and Chars line.
@@ -113,7 +113,7 @@ Lain reads each emoji as its word. Words start with a capital letter in her repl
 - **Pictures and videos:** pictures are made smaller automatically. Videos can be up to 1.5 MB. A video post shows its first frame as a picture, and the Play button plays the video. Tapping the video itself does not open the post for editing.
 - **Sound files:** mp3, m4a, aac, wav or ogg, up to 8 MB. The post shows the cover picture from the file's ID3 tags, with the title under it, then the artist, album and year in one row, then the length. The round Play button in the bottom right corner of the cover plays the track; while it plays, the button shows a pause button. Only one track plays at a time. A file without a cover shows a ♪ sign, and its title is taken from the file name when it has no title tag. Tapping anywhere else on the post opens it for editing.
 - **PDFs:** up to 1 MB. A PDF post shows its first page as a picture. Tap *Open PDF* to read the whole file. Saved PDFs take up browser storage, so a few large ones can fill it; then saving fails with a message.
-- **Version:** the line under the text box shows the year and the version. Layer:01 means work in progress. The last number goes up with each new build.
+- **Version:** the top bar shows the version next to the name Wired. Layer:01 means work in progress. The last number goes up with each new build. The line at the bottom of the start page shows the copyright.
 - **Disclaimer:** [read the disclaimer](disclaimer.md) about the heavy development of this project.
 - **Not yet:** Lain only matches words.
 

@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.163**
+Current version: **Layer:01 0.1.164**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -16,7 +16,7 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 | --- | --- |
 | `wired.html` | The app. The script and the Lain rules are in this file. Its styles are in `lain.css`, and it loads the LainJS engine from `lain.js`. Keep both files together. |
 | `lain.css` | LainCSS: the colour palette (named after the tiles of the Ugly Artist Game Studio palette) and the styles of all pages. Every page links to it. |
-| `doc.html` | The user documentation, linked from the version line in the app. |
+| `doc.html` | The user documentation, linked from the Settings menu in the app. |
 | `emoji_table.html` | All emoji that Wired understands, with the words that trigger them. |
 | `doc.md`, `faq.md`, `emoji_table.md`, `license.md`, `disclaimer.md` | Markdown copies of the public pages, for AI tools and search. Each page links to its copy in its head. |
 | `llms.txt` | Index of the public pages and their Markdown copies, for AI tools (the llms.txt convention). |
@@ -28,8 +28,7 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 | `favicon.ico`, `favicon-32.png` | Browser tab icons, made from the app icon. |
 | `lainpdf.mjs`, `lainpdf.worker.mjs` | LainPDF: the PDF library (pdf.js 6.2.108, Apache-2.0) that draws the first page of a PDF post. Loaded only when a PDF post is shown. |
 | `LICENSE` | The Lain License 1.0. |
-| `license.html` | The license text as a page, linked from the version line in the app. |
-| `faq.html` | Frequently asked questions, linked from the version line in the app. |
+| `faq.html` | Frequently asked questions, linked from the Settings menu in the app. |
 | `NOTICE.txt` | Notice for the third-party software used (LainPDF). |
 | `logo.svg` | The Wired logo as a vector image. The app does not use it. |
 
@@ -49,7 +48,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
 - **Backup:** the settings menu item Backup saves all your files (posts, their photos, videos, sound files and PDFs, and Script files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`.
 - **Script files:** the settings menu opens a page with four subpages: LainTexts, LainCodes, LainArchive (old versions of edited posts) and LainMedia (pictures, videos, sound files and PDFs of the posts and uploaded media).
-- **Settings:** the gear button opens a menu with Light mode, Dark mode and Script files. Light and dark mode are the default for most users. The choice is saved in this browser and is also used on the documentation pages.
+- **Settings:** the gear button opens a menu with Light mode, Dark mode, Script files, Backup, Docs, GitHub and FAQ. Light and dark mode are the default for most users. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.
 - **Emoji:** words in a post can trigger emoji. See `emoji_table.html` for the full list. When exactly three identical emoji are used, the Lain answer uses the plural form.
 - **Lain:** the assistant answers questions based on earlier posts and fixed replies. Its answers start with 👩🏻Lain and are shown in curly quotes.
