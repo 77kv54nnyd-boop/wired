@@ -8,15 +8,3 @@ LainPDF (lainpdf.mjs, lainpdf.worker.mjs)
 Based on pdf.js 6.2.108, Copyright 2024 Mozilla Foundation and contributors.
 Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
 Used unchanged. The full license notice is included in the files themselves.
-
-LainCSS colour palette (lain.css)
-The colour names and colours are from the Ugly Game Framework by UGLY ARTIST GAME STUDIO.
-Copyright UGLY ARTIST GAME STUDIO, All Rights Reserved, 2023.
-Website: https://ugly-artist-studio.itch.io/ugly-game-framework
-The studio describes the colour set as inspired by the DawnBringer 32 palette.
-The Lain License 1.0 is based on the licence in the Ugly Game Framework readme.txt. The Ugly Artist licence covers graphics only.
-
-DawnBringer 32 palette
-Created by DawnBringer: http://pixeljoint.com/p/23821.htm
-Palette page: https://lospec.com/palette-list/dawnbringer-32
-The colours in lain.css are inspired by this palette. They are sampled from the studio's palette image and are not exact copies of the 32 hex codes.

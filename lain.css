@@ -5,47 +5,9 @@
  * Commercial use requires written permission. See LICENSE.
  * Provided AS IS, without warranty.
  *
- * LainCSS: the styles of all Wired pages and the colour palette below.
- * The palette (names and colours) is from the Ugly Game Framework by UGLY ARTIST GAME STUDIO,
- * All Rights Reserved, 2023. Website: https://ugly-artist-studio.itch.io/ugly-game-framework
- * The studio describes the colour set as inspired by the DawnBringer 32 palette
- * (created by DawnBringer, https://lospec.com/palette-list/dawnbringer-32). See NOTICE.txt.
+ * LainCSS: the styles and colour tokens of all Wired pages.
  */
 
-:root {
-  --chaos-orb: #000000;
-  --odd-mite: #191933;
-  --deep-purple: #331933;
-  --oiled-cedar: #663319;
-  --rope: #7f4c33;
-  --dwarf-beard: #cc6633;
-  --dune: #cc9966;
-  --noble-skin: #e5b299;
-  --birds-nest: #e5e533;
-  --frog-orchid: #99cc4c;
-  --toxic-tongue: #66b219;
-  --elfs-garmet: #337f66;
-  --tearforest: #336619;
-  --gnome-poo: #4c3319;
-  --poison-ivy: #193333;
-  --capitals-banner: #333366;
-  --imperial-armor: #194c7f;
-  --wizards-hat: #4c66cc;
-  --princess-lake: #4c99ff;
-  --frost: #4ccccc;
-  --ice-desert: #b2cce5;
-  --paladins-soul: #ffffff;
-  --witchers-hair: #9999b2;
-  --teaspoon: #7f667f;
-  --stoneheart: #666666;
-  --nightsteel: #4c4c4c;
-  --love-powder: #66337f;
-  --blood-ruby: #991919;
-  --pig-tail: #cc4c4c;
-  --bard-panties: #cc66b2;
-  --marshlands: #7f7f33;
-  --rotten-swamp: #7f6619;
-}
 
 /* Documentation pages: first, so the Prism rules below keep their place in the cascade */
 /* Documentation pages: the class doc-page is set on the html element of each page */

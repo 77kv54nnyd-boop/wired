@@ -17,7 +17,7 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 | `wired.html` | The app. The script is in this file. Its styles are in `lain.css`, and it loads the database code from `lain.js`. Keep both files together. |
 | `theme.js` | The theme script: applies the light or dark choice before the page is drawn. |
 | `wired.js` | The app script: posts, editor, search, settings and backup. Loaded by `wired.html`. |
-| `lain.css` | LainCSS: the colour palette (named after the tiles of the Ugly Artist Game Studio palette) and the styles of all pages. Every page links to it. |
+| `lain.css` | LainCSS: the colour tokens (light and dark) and the styles of all pages. Every page links to it. |
 | `doc.html` | The user documentation, linked from the Settings menu in the app. |
 | `llms.txt` | Index of the public pages, for AI tools (the llms.txt convention). |
 | `lain.js` | LainDB, the small wrapper around IndexedDB that stores the posts, their media (pictures, videos, sound files and PDFs) and the Script files. Loaded by `wired.html`. |
