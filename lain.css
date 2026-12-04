@@ -307,10 +307,18 @@ html.doc-page, html.doc-page body { height: auto; }
 .dialogText, .dialogNote { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
 .dialogNote:empty { display: none; }
 .dialogCheck { display: flex; gap: 8px; align-items: center; font-size: 15px; }
-.dialogBox input[type="password"] { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
-.dialogBox input[type="password"]:disabled { opacity: 0.45; }
-.dialogBox input[type="password"][hidden] { display: none; }
+.dialogCheck[hidden] { display: none; }
+.dialogBox .passWrap input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+.dialogBox .passWrap input:disabled { opacity: 0.45; }
 .dialogBox .errorMsg:empty { display: none; }
 .dialogButtons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 .dialogBtn { padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 15px; cursor: pointer; }
 .dialogBtn.primary { background: var(--btn-bg); color: var(--btn-text); border-color: var(--btn-bg); }
+.passWrap { position: relative; }
+.passWrap[hidden] { display: none; }
+.passWrap input { padding-right: 52px; }
+.passEye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.passEye svg { width: 20px; height: 20px; }
+.passEye .eyeShut { display: none; }
+.passEye[aria-pressed="true"] .eyeOpen { display: none; }
+.passEye[aria-pressed="true"] .eyeShut { display: block; }

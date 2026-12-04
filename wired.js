@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.174";
+  const APP_VERSION = "0.1.175";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1844,6 +1844,9 @@
     const checkRow = document.getElementById("dialogCheckRow");
     const pass = document.getElementById("dialogPass");
     const pass2 = document.getElementById("dialogPass2");
+    const passWrap = document.getElementById("dialogPassWrap");
+    const pass2Wrap = document.getElementById("dialogPass2Wrap");
+    const eyes = [[document.getElementById("dialogEye"), pass], [document.getElementById("dialogEye2"), pass2]];
     const note = document.getElementById("dialogNote");
     const error = document.getElementById("dialogError");
     const ok = document.getElementById("dialogOk");
@@ -1861,16 +1864,26 @@
       const on = encrypting();
       pass.disabled = !on;
       pass2.disabled = !on;
-      pass.hidden = !on;
-      pass2.hidden = !on || !cfg.passTwice;
+      passWrap.hidden = !on;
+      pass2Wrap.hidden = !on || !cfg.passTwice;
       if (!on) { pass.value = ""; pass2.value = ""; }
       note.textContent = cfg.checkLabel ? (on ? cfg.noteOn : cfg.noteOff) : "";
       error.textContent = "";
     };
+    // Passwords are always hidden when the dialog opens
+    const hideAll = () => eyes.forEach(([eye, field]) => { field.type = "password"; eye.setAttribute("aria-pressed", "false"); eye.setAttribute("aria-label", eye === eyes[0][0] ? "Show password" : "Show repeated password"); });
+    hideAll();
     sync();
     error.textContent = cfg.error || "";
     return new Promise((resolve) => {
       const onCheck = () => sync();
+      const onEye = (ev) => {
+        const [eye, field] = eyes.find(([btn]) => btn === ev.currentTarget);
+        const shown = field.type === "password";
+        field.type = shown ? "text" : "password";
+        eye.setAttribute("aria-pressed", shown ? "true" : "false");
+        eye.setAttribute("aria-label", (shown ? "Hide " : "Show ") + (eye === eyes[0][0] ? "password" : "repeated password"));
+      };
       const onOk = () => {
         if (!encrypting()) return finish({ password: "", encrypt: false });
         if (pass.value.length < cfg.minLength) { error.textContent = cfg.tooShort; return; }
@@ -1884,20 +1897,23 @@
       };
       const finish = (result) => {
         wrap.hidden = true;
+        eyes.forEach(([eye]) => eye.removeEventListener("click", onEye));
         check.removeEventListener("change", onCheck);
         ok.removeEventListener("click", onOk);
         cancel.removeEventListener("click", onCancel);
         wrap.removeEventListener("keydown", onKey);
         pass.value = "";
         pass2.value = "";
+        hideAll();
         resolve(result);
       };
+      eyes.forEach(([eye]) => eye.addEventListener("click", onEye));
       check.addEventListener("change", onCheck);
       ok.addEventListener("click", onOk);
       cancel.addEventListener("click", onCancel);
       wrap.addEventListener("keydown", onKey);
       wrap.hidden = false;
-      (encrypting() && !pass.hidden ? pass : ok).focus();
+      (encrypting() && !passWrap.hidden ? pass : ok).focus();
     });
   }
   const BACKUP_DIALOG = {

@@ -26,8 +26,8 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.174">
-<script src="theme.js?v=0.1.174"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.175">
+<script src="theme.js?v=0.1.175"></script>
 </head>
 <body>
 <h1 class="srOnly">Wired</h1>
@@ -126,8 +126,14 @@
     <h2 class="dialogTitle" id="dialogTitle"></h2>
     <p class="dialogText" id="dialogText"></p>
     <label class="dialogCheck" id="dialogCheckRow"><input type="checkbox" id="dialogCheck"> <span id="dialogCheckLabel"></span></label>
-    <input type="password" id="dialogPass" autocomplete="new-password" placeholder="Password">
-    <input type="password" id="dialogPass2" autocomplete="new-password" placeholder="Repeat password">
+    <div class="passWrap" id="dialogPassWrap">
+      <input type="password" id="dialogPass" autocomplete="new-password" placeholder="Password" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="passEye" type="button" id="dialogEye" aria-label="Show password" aria-pressed="false"><svg class="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eyeShut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button>
+    </div>
+    <div class="passWrap" id="dialogPass2Wrap">
+      <input type="password" id="dialogPass2" autocomplete="new-password" placeholder="Repeat password" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button class="passEye" type="button" id="dialogEye2" aria-label="Show repeated password" aria-pressed="false"><svg class="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eyeShut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg></button>
+    </div>
     <p class="dialogNote" id="dialogNote"></p>
     <div class="errorMsg" id="dialogError"></div>
     <div class="dialogButtons">
@@ -164,7 +170,7 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.174"></script>
-<script src="wired.js?v=0.1.174" defer></script>
+<script src="lain.js?v=0.1.175"></script>
+<script src="wired.js?v=0.1.175" defer></script>
 </body>
 </html>
