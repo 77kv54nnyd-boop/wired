@@ -25,7 +25,7 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.165">
+<link rel="stylesheet" href="lain.css?v=0.1.166">
 <script>
   // Settings: the chosen look (light or dark) is saved in this browser. Without a choice, the device setting is used.
   (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* storage blocked: the device setting is used */ } })();
@@ -112,7 +112,7 @@
     </div>
     <input type="file" id="fileInput" accept="image/*,video/*,application/pdf" class="hiddenInput">
     <input type="file" id="soundInput" accept=".mp3,.m4a,.aac,.wav,.ogg,audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg" class="hiddenInput">
-    <textarea id="messageBox" rows="1" placeholder="lain@wired:~$"></textarea>
+    <textarea id="messageBox" rows="1" placeholder="Write a post…"></textarea>
     <button class="send-btn" id="sendBtn" disabled aria-label="Save">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
     </button>
@@ -123,7 +123,7 @@
 
 <div class="searchOverlay" id="searchOverlay" hidden>
   <div class="searchHeader">
-    <input type="text" id="searchField" placeholder="Search text or emoji" autocomplete="off">
+    <input type="text" id="searchField" placeholder="Search text" autocomplete="off">
     <button class="filter-btn" id="searchFilter" aria-pressed="false">Edited</button>
     <button class="plus-btn" id="searchClose" aria-label="Back">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>
@@ -149,149 +149,10 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.165"></script>
-<script type="text/lainjs" id="lain-rules">
-const SUBJECT_BEFORE = /\b(when|if|that|because|while|since|until|as|than|do|does|did|can|could|will|would|should|are|were|have|has|am|why|how|where|what|who)$/i;
-function aiWords(s) {
-  return (translateEmoji(s).toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(w => w.length > 2 && !stop.has(w));
-}
-
-function allWords(texts) {
-  return texts.map(t => aiWords(t));
-}
-
-function mergeAnswers(texts) {
-  if (texts.length === 1) return texts[0];
-  const parts = texts.map(t => t.trim().split(/\s+/));
-  let prefix = parts[0];
-  parts.forEach(p => {
-    let n = 0;
-    while (n < prefix.length && n < p.length && prefix[n].toLowerCase() === p[n].toLowerCase()) n++;
-    prefix = prefix.slice(0, n);
-  });
-  // Only merge when every answer has words left after the shared start
-  if (prefix.length === 0 || parts.some(p => p.length <= prefix.length)) return texts.join(" and ");
-  const tails = [];
-  parts.forEach(p => {
-    const tail = p.slice(prefix.length).join(" ");
-    if (!tails.includes(tail)) tails.push(tail);
-  });
-  return prefix.join(" ") + " " + tails.join(" and ");
-}
-
-function asLainReply(text) {
-  let you = text.replace(/\bI\b/g, "You").replace(/\bmy\b/gi, (m) => (m[0] === "M" ? "Your" : "your"));
-  const lastYou = [...you.matchAll(/\byou\b/g)].pop();
-  if (lastYou) {
-    const before = you.slice(0, lastYou.index).trimEnd();
-    const word = SUBJECT_BEFORE.test(before) ? "I" : "me";
-    you = before + (before ? " " : "") + word + you.slice(lastYou.index + lastYou[0].length);
-  }
-  const sentence = /[.!?]$/.test(you) ? you : you + ".";
-  return capitalizeFirst(sentence);
-}
-
-function capitalizeFirst(s) {
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
-function answerFromPosts(question, entries) {
-  const wanted = new Set(aiWords(question));
-  const scored = [];
-  entries.forEach(e => {
-    if (!e.text || e.text.startsWith(lainMarker) || aiTag.test(e.text)) return; // skip Lain replies and questions
-    const score = wordsOf(e.text).filter(w => wanted.has(w)).length;
-    if (score > 0) scored.push({ text: e.text, score: score }); // the reply keeps the original emoji
-  });
-  scored.sort((a, b) => b.score - a.score);
-  const texts = [];
-  scored.forEach(s => { if (texts.length < 3 && !texts.includes(s.text)) texts.push(s.text); });
-  return texts;
-}
-
-const LAIN_REPLIES = new Map([
-  ["i love you", "💕 I love you too"],
-  ["i hate you", "😭 Why you hate me?"],
-  ["friends", "Yes 🥰"],
-  ["where am i", "No matter where you are, everyone is connected."],
-  ["who are you", "People only have substance within the memories of other people. And that's why there were all kinds of mes. There weren't a lot of mes per se, I was just inside all sorts of people, that's all."]
-]);
-function normalizeQuestion(s) {
-  return s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
-}
-const EMOJI_WORDS = new Map([
-  ["\u{1F469}\u{1F3FB}\u200D\u{1F9B0}", "scully"], ["\u{1F9D1}\u{1F3FB}\u200D\u{1F9B1}", "mulder"], ["\u{1F469}\u{1F3FB}", "lain"], ["\u{1F608}", "monster"], ["\u26A1", "energy"], ["\u2764", "love"],
-  ["\u{1F916}", "ai"], ["\u{1F331}", "vegan"], ["\u{1F47D}", "alien"], ["\u{1F41E}", "bug"],
-  ["\u{1F34F}", "apple"], ["\u{1F355}", "pizza"],
-  ["\u{1FAE5}", "VPN"], ["\u{1F42C}", "hacker"], ["\u{1F451}", "King"], ["\u{1F4A9}", "fuarrrk"], ["\u{1F98A}", "fox"], ["\u{1F968}", "German"],
-  ["\u{1F3A7}", "Music"], ["\u{1FAAC}", "ITSec"], ["\u{1F354}", "American"], ["\u2615", "soykaf"],
-  ["\u{1F300}", "spiral"], ["\u{1F4A4}", "sleep"], ["\u{1F951}", "pregnant"], ["\u{1F525}", "fire"],
-  ["\u2B50", "star"], ["\u{1F680}", "ship"], ["\u{1FA96}", "trooper"], ["\u{1F329}", "thunder"], ["\u{1F408}", "cat"],
-  ["\u{1F9BE}", "cyber"], ["\u{1F510}", "security"], ["\u{1F4E6}", "amazon"], ["\u{1F911}", "crypto"],
-  ["\u{1F92B}", "secret"], ["\u2699", "machine"], ["\u{1F9CA}", "ice"], ["\u{1F36F}", "honeypot"],
-    ["\u{1FA9F}", "window"], ["\u{1F427}", "linux"], ["\u{1F923}", "lol"], ["\u{1F42E}", "cow"], ["\u{1F577}", "spider"], ["\u{1F578}", "www"], ["\u{1F4F1}", "HandiNAVI"], ["\u{1F4F2}", "update"], ["\u{1F36A}", "keks"], ["\u{1F5A5}", "desktop"], ["\u{1F4E7}", "email"], ["\u{1F6E0}", "tool"]
-]);
-function translateEmoji(s, plural) {
-  let out = s.replace(/\uFE0F/g, "");
-  EMOJI_WORDS.forEach((word, emoji) => {
-    const parts = out.split(emoji);
-    if (plural && parts.length - 1 === 3) {
-      out = parts[0] + " " + capitalizeFirst(word) + "s " + parts.slice(1).join("");
-    } else {
-      out = parts.join(" " + capitalizeFirst(word) + " ");
-    }
-  });
-  return out.replace(/\s+/g, " ").trim();
-}
-function isEmojiOnly(q) {
-  if (!/\p{Extended_Pictographic}/u.test(q)) return false;
-  let rest = q.replace(/\uFE0F/g, "").replace(/\band\b/gi, "");
-  EMOJI_WORDS.forEach((word, emoji) => { rest = rest.split(emoji).join(""); });
-  return rest.replace(/[\s?!.]/g, "") === "";
-}
-
-// The answer to a question: fixed reply, then emoji words, then matching older posts, then the fallback
-function lainAnswer(question, entries) {
-  const fixed = LAIN_REPLIES.get(normalizeQuestion(translateEmoji(question)));
-  if (fixed) return fixed;
-  const emojiAnswer = isEmojiOnly(question) ? translateEmoji(question, true).replace(/[?!.]/g, "").trim() : "";
-  if (emojiAnswer) return capitalizeFirst(emojiAnswer);
-  const texts = answerFromPosts(question, entries);
-  if (texts.length) return asLainReply(mergeAnswers(texts));
-  return "Ugh! You confuse me. \u{1F300}";
-}
-</script>
-<script type="text/lainjs" id="lain-game">
-function playGame(game, text) {
-  const t = text.trim();
-  if (game.stage === "menu") {
-    if (/^gn$/i.test(t)) {
-      const secret = Math.floor(Math.random() * 100) + 1;
-      return { text: "I thought of a number between 1 and 100. You have " + GUESS_MAX_TURNS + " guesses. Go!", game: { stage: "playing", secret: secret, guesses: [] } };
-    }
-    return { text: "Type gn to play guessing numbers.", game: game };
-  }
-  if (!/^\d+$/.test(t) || Number(t) < 1 || Number(t) > 100) {
-    return { text: "Please guess a number from 1 to 100.", game: game };
-  }
-  const n = Number(t);
-  if (game.guesses.includes(n)) return { text: "You already tried " + n + ". Pick another number.", game: game };
-  const guesses = game.guesses.concat([n]);
-  const history = guesses.join(", ");
-  if (n === game.secret) {
-    return { text: "Correct! \u{1F389} The number was " + n + ". You needed " + guesses.length + (guesses.length === 1 ? " guess." : " guesses."), game: { stage: "done", secret: game.secret, guesses: guesses } };
-  }
-  const left = GUESS_MAX_TURNS - guesses.length;
-  if (left === 0) {
-    return { text: "Game over. The number was " + game.secret + ". Your guesses: " + history + ".", game: { stage: "done", secret: game.secret, guesses: guesses } };
-  }
-  const hint = n < game.secret ? "Higher" : "Lower";
-  return { text: hint + "! Your guesses: " + history + ". " + left + " left.", game: { stage: "playing", secret: game.secret, guesses: guesses } };
-}
-</script>
+<script src="lain.js?v=0.1.166"></script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.165";
+  const APP_VERSION = "0.1.166";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1068,54 +929,6 @@ function playGame(game, text) {
     return wrapper;
   }
 
-  // Trigger: "@lain" or "@👩🏻" at the start of a post. The answer rules are in the lain-rules block above.
-  const AI_TAG = /^\s*(?:@lain\b|@\u{1F469}\u{1F3FB})\s*/iu;
-
-  // Words that Lain ignores when it matches a question to older posts
-  const AI_STOP = new Set(["the", "and", "for", "are", "but", "not", "you", "your", "with", "this", "that", "what", "when", "where", "which", "who", "how", "is", "it", "of", "to", "in", "on", "a", "an", "my", "me", "i", "be", "do", "does", "was", "can"]);
-
-  // Lain answer rules (retrieval, merging, pronouns) run in LainJS, see the lain-rules block
-  // LainJS runs the rule code stored in the text/lainjs blocks below
-  function lainRun(rulesId, call, globals) {
-    return LainJS.run(document.getElementById(rulesId).textContent + "\n" + call, globals);
-  }
-  // A post's words never change, so they are computed once per post text and reused for every question
-  const wordCache = new Map();
-  function wordsOf(text) {
-    if (!wordCache.has(text)) wordCache.set(text, lainRun("lain-rules", "aiWords(text);", { text: text, stop: AI_STOP }));
-    return wordCache.get(text);
-  }
-  // Fills the cache for all posts that are not cached yet, in one rules run (the rules are read once, not once per post)
-  function primeWords(entries) {
-    const missing = [...new Set(entries.map(e => e.text).filter(t => t && !wordCache.has(t)))];
-    if (!missing.length) return;
-    const lists = lainRun("lain-rules", "allWords(texts);", { texts: missing, stop: AI_STOP });
-    missing.forEach((t, i) => wordCache.set(t, lists[i]));
-  }
-  function lainAnswer(question, entries) {
-    primeWords(entries);
-    return lainRun("lain-rules", "lainAnswer(question, entries);", { question: question, entries: entries, stop: AI_STOP, aiTag: AI_TAG, lainMarker: "\u{1F469}\u{1F3FB}Lain:", wordsOf: wordsOf });
-  }
-
-
-  // Games: "@👩🏻💻" starts a game menu. The state lives in the "game" field of Lain's last reply.
-  const GAME_TAG = /^\s*@\u{1F469}\u{1F3FB}\u{1F4BB}\s*$/u;
-  const LAIN_PREFIX = "\u{1F469}\u{1F3FB}Lain: ";
-  const GUESS_MAX_TURNS = 10;
-  // Game state of the newest Lain reply (null when that reply is not part of a game)
-  function lastLainGame(entries) {
-    for (let i = entries.length - 1; i >= 0; i--) {
-      const t = entries[i].text || "";
-      if (t.startsWith("\u{1F469}\u{1F3FB}Lain:")) return entries[i].game || null;
-    }
-    return null;
-  }
-  // One answer of the game. Returns the reply text and the new game state.
-  // Game rules run in LainJS, see the lain-game block
-  function playGame(game, text) {
-    return lainRun("lain-game", "playGame(game, text);", { game: game, text: text, GUESS_MAX_TURNS: GUESS_MAX_TURNS, Math: Math });
-  }
-
   // LainScript for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
   function addInlineLainScript(parent, s) {
     const pattern = /(\|\|[^|\n]+\|\||\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|@[\p{L}\p{N}_]{1,32}|#[\p{L}\p{N}_]{1,32})/gu;
@@ -1177,7 +990,7 @@ function playGame(game, text) {
   function openTagPage(sign, name) {
     const key = name.toLowerCase();
     document.querySelectorAll(".codeFull").forEach((p) => p.remove()); // replaces an open page
-    const posts = loadEntries().filter((e) => e.text && !e.text.startsWith(LAIN_PREFIX) && tagsOf(e.text, sign).includes(key)).reverse();
+    const posts = loadEntries().filter((e) => e.text && tagsOf(e.text, sign).includes(key)).reverse();
     const page = document.createElement("div");
     page.className = "mentionPage";
     const title = document.createElement("div");
@@ -2094,7 +1907,7 @@ function playGame(game, text) {
   async function backupFiles() {
     const files = [];
     const text = new TextEncoder();
-    const posts = loadEntries().filter((e) => !(e.text && e.text.startsWith(LAIN_PREFIX)));
+    const posts = loadEntries();
     // A text post is also saved as a file; that copy is in posts/, so it is not listed twice
     const postFiles = new Set(posts.map((e) => e.ls).filter(Boolean));
     let missing = 0;
@@ -2189,7 +2002,7 @@ function playGame(game, text) {
     rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
     if (key !== "media" && key !== "codes") return rows;
     const fromPosts = [];
-    for (const e of loadEntries().filter((x) => !(x.text && x.text.startsWith(LAIN_PREFIX))).reverse()) {
+    for (const e of loadEntries().reverse()) {
       const when = e.time || "";
       if (key === "codes") {
         codeBlocksOf(e.text).forEach((code) => fromPosts.push(["Code in post " + when + ".lc", code]));
@@ -2624,8 +2437,6 @@ function playGame(game, text) {
     const text = messageBox.value.trim();
     if (!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) return false;
 
-    // "@lain" at the start: the question (without the trigger and a leading "Claude") is answered from older posts
-    const aiQuery = editIndex === null && AI_TAG.test(text) && !GAME_TAG.test(text) ? text.replace(AI_TAG, "").replace(/^claude\s+/i, "").trim() : "";
 
     const entries = loadEntries();
     if (editIndex !== null && !entries[editIndex]) {
@@ -2650,27 +2461,6 @@ function playGame(game, text) {
     }
     // Only a text-only post is kept as a LainScript file (pictures, videos and PDFs stay out)
     if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) entry.ls = lsNameNow();
-    const isGameStart = editIndex === null && GAME_TAG.test(text);
-    const lastGame = editIndex === null ? lastLainGame(entries) : null;
-    // A game turn needs text; a photo or video post is a normal post
-    const inGame = editIndex === null && !isGameStart && !aiQuery && !!text && !!lastGame && (lastGame.stage === "menu" || lastGame.stage === "playing");
-    let answer = null;
-    let answerGame = null;
-    if (isGameStart) {
-      answer = "Which game do you want to play?";
-      answerGame = { stage: "menu" };
-    } else if (inGame) {
-      const turn = playGame(lastGame, text);
-      answer = turn.text;
-      answerGame = turn.game;
-    } else if (aiQuery) {
-      answer = lainAnswer(aiQuery, entries);
-    }
-    if (answer !== null) {
-      const reply = { time: now(), text: LAIN_PREFIX + "\u201C" + answer + "\u201D", emojis: [], photo: null, video: null };
-      if (answerGame) reply.game = answerGame;
-      entries.push(reply);
-    }
     if (!saveEntries(entries)) return false;
     if (entries.includes(entry) && (entry.ls || replaced)) keepTextFile(entry, replaced);
     clearComposer();

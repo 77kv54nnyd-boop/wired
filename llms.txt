@@ -2,13 +2,10 @@
 
 > Wired is a small, offline micro-posting web app. It runs as one web page with no server and no account. Posts are saved only in the browser on the device.
 
-## Documentation
+## Pages
 
-- [User documentation](doc.md): writing posts, search, LainScript, talking to Lain, the number game, Script files, mentions and hashtags.
-- [Frequently asked questions](faq.md): storage, size limits, Home Screen installation, mentions and hashtags.
-- [Emoji table](emoji_table.md): all emoji Wired understands and their words.
-
-## Legal
-
-- [Lain License 1.0](license.md): free for non-commercial use, private modifications only.
-- [Disclaimer](disclaimer.md): Wired is under heavy development.
+- [Wired](https://77kv54nnyd-boop.github.io/wired/wired.html): the app.
+- [Documentation](https://77kv54nnyd-boop.github.io/wired/doc.html): writing posts, search, LainScript, Script files, mentions and hashtags.
+- [Frequently asked questions](https://77kv54nnyd-boop.github.io/wired/faq.html): storage, size limits, Home Screen installation.
+- [Disclaimer](https://77kv54nnyd-boop.github.io/wired/disclaimer.html): Wired is under heavy development.
+- [Source code and licence](https://github.com/77kv54nnyd-boop/wired): Lain License 1.0, free for non-commercial use, private modifications only.
