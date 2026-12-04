@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.168**
+Current version: **Layer:01 0.1.171**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -15,6 +15,8 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 | File | Purpose |
 | --- | --- |
 | `wired.html` | The app. The script is in this file. Its styles are in `lain.css`, and it loads the database code from `lain.js`. Keep both files together. |
+| `theme.js` | The theme script: applies the light or dark choice before the page is drawn. |
+| `wired.js` | The app script: posts, editor, search, settings and backup. Loaded by `wired.html`. |
 | `lain.css` | LainCSS: the colour palette (named after the tiles of the Ugly Artist Game Studio palette) and the styles of all pages. Every page links to it. |
 | `doc.html` | The user documentation, linked from the Settings menu in the app. |
 | `llms.txt` | Index of the public pages, for AI tools (the llms.txt convention). |
