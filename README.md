@@ -29,6 +29,7 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 | `lainpdf.mjs`, `lainpdf.worker.mjs` | LainPDF: the PDF library (pdf.js 6.2.108, Apache-2.0) that draws the first page of a PDF post. Loaded only when a PDF post is shown. |
 | `LICENSE` | The Lain License 1.0. |
 | `faq.html` | Frequently asked questions, linked from the Settings menu in the app. |
+| `disclaimer.html` | The disclaimer page. |
 | `NOTICE.txt` | Notice for the third-party software used (LainPDF). |
 | `logo.svg` | The Wired logo as a vector image. The app does not use it. |
 
@@ -61,12 +62,13 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 ## Features
 
 - **Posts:** text, one photo, one video, one sound file or one PDF per post. A sound file (mp3, m4a, aac, wav or ogg, up to 8 MB) shows its cover, title, artist, album, year and length, with a play button. A PDF is up to 1 MB. A PDF post shows the first page as a picture, and the "Open PDF" link opens the whole file. A video post shows its first frame as a picture. Each post shows its date and time, and a line with the character count and an estimated token count.
-- **Editing and deleting:** tap a post to edit it. Swipe a post to the left to reveal the delete button.
+- **Editing and deleting:** tap a post to open it in the full-screen editor. Save there to change it. Swipe a post to the left to reveal the delete button. The post button in the composer only posts new posts.
 - **Search:** the search button filters posts by text.
 - **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
 - **Backup:** the settings menu item Backup saves all your files (posts, their photos, videos, sound files and PDFs, and Script files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`.
+- **Restore backup:** the settings menu item Restore backup adds the posts and Script files of an earlier backup ZIP to this device. Existing posts stay. Restore each backup only once: media posts are added again if the same backup is restored twice.
 - **Script files:** the settings menu opens a page with four subpages: LainTexts, LainCodes, LainArchive (old versions of edited posts) and LainMedia (pictures, videos, sound files and PDFs of the posts and uploaded media).
-- **Settings:** the gear button opens a menu with Light mode, Dark mode, Script files, Backup, Docs, GitHub and FAQ. Light and dark mode are the default for most users. The choice is saved in this browser and is also used on the documentation pages.
+- **Settings:** the gear button opens a menu with Light mode, Dark mode, Script files, Backup, Restore backup, Docs, GitHub and FAQ. Without a choice, the setting of your device is used. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.
 
 ## Technical notes
@@ -74,6 +76,8 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - Everything runs offline in the browser. There are no external scripts. The stylesheet is `lain.css` and the database code is `lain.js`, both next to the pages.
 - Photos are shrunk to a maximum of 900 px before saving. Videos are limited to 1.5 MB, sound files to 8 MB and PDFs to 1 MB, because browser storage is limited. Media is stored as Blobs in LainDB, and each post keeps only a reference to each file.
 - Saved posts are never overwritten if they cannot be read. The app shows an error instead.
+- A failed save puts the list, the composer text and the attachment back as they were, and shows an error.
+- The page sets a Content Security Policy. Scripts are loaded only from the app's own files, so no inline script runs.
 
 ## How it was made
 
@@ -81,7 +85,7 @@ Wired is a vibe coding project, built with Claude Haiku 5.5 by Anthropic. The co
 
 ## Testing
 
-Tests were run in headless Chromium with Playwright: 50 engine unit tests, and checks of PDF attachments and the character and token counts. Safari on iPhone has not been fully tested yet.
+Tests were run in headless Chromium with Playwright. They cover saving, editing and deleting posts, attachments (pictures, videos, sound files and PDFs), search, the character and token counts, the settings menu, the Backup and Restore backup functions (including deflated ZIP files), the Content Security Policy and the failure paths of saving and of moving posts to the database. Safari on iPhone has not been fully tested yet.
 
 ## License
 
