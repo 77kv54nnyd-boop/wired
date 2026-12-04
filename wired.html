@@ -25,7 +25,7 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.166">
+<link rel="stylesheet" href="lain.css?v=0.1.167">
 <script>
   // Settings: the chosen look (light or dark) is saved in this browser. Without a choice, the device setting is used.
   (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* storage blocked: the device setting is used */ } })();
@@ -35,7 +35,7 @@
 <h1 class="srOnly">Wired</h1>
 <noscript><p>Wired needs JavaScript to run. Posts are saved only in this browser on this device, and nothing is sent to a server. <a href="doc.html">Read the documentation</a> or the <a href="faq.html">FAQ</a>.</p></noscript>
 <header class="topBar">
-  <div class="brand"><span class="wordmark">Wired</span><span class="topVersion" id="version"></span></div>
+  <div class="brand"><svg class="brandLogo" viewBox="40 28 162 186" aria-hidden="true" focusable="false"><circle cx="116" cy="138" r="62" fill="none" stroke="currentColor" stroke-width="27"/><path d="M163 99 Q168 62 190 40" fill="none" stroke="currentColor" stroke-width="24" stroke-linecap="round"/></svg><span class="wordmark">Wired</span><span class="topVersion" id="version"></span></div>
   <div class="topTools">
     <button class="plus-btn" id="searchBtn" aria-label="Search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
@@ -149,10 +149,10 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.166"></script>
+<script src="lain.js?v=0.1.167"></script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.166";
+  const APP_VERSION = "0.1.167";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
