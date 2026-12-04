@@ -217,6 +217,16 @@ html.doc-page, html.doc-page body { height: auto; }
   a.menu-item { text-decoration: none; box-sizing: border-box; }
   .brand { display: flex; align-items: baseline; gap: 8px; }
   .topVersion { font-size: 12px; color: var(--muted); }
+  /* Full-screen editor of a post */
+  .editPanel { position: fixed; inset: 0; z-index: 60; background: var(--bg); color: var(--text); display: flex; flex-direction: column; gap: 12px; padding: 16px; box-sizing: border-box; font-family: -apple-system, sans-serif; }
+  .editPanel[hidden] { display: none; }
+  .editBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .editTitle { font-size: 17px; font-weight: 600; }
+  .editSave { height: 40px; padding: 0 18px; border-radius: 12px; border: none; background: var(--btn-bg); color: var(--btn-text); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
+  .editSave:disabled { background: var(--btn-disabled); cursor: default; }
+  #editArea { flex: 1 1 auto; min-height: 0; width: 100%; box-sizing: border-box; resize: none; border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-family: inherit; font-size: 17px; line-height: 24px; color: var(--text); background: var(--card); outline: none; }
+  .editPreviews { flex: none; }
+  .editPreviews .preview { margin-bottom: 8px; }
   .appFooter { text-align: center; color: var(--muted); font-size: 12px; margin: 0 0 4px; }
   .empty { color: var(--muted); text-align: center; margin-top: 30px; }
   .searchOverlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: var(--app-h, 100dvh); transform: translateZ(0); background: var(--bg); padding: 16px; overflow: hidden; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; }

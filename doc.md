@@ -13,7 +13,7 @@ Wired is a small, offline micro-posting app. This page explains how to write, ed
 - **Post header:** the date and time, and on the right a *Share* button (Chevron ›, opens the iPhone share sheet with the post's text and its picture, video, PDF or sound file, so you can send them to another app, such as Claude), a *Copy* button (copies the post text), a download button and a full-screen button (shows the post full screen). The download button saves the post's picture, video, PDF or sound file, or a text-only post as its LainScript file. A line separates the header, the text and the Tokens and Chars line.
 - **Arrow (↑, orange):** saves your post. It appears at the bottom of the list, with the newest post closest to the text box.
 
-**Edit a post:** tap it. Its text loads into the text box. Change it and save. The post shows *Edited* and the new time only if the text, photo, video, PDF or sound file really changed.
+**Edit a post:** tap it. It opens full screen. Change the text and tap *Save*; the back button cancels. The post button in the text box only sends new posts. The post shows *Edited* and the new time only if the text, photo, video, PDF or sound file really changed.
 
 **Delete a post:** swipe it to the left and tap the red trash button.
 

@@ -25,7 +25,7 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.164">
+<link rel="stylesheet" href="lain.css?v=0.1.165">
 <script>
   // Settings: the chosen look (light or dark) is saved in this browser. Without a choice, the device setting is used.
   (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* storage blocked: the device setting is used */ } })();
@@ -58,6 +58,15 @@
 </header>
 <div id="postList"></div>
 
+<div class="editPanel" id="editPanel" hidden>
+  <div class="editBar">
+    <button class="plus-btn" id="editClose" aria-label="Cancel editing"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="editTitle">Edit post</span>
+    <button class="editSave" id="editSave" type="button">Save</button>
+  </div>
+  <textarea id="editArea" aria-label="Post text"></textarea>
+  <div class="editPreviews" id="editPreviews"></div>
+</div>
 <div class="composer" id="composer">
   <div class="preview" id="previewVideoBox">
     <button class="circleX" id="removeVideoBtn" aria-label="Remove video">
@@ -91,7 +100,7 @@
     </button>
   </div>
 
-  <div class="composerBar">
+  <div class="composerBar" id="composerBar">
     <div class="plus-wrap">
       <button class="plus-btn" id="plusBtn" aria-label="More options" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -140,7 +149,7 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.164"></script>
+<script src="lain.js?v=0.1.165"></script>
 <script type="text/lainjs" id="lain-rules">
 const SUBJECT_BEFORE = /\b(when|if|that|because|while|since|until|as|than|do|does|did|can|could|will|would|should|are|were|have|has|am|why|how|where|what|who)$/i;
 function aiWords(s) {
@@ -282,11 +291,18 @@ function playGame(game, text) {
 </script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.164";
+  const APP_VERSION = "0.1.165";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
   const errorMsg = document.getElementById("errorMsg");
+  const composerEl = document.getElementById("composer");
+  const composerBar = document.getElementById("composerBar");
+  const editPanel = document.getElementById("editPanel");
+  const editArea = document.getElementById("editArea");
+  const editSave = document.getElementById("editSave");
+  const editClose = document.getElementById("editClose");
+  const editPreviews = document.getElementById("editPreviews");
   const sendBtn = document.getElementById("sendBtn");
   const postList = document.getElementById("postList");
 
@@ -1660,13 +1676,43 @@ function playGame(game, text) {
     stickToBottom = true;
   }
 
-  // Load an entry back into the form so it can be corrected and saved again
+  // The full-screen editor: the text of a post, and its photo, video, PDF and sound file, can be changed and saved here
+  function openEditor(text) {
+    editArea.value = text;
+    editPreviews.append(previewVideoBox, preview, previewPdfBox, previewAudioBox);
+    errorMsg.textContent = "";
+    updateEditSave();
+    editPanel.hidden = false;
+  }
+  function closeEditor() {
+    editPanel.hidden = true;
+    composerEl.insertBefore(previewVideoBox, errorMsg);
+    composerEl.insertBefore(preview, composerBar);
+    composerEl.insertBefore(previewPdfBox, composerBar);
+    composerEl.insertBefore(previewAudioBox, composerBar);
+  }
+  // Save is only possible when the post still has text or an attachment
+  function updateEditSave() {
+    editSave.disabled = !editArea.value.trim() && !currentPhoto && !currentVideo && !currentPdf && !currentAudio;
+  }
+  editArea.addEventListener("input", updateEditSave);
+  editSave.addEventListener("click", () => {
+    messageBox.value = editArea.value;
+    if (!saveText()) return;
+    closeEditor();
+  });
+  editClose.addEventListener("click", () => {
+    clearComposer();
+    closeEditor();
+  });
+
+  // Open an entry in the editor so it can be corrected and saved again
   function editEntry(index) {
     const e = loadEntries()[index];
     if (!e) return;
     editIndex = index;
     // Older entries kept their emoji in a separate list, so join them back into the text
-    messageBox.value = [e.text || "", ...(e.emojis || [])].filter(Boolean).join(" ");
+    const editText = [e.text || "", ...(e.emojis || [])].filter(Boolean).join(" ");
     currentPhoto = e.photo || null;
     currentVideo = e.video || null;
     currentVideoThumb = safeMedia(e.videoThumb, "image") || null;
@@ -1694,7 +1740,7 @@ function playGame(game, text) {
       previewImage.src = "";
     }
     updateState();
-    window.scrollTo(0, 0);
+    openEditor(editText);
   }
 
   function deleteEntry(index) {
@@ -2573,9 +2619,10 @@ function playGame(game, text) {
     updateState();
   });
 
-  sendBtn.addEventListener("click", () => {
+  // Saves the text box as a new post (the post button). An edited post is saved from the editor.
+  function saveText() {
     const text = messageBox.value.trim();
-    if (!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) return;
+    if (!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) return false;
 
     // "@lain" at the start: the question (without the trigger and a leading "Claude") is answered from older posts
     const aiQuery = editIndex === null && AI_TAG.test(text) && !GAME_TAG.test(text) ? text.replace(AI_TAG, "").replace(/^claude\s+/i, "").trim() : "";
@@ -2583,7 +2630,7 @@ function playGame(game, text) {
     const entries = loadEntries();
     if (editIndex !== null && !entries[editIndex]) {
       errorMsg.textContent = "This post no longer exists.";
-      return;
+      return false;
     }
     const entry = Object.assign({ time: now(), text: text, emojis: [], photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName }, audioFieldsOf(currentAudio, currentAudioMeta));
     const previousEntry = editIndex !== null ? entries[editIndex] : null;
@@ -2624,10 +2671,16 @@ function playGame(game, text) {
       if (answerGame) reply.game = answerGame;
       entries.push(reply);
     }
-    if (!saveEntries(entries)) return;
+    if (!saveEntries(entries)) return false;
     if (entries.includes(entry) && (entry.ls || replaced)) keepTextFile(entry, replaced);
-    editIndex = null;
+    clearComposer();
+    renderList(entries);
+    return true;
+  }
 
+  // Empties the text box and the attachments and leaves the edit mode
+  function clearComposer() {
+    editIndex = null;
     messageBox.value = "";
     currentPhoto = null;
     currentVideo = null;
@@ -2645,7 +2698,11 @@ function playGame(game, text) {
     previewVideoBox.style.display = "none";
     previewVideo.removeAttribute("src");
     updateState();
-    renderList(entries);
+  }
+
+  sendBtn.addEventListener("click", () => {
+    if (editIndex !== null) return; // an edited post is saved from the editor
+    saveText();
   });
 
   updateState();
