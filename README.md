@@ -32,6 +32,24 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 | `NOTICE.txt` | Notice for the third-party software used (LainPDF). |
 | `logo.svg` | The Wired logo as a vector image. The app does not use it. |
 
+## Commit titles and emoji
+
+Every commit title starts with `Wired:`, then a topic emoji, then a short title of under 50 characters. The emoji shows what kind of change the commit is:
+
+| Emoji | Topic | Use it for |
+| --- | --- | --- |
+| 🛠️ | Patch | A small fix or repair |
+| 🐞 | Bug | A bug that was found and fixed |
+| ⚡️ | Issue | A problem that needs attention, or a performance problem |
+| 📲 | Update | A new version or a visible change to the app |
+| 🪬 | Security | A security fix or a security check |
+| ✨ | Feature | A new function |
+| 📚 | Docs | Changes to the documentation or FAQ pages |
+| 🧪 | Test | New or changed tests |
+| ♻️ | Refactor | Code is reorganised, but the behaviour stays the same |
+
+Example: `Wired: 🐞 Fixed a bad save bug`
+
 ## Running it
 
 1. Open `wired.html` in a modern browser (Safari on iPhone works).
