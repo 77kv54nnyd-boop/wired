@@ -155,12 +155,13 @@ html.doc-page, html.doc-page body { height: auto; }
   .send-btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: none; background: var(--send, #ea580c); color: var(--send-ink, #ffffff); display: flex; align-items: center; justify-content: center; }
   .send-btn:disabled { background: var(--btn-disabled); }
   .send-btn svg { width: 20px; height: 20px; }
-  /* Composer: one row with the plus button, the text box and the send button */
-  .composer { padding: 10px; }
-  .composerBar { margin-top: 0; align-items: flex-end; gap: 8px; }
-  .composerBar textarea { flex: 1 1 0; min-width: 0; width: auto; min-height: 44px; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); font-size: 17px; line-height: 22px; }
-  .composerBar .plus-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
-  .composerBar .send-btn { width: 44px; height: 44px; }
+  /* Composer: one box. The text runs across the top; the plus and send buttons sit in the row below it */
+  .composer { padding: 12px 14px 10px; border-radius: 24px; }
+  .composerBar { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "text text text" "plus gap send"; align-items: center; gap: 6px 8px; margin-top: 0; }
+  .composerBar textarea { grid-area: text; width: 100%; min-width: 0; min-height: 26px; box-sizing: border-box; padding: 4px 2px 0; border: none; border-radius: 0; background: transparent; font-size: 17px; line-height: 22px; }
+  .composerBar .plus-wrap { grid-area: plus; }
+  .composerBar .send-btn { grid-area: send; }
+  .composer .errorMsg:empty { display: none; }
 
   .errorMsg { color: var(--muted); font-size: 13px; min-height: 16px; margin-top: 4px; }
   .hiddenInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
