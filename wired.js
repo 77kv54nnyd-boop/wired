@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.171";
+  const APP_VERSION = "0.1.172";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -59,6 +59,7 @@
   fitToViewport();
   const photoBtn = document.getElementById("photoBtn");
   const fileInput = document.getElementById("fileInput");
+  const backupInput = document.getElementById("backupInput");
   const preview = document.getElementById("preview");
   const previewImage = document.getElementById("previewImage");
   const removePhotoBtn = document.getElementById("removePhotoBtn");
@@ -1437,8 +1438,8 @@
     messageBox.classList.toggle("hasVideo", currentVideo !== null);
   }
 
-  function now() {
-    const d = new Date();
+  function now(when) {
+    const d = when || new Date();
     // Format like "Fri 13. Nov 2026 @ 07:59 AM"
     const weekday = d.toLocaleDateString("en-GB", { weekday: "short" });
     const month = d.toLocaleDateString("en-GB", { month: "short" });
@@ -1806,6 +1807,140 @@
     }
   }
   document.getElementById("backupBtn").addEventListener("click", backupAll);
+
+  // Restore: reads a LainBackup ZIP (stored or deflated entries) and adds its posts and Script files.
+  // Existing posts are kept; a text post whose file is already here is not added twice.
+  // Zip64 archives are not supported.
+  async function readZip(bytes) {
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65557); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error("This file is not a backup ZIP.");
+    const count = view.getUint16(eocd + 10, true);
+    let pos = view.getUint32(eocd + 16, true);
+    const dec = new TextDecoder();
+    const out = new Map();
+    for (let n = 0; n < count; n++) {
+      if (view.getUint32(pos, true) !== 0x02014b50) throw new Error("The backup ZIP is damaged.");
+      const method = view.getUint16(pos + 10, true);
+      const size = view.getUint32(pos + 20, true);
+      const nameLen = view.getUint16(pos + 28, true);
+      const extraLen = view.getUint16(pos + 30, true);
+      const commentLen = view.getUint16(pos + 32, true);
+      const local = view.getUint32(pos + 42, true);
+      const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
+      pos += 46 + nameLen + extraLen + commentLen;
+      if (view.getUint32(local, true) !== 0x04034b50) throw new Error("The backup ZIP is damaged.");
+      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      const data = bytes.subarray(start, start + size);
+      if (method === 0) out.set(name, data);
+      else if (method === 8) {
+        if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot open this backup.");
+        const inflated = new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")));
+        out.set(name, new Uint8Array(await inflated.arrayBuffer()));
+      } else throw new Error("This backup uses a compression method that is not supported.");
+    }
+    return out;
+  }
+  const BACKUP_MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", pdf: "application/pdf" };
+  function backupMime(name) {
+    const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+    return BACKUP_MIME[ext] || "application/octet-stream";
+  }
+  function bytesToDataUrl(bytes, mime) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(fr.result);
+      fr.onerror = () => reject(fr.error);
+      fr.readAsDataURL(new Blob([bytes], { type: mime }));
+    });
+  }
+  async function restoreBackup(file) {
+    try {
+      const zip = await readZip(new Uint8Array(await file.arrayBuffer()));
+      const existing = loadEntries();
+      const known = new Set(existing.map((e) => e.ls).filter(Boolean));
+      const dec = new TextDecoder();
+      const textFiles = []; // [name, text] for the scripts store
+      const textPosts = []; // text-only posts, named by their save time
+      const mixed = new Map(); // post_NNNN -> entry with media
+      const archiveRows = []; // [name, store, value]
+      let skipped = 0;
+      const mixedOf = (id) => {
+        if (!mixed.has(id)) mixed.set(id, { id: id, text: "", media: {} });
+        return mixed.get(id);
+      };
+      for (const [name, bytes] of zip) {
+        let m;
+        if (name.includes("..") || name.startsWith("/")) { skipped += 1; continue; }
+        if ((m = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.lt$/.exec(name))) {
+          const file = name.slice(6);
+          if (known.has(file)) continue;
+          const d = m[1], t = m[2];
+          const when = new Date(+d.slice(4), +d.slice(2, 4) - 1, +d.slice(0, 2), +t.slice(0, 2), +t.slice(2, 4), +t.slice(4, 6));
+          const text = dec.decode(bytes);
+          textFiles.push([file, text]);
+          textPosts.push({ time: now(when), text: text, emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: file });
+        } else if ((m = /^posts\/(post_\d{4})\.lt$/.exec(name))) {
+          mixedOf(m[1]).text = dec.decode(bytes);
+        } else if ((m = /^posts\/(post_\d{4})_(picture|video|sound|pdf)(\.[A-Za-z0-9]+)?$/.exec(name))) {
+          mixedOf(m[1]).media[m[2]] = { bytes: bytes, name: name.slice(name.lastIndexOf("/") + 1) };
+        } else if ((m = /^ScriptFiles\/(scripts|lm|LainArchive)\/(.+)$/.exec(name))) {
+          archiveRows.push([m[2], m[1], bytes]);
+        } else {
+          skipped += 1;
+        }
+      }
+      // Media and text of the posts that have a picture, video, sound or PDF
+      const mixedPosts = [];
+      for (const id of [...mixed.keys()].sort()) {
+        const item = mixed.get(id);
+        const e = { time: now(), text: item.text, emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "" };
+        const m = item.media;
+        if (m.picture) e.photo = await bytesToDataUrl(m.picture.bytes, backupMime(m.picture.name));
+        if (m.video) e.video = await bytesToDataUrl(m.video.bytes, backupMime(m.video.name));
+        if (m.sound) { e.audio = await bytesToDataUrl(m.sound.bytes, backupMime(m.sound.name)); e.audioName = m.sound.name; }
+        if (m.pdf) { e.pdf = await bytesToDataUrl(m.pdf.bytes, "application/pdf"); e.pdfName = "PDF from backup"; }
+        mixedPosts.push(e);
+      }
+      // Script files: a file already in LainDB is kept, not overwritten
+      let restoredFiles = 0;
+      for (const [file, text] of textFiles) {
+        await LainDB.put(file, text, "scripts");
+        restoredFiles += 1;
+      }
+      for (const [name, store, bytes] of archiveRows) {
+        const had = await LainDB.get(name, store).catch(() => undefined);
+        if (had !== undefined) continue;
+        if (store === "lm") await LainDB.put(name, { mime: backupMime(name), data: new Blob([bytes], { type: backupMime(name) }) }, "lm");
+        else await LainDB.put(name, dec.decode(bytes), store);
+        restoredFiles += 1;
+      }
+      const fresh = [...textPosts, ...mixedPosts];
+      if (fresh.length > 0) {
+        if (!saveEntries(existing.concat(fresh), () => renderList())) return;
+        renderList();
+      }
+      const parts = [];
+      parts.push(fresh.length + (fresh.length === 1 ? " post" : " posts") + " restored");
+      parts.push(restoredFiles + (restoredFiles === 1 ? " Script file" : " Script files") + " restored");
+      if (skipped) parts.push(skipped + " entries skipped");
+      alert(parts.join(", ") + ".");
+    } catch (err) {
+      alert("Restore failed: " + (err && err.message ? err.message : err));
+    }
+  }
+  document.getElementById("restoreBtn").addEventListener("click", () => {
+    closeSettings();
+    backupInput.click();
+  });
+  backupInput.addEventListener("change", () => {
+    const file = backupInput.files && backupInput.files[0];
+    backupInput.value = "";
+    if (file) restoreBackup(file);
+  });
 
   // The Script files page: an index of the four groups, and one subpage per group
   const scriptsTitle = document.querySelector(".scriptsTitle");
