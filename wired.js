@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.173";
+  const APP_VERSION = "0.1.174";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1792,8 +1792,130 @@
     }
     return { files: files, missing: missing };
   }
+  // Encrypted backups: PBKDF2-SHA256 turns the password into an AES-256-GCM key; GCM also checks the file.
+  // File layout: "LAINENC1" (8 bytes), iterations (4 bytes, big-endian), salt (16), IV (12), then the encrypted ZIP
+  // with its 16-byte tag. The first 40 bytes are used as authenticated data, so a changed header fails too.
+  const BACKUP_MAGIC = "LAINENC1";
+  const BACKUP_HEADER = 40;
+  const BACKUP_ITERATIONS = 600000;
+  const BACKUP_MIN_ITERATIONS = 100000;
+  const BACKUP_MAX_ITERATIONS = 2000000;
+  function isEncryptedBackup(bytes) {
+    if (bytes.length < BACKUP_HEADER + 16) return false;
+    return new TextDecoder().decode(bytes.subarray(0, 8)) === BACKUP_MAGIC;
+  }
+  async function deriveBackupKey(password, salt, iterations, usage) {
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, [usage]);
+  }
+  async function encryptBackup(bytes, password) {
+    const header = new Uint8Array(BACKUP_HEADER);
+    header.set(new TextEncoder().encode(BACKUP_MAGIC), 0);
+    new DataView(header.buffer).setUint32(8, BACKUP_ITERATIONS, false);
+    crypto.getRandomValues(header.subarray(12, 28));
+    crypto.getRandomValues(header.subarray(28, 40));
+    const key = await deriveBackupKey(password, header.subarray(12, 28), BACKUP_ITERATIONS, "encrypt");
+    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: header.subarray(28, 40), additionalData: header, tagLength: 128 }, key, bytes));
+    const out = new Uint8Array(BACKUP_HEADER + cipher.length);
+    out.set(header, 0);
+    out.set(cipher, BACKUP_HEADER);
+    return out;
+  }
+  async function decryptBackup(bytes, password) {
+    if (!isEncryptedBackup(bytes)) throw new Error("This file is not an encrypted backup.");
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const iterations = view.getUint32(8, false);
+    if (iterations < BACKUP_MIN_ITERATIONS || iterations > BACKUP_MAX_ITERATIONS) throw new Error("The backup is damaged.");
+    const header = bytes.subarray(0, BACKUP_HEADER);
+    const key = await deriveBackupKey(password, bytes.subarray(12, 28), iterations, "decrypt");
+    try {
+      return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(28, 40), additionalData: header, tagLength: 128 }, key, bytes.subarray(BACKUP_HEADER)));
+    } catch {
+      const err = new Error("Wrong password, or the backup is damaged.");
+      err.wrongPassword = true;
+      throw err;
+    }
+  }
+  // A dialog with an optional checkbox and password fields. Resolves to null when cancelled,
+  // otherwise to { password, encrypt }.
+  function askDialog(cfg) {
+    const wrap = document.getElementById("dialogWrap");
+    const check = document.getElementById("dialogCheck");
+    const checkRow = document.getElementById("dialogCheckRow");
+    const pass = document.getElementById("dialogPass");
+    const pass2 = document.getElementById("dialogPass2");
+    const note = document.getElementById("dialogNote");
+    const error = document.getElementById("dialogError");
+    const ok = document.getElementById("dialogOk");
+    const cancel = document.getElementById("dialogCancel");
+    document.getElementById("dialogTitle").textContent = cfg.title;
+    document.getElementById("dialogText").textContent = cfg.text;
+    document.getElementById("dialogCheckLabel").textContent = cfg.checkLabel || "";
+    checkRow.hidden = !cfg.checkLabel;
+    check.checked = !!cfg.checkDefault;
+    ok.textContent = cfg.okLabel;
+    cancel.textContent = "Cancel";
+    const encrypting = () => (cfg.checkLabel ? check.checked : true);
+    // Without the box ticked there is no password: the fields are cleared and disabled
+    const sync = () => {
+      const on = encrypting();
+      pass.disabled = !on;
+      pass2.disabled = !on;
+      pass.hidden = !on;
+      pass2.hidden = !on || !cfg.passTwice;
+      if (!on) { pass.value = ""; pass2.value = ""; }
+      note.textContent = cfg.checkLabel ? (on ? cfg.noteOn : cfg.noteOff) : "";
+      error.textContent = "";
+    };
+    sync();
+    error.textContent = cfg.error || "";
+    return new Promise((resolve) => {
+      const onCheck = () => sync();
+      const onOk = () => {
+        if (!encrypting()) return finish({ password: "", encrypt: false });
+        if (pass.value.length < cfg.minLength) { error.textContent = cfg.tooShort; return; }
+        if (cfg.passTwice && pass.value !== pass2.value) { error.textContent = "The two passwords do not match."; return; }
+        finish({ password: pass.value, encrypt: true });
+      };
+      const onCancel = () => finish(null);
+      const onKey = (ev) => {
+        if (ev.key === "Escape") onCancel();
+        else if (ev.key === "Enter" && ev.target.tagName === "INPUT") onOk();
+      };
+      const finish = (result) => {
+        wrap.hidden = true;
+        check.removeEventListener("change", onCheck);
+        ok.removeEventListener("click", onOk);
+        cancel.removeEventListener("click", onCancel);
+        wrap.removeEventListener("keydown", onKey);
+        pass.value = "";
+        pass2.value = "";
+        resolve(result);
+      };
+      check.addEventListener("change", onCheck);
+      ok.addEventListener("click", onOk);
+      cancel.addEventListener("click", onCancel);
+      wrap.addEventListener("keydown", onKey);
+      wrap.hidden = false;
+      (encrypting() && !pass.hidden ? pass : ok).focus();
+    });
+  }
+  const BACKUP_DIALOG = {
+    title: "Backup",
+    text: "Save all your posts and files in one file.",
+    checkLabel: "Encrypt this backup with a password",
+    checkDefault: false,
+    passTwice: true,
+    okLabel: "Create backup",
+    minLength: 8,
+    tooShort: "Use at least 8 characters.",
+    noteOn: "Keep this password safe. Without it the backup cannot be opened, and it cannot be recovered.",
+    noteOff: "This backup is not encrypted and has no password. Anyone who gets the file can read it."
+  };
   async function backupAll() {
     closeSettings();
+    const choice = await askDialog(BACKUP_DIALOG);
+    if (!choice) return;
     try {
       const { files, missing } = await backupFiles();
       if (files.length === 0) { alert("There are no files to back up yet."); return; }
@@ -1801,7 +1923,15 @@
       const d = new Date();
       const p2 = (x) => String(x).padStart(2, "0");
       const stamp = p2(d.getDate()) + p2(d.getMonth() + 1) + d.getFullYear() + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
-      await shareOrDownload(new File([makeZip(files.map(([name, data]) => ({ name, data })))], "lainBackup_" + stamp + ".zip", { type: "application/zip" }));
+      const zip = makeZip(files.map(([name, data]) => ({ name, data })));
+      let out;
+      if (choice.encrypt) {
+        const bytes = await encryptBackup(new Uint8Array(await zip.arrayBuffer()), choice.password);
+        out = new File([bytes], "lainBackup_" + stamp + ".enc", { type: "application/octet-stream" });
+      } else {
+        out = new File([zip], "lainBackup_" + stamp + ".zip", { type: "application/zip" });
+      }
+      await shareOrDownload(out);
     } catch (err) {
       alert("Backup failed: " + (err && err.message ? err.message : err));
     }
@@ -1859,7 +1989,25 @@
   }
   async function restoreBackup(file) {
     try {
-      const zip = await readZip(new Uint8Array(await file.arrayBuffer()));
+      let bytes = new Uint8Array(await file.arrayBuffer());
+      if (isEncryptedBackup(bytes)) {
+        // A damaged header is reported before the password is asked for
+        const iterations = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(8, false);
+        if (iterations < BACKUP_MIN_ITERATIONS || iterations > BACKUP_MAX_ITERATIONS) throw new Error("The backup is damaged.");
+        let error = "";
+        for (;;) {
+          const choice = await askDialog({ title: "Encrypted backup", text: "This backup is encrypted. Enter its password to restore it.", checkLabel: null, passTwice: false, okLabel: "Restore", minLength: 1, tooShort: "Enter the password.", error: error });
+          if (!choice) return;
+          try {
+            bytes = await decryptBackup(bytes, choice.password);
+            break;
+          } catch (err) {
+            if (!err.wrongPassword) throw err;
+            error = err.message;
+          }
+        }
+      }
+      const zip = await readZip(bytes);
       const existing = loadEntries();
       const known = new Set(existing.map((e) => e.ls).filter(Boolean));
       const dec = new TextDecoder();

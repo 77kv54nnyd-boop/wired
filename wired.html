@@ -26,8 +26,8 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.173">
-<script src="theme.js?v=0.1.173"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.174">
+<script src="theme.js?v=0.1.174"></script>
 </head>
 <body>
 <h1 class="srOnly">Wired</h1>
@@ -110,7 +110,7 @@
       </div>
     </div>
     <input type="file" id="fileInput" accept="image/*,video/*,application/pdf" class="hiddenInput">
-    <input type="file" id="backupInput" accept=".zip,application/zip" class="hiddenInput">
+    <input type="file" id="backupInput" accept=".zip,.enc,application/zip,application/octet-stream" class="hiddenInput">
     <input type="file" id="soundInput" accept=".mp3,.m4a,.aac,.wav,.ogg,audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg" class="hiddenInput">
     <textarea id="messageBox" rows="1" placeholder="Write a post…"></textarea>
     <button class="send-btn" id="sendBtn" disabled aria-label="Save">
@@ -121,6 +121,21 @@
 
 <footer class="appFooter">Wired (c) 2026 by rnk4k5, All rights reserved</footer>
 
+<div class="dialogWrap" id="dialogWrap" hidden>
+  <div class="dialogBox" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+    <h2 class="dialogTitle" id="dialogTitle"></h2>
+    <p class="dialogText" id="dialogText"></p>
+    <label class="dialogCheck" id="dialogCheckRow"><input type="checkbox" id="dialogCheck"> <span id="dialogCheckLabel"></span></label>
+    <input type="password" id="dialogPass" autocomplete="new-password" placeholder="Password">
+    <input type="password" id="dialogPass2" autocomplete="new-password" placeholder="Repeat password">
+    <p class="dialogNote" id="dialogNote"></p>
+    <div class="errorMsg" id="dialogError"></div>
+    <div class="dialogButtons">
+      <button class="dialogBtn" id="dialogCancel" type="button">Cancel</button>
+      <button class="dialogBtn primary" id="dialogOk" type="button">OK</button>
+    </div>
+  </div>
+</div>
 <div class="searchOverlay" id="searchOverlay" hidden>
   <div class="searchHeader">
     <input type="text" id="searchField" placeholder="Search text" autocomplete="off">
@@ -149,7 +164,7 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.173"></script>
-<script src="wired.js?v=0.1.173" defer></script>
+<script src="lain.js?v=0.1.174"></script>
+<script src="wired.js?v=0.1.174" defer></script>
 </body>
 </html>
