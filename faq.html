@@ -24,8 +24,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/faq.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired FAQ</title>
-<link rel="stylesheet" href="lain.css?v=0.1.165">
-<link rel="alternate" type="text/markdown" href="faq.md">
+<link rel="stylesheet" href="lain.css?v=0.1.168">
 <script>
   // Settings: the chosen theme (light or dark) is saved in this browser. Without a choice, the device setting is used.
   (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* storage blocked: the device setting is used */ } })();
@@ -38,7 +37,7 @@
 
   <section class="card">
     <h2>How much space does Wired have in the browser?</h2>
-    <p>Wired stores its posts in LainDB, a part of the browser called IndexedDB, which holds much more than the old local storage. Older versions stored the posts in local storage, which on iPhone Safari is about 5 MB per website. The exact limit can vary by browser and version. Videos are kept in a separate part of the browser called IndexedDB, which is named LainDB in Wired and holds much more, so many videos fit. In practice: text posts take very little space, so thousands fit. Photos are shrunk to about 900 px before saving, so a few dozen to about a hundred fit. PDFs (up to 1 MB) take about 1.4 MB each, because they are stored as text, so only a few fit. When the storage is full, saving fails and the app shows &quot;Could not save (storage full?)&quot;. Posts that are already saved stay as they are.</p>
+    <p>Wired keeps your posts, photos, videos, sound files and PDFs in IndexedDB, a database of the browser, which is named LainDB in Wired. It holds much more than the old local storage, which on iPhone Safari is about 5 MB per website. The exact limit depends on the browser and the device.</p>
   </section>
   <section class="card">
     <h2>What is Wired?</h2>
@@ -54,7 +53,7 @@
   </section>
   <section class="card">
     <h2>What happens if I clear the website data in the browser?</h2>
-    <p>All posts are deleted. Keep a copy of anything important.</p>
+    <p>All posts are deleted. Keep a copy of anything important: use the Backup item in the settings menu.</p>
   </section>
   <section class="card">
     <h2>How do I add Wired to my Home Screen?</h2>
@@ -65,19 +64,30 @@
     <p>Photos are shrunk to a maximum of 900 px before saving. Videos are limited to 1.5 MB, sound files to 8 MB and PDFs to 1 MB, because browser storage is limited.</p>
   </section>
   <section class="card">
+    <h2>How do I edit a post?</h2>
+    <p>Tap the post. It opens in a full-screen editor. Change the text, then tap Save. Back closes the editor without saving. The arrow button in the text box only posts new posts.</p>
+  </section>
+  <section class="card">
+    <h2>How do I share or copy a post?</h2>
+    <p>The buttons in the post header are Share (the Chevron), Copy, Download and full screen. Share opens the share sheet with the text and the attachment of the post. See section 3 of the documentation.</p>
+  </section>
+  <section class="card">
     <h2>What are mentions and hashtags?</h2>
-    <p>Write @ and a name, or # and a word, in a post. The mention or hashtag becomes a link. Tap it to see every post that uses it. Lain works as a mention too: @lain. See section 10 of the documentation.</p>
+    <p>Write @ and a name, or # and a word, in a post. The mention or hashtag becomes a link. Tap it to see every post that uses it. See section 8 of the documentation.</p>
   </section>
   <section class="card">
     <h2>Where are my uploaded files and the pictures, videos, sound files and PDFs of my posts?</h2>
-    <p>Open the settings menu and tap Script files. The page has four subpages: LainTexts (text files), LainCodes (code blocks and code files), LainArchive (old versions of edited posts) and LainMedia (pictures, videos, sound files and PDFs). See section 9 of the documentation.</p>
+    <p>Open the settings menu and tap Script files. The page has four subpages: LainTexts (text files), LainCodes (code blocks and code files), LainArchive (old versions of edited posts) and LainMedia (pictures, videos, sound files and PDFs). See section 10 of the documentation.</p>
+  </section>
+  <section class="card">
+    <h2>Is there a Lain chat, a number game or an emoji table?</h2>
+    <p>No. The Lain chat, the number game and the emoji table were removed in version 0.1.166. Posts that start with <code>@lain</code> are ordinary posts.</p>
   </section>
   <section class="card">
     <h2>More pages</h2>
     <ul>
       <li><a href="doc.html">User documentation</a></li>
-      <li><a href="emoji_table.html">Emoji table</a></li>
-      <li><a href="https://github.com/77kv54nnyd-boop/wired">Lain License 1.0</a></li>
+      <li><a href="https://github.com/77kv54nnyd-boop/wired">Lain License 1.0 (GitHub)</a></li>
       <li><a href="disclaimer.html">Disclaimer</a></li>
     </ul>
   </section>

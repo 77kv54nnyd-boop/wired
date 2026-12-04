@@ -25,7 +25,7 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.167">
+<link rel="stylesheet" href="lain.css?v=0.1.168">
 <script>
   // Settings: the chosen look (light or dark) is saved in this browser. Without a choice, the device setting is used.
   (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* storage blocked: the device setting is used */ } })();
@@ -149,10 +149,10 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.167"></script>
+<script src="lain.js?v=0.1.168"></script>
 <script>
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.167";
+  const APP_VERSION = "0.1.168";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2229,12 +2229,16 @@
       player.controls = true;
       player.src = videoSrc(value.data);
       body.appendChild(player);
-    } else {
+    } else if (value.mime === "application/pdf") {
       const frame = document.createElement("iframe");
       frame.className = "scriptPdf";
       frame.title = name;
       frame.src = value.data;
       body.appendChild(frame);
+    } else {
+      const note = document.createElement("p");
+      note.textContent = "This file type cannot be shown here.";
+      body.appendChild(note);
     }
     openFullPanel(body);
   }
