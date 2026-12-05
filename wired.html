@@ -26,8 +26,8 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.175">
-<script src="theme.js?v=0.1.175"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.176">
+<script src="theme.js?v=0.1.176"></script>
 </head>
 <body>
 <h1 class="srOnly">Wired</h1>
@@ -45,7 +45,7 @@
       <div class="plus-menu" id="settingsMenu" role="menu" hidden>
         <button class="menu-item" id="themeLight" role="menuitemradio" aria-checked="false" data-theme-choice="light" data-label="Light mode">Light mode</button>
         <button class="menu-item" id="themeDark" role="menuitemradio" aria-checked="false" data-theme-choice="dark" data-label="Dark mode">Dark mode</button>
-        <button class="menu-item" id="scriptsBtn" role="menuitem">Script files</button>
+        <button class="menu-item" id="scriptsBtn" role="menuitem">Files</button>
         <button class="menu-item" id="backupBtn" role="menuitem">Backup</button>
         <button class="menu-item" id="restoreBtn" role="menuitem">Restore backup</button>
         <a class="menu-item" href="doc.html" role="menuitem">Docs</a>
@@ -94,7 +94,7 @@
       <img id="previewAudioCover" alt="" hidden>
       <span id="previewAudioName"></span>
     </div>
-    <button class="circleX" id="removeAudioBtn" aria-label="Remove sound file">
+    <button class="circleX" id="removeAudioBtn" aria-label="Remove music">
       <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="1" y1="1" x2="11" y2="11"/><line x1="11" y1="1" x2="1" y2="11"/></svg>
     </button>
   </div>
@@ -106,7 +106,7 @@
       </button>
       <div class="plus-menu" id="plusMenu" hidden>
         <button class="menu-item" id="photoBtn">Files</button>
-        <button class="menu-item" id="soundBtn">Sound file</button>
+        <button class="menu-item" id="soundBtn">Music</button>
       </div>
     </div>
     <input type="file" id="fileInput" accept="image/*,video/*,application/pdf" class="hiddenInput">
@@ -155,7 +155,7 @@
 
 <div class="searchOverlay" id="scriptsOverlay" hidden>
   <div class="scriptsHeader backLeft">
-    <span class="scriptsTitle">Script files</span>
+    <span class="scriptsTitle">Files</span>
     <span class="scriptsTools">
       <button class="plus-btn" id="scriptsUpload" aria-label="Upload text file">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9"/><path d="M7 14l5-5 5 5"/><path d="M5 4h14"/></svg>
@@ -170,7 +170,7 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.175"></script>
-<script src="wired.js?v=0.1.175" defer></script>
+<script src="lain.js?v=0.1.176"></script>
+<script src="wired.js?v=0.1.176" defer></script>
 </body>
 </html>

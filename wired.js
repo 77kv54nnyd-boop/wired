@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.175";
+  const APP_VERSION = "0.1.176";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -627,7 +627,7 @@
   // A sound file is attached like a video: its tags are read now, and the file is kept in LainDB when the post is saved
   async function attachSound(file) {
     if (file.size > MAX_AUDIO_BYTES) {
-      errorMsg.textContent = "Sound file too large (max 8 MB).";
+      errorMsg.textContent = "Music file too large (max 8 MB).";
       return;
     }
     try {
@@ -652,7 +652,7 @@
     } catch {
       currentAudio = null;
       currentAudioMeta = null;
-      errorMsg.textContent = "Could not load sound file.";
+      errorMsg.textContent = "Could not load music file.";
     }
     updateState();
   }
@@ -689,7 +689,7 @@
     meta.className = "audioMeta";
     // The title, then the artist, album and year in one row (the artist's size), then the length
     const artistRow = [e.audioArtist, e.audioAlbum, e.audioYear].filter(Boolean).join(", ");
-    [[e.audioTitle || e.audioName || "Sound file", "audioTitle"], [artistRow, "audioArtist"], [durationText(e.audioDuration), "audioInfo"]].forEach(([text, cls]) => {
+    [[e.audioTitle || e.audioName || "Music", "audioTitle"], [artistRow, "audioArtist"], [durationText(e.audioDuration), "audioInfo"]].forEach(([text, cls]) => {
       if (!text) return;
       const line = document.createElement("div");
       line.className = cls;
@@ -1078,7 +1078,7 @@
     const pdf = safePdf(e.pdf);
     if (pdf) return { src: pdf, name: e.pdfName || "document.pdf", label: "PDF" };
     const audio = safeMedia(e.audio, "audio");
-    if (audio) return { src: audio, name: e.audioName || "sound" + extOf(audio, ".mp3"), label: "sound file" };
+    if (audio) return { src: audio, name: e.audioName || "music" + extOf(audio, ".mp3"), label: "music" };
     return null;
   }
   // A picture, video, PDF or sound file of a post as a File, from its Blob or data URL
@@ -1137,7 +1137,7 @@
       tools.className = "md-codeTools";
       const copyBtn = document.createElement("button");
       copyBtn.type = "button";
-      copyBtn.setAttribute("aria-label", e.text ? "Copy post" : photoSrc ? "Copy picture" : videoFile ? "Share video" : audioFile ? "Share sound file" : "Share PDF");
+      copyBtn.setAttribute("aria-label", e.text ? "Copy post" : photoSrc ? "Copy picture" : videoFile ? "Share video" : audioFile ? "Share music" : "Share PDF");
       copyBtn.innerHTML = CODE_ICON_COPY;
       const fullBtn = document.createElement("button");
       fullBtn.type = "button";
@@ -2089,7 +2089,7 @@
       }
       const parts = [];
       parts.push(fresh.length + (fresh.length === 1 ? " post" : " posts") + " restored");
-      parts.push(restoredFiles + (restoredFiles === 1 ? " Script file" : " Script files") + " restored");
+      parts.push(restoredFiles + (restoredFiles === 1 ? " file" : " files") + " restored");
       if (skipped) parts.push(skipped + " entries skipped");
       alert(parts.join(", ") + ".");
     } catch (err) {
@@ -2164,7 +2164,7 @@
       if (safeMedia(e.photo, "image")) fromPosts.push(["Picture in post " + when, mediaValue(e.photo, "image/jpeg")]);
       if (safeMedia(e.video, "video")) fromPosts.push(["Video in post " + when, Object.assign(mediaValue(e.video, "video/mp4"), { thumb: e.videoThumb || null })]);
       if (safePdf(e.pdf)) fromPosts.push(["PDF in post " + when, mediaValue(e.pdf, "application/pdf")]);
-      if (safeMedia(e.audio, "audio")) fromPosts.push(["Sound in post " + when, Object.assign(mediaValue(e.audio, "audio/mpeg"), { thumb: e.audioCover || null })]);
+      if (safeMedia(e.audio, "audio")) fromPosts.push(["Music in post " + when, Object.assign(mediaValue(e.audio, "audio/mpeg"), { thumb: e.audioCover || null })]);
     }
     return [...fromPosts, ...rows];
   }
@@ -2215,7 +2215,7 @@
     const box = document.createElement("div");
     box.className = "scriptThumb";
     box.setAttribute("aria-hidden", "true");
-    const kind = String(value.mime || "").startsWith("video/") ? "Video" : String(value.mime || "").startsWith("image/") ? "Picture" : String(value.mime || "").startsWith("audio/") ? "Sound" : "PDF";
+    const kind = String(value.mime || "").startsWith("video/") ? "Video" : String(value.mime || "").startsWith("image/") ? "Picture" : String(value.mime || "").startsWith("audio/") ? "Music" : "PDF";
     box.__run = () => {
       thumbOf(value).then((url) => {
         const img = document.createElement("img");
@@ -2241,7 +2241,7 @@
   function previewOf(name, value) {
     if (typeof value === "object") {
       const kind = String(value.mime || "");
-      return kind.startsWith("video/") ? "Video" : kind.startsWith("image/") ? "Picture" : kind.startsWith("audio/") ? "Sound" : "PDF";
+      return kind.startsWith("video/") ? "Video" : kind.startsWith("image/") ? "Picture" : kind.startsWith("audio/") ? "Music" : "PDF";
     }
     const first = String(value).split("\n").map((l) => l.trim()).filter((l) => l && l !== "{{" && l !== "}}").join(" ")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
@@ -2256,7 +2256,7 @@
     scriptsList.textContent = "";
     document.getElementById("scriptsUpload").style.display = scriptsGroup === null ? "" : "none";
     if (scriptsGroup === null) {
-      scriptsTitle.textContent = "Script files";
+      scriptsTitle.textContent = "Files";
       for (const key of Object.keys(SCRIPT_GROUPS)) {
         const count = (await groupRows(key)).length;
         const row = document.createElement("button");
