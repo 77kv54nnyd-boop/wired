@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.177**
+Current version: **Layer:01 0.1.178**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -48,6 +48,7 @@ Every commit title starts with `Wired:`, then a topic emoji, then a short title 
 | 📚 | Docs | Changes to the documentation or FAQ pages |
 | 🧪 | Test | New or changed tests |
 | ♻️ | Refactor | Code is reorganised, but the behaviour stays the same |
+| 🎨 | Design | Colours, layout, fonts and other visual changes to the app or the pages |
 
 Example: `Wired: 🐞 Fixed a bad save bug`
 
@@ -65,6 +66,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Editing and deleting:** tap a post to open it in the full-screen editor. Save there to change it. Swipe a post to the left to reveal the delete button. The post button in the composer only posts new posts.
 - **Search:** the search button filters posts by text.
 - **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
+- **Time capsules:** the plus menu item Time capsule posts text that stays hidden until a date and time you choose (`[capsule YYYY-MM-DD HH:MM]` on the first line). It is hidden in the app only; the text is not encrypted.
 - **Backup:** the settings menu item Backup saves all your files (posts, their photos, videos, music files and PDFs, and Files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`. Tick *Encrypt this backup with a password* to save an encrypted file named `lainBackup_DDMMYYYYHHMMSS.enc` instead (AES-256-GCM, key from the password with PBKDF2-SHA256). Without a password the backup is not encrypted. A forgotten password cannot be recovered.
 - **Restore backup:** the settings menu item Restore backup adds the posts and Files of an earlier backup ZIP to this device. Existing posts stay. Encrypted backups ask for their password first. Restore each backup only once: media posts are added again if the same backup is restored twice.
 - **Files:** the settings menu opens a page with four subpages: LainTexts, LainCodes, LainArchive (old versions of edited posts) and LainMedia (pictures, videos, music files and PDFs of the posts and uploaded media).

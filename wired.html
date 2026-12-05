@@ -26,8 +26,8 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.177">
-<script src="theme.js?v=0.1.177"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.178">
+<script src="theme.js?v=0.1.178"></script>
 </head>
 <body>
 <h1 class="srOnly">Wired</h1>
@@ -107,6 +107,7 @@
       <div class="plus-menu" id="plusMenu" hidden>
         <button class="menu-item" id="photoBtn">Photos and videos</button>
         <button class="menu-item" id="soundBtn">Music</button>
+        <button class="menu-item" id="capsuleBtn">Time capsule</button>
       </div>
     </div>
     <input type="file" id="fileInput" accept="image/*,video/*,application/pdf" class="hiddenInput">
@@ -142,6 +143,20 @@
     </div>
   </div>
 </div>
+<div class="dialogWrap" id="capsuleWrap" hidden>
+  <div class="dialogBox" role="dialog" aria-modal="true" aria-labelledby="capsuleTitle">
+    <h2 class="dialogTitle" id="capsuleTitle">Time capsule</h2>
+    <p class="dialogText">The post stays hidden in the app until this date and time. It is not encrypted: anyone who can open the app's storage or a backup can read the text.</p>
+    <label class="capsuleField">Opens on <input type="date" id="capsuleDate"></label>
+    <label class="capsuleField">At <input type="time" id="capsuleTime"></label>
+    <div class="errorMsg" id="capsuleError"></div>
+    <div class="dialogButtons">
+      <button class="dialogBtn" id="capsuleRemove" type="button">No capsule</button>
+      <button class="dialogBtn" id="capsuleCancel" type="button">Cancel</button>
+      <button class="dialogBtn primary" id="capsuleOk" type="button">Set</button>
+    </div>
+  </div>
+</div>
 <div class="searchOverlay" id="searchOverlay" hidden>
   <div class="searchHeader">
     <input type="text" id="searchField" placeholder="Search text" autocomplete="off">
@@ -170,7 +185,7 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.177"></script>
-<script src="wired.js?v=0.1.177" defer></script>
+<script src="lain.js?v=0.1.178"></script>
+<script src="wired.js?v=0.1.178" defer></script>
 </body>
 </html>

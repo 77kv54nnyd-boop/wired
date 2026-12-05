@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.177";
+  const APP_VERSION = "0.1.178";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -835,6 +835,26 @@
     if (last < s.length) parent.appendChild(document.createTextNode(s.slice(last)));
   }
 
+  // Time capsule: a post whose first line is [capsule YYYY-MM-DD] or [capsule YYYY-MM-DD HH:MM] stays hidden until then
+  const CAPSULE_RE = /^\[capsule (\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?\]\n?/;
+  let nextCapsuleAt = 0; // when the first hidden post opens (0 when none is hidden)
+  function capsuleOf(text) {
+    const m = CAPSULE_RE.exec(text || "");
+    if (!m) return null;
+    const month = +m[2], day = +m[3];
+    const opens = new Date(+m[1], month - 1, day, m[4] ? +m[4] : 0, m[5] ? +m[5] : 0);
+    if (opens.getMonth() !== month - 1 || opens.getDate() !== day) return null; // not a real date
+    return { opens: opens, hasTime: !!m[4], body: text.slice(m[0].length) };
+  }
+  function capsuleLocked(text) {
+    const c = capsuleOf(text);
+    return !!c && Date.now() < c.opens.getTime();
+  }
+  // The text a post shows: without its capsule line
+  function visibleText(text) {
+    const c = capsuleOf(text);
+    return c ? c.body : (text || "");
+  }
   // The @names or #words in a text (lower case, without the sign); an @ in an address does not count
   function tagsOf(text, sign) {
     const re = sign === "@" ? /(?:^|[^\p{L}\p{N}_.&\/])@([\p{L}\p{N}_]{1,32})/gu : /(?:^|[^\p{L}\p{N}_.&\/])#([\p{L}\p{N}_]{1,32})/gu;
@@ -844,7 +864,7 @@
   function openTagPage(sign, name) {
     const key = name.toLowerCase();
     document.querySelectorAll(".codeFull").forEach((p) => p.remove()); // replaces an open page
-    const posts = loadEntries().filter((e) => e.text && tagsOf(e.text, sign).includes(key)).reverse();
+    const posts = loadEntries().filter((e) => e.text && !capsuleLocked(e.text) && tagsOf(visibleText(e.text), sign).includes(key)).reverse();
     const page = document.createElement("div");
     page.className = "mentionPage";
     const title = document.createElement("div");
@@ -865,7 +885,7 @@
       when.textContent = e.time + (e.edited ? " \u00B7 Edited" : "");
       const body = document.createElement("div");
       body.className = "text";
-      renderLainScript(body, e.text);
+      renderLainScript(body, visibleText(e.text));
       item.append(when, body);
       page.appendChild(item);
     }
@@ -1201,7 +1221,7 @@
           if (e.text) {
             const body = document.createElement("div");
             body.className = "text";
-            renderLainScript(body, e.text);
+            renderLainScript(body, visibleText(e.text));
             stack.appendChild(body);
           }
           openFullPanel(stack);
@@ -1228,14 +1248,14 @@
           if (e.text) {
             const body = document.createElement("div");
             body.className = "text";
-            renderLainScript(body, e.text);
+            renderLainScript(body, visibleText(e.text));
             stack.appendChild(body);
           }
           openFullPanel(stack);
         } else if (e.text) {
           const body = document.createElement("div");
           body.className = "text";
-          renderLainScript(body, e.text);
+          renderLainScript(body, visibleText(e.text));
           openFullPanel(body);
         } else if (pdfFile) {
           openPdfData(pdfFile);
@@ -1281,6 +1301,8 @@
   function renderList(list) {
     stopAudioTrack();
     const entries = list || loadEntries();
+    nextCapsuleAt = Math.min(...entries.map((e) => { const c = capsuleOf(e.text); return c && Date.now() < c.opens.getTime() ? c.opens.getTime() : Infinity; }));
+    if (nextCapsuleAt === Infinity) nextCapsuleAt = 0;
     postList.innerHTML = "";
     if (entries.length === 0) {
       postList.innerHTML = '<div class="empty">“Present Day, Present Time!”</div>';
@@ -1291,7 +1313,19 @@
       const div = document.createElement("div");
       div.className = "entry";
 
-      div.appendChild(userPostHeader(e));
+      const capsule = capsuleOf(e.text);
+      if (capsule && Date.now() < capsule.opens.getTime()) {
+        // A hidden post shows only its time and when it opens; its text and media stay out of sight
+        div.classList.add("locked");
+        div.appendChild(userPostHeader({ time: e.time, edited: e.edited }));
+        const note = document.createElement("div");
+        note.className = "capsuleNote";
+        note.textContent = "Time capsule \u00B7 opens " + now(capsule.opens);
+        div.appendChild(note);
+        rows.appendChild(makeSwipeable(div, () => deleteEntry(i), () => editEntry(i)));
+        return;
+      }
+      div.appendChild(userPostHeader(Object.assign({}, e, { text: visibleText(e.text) })));
       if (safeMedia(e.photo, "image")) {
         const img = document.createElement("img");
         img.src = safeMedia(e.photo, "image");
@@ -1320,12 +1354,13 @@
       }
       const audioCard = audioCardFor(e);
       if (audioCard) div.appendChild(audioCard);
-      if (e.text) {
+      const shown = visibleText(e.text);
+      if (shown) {
         const text = document.createElement("div");
         text.className = "text";
-        renderLainScript(text, e.text);
+        renderLainScript(text, shown);
         div.appendChild(text);
-        div.appendChild(userPostFooter(e.text));
+        div.appendChild(userPostFooter(shown));
       }
 
       if (e.emojis && e.emojis.length) {
@@ -1342,6 +1377,9 @@
     postList.scrollTop = postList.scrollHeight;
     stickToBottom = true;
   }
+
+  // A time capsule opens by itself: the list is drawn again when the first hidden post is due
+  setInterval(() => { if (nextCapsuleAt && Date.now() >= nextCapsuleAt) renderList(); }, 15000);
 
   // The full-screen editor: the text of a post, and its photo, video, PDF and music file, can be changed and saved here
   function openEditor(text) {
@@ -1484,11 +1522,12 @@
     if (!q && !searchOnlyEdited) return;
     const hits = loadEntries().map((e, i) => ({ e, i })).filter(({ e }) => {
       if (searchOnlyEdited && !e.edited) return false;
+      if (capsuleLocked(e.text)) return false;
       if (!q) return true;
       // A PDF post is found by its file name and by the words "pdf" and "open" (the words of its link)
       const pdfWords = e.pdf ? " open pdf " + (e.pdfName || "") : "";
       const audioWords = e.audio ? " " + [e.audioTitle, e.audioArtist, e.audioAlbum].filter(Boolean).join(" ") : "";
-      const content = ((e.time || "") + " " + (e.text || "") + " " + (e.emojis || []).join(" ") + pdfWords + audioWords).toLowerCase();
+      const content = ((e.time || "") + " " + visibleText(e.text) + " " + (e.emojis || []).join(" ") + pdfWords + audioWords).toLowerCase();
       return content.includes(q);
     });
     if (hits.length === 0) {
@@ -1500,7 +1539,7 @@
       div.className = "entry";
 
       // Same header as the posting page
-      div.appendChild(userPostHeader(e));
+      div.appendChild(userPostHeader(Object.assign({}, e, { text: visibleText(e.text) })));
 
       if (safeMedia(e.photo, "image")) {
 
@@ -1534,12 +1573,13 @@
       }
       const audioCard = audioCardFor(e);
       if (audioCard) div.appendChild(audioCard);
-      if (e.text) {
+      const shown = visibleText(e.text);
+      if (shown) {
         const text = document.createElement("div");
         text.className = "text";
-        renderLainScript(text, e.text);
+        renderLainScript(text, shown);
         div.appendChild(text);
-        div.appendChild(userPostFooter(e.text));
+        div.appendChild(userPostFooter(shown));
       }
       if (e.emojis && e.emojis.length) {
         const em = document.createElement("div");
@@ -2150,12 +2190,15 @@
     let rows = [];
     try { rows = await LainDB.all(g.store); } catch { rows = []; }
     if (g.ending) rows = rows.filter(([name]) => name.endsWith(g.ending));
+    const hiddenFiles = new Set(loadEntries().filter((e) => e.ls && capsuleLocked(e.text)).map((e) => e.ls));
+    rows = rows.filter(([name]) => !hiddenFiles.has(name));
     // LainMedia files are kept as Blobs; their rows show a Blob address instead
     rows = rows.map(([name, value]) => [name, value && value.data instanceof Blob ? { mime: value.mime, data: lmAddress(name, value.data) } : value]);
     rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
     if (key !== "media" && key !== "codes") return rows;
     const fromPosts = [];
     for (const e of loadEntries().reverse()) {
+      if (capsuleLocked(e.text)) continue;
       const when = e.time || "";
       if (key === "codes") {
         codeBlocksOf(e.text).forEach((code) => fromPosts.push(["Code in post " + when + ".lc", code]));
@@ -2462,6 +2505,49 @@
   });
 
   photoBtn.addEventListener("click", () => fileInput.click());
+
+  // Time capsule dialog: sets, changes or removes the [capsule ...] line on the first line of the text box
+  function openCapsuleDialog() {
+    const wrap = document.getElementById("capsuleWrap");
+    const date = document.getElementById("capsuleDate");
+    const time = document.getElementById("capsuleTime");
+    const error = document.getElementById("capsuleError");
+    const okBtn = document.getElementById("capsuleOk");
+    const removeBtn = document.getElementById("capsuleRemove");
+    const cancelBtn = document.getElementById("capsuleCancel");
+    const current = capsuleOf(messageBox.value);
+    date.value = (current ? current.opens : new Date(Date.now() + 86400000)).toLocaleDateString("en-CA");
+    time.value = current && current.hasTime ? current.opens.toTimeString().slice(0, 5) : "00:00";
+    removeBtn.hidden = !current;
+    error.textContent = "";
+    const finish = () => {
+      wrap.hidden = true;
+      okBtn.removeEventListener("click", onOk);
+      removeBtn.removeEventListener("click", onRemove);
+      cancelBtn.removeEventListener("click", finish);
+    };
+    const onOk = () => {
+      const body = visibleText(messageBox.value);
+      if (!body.trim()) { error.textContent = "Write the post first, then set the time."; return; }
+      const when = new Date(date.value + "T" + (time.value || "00:00"));
+      if (!date.value || isNaN(when.getTime())) { error.textContent = "Choose a date."; return; }
+      if (when.getTime() <= Date.now()) { error.textContent = "Choose a time in the future."; return; }
+      messageBox.value = "[capsule " + date.value + (time.value ? " " + time.value : "") + "]\n" + body;
+      messageBox.dispatchEvent(new Event("input"));
+      finish();
+    };
+    const onRemove = () => {
+      messageBox.value = visibleText(messageBox.value);
+      messageBox.dispatchEvent(new Event("input"));
+      finish();
+    };
+    okBtn.addEventListener("click", onOk);
+    removeBtn.addEventListener("click", onRemove);
+    cancelBtn.addEventListener("click", finish);
+    wrap.hidden = false;
+    date.focus();
+  }
+  document.getElementById("capsuleBtn").addEventListener("click", openCapsuleDialog);
   // Music files have their own picker, which accepts only audio files, so the Files browser opens and not the photo or music library
   const soundBtn = document.getElementById("soundBtn");
   const soundInput = document.getElementById("soundInput");
