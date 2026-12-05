@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.184";
+  const APP_VERSION = "0.1.185";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2056,8 +2056,8 @@
     checkDefault: false,
     passTwice: true,
     okLabel: "Create backup",
-    minLength: 8,
-    tooShort: "Use at least 8 characters.",
+    minLength: 12,
+    tooShort: "Use at least 12 characters.",
     noteOn: "Keep this password safe. Without it the backup cannot be opened, and it cannot be recovered.",
     noteOff: "This backup is not encrypted and has no password. Anyone who gets the file can read it."
   };
@@ -2092,6 +2092,9 @@
   // Zip64 archives are not supported.
   async function readZip(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    // The most a backup may expand to in memory; a small file cannot expand without limit
+    const MAX_EXPANDED = 1024 * 1024 * 1024;
+    let budget = MAX_EXPANDED;
     let eocd = -1;
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65557); i--) {
       if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
@@ -2105,6 +2108,8 @@
       if (view.getUint32(pos, true) !== 0x02014b50) throw new Error("The backup ZIP is damaged.");
       const method = view.getUint16(pos + 10, true);
       const size = view.getUint32(pos + 20, true);
+      const declared = view.getUint32(pos + 24, true);
+      if (declared > budget) throw new Error("This backup is too large to restore on this device.");
       const nameLen = view.getUint16(pos + 28, true);
       const extraLen = view.getUint16(pos + 30, true);
       const commentLen = view.getUint16(pos + 32, true);
@@ -2114,11 +2119,27 @@
       if (view.getUint32(local, true) !== 0x04034b50) throw new Error("The backup ZIP is damaged.");
       const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
       const data = bytes.subarray(start, start + size);
-      if (method === 0) out.set(name, data);
-      else if (method === 8) {
+      if (method === 0) {
+        budget -= data.length;
+        out.set(name, data);
+      } else if (method === 8) {
         if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot open this backup.");
-        const inflated = new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")));
-        out.set(name, new Uint8Array(await inflated.arrayBuffer()));
+        const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+        const parts = [];
+        let got = 0;
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          got += value.length;
+          // The entry must not grow beyond its declared size or the budget
+          if (got > declared || got > budget) throw new Error("The backup ZIP is damaged or too large.");
+          parts.push(value);
+        }
+        budget -= got;
+        const all = new Uint8Array(got);
+        let at = 0;
+        for (const part of parts) { all.set(part, at); at += part.length; }
+        out.set(name, all);
       } else throw new Error("This backup uses a compression method that is not supported.");
     }
     return out;
@@ -2739,6 +2760,7 @@
   // Each code holds WIRED1|session|index|count|data, where data is a part of the base64 text of the encrypted backup.
   const TRANSFER_CHUNK = 400; // characters of data per code (small codes are read reliably by phone cameras)
   const TRANSFER_PREFIX = "WIRED1";
+  const TRANSFER_MAX_CODES = 1500; // about 450 KB of backup; larger backups are sent as a file
   // The codes of this device's backup, encrypted with the password
   async function transferCodes(password) {
     const { files } = await backupFiles();
@@ -2747,6 +2769,9 @@
     const text = bytesToB64(bytes);
     const session = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
     const count = Math.max(1, Math.ceil(text.length / TRANSFER_CHUNK));
+    if (count > TRANSFER_MAX_CODES) {
+      throw new Error("This backup needs " + count + " codes; the limit is " + TRANSFER_MAX_CODES + ". Use a file backup for it.");
+    }
     const codes = [];
     for (let i = 0; i < count; i++) {
       codes.push([TRANSFER_PREFIX, session, i + 1, count, text.slice(i * TRANSFER_CHUNK, (i + 1) * TRANSFER_CHUNK)].join("|"));
@@ -2761,7 +2786,7 @@
   }
   async function openSendDevice() {
     closeSettings();
-    const choice = await askDialog({ title: "Send to another device", text: "Choose a password. The other device needs it to restore the posts.", checkLabel: null, passTwice: true, okLabel: "Show codes", minLength: 8, tooShort: "Use at least 8 characters." });
+    const choice = await askDialog({ title: "Send to another device", text: "Choose a password. The other device needs it to restore the posts.", checkLabel: null, passTwice: true, okLabel: "Show codes", minLength: 12, tooShort: "Use at least 12 characters." });
     if (!choice) return;
     let codes;
     try {

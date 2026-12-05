@@ -25,8 +25,8 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.184">
-<script src="theme.js?v=0.1.184"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.185">
+<script src="theme.js?v=0.1.185"></script>
 </head>
 <body class="doc">
 <main class="doc">
@@ -123,14 +123,14 @@
 
   <section class="card">
     <h2>Send to another device</h2>
-    <p>Settings → <em>Send to another device</em> shows your posts and files as a series of QR codes. Choose a password first; the other device needs it.</p>
+    <p>Settings → <em>Send to another device</em> shows your posts and files as a series of QR codes. Choose a password of at least 12 characters first; the other device needs it.</p>
     <ol>
       <li>On the other device, open Wired and choose <em>Receive from another device</em>. Allow the camera.</li>
       <li>Point its camera at the code on this device. The codes change about twice a second.</li>
       <li>When all codes are received, Wired asks for the password and adds the posts and files. Existing posts stay.</li>
     </ol>
     <ul>
-      <li>Each code carries part of the encrypted backup, so a larger backup needs more codes. Text posts need few codes; photos, videos and music files need many more. Keep the screen steady and bright.</li>
+      <li>Each code carries part of the encrypted backup, so a larger backup needs more codes. Wired sends up to 1,500 codes, about 450 KB of backup; a larger backup must be sent as a file backup. Text posts need few codes; photos, videos and music files need many more. Keep the screen steady and bright.</li>
       <li>Nothing is sent over the internet. The codes are read on the device, and the password protects them.</li>
     </ul>
   </section>
@@ -193,7 +193,7 @@
       <li><strong>Names</strong> are the date and time of saving, for example <code>30112026101907.lt</code>. The original file name is not kept.</li>
       <li><strong>Download:</strong> every file has a download button. It opens the share sheet, where you can save the file to Files or send it.</li>
     </ul>
-    <p><strong>Backup:</strong> the settings menu has a Backup item. A dialog asks whether to encrypt the backup. The box is not ticked by default: then the backup is a plain ZIP file with no password, and the dialog says so. Tick <em>Encrypt this backup with a password</em> and enter the password twice (at least 8 characters). The encrypted file is named <code>lainBackup_DDMMYYYYHHMMSS.enc</code>. Wired does not store the password, and without it the backup cannot be opened, so keep it safe. It saves every file you made, your text posts, the pictures, videos, music files and PDFs of your posts, and your Files, in one ZIP file named <code>lainBackup_DDMMYYYYHHMMSS.zip</code>, for example <code>lainBackup_02122026214800.zip</code>. The file opens in the share sheet, so you can save it to Files or send it; where there is no share sheet, it is downloaded. If a video, picture, music file or PDF cannot be found in the browser's database, the backup still runs and Wired tells you how many files are missing from it.</p>
+    <p><strong>Backup:</strong> the settings menu has a Backup item. A dialog asks whether to encrypt the backup. The box is not ticked by default: then the backup is a plain ZIP file with no password, and the dialog says so. Tick <em>Encrypt this backup with a password</em> and enter the password twice (at least 12 characters). The encrypted file is named <code>lainBackup_DDMMYYYYHHMMSS.enc</code>. Wired does not store the password, and without it the backup cannot be opened, so keep it safe. It saves every file you made, your text posts, the pictures, videos, music files and PDFs of your posts, and your Files, in one ZIP file named <code>lainBackup_DDMMYYYYHHMMSS.zip</code>, for example <code>lainBackup_02122026214800.zip</code>. The file opens in the share sheet, so you can save it to Files or send it; where there is no share sheet, it is downloaded. If a video, picture, music file or PDF cannot be found in the browser's database, the backup still runs and Wired tells you how many files are missing from it.</p>
     <p><strong>Restore backup:</strong> the settings menu has a Restore backup item. Choose a <code>lainBackup_....zip</code> file, and Wired adds its posts and Files to this device. Your existing posts stay. Text posts keep their date and time from the file name, and a text post that is already here is not added twice. Pictures, videos, music files and PDFs come back as attachments of their posts; a PDF is shown as <em>PDF from backup</em>, because its original name is not in the backup. Posts with media have no saved time, so they get the time of the restore. Restoring the same backup again adds its media posts a second time, so restore each backup only once. An encrypted backup asks for its password first; a wrong password or a changed file is refused, and nothing is added. Wired reports how many posts and files were restored.</p>
   </section>
 
