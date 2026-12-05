@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.187**
+Current version: **Layer:01 0.1.188**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -18,7 +18,7 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 | `theme.js` | The theme script: applies the light or dark choice before the page is drawn. |
 | `wired.js` | The app script: posts, editor, search, settings and backup. Loaded by `wired.html`. |
 | `lain.css` | LainCSS: the colour tokens (light and dark) and the styles of all pages. Every page links to it. |
-| `doc.html` | The user documentation, linked from the Settings menu in the app. |
+| `doc.html` | The user documentation, linked from the settings page in the app. |
 | `llms.txt` | Index of the public pages, for AI tools (the llms.txt convention). |
 | `lain.js` | LainDB, the small wrapper around IndexedDB that stores the posts, their media (pictures, videos, music files and PDFs) and the Files. Loaded by `wired.html`. |
 | `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |
@@ -28,7 +28,7 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 | `favicon.ico`, `favicon-32.png` | Browser tab icons, made from the app icon. |
 | `lainpdf.mjs`, `lainpdf.worker.mjs` | LainPDF: the PDF library (pdf.js 6.2.108, Apache-2.0) that draws the first page of a PDF post. Loaded only when a PDF post is shown. |
 | `LICENSE` | The Lain License 1.0. |
-| `faq.html` | Frequently asked questions, linked from the Settings menu in the app. |
+| `faq.html` | Frequently asked questions, linked from the settings page in the app. |
 | `disclaimer.html` | The disclaimer page. |
 | `NOTICE.txt` | Notice for the third-party software used (LainPDF). |
 | `logo.svg` | The Wired logo as a vector image. The app does not use it. |
@@ -66,12 +66,12 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Editing and deleting:** tap a post to open it in the full-screen editor. Save there to change it. Swipe a post to the left to reveal the delete button. The post button in the composer only posts new posts.
 - **Search:** the search button filters posts by text.
 - **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
-- **Send to another device:** settings menu items Send to another device and Receive from another device move posts and files between devices by QR codes, with no server. The encrypted backup is split into codes; the receiving device reads them with its camera and asks for the password.
-- **Monthly book:** the settings menu item Monthly book prints the posts of one month (with a cover page, text and photos) through the print dialog; choose Save as PDF to keep it. Hidden time capsules are left out.
+- **Send to another device:** settings page items Send to another device and Receive from another device move posts and files between devices by QR codes, with no server. The encrypted backup is split into codes; the receiving device reads them with its camera and asks for the password.
+- **Monthly book:** the settings page item Monthly book prints the posts of one month (with a cover page, text and photos) through the print dialog; choose Save as PDF to keep it. Hidden time capsules are left out.
 - **Time capsules:** the plus menu item Time capsule posts text that stays hidden until a date and time you choose (`[capsule YYYY-MM-DD HH:MM]` on the first line). The text is encrypted at rest with a non-exportable key kept in this browser; the date stays readable.
-- **Backup:** the settings menu item Backup saves all your files (posts, their photos, videos, music files and PDFs, and Files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`. Tick *Encrypt this backup with a password* to save an encrypted file named `lainBackup_DDMMYYYYHHMMSS.enc` instead (AES-256-GCM, key from the password with PBKDF2-SHA256). Without a password the backup is not encrypted. A forgotten password cannot be recovered.
-- **Restore backup:** the settings menu item Restore backup adds the posts and Files of an earlier backup ZIP to this device. Existing posts stay. Encrypted backups ask for their password first. Restore each backup only once: media posts are added again if the same backup is restored twice.
-- **Files:** the settings menu opens a page with four subpages: LainTexts, LainCodes, LainArchive (old versions of edited posts) and LainMedia (pictures, videos, music files and PDFs of the posts and uploaded media).
+- **Backup:** the settings page item Backup saves all your files (posts, their photos, videos, music files and PDFs, and Files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`. Tick *Encrypt this backup with a password* to save an encrypted file named `lainBackup_DDMMYYYYHHMMSS.enc` instead (AES-256-GCM, key from the password with PBKDF2-SHA256). Without a password the backup is not encrypted. A forgotten password cannot be recovered.
+- **Restore backup:** the settings page item Restore backup adds the posts and Files of an earlier backup ZIP to this device. Existing posts stay. Encrypted backups ask for their password first. Restore each backup only once: media posts are added again if the same backup is restored twice.
+- **Files:** the settings page opens a page with four subpages: LainTexts, LainCodes, LainArchive (old versions of edited posts) and LainMedia (pictures, videos, music files and PDFs of the posts and uploaded media).
 - **Theme:** a sun or moon button in the header switches between light and dark mode (it shows the mode on screen).
 - **Settings:** the gear button opens the settings page directly, grouped by task: Your files, Another device and Help. Without a choice, the setting of your device is used. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.
@@ -90,7 +90,7 @@ Wired is a vibe coding project, built with Claude Haiku 5.5 by Anthropic. The co
 
 ## Testing
 
-Tests were run in headless Chromium with Playwright. They cover saving, editing and deleting posts, attachments (pictures, videos, music files and PDFs), search, the character and token counts, the settings menu, the Backup and Restore backup functions (including deflated ZIP files), the Content Security Policy and the failure paths of saving and of moving posts to the database. Safari on iPhone has not been fully tested yet.
+Tests were run in headless Chromium with Playwright. They cover saving, editing and deleting posts, attachments (pictures, videos, music files and PDFs), search, the character and token counts, the settings page, the Backup and Restore backup functions (including deflated ZIP files), the Content Security Policy and the failure paths of saving and of moving posts to the database. Safari on iPhone has not been fully tested yet.
 
 ## License
 
