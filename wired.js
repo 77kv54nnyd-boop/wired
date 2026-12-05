@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.181";
+  const APP_VERSION = "0.1.182";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2870,6 +2870,18 @@
     scan();
   }
   document.getElementById("sendDeviceBtn").addEventListener("click", openSendDevice);
+
+  // More settings: the items that are not in the short menu, grouped by task
+  const settingsView = document.getElementById("settingsView");
+  document.getElementById("moreSettingsBtn").addEventListener("click", () => {
+    closeSettings();
+    settingsView.hidden = false;
+  });
+  document.getElementById("settingsClose").addEventListener("click", () => { settingsView.hidden = true; });
+  // Choosing an item leaves the settings page; the item opens its own page or dialog
+  settingsView.addEventListener("click", (e) => {
+    if (e.target.closest(".menu-item")) settingsView.hidden = true;
+  });
   document.getElementById("receiveDeviceBtn").addEventListener("click", openReceiveDevice);
 
   // Music files have their own picker, which accepts only audio files, so the Files browser opens and not the photo or music library
