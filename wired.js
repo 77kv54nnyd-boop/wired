@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.186";
+  const APP_VERSION = "0.1.187";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1716,8 +1716,11 @@
   // Stored choice -> data-theme of the page
   const THEME_LOOK = { light: "light", dark: "dark" };
   const navBtn = document.getElementById("navBtn");
-  const settingsMenu = document.getElementById("settingsMenu");
-  const themeButtons = [...settingsMenu.querySelectorAll("[data-theme-choice]")];
+  const settingsView = document.getElementById("settingsView");
+  // The theme button in the header: a sun in light mode, a moon in dark mode. Pressing it switches the mode.
+  const themeBtn = document.getElementById("themeBtn");
+  const SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/></svg>';
+  const MOON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
   function savedTheme() {
     try {
       const t = localStorage.getItem(THEME_KEY);
@@ -1726,7 +1729,13 @@
       return null;
     }
   }
-  // Applies a stored choice (or null for the device setting), saves it and marks the current choice
+  // The mode on screen: the saved choice, or the device setting when there is none
+  function currentMode() {
+    const set = document.documentElement.getAttribute("data-theme");
+    if (set) return set;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  // Applies a stored choice (or null for the device setting), saves it and shows the icon of the mode on screen
   function setTheme(t) {
     const root = document.documentElement;
     if (t) root.setAttribute("data-theme", THEME_LOOK[t]);
@@ -1735,32 +1744,28 @@
       if (t) localStorage.setItem(THEME_KEY, t);
       else localStorage.removeItem(THEME_KEY);
     } catch { /* storage blocked: the choice lasts until the page is closed */ }
-    themeButtons.forEach((b) => {
-      const on = b.dataset.themeChoice === t;
-      b.setAttribute("aria-checked", String(on));
-      b.textContent = (on ? "\u2713 " : "") + b.dataset.label;
-    });
+    const mode = currentMode();
+    themeBtn.innerHTML = mode === "dark" ? MOON_ICON : SUN_ICON;
+    themeBtn.setAttribute("aria-label", mode === "dark" ? "Dark mode" : "Light mode");
+    themeBtn.title = mode === "dark" ? "Dark mode" : "Light mode";
   }
   setTheme(savedTheme());
   function closeSettings() {
-    settingsMenu.hidden = true;
+    settingsView.hidden = true;
     navBtn.setAttribute("aria-expanded", "false");
   }
-  navBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    const open = settingsMenu.hidden;
-    settingsMenu.hidden = !open;
-    navBtn.setAttribute("aria-expanded", String(open));
-    plusMenu.hidden = true;
-    plusBtn.setAttribute("aria-expanded", "false");
-  });
-  settingsMenu.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-theme-choice]");
-    if (!b) return;
-    setTheme(b.dataset.themeChoice);
-    closeSettings();
+  themeBtn.addEventListener("click", () => {
+    setTheme(currentMode() === "dark" ? "light" : "dark");
     // Safari reads the toolbar colour when a page loads, so the page is loaded again after every choice
     location.reload();
+  });
+  // The settings button opens the settings page straight away
+  navBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    plusMenu.hidden = true;
+    plusBtn.setAttribute("aria-expanded", "false");
+    settingsView.hidden = false;
+    navBtn.setAttribute("aria-expanded", "true");
   });
 
   // Settings: Files lists the LainFiles in LainDB, newest first
@@ -2638,7 +2643,6 @@
       plusMenu.hidden = true;
       plusBtn.setAttribute("aria-expanded", "false");
     }
-    if (!settingsMenu.contains(e.target) && e.target !== navBtn) closeSettings();
   });
 
   photoBtn.addEventListener("click", () => fileInput.click());
@@ -2774,7 +2778,7 @@
     cancelBtn.addEventListener("click", close);
   }
   document.getElementById("bookBtn").addEventListener("click", () => {
-    settingsMenu.hidden = true;
+    closeSettings();
     openBookDialog();
   });
 
@@ -2923,12 +2927,7 @@
   }
   document.getElementById("sendDeviceBtn").addEventListener("click", openSendDevice);
 
-  // More settings: the items that are not in the short menu, grouped by task
-  const settingsView = document.getElementById("settingsView");
-  document.getElementById("moreSettingsBtn").addEventListener("click", () => {
-    closeSettings();
-    settingsView.hidden = false;
-  });
+  // Settings page: the items grouped by task
   document.getElementById("settingsClose").addEventListener("click", () => { settingsView.hidden = true; });
   // Choosing an item leaves the settings page; the item opens its own page or dialog
   settingsView.addEventListener("click", (e) => {
