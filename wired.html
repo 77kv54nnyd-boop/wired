@@ -26,8 +26,8 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.179">
-<script src="theme.js?v=0.1.179"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.180">
+<script src="theme.js?v=0.1.180"></script>
 </head>
 <body>
 <h1 class="srOnly">Wired</h1>
@@ -48,6 +48,7 @@
         <button class="menu-item" id="scriptsBtn" role="menuitem">Files</button>
         <button class="menu-item" id="backupBtn" role="menuitem">Backup</button>
         <button class="menu-item" id="restoreBtn" role="menuitem">Restore backup</button>
+        <button class="menu-item" id="bookBtn" role="menuitem">Monthly book</button>
         <a class="menu-item" href="doc.html" role="menuitem">Docs</a>
         <a class="menu-item" href="https://github.com/77kv54nnyd-boop/wired" target="_blank" rel="noopener" role="menuitem">GitHub</a>
         <a class="menu-item" href="faq.html" role="menuitem">FAQ</a>
@@ -146,7 +147,7 @@
 <div class="dialogWrap" id="capsuleWrap" hidden>
   <div class="dialogBox" role="dialog" aria-modal="true" aria-labelledby="capsuleTitle">
     <h2 class="dialogTitle" id="capsuleTitle">Time capsule</h2>
-    <p class="dialogText">The post stays hidden in the app until this date and time. It is not encrypted: anyone who can open the app's storage or a backup can read the text.</p>
+    <p class="dialogText">The post stays hidden in the app until this date and time. Its text is encrypted in storage and in backups.</p>
     <label class="capsuleField">Opens on <input type="date" id="capsuleDate"></label>
     <label class="capsuleField">At <input type="time" id="capsuleTime"></label>
     <div class="errorMsg" id="capsuleError"></div>
@@ -157,6 +158,19 @@
     </div>
   </div>
 </div>
+<div class="dialogWrap" id="bookWrap" hidden>
+  <div class="dialogBox" role="dialog" aria-modal="true" aria-labelledby="bookTitle">
+    <h2 class="dialogTitle" id="bookTitle">Monthly book</h2>
+    <p class="dialogText">Choose a month. The print dialog opens: choose Save as PDF to keep the book as a file. Hidden time capsules are left out.</p>
+    <label class="capsuleField">Month <input type="month" id="bookMonth"></label>
+    <div class="errorMsg" id="bookError"></div>
+    <div class="dialogButtons">
+      <button class="dialogBtn" id="bookCancel" type="button">Cancel</button>
+      <button class="dialogBtn primary" id="bookOk" type="button">Print</button>
+    </div>
+  </div>
+</div>
+<div id="bookView" aria-hidden="true"></div>
 <div class="searchOverlay" id="searchOverlay" hidden>
   <div class="searchHeader">
     <input type="text" id="searchField" placeholder="Search text" autocomplete="off">
@@ -185,7 +199,7 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lain.js?v=0.1.179"></script>
-<script src="wired.js?v=0.1.179" defer></script>
+<script src="lain.js?v=0.1.180"></script>
+<script src="wired.js?v=0.1.180" defer></script>
 </body>
 </html>

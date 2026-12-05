@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.179";
+  const APP_VERSION = "0.1.180";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2642,6 +2642,99 @@
     date.focus();
   }
   document.getElementById("capsuleBtn").addEventListener("click", openCapsuleDialog);
+
+  // Monthly book: the posts of one month, printed to a PDF with the browser's print dialog (Save as PDF)
+  const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  // The month and year of a post, read from its time text such as "Sat 5. Dec 2026 @ 10:00 AM"
+  function monthOfTime(time) {
+    const m = /^\w+ (\d{1,2})\. (\w+) (\d{4}) @/.exec(time || "");
+    if (!m) return null;
+    const month = MONTH_NAMES.findIndex((name) => name.slice(0, 3) === m[2].slice(0, 3));
+    return month < 0 ? null : { year: +m[3], month: month };
+  }
+  function bookEl(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  async function printMonthlyBook(value) {
+    const [year, month] = value.split("-").map(Number);
+    const posts = loadEntries().filter((e) => {
+      const d = monthOfTime(e.time);
+      return d && d.year === year && d.month === month - 1 && !capsuleLocked(e.text);
+    });
+    const error = document.getElementById("bookError");
+    if (!posts.length) { error.textContent = "No posts in " + MONTH_NAMES[month - 1] + " " + year + "."; return false; }
+    const view = document.getElementById("bookView");
+    view.textContent = "";
+    const cover = bookEl("div", "bookCover");
+    cover.appendChild(bookEl("h1", "", "Wired"));
+    cover.appendChild(bookEl("h2", "", MONTH_NAMES[month - 1] + " " + year));
+    cover.appendChild(bookEl("p", "", posts.length + (posts.length === 1 ? " post" : " posts")));
+    view.appendChild(cover);
+    const images = [];
+    for (const e of posts) {
+      const box = bookEl("div", "bookPost");
+      box.appendChild(bookEl("div", "bookDate", e.time));
+      const text = visibleText(e.text);
+      if (text) box.appendChild(bookEl("div", "bookText", text));
+      const photo = safeMedia(e.photo, "image");
+      if (photo) {
+        const img = document.createElement("img");
+        img.src = photo;
+        img.alt = "Photo from this post";
+        images.push(img);
+        box.appendChild(img);
+      }
+      const notes = [];
+      if (safeMedia(e.video, "video")) notes.push("Video not printed");
+      if (safeMedia(e.audio, "audio")) notes.push("Music file not printed");
+      if (safePdf(e.pdf)) notes.push("PDF not printed");
+      if (notes.length) box.appendChild(bookEl("div", "bookNote", notes.join(" \u00B7 ")));
+      view.appendChild(box);
+    }
+    // The pictures must be ready before the print dialog opens
+    await Promise.all(images.map((img) => (img.decode ? img.decode().catch(() => {}) : Promise.resolve())));
+    const done = () => {
+      document.documentElement.classList.remove("printing");
+      document.body.classList.remove("printing");
+      view.textContent = "";
+      window.removeEventListener("afterprint", done);
+    };
+    window.addEventListener("afterprint", done);
+    document.documentElement.classList.add("printing");
+    document.body.classList.add("printing");
+    window.print();
+    return true;
+  }
+  function openBookDialog() {
+    const wrap = document.getElementById("bookWrap");
+    const month = document.getElementById("bookMonth");
+    const error = document.getElementById("bookError");
+    const okBtn = document.getElementById("bookOk");
+    const cancelBtn = document.getElementById("bookCancel");
+    const d = new Date();
+    month.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    error.textContent = "";
+    wrap.hidden = false;
+    const close = () => {
+      wrap.hidden = true;
+      okBtn.removeEventListener("click", onOk);
+      cancelBtn.removeEventListener("click", close);
+    };
+    const onOk = async () => {
+      if (!month.value) { error.textContent = "Choose a month."; return; }
+      if (await printMonthlyBook(month.value)) close();
+    };
+    okBtn.addEventListener("click", onOk);
+    cancelBtn.addEventListener("click", close);
+  }
+  document.getElementById("bookBtn").addEventListener("click", () => {
+    settingsMenu.hidden = true;
+    openBookDialog();
+  });
+
   // Music files have their own picker, which accepts only audio files, so the Files browser opens and not the photo or music library
   const soundBtn = document.getElementById("soundBtn");
   const soundInput = document.getElementById("soundInput");
