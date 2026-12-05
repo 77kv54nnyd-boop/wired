@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.185";
+  const APP_VERSION = "0.1.186";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1776,6 +1776,20 @@
   const TEXT_ENDINGS = ["txt", "md"];                                  // LainText (.lt)
   const CODE_ENDINGS = ["json", "css", "html", "htm", "xml", "js"];    // LainCode (.lc)
   const MEDIA_MIME = { mp4: "video/mp4", m4v: "video/x-m4v", mov: "video/quicktime", webm: "video/webm", pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", heic: "image/heic" };
+  // Checks the first bytes of a media upload against its type, so a file renamed to .jpg is not stored as a picture
+  function signatureMatches(head, mime) {
+    const hex = (i, arr) => arr.every((v, k) => head[i + k] === v);
+    const text = (i, s) => [...s].every((c, k) => head[i + k] === c.charCodeAt(0));
+    if (mime === "image/jpeg") return hex(0, [0xff, 0xd8, 0xff]);
+    if (mime === "image/png") return hex(0, [0x89, 0x50, 0x4e, 0x47]);
+    if (mime === "image/gif") return text(0, "GIF8");
+    if (mime === "image/webp") return text(0, "RIFF") && text(8, "WEBP");
+    if (mime === "image/heic") return text(4, "ftyp");
+    if (mime === "application/pdf") return text(0, "%PDF");
+    if (mime === "video/webm") return hex(0, [0x1a, 0x45, 0xdf, 0xa3]);
+    if (mime.startsWith("video/")) return ["ftyp", "moov", "mdat", "wide", "free"].some((s) => text(4, s));
+    return false;
+  }
   // What kind of file is uploaded, from its ending: text, code or media (LainMedia, .lm). Null when it cannot be uploaded.
   function fileKind(file) {
     const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
@@ -2584,6 +2598,14 @@
       scriptsMsg.textContent = "File too large (max " + Math.round(kind.max / (1024 * 1024) * 10) / 10 + " MB).";
       return;
     }
+    // The content must match the ending: a text file has no binary bytes, a media file starts with its type's signature
+    if (kind.text) {
+      const sample = new Uint8Array(await file.slice(0, 8192).arrayBuffer());
+      if (sample.includes(0)) { scriptsMsg.textContent = "This file is not a text file."; return; }
+    } else if (!signatureMatches(new Uint8Array(await file.slice(0, 16).arrayBuffer()), kind.mime)) {
+      scriptsMsg.textContent = "This file does not look like " + kind.mime + ".";
+      return;
+    }
     try {
       const name = lsNameNow(kind.ext);
       if (kind.ext === ".lm") {
@@ -2865,10 +2887,13 @@
       if (!m) return;
       const index = +m[2];
       const total = +m[3];
-      if (session !== m[1]) {
+      // The first set of codes read is kept; another set on screen is ignored until the view is closed and opened again
+      if (session === null) {
         session = m[1];
         count = total;
-        parts.clear();
+      } else if (m[1] !== session) {
+        status.textContent = "Another set of codes is on screen. Close this view and open it again to read that set.";
+        return;
       }
       if (total !== count || index < 1 || index > count) return;
       if (parts.has(index)) return;
@@ -2883,14 +2908,16 @@
     const scan = () => {
       if (!running) return;
       if (video.readyState >= 2 && video.videoWidth) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
+        // At most 640 px wide: enough to read a code, and much less work per frame
+        const k = Math.min(1, 640 / video.videoWidth);
+        canvas.width = Math.round(video.videoWidth * k);
+        canvas.height = Math.round(video.videoHeight * k);
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const code = jsQR(frame.data, frame.width, frame.height);
         if (code) handle(code.data);
       }
-      setTimeout(scan, 120);
+      setTimeout(scan, 250);
     };
     scan();
   }

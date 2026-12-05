@@ -10,6 +10,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src data: blob:; connect-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<script src="framebust.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -25,8 +26,8 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.185">
-<script src="theme.js?v=0.1.185"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.186">
+<script src="theme.js?v=0.1.186"></script>
 </head>
 <body class="doc">
 <main class="doc">
@@ -131,6 +132,7 @@
     </ol>
     <ul>
       <li>Each code carries part of the encrypted backup, so a larger backup needs more codes. Wired sends up to 1,500 codes, about 450 KB of backup; a larger backup must be sent as a file backup. Text posts need few codes; photos, videos and music files need many more. Keep the screen steady and bright.</li>
+      <li>Wired reads one set of codes at a time. If another set appears on screen, close the receive view and open it again.</li>
       <li>Nothing is sent over the internet. The codes are read on the device, and the password protects them.</li>
     </ul>
   </section>
