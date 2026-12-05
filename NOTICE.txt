@@ -8,3 +8,12 @@ LainPDF (lainpdf.mjs, lainpdf.worker.mjs)
 Based on pdf.js 6.2.108, Copyright 2024 Mozilla Foundation and contributors.
 Licensed under the Apache License, Version 2.0: https://www.apache.org/licenses/LICENSE-2.0
 Used unchanged. The full license notice is included in the files themselves.
+
+jsQR (jsQR.js)
+QR code reader by Cosmo Wolfe and contributors, https://github.com/cozmo/jsQR
+Used unchanged to read the QR codes of Send/Receive to another device. Its license is stated in the project repository (https://github.com/cozmo/jsQR); the file itself has no license text.
+
+qrcode-generator (qrcode.js)
+Copyright (c) 2009 Kazuhiko Arase, https://github.com/kazuhikoarase/qrcode-generator
+Licensed under the MIT license: http://www.opensource.org/licenses/mit-license.php
+Used unchanged to draw the QR codes of Send to another device.

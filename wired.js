@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.180";
+  const APP_VERSION = "0.1.181";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2734,6 +2734,143 @@
     settingsMenu.hidden = true;
     openBookDialog();
   });
+
+  // Device transfer: the encrypted backup is shown as QR codes, one at a time, and the other device reads them with its camera.
+  // Each code holds WIRED1|session|index|count|data, where data is a part of the base64 text of the encrypted backup.
+  const TRANSFER_CHUNK = 400; // characters of data per code (small codes are read reliably by phone cameras)
+  const TRANSFER_PREFIX = "WIRED1";
+  // The codes of this device's backup, encrypted with the password
+  async function transferCodes(password) {
+    const { files } = await backupFiles();
+    const zip = makeZip(files.map(([name, data]) => ({ name, data })));
+    const bytes = await encryptBackup(new Uint8Array(await zip.arrayBuffer()), password);
+    const text = bytesToB64(bytes);
+    const session = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+    const count = Math.max(1, Math.ceil(text.length / TRANSFER_CHUNK));
+    const codes = [];
+    for (let i = 0; i < count; i++) {
+      codes.push([TRANSFER_PREFIX, session, i + 1, count, text.slice(i * TRANSFER_CHUNK, (i + 1) * TRANSFER_CHUNK)].join("|"));
+    }
+    return codes;
+  }
+  function codeImage(text) {
+    const qr = qrcode(0, "L");
+    qr.addData(text);
+    qr.make();
+    return qr.createDataURL(6, 4);
+  }
+  async function openSendDevice() {
+    closeSettings();
+    const choice = await askDialog({ title: "Send to another device", text: "Choose a password. The other device needs it to restore the posts.", checkLabel: null, passTwice: true, okLabel: "Show codes", minLength: 8, tooShort: "Use at least 8 characters." });
+    if (!choice) return;
+    let codes;
+    try {
+      codes = await transferCodes(choice.password);
+    } catch (err) {
+      alert("Could not make the codes: " + (err && err.message ? err.message : err));
+      return;
+    }
+    if (codes.length > 400 && !confirm(codes.length + " codes are needed, which takes several minutes. Continue?")) return;
+    const view = document.getElementById("transferView");
+    const img = document.getElementById("transferImg");
+    const count = document.getElementById("transferCount");
+    const play = document.getElementById("transferPlay");
+    let index = 0;
+    let timer = null;
+    const show = (i) => {
+      index = (i + codes.length) % codes.length;
+      img.src = codeImage(codes[index]);
+      count.textContent = "Code " + (index + 1) + " of " + codes.length;
+    };
+    const start = () => { timer = setInterval(() => show(index + 1), 700); play.textContent = "Pause"; };
+    const stop = () => { clearInterval(timer); timer = null; play.textContent = "Play"; };
+    const close = () => { stop(); view.hidden = true; img.removeAttribute("src"); };
+    document.getElementById("transferPrev").onclick = () => { show(index - 1); };
+    document.getElementById("transferNext").onclick = () => { show(index + 1); };
+    play.onclick = () => (timer ? stop() : start());
+    document.getElementById("transferClose").onclick = close;
+    view.hidden = false;
+    show(0);
+    start();
+  }
+  // Reads the codes with the camera. When all of them are here, the backup is restored like a backup file.
+  async function openReceiveDevice() {
+    closeSettings();
+    const view = document.getElementById("receiveView");
+    const video = document.getElementById("receiveVideo");
+    const status = document.getElementById("receiveStatus");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert("This browser cannot use the camera here.");
+      return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    } catch {
+      alert("Wired needs the camera to read the codes. Allow the camera for this site and try again.");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const parts = new Map();
+    let session = null;
+    let count = 0;
+    let running = true;
+    const stop = () => {
+      running = false;
+      stream.getTracks().forEach((t) => t.stop());
+      video.srcObject = null;
+      view.hidden = true;
+    };
+    document.getElementById("receiveClose").onclick = stop;
+    const finish = async () => {
+      stop();
+      let bytes;
+      try {
+        const text = [...parts.keys()].sort((a, b) => a - b).map((i) => parts.get(i)).join("");
+        bytes = b64ToBytes(text);
+      } catch {
+        alert("The codes could not be read. Start again on the other device.");
+        return;
+      }
+      await restoreBackup(new File([bytes], "transfer.enc", { type: "application/octet-stream" }));
+    };
+    const handle = (text) => {
+      const m = /^WIRED1\|([a-z0-9]{6})\|(\d+)\|(\d+)\|([A-Za-z0-9+/=]*)$/.exec(text);
+      if (!m) return;
+      const index = +m[2];
+      const total = +m[3];
+      if (session !== m[1]) {
+        session = m[1];
+        count = total;
+        parts.clear();
+      }
+      if (total !== count || index < 1 || index > count) return;
+      if (parts.has(index)) return;
+      parts.set(index, m[4]);
+      status.textContent = "Received " + parts.size + " of " + count + " codes.";
+      if (parts.size === count) finish();
+    };
+    view.hidden = false;
+    status.textContent = "Looking for codes...";
+    video.srcObject = stream;
+    try { await video.play(); } catch { /* the preview may start when the page is touched */ }
+    const scan = () => {
+      if (!running) return;
+      if (video.readyState >= 2 && video.videoWidth) {
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(frame.data, frame.width, frame.height);
+        if (code) handle(code.data);
+      }
+      setTimeout(scan, 120);
+    };
+    scan();
+  }
+  document.getElementById("sendDeviceBtn").addEventListener("click", openSendDevice);
+  document.getElementById("receiveDeviceBtn").addEventListener("click", openReceiveDevice);
 
   // Music files have their own picker, which accepts only audio files, so the Files browser opens and not the photo or music library
   const soundBtn = document.getElementById("soundBtn");

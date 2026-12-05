@@ -25,8 +25,8 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.180">
-<script src="theme.js?v=0.1.180"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.181">
+<script src="theme.js?v=0.1.181"></script>
 </head>
 <body class="doc">
 <main class="doc">
@@ -118,6 +118,20 @@
       <li><strong>Videos</strong> can be up to 1.5 MB. A video post shows its first frame as a picture, and the Play button plays the video. Tapping the video itself does not open the post for editing.</li>
       <li><strong>Music files</strong> are mp3, m4a, aac, wav or ogg, up to 8 MB. The post shows the cover picture from the file's ID3 tags, with the title under it, then the artist, album and year in one row, then the length. The round Play button in the bottom right corner of the cover plays the track; while it plays, the button shows a pause button. Only one track plays at a time. A file without a cover shows a &#9834; sign, and its title is taken from the file name when it has no title tag. Tapping anywhere else on the post opens it for editing.</li>
       <li><strong>PDFs</strong> are up to 1 MB. A PDF post shows its first page as a picture. Tap <em>Open PDF</em> to read the whole file. Saved PDFs take up browser storage, so a few large ones can fill it; then saving fails with a message.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Send to another device</h2>
+    <p>Settings → <em>Send to another device</em> shows your posts and files as a series of QR codes. Choose a password first; the other device needs it.</p>
+    <ol>
+      <li>On the other device, open Wired and choose <em>Receive from another device</em>. Allow the camera.</li>
+      <li>Point its camera at the code on this device. The codes change about twice a second.</li>
+      <li>When all codes are received, Wired asks for the password and adds the posts and files. Existing posts stay.</li>
+    </ol>
+    <ul>
+      <li>Each code carries part of the encrypted backup, so a larger backup needs more codes. Text posts need few codes; photos, videos and music files need many more. Keep the screen steady and bright.</li>
+      <li>Nothing is sent over the internet. The codes are read on the device, and the password protects them.</li>
     </ul>
   </section>
 
