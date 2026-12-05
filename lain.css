@@ -11,11 +11,6 @@
 
 /* Documentation pages: first, so the Prism rules below keep their place in the cascade */
 /* Documentation pages: the class doc-page is set on the html element of each page */
-html.doc-page { --head: #0f1115; }
-@media (prefers-color-scheme: dark) {
-  html.doc-page:not([data-theme="light"]) { --head: #f2f4f7; }
-}
-html.doc-page[data-theme="dark"] { --head: #f2f4f7; }
 html.doc-page body { font-family: -apple-system, sans-serif; margin: 0 auto; padding: 16px; max-width: 640px; background: var(--bg); color: var(--text); height: auto; box-sizing: border-box; display: block; overflow: auto; position: static; }
 html.doc-page, html.doc-page body { height: auto; }
 /* Documentation pages (html.doc-page): same colours and fonts as the app, scrollable */
@@ -32,7 +27,7 @@ html.doc-page, html.doc-page body { height: auto; }
 .doc code { font-family: ui-monospace, Menlo, monospace; font-size: 0.92em; background: var(--line); padding: 1px 5px; border-radius: 4px; }
 .doc pre { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: var(--line); padding: 10px; border-radius: 8px; overflow-x: auto; margin: 8px 0; }
 .doc a { color: #DA70D6; }
-.doc h1, .doc h2, .doc h3 { color: var(--head); }
+.doc h1, .doc h2, .doc h3, .doc h4 { color: #C21E56; }
 .doc strong, .doc b { color: var(--bold, #d2a8ff); font-weight: 700; }
 
 /* Shared styles of the app and the documentation pages: the Wired design, light and dark */
