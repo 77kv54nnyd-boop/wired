@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.178";
+  const APP_VERSION = "0.1.179";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -170,7 +170,7 @@
   function keepTextFile(entry, replaced) {
     const oldName = replaced ? replaced.ls : null;
     if (oldName) LainDB.move(oldName, "scripts", "LainArchive").catch(() => { /* the old file stays where it is */ });
-    if (entry.ls) LainDB.put(entry.ls, entry.text, "scripts").catch(() => { /* the post itself is saved */ });
+    if (entry.ls) sealText(entry.text).then((text) => LainDB.put(entry.ls, text, "scripts")).catch(() => { /* the post itself is saved */ });
   }
   // A reference is replaced by its media address; one that cannot be found stays a reference, so it is kept on save
   function resolveMedia(list) {
@@ -249,7 +249,7 @@
     if (mediaOk) list = list.map((e) => mediaRefsOf(e));
     const moved = list.some((e, i) => e !== before[i]);
     if (fromLocal || moved) {
-      const written = (await flushMedia()) && (await LainDB.put(POSTS_KEY, list, "posts").then(() => true, () => false));
+      const written = (await flushMedia()) && (await sealPosts(list).then((sealed) => LainDB.put(POSTS_KEY, sealed, "posts")).then(() => true, () => false));
       if (!written) {
         // Posts still in localStorage stay there; saved posts in LainDB keep their inline media for now
         if (fromLocal) throw new Error("media");
@@ -262,10 +262,10 @@
         }
       }
     }
-    postsCache = list;
-    postsBackend = "db";
     // Old .ls files are renamed to .lt; a failure here leaves the names as they are
     await renameLsFiles(list).catch(() => { /* names stay as they are */ });
+    postsCache = await openPosts(list);
+    postsBackend = "db";
   }
   function loadEntries() {
     if (postsBackend === "db") return resolveMedia(postsCache.map((e) => Object.assign({}, e)));
@@ -295,13 +295,15 @@
       // When that fails, the posts go back to the saved version, so the page and LainDB agree again.
       flushMedia().then((ok) => {
         if (!ok) throw new Error("media");
-        return LainDB.put(POSTS_KEY, stored, "posts");
-      }).then(() => { if (mediaOk) removeUnusedMedia(); if (onDone) onDone(); }).catch((err) => {
+        return sealPosts(stored);
+      }).then((sealed) => LainDB.put(POSTS_KEY, sealed, "posts")).then(() => { if (mediaOk) removeUnusedMedia(); if (onDone) onDone(); }).catch((err) => {
         const rolledBack = postsCache === stored;
         if (rolledBack) postsCache = previous;
         // Restore the screen first: reopening the editor clears the error text
         if (rolledBack && onFail) onFail();
-        errorMsg.textContent = err.message === "media" ? "Could not save the media." : "Could not save (storage full?).";
+        errorMsg.textContent = err.message === "media" ? "Could not save the media."
+          : err.message === "seal" ? "Could not encrypt the time capsule."
+          : "Could not save (storage full?).";
       });
     } else {
       try {
@@ -846,9 +848,94 @@
     if (opens.getMonth() !== month - 1 || opens.getDate() !== day) return null; // not a real date
     return { opens: opens, hasTime: !!m[4], body: text.slice(m[0].length) };
   }
+  // A hidden post: its time has not come, or its text could not be read on this device
   function capsuleLocked(text) {
     const c = capsuleOf(text);
-    return !!c && Date.now() < c.opens.getTime();
+    return !!c && (Date.now() < c.opens.getTime() || isSealed(text));
+  }
+  // Time capsule text is encrypted at rest (AES-256-GCM). The key is made once in this browser and cannot be exported,
+  // so a backup holds only ciphertext. The first line (the date) stays readable and is bound to the ciphertext.
+  const SEAL_MARK = "\u2063sealed1:";
+  let capsuleKeyPromise = null;
+  function openKeyDb() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open("wiredKeys", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("keys");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  function capsuleKey() {
+    if (!capsuleKeyPromise) {
+      capsuleKeyPromise = (async () => {
+        const db = await openKeyDb();
+        const stored = await new Promise((resolve, reject) => {
+          const req = db.transaction("keys").objectStore("keys").get("capsule");
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        if (stored) return stored;
+        const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction("keys", "readwrite");
+          tx.objectStore("keys").put(key, "capsule");
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+        return key;
+      })().catch((err) => { capsuleKeyPromise = null; throw err; });
+    }
+    return capsuleKeyPromise;
+  }
+  function bytesToB64(bytes) {
+    let s = "";
+    for (const b of bytes) s += String.fromCharCode(b);
+    return btoa(s);
+  }
+  function b64ToBytes(s) {
+    return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  }
+  // A sealed text: the capsule line, a newline, the mark, then iv (12 bytes) and ciphertext in base64
+  function isSealed(text) {
+    const c = CAPSULE_RE.exec(text || "");
+    return !!c && c[0].endsWith("\n") && text.slice(c[0].length).startsWith(SEAL_MARK);
+  }
+  async function sealText(text) {
+    const c = CAPSULE_RE.exec(text || "");
+    if (!c || !c[0].endsWith("\n") || isSealed(text)) return text;
+    const head = c[0].slice(0, -1);
+    const key = await capsuleKey();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode(head), tagLength: 128 }, key, new TextEncoder().encode(text.slice(c[0].length))));
+    const payload = new Uint8Array(12 + cipher.length);
+    payload.set(iv, 0);
+    payload.set(cipher, 12);
+    return head + "\n" + SEAL_MARK + bytesToB64(payload);
+  }
+  // Returns the readable text, or the sealed text itself when it cannot be opened on this device
+  async function openText(text) {
+    if (!isSealed(text)) return text;
+    const c = CAPSULE_RE.exec(text);
+    const head = c[0].slice(0, -1);
+    try {
+      const key = await capsuleKey();
+      const payload = b64ToBytes(text.slice(c[0].length + SEAL_MARK.length));
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: payload.subarray(0, 12), additionalData: new TextEncoder().encode(head), tagLength: 128 }, key, payload.subarray(12));
+      return head + "\n" + new TextDecoder().decode(plain);
+    } catch {
+      return text;
+    }
+  }
+  // Posts as they are kept in LainDB (sealed) and as the page uses them (readable)
+  async function openPosts(list) {
+    return Promise.all(list.map(async (e) => (e.text ? Object.assign({}, e, { text: await openText(e.text) }) : e)));
+  }
+  async function sealPosts(list) {
+    try {
+      return await Promise.all(list.map(async (e) => (e.text && capsuleOf(e.text) ? Object.assign({}, e, { text: await sealText(e.text) }) : e)));
+    } catch {
+      throw new Error("seal");
+    }
   }
   // The text a post shows: without its capsule line
   function visibleText(text) {
@@ -1071,10 +1158,13 @@
     try {
       let name = entry.ls || null;
       let text = name ? await LainDB.get(name, "scripts") : undefined;
-      if (typeof text !== "string") {
+      if (typeof text === "string") {
+        text = await openText(text);
+        if (isSealed(text)) return; // a time capsule that cannot be opened here is not shared
+      } else {
         name = lsNameNow();
         text = entry.text;
-        await LainDB.put(name, text, "scripts");
+        await LainDB.put(name, await sealText(text), "scripts");
         const entries = loadEntries();
         const i = entries.findIndex((x) => x.time === entry.time && x.text === entry.text && !x.photo && !x.video && !x.pdf);
         if (i >= 0) {
@@ -1314,15 +1404,18 @@
       div.className = "entry";
 
       const capsule = capsuleOf(e.text);
-      if (capsule && Date.now() < capsule.opens.getTime()) {
+      if (capsule && capsuleLocked(e.text)) {
         // A hidden post shows only its time and when it opens; its text and media stay out of sight
+        const sealed = isSealed(e.text);
         div.classList.add("locked");
         div.appendChild(userPostHeader({ time: e.time, edited: e.edited }));
         const note = document.createElement("div");
         note.className = "capsuleNote";
-        note.textContent = "Time capsule \u00B7 opens " + now(capsule.opens);
+        note.textContent = sealed && Date.now() >= capsule.opens.getTime()
+          ? "Time capsule \u00B7 cannot be opened on this device"
+          : "Time capsule \u00B7 opens " + now(capsule.opens);
         div.appendChild(note);
-        rows.appendChild(makeSwipeable(div, () => deleteEntry(i), () => editEntry(i)));
+        rows.appendChild(makeSwipeable(div, () => deleteEntry(i), () => { if (!sealed) editEntry(i); }));
         return;
       }
       div.appendChild(userPostHeader(Object.assign({}, e, { text: visibleText(e.text) })));
@@ -1810,7 +1903,7 @@
     for (const e of posts) {
       n += 1;
       const id = "post_" + String(n).padStart(4, "0");
-      if (e.text) files.push(["posts/" + (e.ls || id + ".lt"), text.encode(e.text)]);
+      if (e.text) files.push(["posts/" + (e.ls || id + ".lt"), text.encode(await sealText(e.text))]);
       if (e.photo && !safeMedia(e.photo, "image")) missing += 1;
       else if (e.photo) files.push(["posts/" + id + "_picture" + extOf(e.photo, ".jpg"), await bytesOf(e.photo)]);
       // A video that cannot be found in LainDB is counted and left out, so the backup itself still runs
@@ -2086,7 +2179,7 @@
           const when = new Date(+d.slice(4), +d.slice(2, 4) - 1, +d.slice(0, 2), +t.slice(0, 2), +t.slice(2, 4), +t.slice(4, 6));
           const text = dec.decode(bytes);
           textFiles.push([file, text]);
-          textPosts.push({ time: now(when), text: text, emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: file });
+          textPosts.push({ time: now(when), text: await openText(text), emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: file });
         } else if ((m = /^posts\/(post_\d{4})\.lt$/.exec(name))) {
           mixedOf(m[1]).text = dec.decode(bytes);
         } else if ((m = /^posts\/(post_\d{4})_(picture|video|sound|pdf)(\.[A-Za-z0-9]+)?$/.exec(name))) {
@@ -2101,7 +2194,7 @@
       const mixedPosts = [];
       for (const id of [...mixed.keys()].sort()) {
         const item = mixed.get(id);
-        const e = { time: now(), text: item.text, emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "" };
+        const e = { time: now(), text: await openText(item.text), emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "" };
         const m = item.media;
         if (m.picture) e.photo = await bytesToDataUrl(m.picture.bytes, backupMime(m.picture.name));
         if (m.video) e.video = await bytesToDataUrl(m.video.bytes, backupMime(m.video.name));
@@ -2192,6 +2285,7 @@
     if (g.ending) rows = rows.filter(([name]) => name.endsWith(g.ending));
     const hiddenFiles = new Set(loadEntries().filter((e) => e.ls && capsuleLocked(e.text)).map((e) => e.ls));
     rows = rows.filter(([name]) => !hiddenFiles.has(name));
+    rows = await Promise.all(rows.map(async ([name, value]) => [name, typeof value === "string" ? await openText(value) : value]));
     // LainMedia files are kept as Blobs; their rows show a Blob address instead
     rows = rows.map(([name, value]) => [name, value && value.data instanceof Blob ? { mime: value.mime, data: lmAddress(name, value.data) } : value]);
     rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));

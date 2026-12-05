@@ -25,8 +25,8 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.178">
-<script src="theme.js?v=0.1.178"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.179">
+<script src="theme.js?v=0.1.179"></script>
 </head>
 <body class="doc">
 <main class="doc">
@@ -127,7 +127,7 @@
     <ul>
       <li>The date and time go in the first line of the post, for example <code>[capsule 2027-01-01 00:00]</code>. You can also write <code>[capsule 2027-01-01]</code> for midnight. Tap <em>Time capsule</em> again while editing to change or remove it.</li>
       <li>A hidden post cannot be copied, shared or opened full screen, and it does not appear in search, mention pages or hashtag pages until it opens.</li>
-      <li>Time capsules hide posts on the screen only. The text is not encrypted: it is stored in this browser and is included in a backup. Use an encrypted backup if others could see the backup file.</li>
+      <li>The text of a time capsule is encrypted (AES-256-GCM) before it is stored. The key is made once in this browser and cannot be exported. A backup holds only the encrypted text, and a backup restored on another device cannot open it. Its date stays readable.</li>
     </ul>
   </section>
 
