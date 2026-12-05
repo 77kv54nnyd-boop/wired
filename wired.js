@@ -112,7 +112,7 @@
     };
   }
 
-  // Media of the posts (pictures, videos, sound files, PDFs and their small pictures) is kept as Blobs in LainDB (IndexedDB).
+  // Media of the posts (pictures, videos, music files, PDFs and their small pictures) is kept as Blobs in LainDB (IndexedDB).
   // The saved posts hold only a short reference to each one.
   const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), get: () => Promise.resolve(undefined), keys: () => Promise.resolve([]), move: () => Promise.resolve(), all: () => Promise.resolve([]) };
   const VIDEO_REF = "lainDB:";
@@ -155,7 +155,7 @@
   function flushMedia() {
     return Promise.all(pendingMedia.splice(0)).then((oks) => oks.every(Boolean));
   }
-  // LainScript files of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
+  // LainFiles of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
   const lsNames = new Set(); // every name in use (files and archive)
   function lsNameNow(ext = ".lt") {
     const d = new Date();
@@ -315,7 +315,7 @@
     return true;
   }
 
-  // Pictures, videos and sound files are only shown when they are of the right type (stored text must not point elsewhere)
+  // Pictures, videos and music files are only shown when they are of the right type (stored text must not point elsewhere)
   function safeMedia(src, kind) {
     if (typeof src !== "string") return "";
     if (mediaInfo.has(src)) return mimeOf(src).startsWith(kind + "/") ? src : "";
@@ -425,7 +425,7 @@
     if (!placeholderPromise) placeholderPromise = blankPicture(640, 360);
     return placeholderPromise;
   }
-  // The default picture of a sound file (square), used when the track has no cover
+  // The default picture of a music file (square), used when the track has no cover
   let audioPlaceholderPromise = null;
   function audioPlaceholder() {
     if (!audioPlaceholderPromise) audioPlaceholderPromise = blankPicture(480, 480);
@@ -526,7 +526,7 @@
     return a;
   }
 
-  // ---- Sound files (mp3 and similar): the ID3 tags give the title, artist, album, year and cover picture ----
+  // ---- Music files (mp3 and similar): the ID3 tags give the title, artist, album, year and cover picture ----
   const AUDIO_MIME = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg" };
   const AUDIO_ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19"/></svg>';
   const AUDIO_ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
@@ -593,7 +593,7 @@
     }
     return tags;
   }
-  // The length of a sound file in seconds (0 when the browser cannot tell)
+  // The length of a music file in seconds (0 when the browser cannot tell)
   function audioLength(file) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
@@ -610,12 +610,12 @@
     if (!seconds || !isFinite(seconds)) return "";
     return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
   }
-  // The fields a post keeps for its sound file (empty when it has none)
+  // The fields a post keeps for its music file (empty when it has none)
   function audioFieldsOf(audio, meta) {
     if (!audio || !meta) return { audio: null, audioName: "", audioTitle: "", audioArtist: "", audioAlbum: "", audioYear: "", audioDuration: 0, audioCover: null };
     return { audio: audio, audioName: meta.name, audioTitle: meta.title, audioArtist: meta.artist, audioAlbum: meta.album, audioYear: meta.year, audioDuration: meta.duration, audioCover: meta.cover };
   }
-  // Shows the attached sound file in the text box: its cover (when it has one), its title and its artist
+  // Shows the attached music file in the text box: its cover (when it has one), its title and its artist
   function showAudioPreview(meta) {
     previewAudioName.textContent = meta ? [meta.title, meta.artist].filter(Boolean).join(" – ") : "";
     previewAudioBox.style.display = meta ? "block" : "none";
@@ -624,7 +624,7 @@
     if (meta.cover) previewAudioCover.src = meta.cover;
     else audioPlaceholder().then((url) => { if (currentAudioMeta === meta) previewAudioCover.src = url; });
   }
-  // A sound file is attached like a video: its tags are read now, and the file is kept in LainDB when the post is saved
+  // A music file is attached like a video: its tags are read now, and the file is kept in LainDB when the post is saved
   async function attachSound(file) {
     if (file.size > MAX_AUDIO_BYTES) {
       errorMsg.textContent = "Music file too large (max 8 MB).";
@@ -656,7 +656,7 @@
     }
     updateState();
   }
-  // The sound file of a post: its cover with a play button in the bottom right corner, and the tags under the cover
+  // The music file of a post: its cover with a play button in the bottom right corner, and the tags under the cover
   function audioCardFor(e) {
     const src = safeMedia(e.audio, "audio");
     if (!src) return null;
@@ -1046,7 +1046,7 @@
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  // Downloads a text post as its LainScript file from LainDB. A post without a file gets one now.
+  // Downloads a text post as its LainFile from LainDB. A post without a file gets one now.
   async function downloadTextFile(entry) {
     try {
       let name = entry.ls || null;
@@ -1069,7 +1069,7 @@
   }
 
   // Post header: date and time on the left; Copy and full-screen buttons on the right; a line under it
-  // The file a post's download button saves: its picture, video, PDF or sound file (the first one in this order)
+  // The file a post's download button saves: its picture, video, PDF or music file (the first one in this order)
   function postMediaFile(e) {
     const photo = safeMedia(e.photo, "image");
     if (photo) return { src: photo, name: "picture" + extOf(photo, ".jpg"), label: "picture" };
@@ -1081,12 +1081,12 @@
     if (audio) return { src: audio, name: e.audioName || "music" + extOf(audio, ".mp3"), label: "music" };
     return null;
   }
-  // A picture, video, PDF or sound file of a post as a File, from its Blob or data URL
+  // A picture, video, PDF or music file of a post as a File, from its Blob or data URL
   function fileOfMedia(src, name) {
     const blob = mediaInfo.has(src) ? mediaInfo.get(src).blob : dataUrlToBlob(src);
     return new File([blob], name, { type: mimeOf(src) });
   }
-  // The share button of a post: its text and its picture, video, PDF or sound file go to the share sheet
+  // The share button of a post: its text and its picture, video, PDF or music file go to the share sheet
   function sharePost(e) {
     if (!navigator.share) {
       errorMsg.textContent = "Sharing is not supported in this browser.";
@@ -1108,7 +1108,7 @@
       errorMsg.textContent = "Sharing is not supported in this browser.";
     }
   }
-  // Saves a picture, video, PDF or sound file of a post through the share sheet, or as a download where there is none
+  // Saves a picture, video, PDF or music file of a post through the share sheet, or as a download where there is none
   function downloadMediaFile(src, name) {
     let file;
     try {
@@ -1152,7 +1152,7 @@
         ev.stopPropagation();
         sharePost(e);
       });
-      // A post with a picture, video, PDF or sound file downloads that file; a text-only post downloads its LainScript file
+      // A post with a picture, video, PDF or music file downloads that file; a text-only post downloads its LainFile
       let dlBtn = null;
       const mediaFile = postMediaFile(e);
       if (mediaFile || e.text) {
@@ -1343,7 +1343,7 @@
     stickToBottom = true;
   }
 
-  // The full-screen editor: the text of a post, and its photo, video, PDF and sound file, can be changed and saved here
+  // The full-screen editor: the text of a post, and its photo, video, PDF and music file, can be changed and saved here
   function openEditor(text) {
     editArea.value = text;
     editPreviews.append(previewVideoBox, preview, previewPdfBox, previewAudioBox);
@@ -1630,7 +1630,7 @@
     location.reload();
   });
 
-  // Settings: Script files lists the LainScript files in LainDB, newest first
+  // Settings: Files lists the LainFiles in LainDB, newest first
   const scriptsOverlay = document.getElementById("scriptsOverlay");
   const scriptsList = document.getElementById("scriptsList");
   const scriptsMsg = document.getElementById("scriptsMsg");
@@ -1745,7 +1745,7 @@
     end.setUint32(16, offset, true);
     return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
   }
-  // The bytes of a picture, video, sound file or PDF of a post, or of an uploaded media file: a Blob, a Blob address or a data URL
+  // The bytes of a picture, video, music file or PDF of a post, or of an uploaded media file: a Blob, a Blob address or a data URL
   async function bytesOf(src) {
     if (src instanceof Blob) return new Uint8Array(await src.arrayBuffer());
     return new Uint8Array(await (await fetch(src)).arrayBuffer());
@@ -1757,7 +1757,7 @@
     const sub = mime.split("/")[1] || "bin";
     return "." + sub.replace("jpeg", "jpg").replace("quicktime", "mov").replace("mpeg", "mp3");
   }
-  // Every file the user made: the text posts, the photos, videos and PDFs of the posts, and the Script files.
+  // Every file the user made: the text posts, the photos, videos and PDFs of the posts, and the Files.
   // Lain's replies are not the user's files and are left out.
   async function backupFiles() {
     const files = [];
@@ -1954,7 +1954,7 @@
   }
   document.getElementById("backupBtn").addEventListener("click", backupAll);
 
-  // Restore: reads a LainBackup ZIP (stored or deflated entries) and adds its posts and Script files.
+  // Restore: reads a LainBackup ZIP (stored or deflated entries) and adds its posts and Files.
   // Existing posts are kept; a text post whose file is already here is not added twice.
   // Zip64 archives are not supported.
   async function readZip(bytes) {
@@ -2069,7 +2069,7 @@
         if (m.pdf) { e.pdf = await bytesToDataUrl(m.pdf.bytes, "application/pdf"); e.pdfName = "PDF from backup"; }
         mixedPosts.push(e);
       }
-      // Script files: a file already in LainDB is kept, not overwritten
+      // Files: a file already in LainDB is kept, not overwritten
       let restoredFiles = 0;
       for (const [file, text] of textFiles) {
         await LainDB.put(file, text, "scripts");
@@ -2106,7 +2106,7 @@
     if (file) restoreBackup(file);
   });
 
-  // The Script files page: an index of the four groups, and one subpage per group
+  // The Files page: an index of the four groups, and one subpage per group
   const scriptsTitle = document.querySelector(".scriptsTitle");
   const SCRIPT_GROUPS = {
     texts: { title: "LainTexts", store: "scripts", ending: ".lt" },
@@ -2115,7 +2115,7 @@
     media: { title: "LainMedia", store: "lm", ending: "" }
   };
   let scriptsGroup = null; // null: the index; otherwise the key of the subpage shown
-  // A picture, video, sound file or PDF as a LainMedia value: its type comes from the media itself
+  // A picture, video, music file or PDF as a LainMedia value: its type comes from the media itself
   function mediaValue(src, fallbackMime) {
     return { mime: mimeOf(src) || fallbackMime, data: src };
   }
@@ -2408,7 +2408,7 @@
     scriptsOverlay.hidden = true;
   });
 
-  // Upload: a .txt file is saved as a LainScript file in LainDB; its text is kept as it is
+  // Upload: a .txt file is saved as a LainFile in LainDB; its text is kept as it is
   const txtInput = document.getElementById("txtInput");
   document.getElementById("scriptsUpload").addEventListener("click", () => { txtInput.click(); });
   txtInput.addEventListener("change", async () => {
@@ -2462,7 +2462,7 @@
   });
 
   photoBtn.addEventListener("click", () => fileInput.click());
-  // Sound files have their own picker, which accepts only audio files, so the Files browser opens and not the photo or music library
+  // Music files have their own picker, which accepts only audio files, so the Files browser opens and not the photo or music library
   const soundBtn = document.getElementById("soundBtn");
   const soundInput = document.getElementById("soundInput");
   soundBtn.addEventListener("click", () => soundInput.click());
@@ -2617,7 +2617,7 @@
     } else {
       entries.push(entry);
     }
-    // Only a text-only post is kept as a LainScript file (pictures, videos and PDFs stay out)
+    // Only a text-only post is kept as a LainFile (pictures, videos and PDFs stay out)
     if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) entry.ls = lsNameNow();
     if (!saveEntries(entries, () => { restoreDraft(draft); renderList(); })) return false;
     if (entries.includes(entry) && (entry.ls || replaced)) keepTextFile(entry, replaced);

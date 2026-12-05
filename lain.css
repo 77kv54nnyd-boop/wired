@@ -234,7 +234,7 @@ html.doc-page, html.doc-page body { height: auto; }
 .codeFull .codeFullMedia { display: block; width: 100%; height: auto; border-radius: 8px; }
 .codeFull .codeFullStack .text { margin-top: 12px; }
 
-/* Script files: the list of LainScript files in LainDB */
+/* Files: the list of LainFiles in LainDB */
 .scriptsHeader { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .scriptsTitle { font-size: 18px; color: var(--text); }
 /* The back button is on the left and the title on the right */
@@ -270,7 +270,7 @@ html.doc-page, html.doc-page body { height: auto; }
 .mentionPost { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .mentionPost .time { margin-bottom: 6px; }
 
-/* The Script files index: one button per group of files */
+/* The Files index: one button per group of files */
 .scriptGroup { display: block; width: 100%; text-align: left; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; cursor: pointer; }
 
 /* Spoiler (||text||): hidden under a black bar until it is tapped */
@@ -282,11 +282,11 @@ html.doc-page, html.doc-page body { height: auto; }
 .scriptThumb { flex: 0 0 56px; width: 56px; height: 56px; border-radius: 8px; overflow: hidden; background: var(--card); color: var(--muted); font-size: 11px; display: flex; align-items: center; justify-content: center; }
 .scriptThumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-/* Dates in the Script files lists: a year heading, and a day label where the day changes */
+/* Dates in the Files lists: a year heading, and a day label where the day changes */
 .yearMark { font-size: 30px; font-weight: 700; color: var(--text); padding: 18px 0 4px; }
 .dayMark { display: flex; justify-content: flex-end; padding: 6px 0 0; font-size: 24px; font-weight: 700; color: var(--muted); }
 
-/* Sound files: a square cover, the tags under it, and a play button (the size of the post button) in the bottom right corner */
+/* Music files: a square cover, the tags under it, and a play button (the size of the post button) in the bottom right corner */
 .audioCard { margin-bottom: 8px; }
 .audioCover { position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; background: var(--line); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 56px; }
 .audioCover img { width: 100%; height: 100%; object-fit: cover; display: block; margin: 0; border-radius: 0; }

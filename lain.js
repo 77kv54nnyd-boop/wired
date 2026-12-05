@@ -10,7 +10,7 @@
  * LainDB: a small wrapper around the browser's IndexedDB.
  * Stores in the database "LainDB":
  *   files       videos (data URLs), kept by key
- *   scripts     LainScript files (name like 30112026101907.ls -> text)
+ *   scripts     LainFiles (name like 30112026101907.ls -> text)
  *   LainArchive old versions of scripts, kept for later
  *   posts       the saved post list (one record, key "list")
  *   lm          LainMedia files (.lm): { mime, data } records (videos, PDFs, pictures)
