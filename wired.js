@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.190";
+  const APP_VERSION = "0.1.191";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2786,7 +2786,6 @@
   // Each code holds WIRED1|session|index|count|data, where data is a part of the base64 text of the encrypted backup.
   const TRANSFER_CHUNK = 976; // bytes of backup per code: with the header a code stays at 1000 bytes, which reads reliably
   const TRANSFER_HEADER = "WIRED2";
-  const TRANSFER_MAX_CODES = 1500; // larger backups are sent as a file
   // The codes of this device's backup, encrypted with the password. Each code is a QR code in byte mode:
   // the text header WIRED2|session|index|count| followed by raw bytes of the backup.
   async function transferCodes(password) {
@@ -2795,9 +2794,6 @@
     const bytes = await encryptBackup(new Uint8Array(await zip.arrayBuffer()), password);
     const session = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
     const count = Math.max(1, Math.ceil(bytes.length / TRANSFER_CHUNK));
-    if (count > TRANSFER_MAX_CODES) {
-      throw new Error("This backup needs " + count + " codes; the limit is " + TRANSFER_MAX_CODES + ". Use a file backup for it.");
-    }
     const codes = [];
     for (let i = 0; i < count; i++) {
       const head = new TextEncoder().encode(TRANSFER_HEADER + "|" + session + "|" + (i + 1) + "|" + count + "|");
