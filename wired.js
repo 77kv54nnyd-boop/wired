@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.191";
+  const APP_VERSION = "0.1.192";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2786,6 +2786,17 @@
   // Each code holds WIRED1|session|index|count|data, where data is a part of the base64 text of the encrypted backup.
   const TRANSFER_CHUNK = 976; // bytes of backup per code: with the header a code stays at 1000 bytes, which reads reliably
   const TRANSFER_HEADER = "WIRED2";
+  const TRANSFER_INTERVAL_MS = 700; // the sender shows one code this often
+  // A time in words, for example "about 2 hours 5 minutes", from a number of seconds
+  function durationText(seconds) {
+    const s = Math.max(0, Math.round(seconds));
+    if (s < 60) return "less than a minute";
+    const h = Math.floor(s / 3600);
+    const m = Math.round((s % 3600) / 60);
+    if (h === 0) return "about " + m + (m === 1 ? " minute" : " minutes");
+    const hm = m === 60 ? [h + 1, 0] : [h, m];
+    return "about " + hm[0] + (hm[0] === 1 ? " hour" : " hours") + (hm[1] ? " " + hm[1] + (hm[1] === 1 ? " minute" : " minutes") : "");
+  }
   // The codes of this device's backup, encrypted with the password. Each code is a QR code in byte mode:
   // the text header WIRED2|session|index|count| followed by raw bytes of the backup.
   async function transferCodes(password) {
@@ -2824,7 +2835,9 @@
       alert("Could not make the codes: " + (err && err.message ? err.message : err));
       return;
     }
-    if (codes.length > 400 && !confirm(codes.length + " codes are needed, which takes several minutes. Continue?")) return;
+    const total = durationText(codes.length * TRANSFER_INTERVAL_MS / 1000);
+    document.getElementById("transferEstimate").textContent = "Whole transfer: " + total + " (" + codes.length + " codes).";
+    if (codes.length > 400 && !confirm(codes.length + " codes are needed. The transfer takes " + total + ". Continue?")) return;
     const view = document.getElementById("transferView");
     const img = document.getElementById("transferImg");
     const count = document.getElementById("transferCount");
@@ -2834,9 +2847,10 @@
     const show = (i) => {
       index = (i + codes.length) % codes.length;
       img.src = codeImage(codes[index]);
-      count.textContent = "Code " + (index + 1) + " of " + codes.length;
+      const left = durationText((codes.length - index - 1) * TRANSFER_INTERVAL_MS / 1000);
+      count.textContent = "Code " + (index + 1) + " of " + codes.length + (index + 1 < codes.length ? " \u00B7 " + left + " left" : "");
     };
-    const start = () => { timer = setInterval(() => show(index + 1), 700); play.textContent = "Pause"; };
+    const start = () => { timer = setInterval(() => show(index + 1), TRANSFER_INTERVAL_MS); play.textContent = "Pause"; };
     const stop = () => { clearInterval(timer); timer = null; play.textContent = "Play"; };
     const close = () => { stop(); view.hidden = true; img.removeAttribute("src"); };
     document.getElementById("transferPrev").onclick = () => { show(index - 1); };
@@ -2867,6 +2881,7 @@
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const parts = new Map();
+    let startedAt = 0;
     let session = null;
     let count = 0;
     let running = true;
@@ -2912,7 +2927,10 @@
       if (total !== count || index < 1 || index > count) return;
       if (parts.has(index)) return;
       parts.set(index, Uint8Array.from(frame.subarray(pipes[3] + 1)));
-      status.textContent = "Received " + parts.size + " of " + count + " codes.";
+      if (parts.size === 1) startedAt = Date.now();
+      const elapsed = (Date.now() - startedAt) / 1000;
+      const eta = parts.size >= 3 && parts.size < count ? " About " + durationText((count - parts.size) * elapsed / parts.size) + " left." : "";
+      status.textContent = "Received " + parts.size + " of " + count + " codes." + eta;
       if (parts.size === count) finish();
     };
     view.hidden = false;
