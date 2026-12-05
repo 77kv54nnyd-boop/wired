@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.193";
+  const APP_VERSION = "0.1.194";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -254,7 +254,7 @@
         // Posts still in localStorage stay there; saved posts in LainDB keep their inline media for now
         if (fromLocal) throw new Error("media");
         list = before;
-        errorMsg.textContent = "Could not update the saved media.";
+        errorMsg.textContent = t("errMediaUpdate");
       } else if (fromLocal) {
         const check = await LainDB.get(POSTS_KEY, "posts");
         if (Array.isArray(check) && check.length === list.length && localStorage.getItem(KEY) !== null) {
@@ -274,7 +274,7 @@
       return resolveMedia(readLocalPosts());
     } catch {
       storageUnreadable = true;
-      errorMsg.textContent = "Saved posts could not be read. Nothing will be saved over them.";
+      errorMsg.textContent = t("savedUnreadable");
       return [];
     }
   }
@@ -284,7 +284,7 @@
   function saveEntries(entries, onFail, onDone) {
     if (storageUnreadable) return false;
     if (postsBackend === "none") {
-      errorMsg.textContent = "Still loading, please wait.";
+      errorMsg.textContent = t("stillLoading");
       return false;
     }
     const stored = entries.map((e) => (mediaOk ? mediaRefsOf(e) : e));
@@ -301,15 +301,15 @@
         if (rolledBack) postsCache = previous;
         // Restore the screen first: reopening the editor clears the error text
         if (rolledBack && onFail) onFail();
-        errorMsg.textContent = err.message === "media" ? "Could not save the media."
-          : err.message === "seal" ? "Could not encrypt the time capsule."
-          : "Could not save (storage full?).";
+        errorMsg.textContent = err.message === "media" ? t("errMedia")
+          : err.message === "seal" ? t("errSeal")
+          : t("errStorage");
       });
     } else {
       try {
         localStorage.setItem(KEY, JSON.stringify(stored));
       } catch {
-        errorMsg.textContent = "Could not save (storage full?).";
+        errorMsg.textContent = t("errStorage");
         return false;
       }
       if (onDone) onDone();
@@ -333,7 +333,7 @@
     rule.className = "statRule";
     const el = document.createElement("div");
     el.className = "time userPostFooter";
-    el.textContent = "Tokens: " + tokens + " Chars: " + chars;
+    el.textContent = t("tokensText").replace("{t}", tokens).replace("{c}", chars);
     frag.append(rule, el);
     return frag;
   }
@@ -483,7 +483,7 @@
   function pdfPreviewFor(e) {
     const src = safePdf(e.pdf);
     const img = document.createElement("img");
-    img.alt = "First page of the attached PDF";
+    img.alt = t("firstPdfPage");
     img.className = "postImage";
     if (lainPdfCache.has(src)) {
       img.src = lainPdfCache.get(src);
@@ -502,15 +502,15 @@
   function openPdfData(src) {
     try {
       if (mediaInfo.has(src)) {
-        if (!window.open(src, "_blank")) errorMsg.textContent = "Allow pop-ups to open the PDF.";
+        if (!window.open(src, "_blank")) errorMsg.textContent = t("allowPopups");
         return;
       }
       const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-      if (!window.open(url, "_blank")) errorMsg.textContent = "Allow pop-ups to open the PDF.";
+      if (!window.open(url, "_blank")) errorMsg.textContent = t("allowPopups");
       setTimeout(() => URL.revokeObjectURL(url), 300000);
     } catch {
-      errorMsg.textContent = "Could not open PDF.";
+      errorMsg.textContent = t("couldNotOpenPdf");
     }
   }
   // Safari does not open a PDF from a data: link, so the stored data is turned into a Blob when the link is tapped
@@ -519,7 +519,7 @@
     if (!src) return null;
     const a = document.createElement("a");
     a.href = "#";
-    a.textContent = "Open PDF" + (e.pdfName ? ": " + e.pdfName : "");
+    a.textContent = t("openPdf") + (e.pdfName ? ": " + e.pdfName : "");
     a.className = "postLink";
     a.addEventListener("click", (ev) => {
       ev.preventDefault();
@@ -629,7 +629,7 @@
   // A music file is attached like a video: its tags are read now, and the file is kept in LainDB when the post is saved
   async function attachSound(file) {
     if (file.size > MAX_AUDIO_BYTES) {
-      errorMsg.textContent = "Music file too large (max 8 MB).";
+      errorMsg.textContent = t("musicTooLarge");
       return;
     }
     try {
@@ -654,7 +654,7 @@
     } catch {
       currentAudio = null;
       currentAudioMeta = null;
-      errorMsg.textContent = "Could not load music file.";
+      errorMsg.textContent = t("couldNotLoadMusic");
     }
     updateState();
   }
@@ -669,12 +669,12 @@
     const picture = safeMedia(e.audioCover, "image");
     if (picture) {
       const img = document.createElement("img");
-      img.alt = "Cover of " + (e.audioTitle || "this track");
+      img.alt = t("coverOf") + (e.audioTitle || t("thisTrack"));
       img.src = picture;
       cover.appendChild(img);
     } else {
       const img = document.createElement("img");
-      img.alt = "Cover of " + (e.audioTitle || "this track");
+      img.alt = t("coverOf") + (e.audioTitle || t("thisTrack"));
       audioPlaceholder().then((url) => { img.src = url; });
       cover.appendChild(img);
     }
@@ -691,7 +691,7 @@
     meta.className = "audioMeta";
     // The title, then the artist, album and year in one row (the artist's size), then the length
     const artistRow = [e.audioArtist, e.audioAlbum, e.audioYear].filter(Boolean).join(", ");
-    [[e.audioTitle || e.audioName || "Music", "audioTitle"], [artistRow, "audioArtist"], [durationText(e.audioDuration), "audioInfo"]].forEach(([text, cls]) => {
+    [[e.audioTitle || e.audioName || t("music"), "audioTitle"], [artistRow, "audioArtist"], [durationText(e.audioDuration), "audioInfo"]].forEach(([text, cls]) => {
       if (!text) return;
       const line = document.createElement("div");
       line.className = cls;
@@ -705,7 +705,7 @@
   let currentTrack = null; // { audio, button }
   function showAudioState(button, playing) {
     button.innerHTML = playing ? AUDIO_ICON_PAUSE : AUDIO_ICON_PLAY;
-    button.setAttribute("aria-label", playing ? "Pause" : "Play");
+    button.setAttribute("aria-label", playing ? t("pause") : t("play"));
   }
   function stopAudioTrack() {
     if (!currentTrack) return;
@@ -737,7 +737,7 @@
     wrapper.className = "swipeWrap";
     const trash = document.createElement("button");
     trash.className = "trash-btn";
-    trash.setAttribute("aria-label", "Delete post");
+    trash.setAttribute("aria-label", t("deletePost"));
     trash.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>';
     trash.addEventListener("click", (ev) => { ev.stopPropagation(); onDelete(); });
     card.classList.add("swipeCard");
@@ -956,12 +956,12 @@
     page.className = "mentionPage";
     const title = document.createElement("div");
     title.className = "scriptFileTitle";
-    title.textContent = sign + name + " \u00B7 " + posts.length + (posts.length === 1 ? " post" : " posts");
+    title.textContent = sign + name + " \u00B7 " + posts.length + (posts.length === 1 ? t("postOne") : t("postMany"));
     page.appendChild(title);
     if (posts.length === 0) {
       const none = document.createElement("div");
       none.className = "scriptsEmpty";
-      none.textContent = "No posts with " + sign + name + ".";
+      none.textContent = t("noPostsWith").replace("{x}", sign + name);
       page.appendChild(none);
     }
     for (const e of posts) {
@@ -1037,16 +1037,16 @@
     const head = document.createElement("div");
     head.className = "md-codeHead";
     const label = document.createElement("span");
-    label.textContent = "Code";
+    label.textContent = t("codeWord");
     const tools = document.createElement("span");
     tools.className = "md-codeTools";
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
-    copyBtn.setAttribute("aria-label", "Copy code");
+    copyBtn.setAttribute("aria-label", t("copyCode"));
     copyBtn.innerHTML = CODE_ICON_COPY;
     const fullBtn = document.createElement("button");
     fullBtn.type = "button";
-    fullBtn.setAttribute("aria-label", "Show code full screen");
+    fullBtn.setAttribute("aria-label", t("showCodeFull"));
     fullBtn.innerHTML = CODE_ICON_FULL;
     tools.append(copyBtn, fullBtn);
     head.append(label, tools);
@@ -1056,8 +1056,8 @@
       ev.stopPropagation();
       try {
         await navigator.clipboard.writeText(code.textContent);
-        label.textContent = "Copied";
-        setTimeout(() => { label.textContent = "Code"; }, 1500);
+        label.textContent = t("copied");
+        setTimeout(() => { label.textContent = t("codeWord"); }, 1500);
       } catch { /* clipboard blocked: nothing is copied */ }
     });
     fullBtn.addEventListener("click", (ev) => {
@@ -1074,18 +1074,18 @@
     const head = document.createElement("div");
     head.className = "md-codeHead";
     const label = document.createElement("span");
-    label.textContent = "Code";
+    label.textContent = t("codeWord");
     const tools = document.createElement("span");
     tools.className = "md-codeTools";
     const copyBtn = document.createElement("button");
     copyBtn.type = "button";
-    copyBtn.setAttribute("aria-label", "Copy code");
+    copyBtn.setAttribute("aria-label", t("copyCode"));
     copyBtn.innerHTML = CODE_ICON_COPY;
     copyBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(code.textContent);
-        label.textContent = "Copied";
-        setTimeout(() => { label.textContent = "Code"; }, 1500);
+        label.textContent = t("copied");
+        setTimeout(() => { label.textContent = t("codeWord"); }, 1500);
       } catch { /* clipboard blocked: nothing is copied */ }
     });
     tools.appendChild(copyBtn);
@@ -1103,7 +1103,7 @@
     const back = document.createElement("button");
     back.type = "button";
     back.className = "plus-btn";
-    back.setAttribute("aria-label", "Close");
+    back.setAttribute("aria-label", t("close"));
     back.innerHTML = CODE_ICON_BACK;
     panel.append(back, content);
     back.addEventListener("click", (ev) => { ev.stopPropagation(); panel.remove(); });
@@ -1174,7 +1174,7 @@
       }
       await shareOrDownload(new File([text], name, { type: "text/plain" }));
     } catch {
-      errorMsg.textContent = "Could not download the file.";
+      errorMsg.textContent = t("couldNotDownload");
     }
   }
 
@@ -1199,7 +1199,7 @@
   // The share button of a post: its text and its picture, video, PDF or music file go to the share sheet
   function sharePost(e) {
     if (!navigator.share) {
-      errorMsg.textContent = "Sharing is not supported in this browser.";
+      errorMsg.textContent = t("sharingNotSupported");
       return;
     }
     const data = {};
@@ -1209,13 +1209,13 @@
       let file = null;
       try { file = fileOfMedia(mediaFile.src, mediaFile.name); } catch { file = null; }
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
-      else errorMsg.textContent = "This browser cannot share this file.";
+      else errorMsg.textContent = t("cannotShareFile");
     }
     if (!data.text && !data.files) return;
     try {
       navigator.share(data).catch(() => {}); // share sheet closed or cancelled
     } catch {
-      errorMsg.textContent = "Sharing is not supported in this browser.";
+      errorMsg.textContent = t("sharingNotSupported");
     }
   }
   // Saves a picture, video, PDF or music file of a post through the share sheet, or as a download where there is none
@@ -1224,10 +1224,10 @@
     try {
       file = fileOfMedia(src, name);
     } catch {
-      errorMsg.textContent = "Could not save this file.";
+      errorMsg.textContent = t("couldNotSaveFile");
       return;
     }
-    shareOrDownload(file).catch(() => { errorMsg.textContent = "Could not save this file."; });
+    shareOrDownload(file).catch(() => { errorMsg.textContent = t("couldNotSaveFile"); });
   }
   function userPostHeader(e) {
     const frag = document.createDocumentFragment();
@@ -1247,16 +1247,16 @@
       tools.className = "md-codeTools";
       const copyBtn = document.createElement("button");
       copyBtn.type = "button";
-      copyBtn.setAttribute("aria-label", e.text ? "Copy post" : photoSrc ? "Copy picture" : videoFile ? "Share video" : audioFile ? "Share music" : "Share PDF");
+      copyBtn.setAttribute("aria-label", e.text ? t("copyPost") : photoSrc ? t("copyPicture") : videoFile ? t("shareVideo") : audioFile ? t("shareMusic") : t("sharePdf"));
       copyBtn.innerHTML = CODE_ICON_COPY;
       const fullBtn = document.createElement("button");
       fullBtn.type = "button";
-      fullBtn.setAttribute("aria-label", "Show post full screen");
+      fullBtn.setAttribute("aria-label", t("showPostFull"));
       fullBtn.innerHTML = CODE_ICON_FULL;
       // The share button: the text and the attachment of the post go to the share sheet
       const shareHeaderBtn = document.createElement("button");
       shareHeaderBtn.type = "button";
-      shareHeaderBtn.setAttribute("aria-label", "Share post");
+      shareHeaderBtn.setAttribute("aria-label", t("sharePost"));
       shareHeaderBtn.innerHTML = CODE_ICON_SHARE;
       shareHeaderBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
@@ -1268,7 +1268,7 @@
       if (mediaFile || e.text) {
         dlBtn = document.createElement("button");
         dlBtn.type = "button";
-        dlBtn.setAttribute("aria-label", mediaFile ? "Download " + mediaFile.label : "Download text file");
+        dlBtn.setAttribute("aria-label", mediaFile ? t("downloadWord") + mediaFile.label : t("downloadText"));
         dlBtn.innerHTML = CODE_ICON_DOWNLOAD;
         dlBtn.addEventListener("click", (ev) => {
           ev.stopPropagation();
@@ -1278,7 +1278,7 @@
       }
       // The buttons do not open the post for editing
       const flash = () => {
-        time.textContent = "Copied";
+        time.textContent = t("copied");
         setTimeout(() => { time.textContent = stamp; }, 1500);
       };
       copyBtn.addEventListener("click", async (ev) => {
@@ -1331,7 +1331,7 @@
           } else {
             const img = document.createElement("img");
             img.className = "codeFullMedia";
-            img.alt = "Photo in this post";
+            img.alt = t("photoInPost");
             img.src = photoSrc;
             stack.appendChild(img);
           }
@@ -1412,8 +1412,8 @@
         const note = document.createElement("div");
         note.className = "capsuleNote";
         note.textContent = sealed && Date.now() >= capsule.opens.getTime()
-          ? "Time capsule \u00B7 cannot be opened on this device"
-          : "Time capsule \u00B7 opens " + now(capsule.opens);
+          ? t("capsuleLocked")
+          : t("capsuleOpens") + now(capsule.opens);
         div.appendChild(note);
         rows.appendChild(makeSwipeable(div, () => deleteEntry(i), () => { if (!sealed) editEntry(i); }));
         return;
@@ -1422,7 +1422,7 @@
       if (safeMedia(e.photo, "image")) {
         const img = document.createElement("img");
         img.src = safeMedia(e.photo, "image");
-        img.alt = "Photo in this post";
+        img.alt = t("photoInPost");
         img.className = "postMedia";
         div.classList.add("hasMedia");
         div.appendChild(img);
@@ -1640,7 +1640,7 @@
 
         img.src = safeMedia(e.photo, "image");
 
-        img.alt = "Photo in this post";
+        img.alt = t("photoInPost");
 
         img.className = "postMedia";
         div.classList.add("hasMedia");
@@ -1736,18 +1736,18 @@
     return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
   // Applies a stored choice (or null for the device setting), saves it and shows the icon of the mode on screen
-  function setTheme(t) {
+  function setTheme(choice) {
     const root = document.documentElement;
-    if (t) root.setAttribute("data-theme", THEME_LOOK[t]);
+    if (choice) root.setAttribute("data-theme", THEME_LOOK[choice]);
     else root.removeAttribute("data-theme");
     try {
-      if (t) localStorage.setItem(THEME_KEY, t);
+      if (choice) localStorage.setItem(THEME_KEY, choice);
       else localStorage.removeItem(THEME_KEY);
     } catch { /* storage blocked: the choice lasts until the page is closed */ }
     const mode = currentMode();
     themeBtn.innerHTML = mode === "dark" ? MOON_ICON : SUN_ICON;
-    themeBtn.setAttribute("aria-label", mode === "dark" ? "Dark mode" : "Light mode");
-    themeBtn.title = mode === "dark" ? "Dark mode" : "Light mode";
+    themeBtn.setAttribute("aria-label", mode === "dark" ? t("darkMode") : t("lightMode"));
+    themeBtn.title = mode === "dark" ? t("darkMode") : t("lightMode");
   }
   setTheme(savedTheme());
   function closeSettings() {
@@ -1974,16 +1974,16 @@
     return out;
   }
   async function decryptBackup(bytes, password) {
-    if (!isEncryptedBackup(bytes)) throw new Error("This file is not an encrypted backup.");
+    if (!isEncryptedBackup(bytes)) throw new Error(t("notEncryptedBackup"));
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const iterations = view.getUint32(8, false);
-    if (iterations < BACKUP_MIN_ITERATIONS || iterations > BACKUP_MAX_ITERATIONS) throw new Error("The backup is damaged.");
+    if (iterations < BACKUP_MIN_ITERATIONS || iterations > BACKUP_MAX_ITERATIONS) throw new Error(t("backupDamaged"));
     const header = bytes.subarray(0, BACKUP_HEADER);
     const key = await deriveBackupKey(password, bytes.subarray(12, 28), iterations, "decrypt");
     try {
       return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(28, 40), additionalData: header, tagLength: 128 }, key, bytes.subarray(BACKUP_HEADER)));
     } catch {
-      const err = new Error("Wrong password, or the backup is damaged.");
+      const err = new Error(t("wrongPassword"));
       err.wrongPassword = true;
       throw err;
     }
@@ -2009,7 +2009,7 @@
     checkRow.hidden = !cfg.checkLabel;
     check.checked = !!cfg.checkDefault;
     ok.textContent = cfg.okLabel;
-    cancel.textContent = "Cancel";
+    cancel.textContent = t("cancel");
     const encrypting = () => (cfg.checkLabel ? check.checked : true);
     // Without the box ticked there is no password: the fields are cleared and disabled
     const sync = () => {
@@ -2023,7 +2023,7 @@
       error.textContent = "";
     };
     // Passwords are always hidden when the dialog opens
-    const hideAll = () => eyes.forEach(([eye, field]) => { field.type = "password"; eye.setAttribute("aria-pressed", "false"); eye.setAttribute("aria-label", eye === eyes[0][0] ? "Show password" : "Show repeated password"); });
+    const hideAll = () => eyes.forEach(([eye, field]) => { field.type = "password"; eye.setAttribute("aria-pressed", "false"); eye.setAttribute("aria-label", eye === eyes[0][0] ? t("showPassword") : t("showRepeated")); });
     hideAll();
     sync();
     error.textContent = cfg.error || "";
@@ -2034,12 +2034,12 @@
         const shown = field.type === "password";
         field.type = shown ? "text" : "password";
         eye.setAttribute("aria-pressed", shown ? "true" : "false");
-        eye.setAttribute("aria-label", (shown ? "Hide " : "Show ") + (eye === eyes[0][0] ? "password" : "repeated password"));
+        eye.setAttribute("aria-label", (eye === eyes[0][0] ? t(shown ? "hidePassword" : "showPassword") : t(shown ? "hideRepeated" : "showRepeated")));
       };
       const onOk = () => {
         if (!encrypting()) return finish({ password: "", encrypt: false });
         if (pass.value.length < cfg.minLength) { error.textContent = cfg.tooShort; return; }
-        if (cfg.passTwice && pass.value !== pass2.value) { error.textContent = "The two passwords do not match."; return; }
+        if (cfg.passTwice && pass.value !== pass2.value) { error.textContent = t("passwordsDoNotMatch"); return; }
         finish({ password: pass.value, encrypt: true });
       };
       const onCancel = () => finish(null);
@@ -2069,16 +2069,16 @@
     });
   }
   const BACKUP_DIALOG = {
-    title: "Backup",
-    text: "Save all your posts and files in one file.",
-    checkLabel: "Encrypt this backup with a password",
+    title: t("backup"),
+    text: t("backupDescription"),
+    checkLabel: t("encryptBackupCheck"),
     checkDefault: false,
     passTwice: true,
-    okLabel: "Create backup",
+    okLabel: t("createBackup"),
     minLength: 12,
-    tooShort: "Use at least 12 characters.",
-    noteOn: "Keep this password safe. Without it the backup cannot be opened, and it cannot be recovered.",
-    noteOff: "This backup is not encrypted and has no password. Anyone who gets the file can read it."
+    tooShort: t("useAtLeast12"),
+    noteOn: t("keepPasswordSafe"),
+    noteOff: t("notEncryptedNote")
   };
   async function backupAll() {
     closeSettings();
@@ -2086,8 +2086,8 @@
     if (!choice) return;
     try {
       const { files, missing } = await backupFiles();
-      if (files.length === 0) { alert("There are no files to back up yet."); return; }
-      if (missing) alert(missing + (missing === 1 ? " file" : " files") + " could not be found and " + (missing === 1 ? "is" : "are") + " not in the backup.");
+      if (files.length === 0) { alert(t("noFilesBackup")); return; }
+      if (missing) alert(t(missing === 1 ? "missingOne" : "missingMany").replace("{n}", missing));
       const d = new Date();
       const p2 = (x) => String(x).padStart(2, "0");
       const stamp = p2(d.getDate()) + p2(d.getMonth() + 1) + d.getFullYear() + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
@@ -2101,7 +2101,7 @@
       }
       await shareOrDownload(out);
     } catch (err) {
-      alert("Backup failed: " + (err && err.message ? err.message : err));
+      alert(t("backupFailed") + (err && err.message ? err.message : err));
     }
   }
   document.getElementById("backupBtn").addEventListener("click", backupAll);
@@ -2118,31 +2118,31 @@
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65557); i--) {
       if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     }
-    if (eocd < 0) throw new Error("This file is not a backup ZIP.");
+    if (eocd < 0) throw new Error(t("notBackupZip"));
     const count = view.getUint16(eocd + 10, true);
     let pos = view.getUint32(eocd + 16, true);
     const dec = new TextDecoder();
     const out = new Map();
     for (let n = 0; n < count; n++) {
-      if (view.getUint32(pos, true) !== 0x02014b50) throw new Error("The backup ZIP is damaged.");
+      if (view.getUint32(pos, true) !== 0x02014b50) throw new Error(t("zipDamaged"));
       const method = view.getUint16(pos + 10, true);
       const size = view.getUint32(pos + 20, true);
       const declared = view.getUint32(pos + 24, true);
-      if (declared > budget) throw new Error("This backup is too large to restore on this device.");
+      if (declared > budget) throw new Error(t("backupTooLarge"));
       const nameLen = view.getUint16(pos + 28, true);
       const extraLen = view.getUint16(pos + 30, true);
       const commentLen = view.getUint16(pos + 32, true);
       const local = view.getUint32(pos + 42, true);
       const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
       pos += 46 + nameLen + extraLen + commentLen;
-      if (view.getUint32(local, true) !== 0x04034b50) throw new Error("The backup ZIP is damaged.");
+      if (view.getUint32(local, true) !== 0x04034b50) throw new Error(t("zipDamaged"));
       const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
       const data = bytes.subarray(start, start + size);
       if (method === 0) {
         budget -= data.length;
         out.set(name, data);
       } else if (method === 8) {
-        if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot open this backup.");
+        if (typeof DecompressionStream === "undefined") throw new Error(t("browserCannotOpenBackup"));
         const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
         const parts = [];
         let got = 0;
@@ -2151,7 +2151,7 @@
           if (done) break;
           got += value.length;
           // The entry must not grow beyond its declared size or the budget
-          if (got > declared || got > budget) throw new Error("The backup ZIP is damaged or too large.");
+          if (got > declared || got > budget) throw new Error(t("zipDamagedLarge"));
           parts.push(value);
         }
         budget -= got;
@@ -2159,7 +2159,7 @@
         let at = 0;
         for (const part of parts) { all.set(part, at); at += part.length; }
         out.set(name, all);
-      } else throw new Error("This backup uses a compression method that is not supported.");
+      } else throw new Error(t("compressionUnsupported"));
     }
     return out;
   }
@@ -2182,10 +2182,10 @@
       if (isEncryptedBackup(bytes)) {
         // A damaged header is reported before the password is asked for
         const iterations = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(8, false);
-        if (iterations < BACKUP_MIN_ITERATIONS || iterations > BACKUP_MAX_ITERATIONS) throw new Error("The backup is damaged.");
+        if (iterations < BACKUP_MIN_ITERATIONS || iterations > BACKUP_MAX_ITERATIONS) throw new Error(t("backupDamaged"));
         let error = "";
         for (;;) {
-          const choice = await askDialog({ title: "Encrypted backup", text: "This backup is encrypted. Enter its password to restore it.", checkLabel: null, passTwice: false, okLabel: "Restore", minLength: 1, tooShort: "Enter the password.", error: error });
+          const choice = await askDialog({ title: t("encryptedBackupTitle"), text: t("enterPasswordRestore"), checkLabel: null, passTwice: false, okLabel: t("restore"), minLength: 1, tooShort: t("enterPassword"), error: error });
           if (!choice) return;
           try {
             bytes = await decryptBackup(bytes, choice.password);
@@ -2261,12 +2261,12 @@
         renderList();
       }
       const parts = [];
-      parts.push(fresh.length + (fresh.length === 1 ? " post" : " posts") + " restored");
-      parts.push(restoredFiles + (restoredFiles === 1 ? " file" : " files") + " restored");
-      if (skipped) parts.push(skipped + " entries skipped");
+      parts.push(t(fresh.length === 1 ? "restoredPostOne" : "restoredPostMany").replace("{n}", fresh.length));
+      parts.push(t(restoredFiles === 1 ? "restoredFileOne" : "restoredFileMany").replace("{n}", restoredFiles));
+      if (skipped) parts.push(t(skipped === 1 ? "skippedOne" : "skippedMany").replace("{n}", skipped));
       alert(parts.join(", ") + ".");
     } catch (err) {
-      alert("Restore failed: " + (err && err.message ? err.message : err));
+      alert(t("restoreFailed") + (err && err.message ? err.message : err));
     }
   }
   document.getElementById("restoreBtn").addEventListener("click", () => {
@@ -2392,7 +2392,7 @@
     const box = document.createElement("div");
     box.className = "scriptThumb";
     box.setAttribute("aria-hidden", "true");
-    const kind = String(value.mime || "").startsWith("video/") ? "Video" : String(value.mime || "").startsWith("image/") ? "Picture" : String(value.mime || "").startsWith("audio/") ? "Music" : "PDF";
+    const kind = String(value.mime || "").startsWith("video/") ? t("kindVideo") : String(value.mime || "").startsWith("image/") ? t("kindPicture") : String(value.mime || "").startsWith("audio/") ? t("music") : "PDF";
     box.__run = () => {
       thumbOf(value).then((url) => {
         const img = document.createElement("img");
@@ -2418,7 +2418,7 @@
   function previewOf(name, value) {
     if (typeof value === "object") {
       const kind = String(value.mime || "");
-      return kind.startsWith("video/") ? "Video" : kind.startsWith("image/") ? "Picture" : kind.startsWith("audio/") ? "Music" : "PDF";
+      return kind.startsWith("video/") ? t("kindVideo") : kind.startsWith("image/") ? t("kindPicture") : kind.startsWith("audio/") ? t("music") : "PDF";
     }
     const first = String(value).split("\n").map((l) => l.trim()).filter((l) => l && l !== "{{" && l !== "}}").join(" ")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
@@ -2426,14 +2426,14 @@
       .replace(/^[#>-]\s*/, "")
       .trim();
     const text = first || "(empty)";
-    return name.endsWith(".lc") ? "Code: " + text : text;
+    return name.endsWith(".lc") ? t("codeColon") + text : text;
   }
   // Fills the page: the index of the groups, or the files of the subpage shown
   async function fillScripts() {
     scriptsList.textContent = "";
     document.getElementById("scriptsUpload").style.display = scriptsGroup === null ? "" : "none";
     if (scriptsGroup === null) {
-      scriptsTitle.textContent = "Files";
+      scriptsTitle.textContent = t("files");
       for (const key of Object.keys(SCRIPT_GROUPS)) {
         const count = (await groupRows(key)).length;
         const row = document.createElement("button");
@@ -2450,7 +2450,7 @@
     if (rows.length === 0) {
       const none = document.createElement("div");
       none.className = "scriptsEmpty";
-      none.textContent = "No files here yet.";
+      none.textContent = t("noFilesHere");
       scriptsList.appendChild(none);
     }
     // A heading when the year changes, and a day label on the divider when the day changes (newest first)
@@ -2497,7 +2497,7 @@
       tools.className = "md-codeTools";
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.setAttribute("aria-label", "Download " + name);
+      btn.setAttribute("aria-label", t("downloadWord") + name);
       btn.innerHTML = CODE_ICON_DOWNLOAD;
       btn.addEventListener("click", async () => {
         if (isMedia) {
@@ -2567,7 +2567,7 @@
       body.appendChild(frame);
     } else {
       const note = document.createElement("p");
-      note.textContent = "This file type cannot be shown here.";
+      note.textContent = t("fileNotShown");
       body.appendChild(note);
     }
     openFullPanel(body);
@@ -2596,19 +2596,19 @@
     scriptsMsg.textContent = "";
     const kind = fileKind(file);
     if (!kind) {
-      scriptsMsg.textContent = "This file type cannot be uploaded.";
+      scriptsMsg.textContent = t("fileNotUploaded");
       return;
     }
     if (file.size > kind.max) {
-      scriptsMsg.textContent = "File too large (max " + Math.round(kind.max / (1024 * 1024) * 10) / 10 + " MB).";
+      scriptsMsg.textContent = t("fileTooLarge").replace("{mb}", Math.round(kind.max / (1024 * 1024) * 10) / 10);
       return;
     }
     // The content must match the ending: a text file has no binary bytes, a media file starts with its type's signature
     if (kind.text) {
       const sample = new Uint8Array(await file.slice(0, 8192).arrayBuffer());
-      if (sample.includes(0)) { scriptsMsg.textContent = "This file is not a text file."; return; }
+      if (sample.includes(0)) { scriptsMsg.textContent = t("notTextFile"); return; }
     } else if (!signatureMatches(new Uint8Array(await file.slice(0, 16).arrayBuffer()), kind.mime)) {
-      scriptsMsg.textContent = "This file does not look like " + kind.mime + ".";
+      scriptsMsg.textContent = t("notLookLike").replace("{m}", kind.mime);
       return;
     }
     try {
@@ -2620,7 +2620,7 @@
       }
       await fillScripts();
     } catch {
-      scriptsMsg.textContent = "Could not save the file.";
+      scriptsMsg.textContent = t("couldNotSaveFileShort");
     }
   });
 
@@ -2669,10 +2669,10 @@
     };
     const onOk = () => {
       const body = visibleText(messageBox.value);
-      if (!body.trim()) { error.textContent = "Write the post first, then set the time."; return; }
+      if (!body.trim()) { error.textContent = t("writeThenTime"); return; }
       const when = new Date(date.value + "T" + (time.value || "00:00"));
-      if (!date.value || isNaN(when.getTime())) { error.textContent = "Choose a date."; return; }
-      if (when.getTime() <= Date.now()) { error.textContent = "Choose a time in the future."; return; }
+      if (!date.value || isNaN(when.getTime())) { error.textContent = t("chooseDate"); return; }
+      if (when.getTime() <= Date.now()) { error.textContent = t("chooseFuture"); return; }
       messageBox.value = "[capsule " + date.value + (time.value ? " " + time.value : "") + "]\n" + body;
       messageBox.dispatchEvent(new Event("input"));
       finish();
@@ -2712,13 +2712,13 @@
       return d && d.year === year && d.month === month - 1 && !capsuleLocked(e.text);
     });
     const error = document.getElementById("bookError");
-    if (!posts.length) { error.textContent = "No posts in " + MONTH_NAMES[month - 1] + " " + year + "."; return false; }
+    if (!posts.length) { error.textContent = t("noPostsIn").replace("{m}", MONTH_NAMES[month - 1]).replace("{y}", year); return false; }
     const view = document.getElementById("bookView");
     view.textContent = "";
     const cover = bookEl("div", "bookCover");
     cover.appendChild(bookEl("h1", "", "Wired"));
     cover.appendChild(bookEl("h2", "", MONTH_NAMES[month - 1] + " " + year));
-    cover.appendChild(bookEl("p", "", posts.length + (posts.length === 1 ? " post" : " posts")));
+    cover.appendChild(bookEl("p", "", posts.length + (posts.length === 1 ? t("postOne") : t("postMany"))));
     view.appendChild(cover);
     const images = [];
     for (const e of posts) {
@@ -2730,14 +2730,14 @@
       if (photo) {
         const img = document.createElement("img");
         img.src = photo;
-        img.alt = "Photo from this post";
+        img.alt = t("photoFromPost");
         images.push(img);
         box.appendChild(img);
       }
       const notes = [];
-      if (safeMedia(e.video, "video")) notes.push("Video not printed");
-      if (safeMedia(e.audio, "audio")) notes.push("Music file not printed");
-      if (safePdf(e.pdf)) notes.push("PDF not printed");
+      if (safeMedia(e.video, "video")) notes.push(t("videoNotPrinted"));
+      if (safeMedia(e.audio, "audio")) notes.push(t("musicNotPrinted"));
+      if (safePdf(e.pdf)) notes.push(t("pdfNotPrinted"));
       if (notes.length) box.appendChild(bookEl("div", "bookNote", notes.join(" \u00B7 ")));
       view.appendChild(box);
     }
@@ -2771,7 +2771,7 @@
       cancelBtn.removeEventListener("click", close);
     };
     const onOk = async () => {
-      if (!month.value) { error.textContent = "Choose a month."; return; }
+      if (!month.value) { error.textContent = t("chooseMonth"); return; }
       if (await printMonthlyBook(month.value)) close();
     };
     okBtn.addEventListener("click", onOk);
@@ -2790,12 +2790,13 @@
   // A time in words, for example "about 2 hours 5 minutes", from a number of seconds
   function durationText(seconds) {
     const s = Math.max(0, Math.round(seconds));
-    if (s < 60) return "less than a minute";
+    if (s < 60) return t("lessThanMinute");
     const h = Math.floor(s / 3600);
     const m = Math.round((s % 3600) / 60);
-    if (h === 0) return "about " + m + (m === 1 ? " minute" : " minutes");
+    const pick = (n, one, many) => (n === 1 ? t(one) : t(many)).replace("{n}", n);
+    if (h === 0) return pick(m, "aboutMinuteOne", "aboutMinuteMany");
     const hm = m === 60 ? [h + 1, 0] : [h, m];
-    return "about " + hm[0] + (hm[0] === 1 ? " hour" : " hours") + (hm[1] ? " " + hm[1] + (hm[1] === 1 ? " minute" : " minutes") : "");
+    return pick(hm[0], "aboutHourOne", "aboutHourMany") + (hm[1] ? " " + pick(hm[1], "minuteOne", "minuteMany") : "");
   }
   // The codes of this device's backup, encrypted with the password. Each code is a QR code in byte mode:
   // the text header WIRED2|session|index|count| followed by raw bytes of the backup.
@@ -2826,18 +2827,18 @@
   }
   async function openSendDevice() {
     closeSettings();
-    const choice = await askDialog({ title: "Send to another device", text: "Choose a password. The other device needs it to restore the posts.", checkLabel: null, passTwice: true, okLabel: "Show codes", minLength: 12, tooShort: "Use at least 12 characters." });
+    const choice = await askDialog({ title: t("sendToDevice"), text: t("sendText"), checkLabel: null, passTwice: true, okLabel: t("showCodes"), minLength: 12, tooShort: t("useAtLeast12") });
     if (!choice) return;
     let codes;
     try {
       codes = await transferCodes(choice.password);
     } catch (err) {
-      alert("Could not make the codes: " + (err && err.message ? err.message : err));
+      alert(t("couldNotMakeCodes") + (err && err.message ? err.message : err));
       return;
     }
     const total = durationText(codes.length * TRANSFER_INTERVAL_MS / 1000);
-    document.getElementById("transferEstimate").textContent = "Whole transfer: " + total + " (" + codes.length + " codes).";
-    if (codes.length > 400 && !confirm(codes.length + " codes are needed. The transfer takes " + total + ". Continue?")) return;
+    document.getElementById("transferEstimate").textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", total).replace("{n}", codes.length);
+    if (codes.length > 400 && !confirm(t("confirmTransfer").replace("{n}", codes.length).replace("{t}", total))) return;
     const view = document.getElementById("transferView");
     const img = document.getElementById("transferImg");
     const count = document.getElementById("transferCount");
@@ -2848,10 +2849,10 @@
       index = (i + codes.length) % codes.length;
       img.src = codeImage(codes[index]);
       const left = durationText((codes.length - index - 1) * TRANSFER_INTERVAL_MS / 1000);
-      count.textContent = "Code " + (index + 1) + " of " + codes.length + (index + 1 < codes.length ? " \u00B7 " + left + " left" : "");
+      count.textContent = t("codeCount").replace("{i}", index + 1).replace("{n}", codes.length) + (index + 1 < codes.length ? " \u00B7 " + t("leftText").replace("{t}", left) : "");
     };
-    const start = () => { timer = setInterval(() => show(index + 1), TRANSFER_INTERVAL_MS); play.textContent = "Pause"; };
-    const stop = () => { clearInterval(timer); timer = null; play.textContent = "Play"; };
+    const start = () => { timer = setInterval(() => show(index + 1), TRANSFER_INTERVAL_MS); play.textContent = t("pause"); };
+    const stop = () => { clearInterval(timer); timer = null; play.textContent = t("play"); };
     const close = () => { stop(); view.hidden = true; img.removeAttribute("src"); };
     document.getElementById("transferPrev").onclick = () => { show(index - 1); };
     document.getElementById("transferNext").onclick = () => { show(index + 1); };
@@ -2868,14 +2869,14 @@
     const video = document.getElementById("receiveVideo");
     const status = document.getElementById("receiveStatus");
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      alert("This browser cannot use the camera here.");
+      alert(t("cannotUseCamera"));
       return;
     }
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
     } catch {
-      alert("Wired needs the camera to read the codes. Allow the camera for this site and try again.");
+      alert(t("cameraAllow"));
       return;
     }
     const canvas = document.createElement("canvas");
@@ -2901,7 +2902,7 @@
         let at = 0;
         for (const p of pieces) { bytes.set(p, at); at += p.length; }
       } catch {
-        alert("The codes could not be read. Start again on the other device.");
+        alert(t("codesNotRead"));
         return;
       }
       await restoreBackup(new File([bytes], "transfer.enc", { type: "application/octet-stream" }));
@@ -2921,7 +2922,7 @@
         session = m[1];
         count = total;
       } else if (m[1] !== session) {
-        status.textContent = "Another set of codes is on screen. Close this view and open it again to read that set.";
+        status.textContent = t("anotherSet");
         return;
       }
       if (total !== count || index < 1 || index > count) return;
@@ -2929,12 +2930,12 @@
       parts.set(index, Uint8Array.from(frame.subarray(pipes[3] + 1)));
       if (parts.size === 1) startedAt = Date.now();
       const elapsed = (Date.now() - startedAt) / 1000;
-      const eta = parts.size >= 3 && parts.size < count ? " About " + durationText((count - parts.size) * elapsed / parts.size) + " left." : "";
-      status.textContent = "Received " + parts.size + " of " + count + " codes." + eta;
+      const eta = parts.size >= 3 && parts.size < count ? " " + t("aboutLeft").replace("{t}", durationText((count - parts.size) * elapsed / parts.size)) : "";
+      status.textContent = t("receivedText").replace("{k}", parts.size).replace("{n}", count) + eta;
       if (parts.size === count) finish();
     };
     view.hidden = false;
-    status.textContent = "Looking for codes...";
+    status.textContent = t("lookingForCodes");
     video.srcObject = stream;
     try { await video.play(); } catch { /* the preview may start when the page is touched */ }
     const scan = () => {
@@ -2972,7 +2973,7 @@
     soundInput.value = "";
     if (!file) return;
     if (currentPhoto || currentVideo || currentPdf || currentAudio) {
-      errorMsg.textContent = "Only one attachment per post.";
+      errorMsg.textContent = t("onlyOneAttachment");
       return;
     }
     await attachSound(file);
@@ -2985,13 +2986,13 @@
 
     // Only one attachment per post: a picture or a video
     if (currentPhoto || currentVideo || currentPdf || currentAudio) {
-      errorMsg.textContent = "Only one attachment per post.";
+      errorMsg.textContent = t("onlyOneAttachment");
       return;
     }
 
     if (file.type === "application/pdf") {
       if (file.size > MAX_PDF_BYTES) {
-        errorMsg.textContent = "PDF too large (max 1 MB).";
+        errorMsg.textContent = t("pdfTooLarge");
         return;
       }
       try {
@@ -3001,7 +3002,7 @@
         previewPdfBox.style.display = "block";
         errorMsg.textContent = "";
       } catch {
-        errorMsg.textContent = "Could not load PDF.";
+        errorMsg.textContent = t("couldNotLoadPdf");
       }
       updateState();
       return;
@@ -3014,7 +3015,7 @@
 
     if (file.type.startsWith("video/")) {
       if (file.size > MAX_VIDEO_BYTES) {
-        errorMsg.textContent = "Video too large (max 1.5 MB).";
+        errorMsg.textContent = t("videoTooLarge");
         return;
       }
       try {
@@ -3040,7 +3041,7 @@
       } catch {
         currentVideo = null;
         currentVideoThumb = null;
-        errorMsg.textContent = "Could not load video.";
+        errorMsg.textContent = t("couldNotLoadVideo");
       }
     } else {
       try {
@@ -3049,7 +3050,7 @@
         preview.style.display = "block";
         errorMsg.textContent = "";
       } catch {
-        errorMsg.textContent = "Could not load photo.";
+        errorMsg.textContent = t("couldNotLoadPhoto");
       }
     }
     updateState();
@@ -3098,7 +3099,7 @@
 
     const entries = loadEntries();
     if (editIndex !== null && !entries[editIndex]) {
-      errorMsg.textContent = "This post no longer exists.";
+      errorMsg.textContent = t("postGone");
       return false;
     }
     const draft = composerDraft();
