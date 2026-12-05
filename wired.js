@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.189";
+  const APP_VERSION = "0.1.190";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2784,29 +2784,36 @@
 
   // Device transfer: the encrypted backup is shown as QR codes, one at a time, and the other device reads them with its camera.
   // Each code holds WIRED1|session|index|count|data, where data is a part of the base64 text of the encrypted backup.
-  const TRANSFER_CHUNK = 400; // characters of data per code (small codes are read reliably by phone cameras)
-  const TRANSFER_PREFIX = "WIRED1";
-  const TRANSFER_MAX_CODES = 1500; // about 450 KB of backup; larger backups are sent as a file
-  // The codes of this device's backup, encrypted with the password
+  const TRANSFER_CHUNK = 976; // bytes of backup per code: with the header a code stays at 1000 bytes, which reads reliably
+  const TRANSFER_HEADER = "WIRED2";
+  const TRANSFER_MAX_CODES = 1500; // larger backups are sent as a file
+  // The codes of this device's backup, encrypted with the password. Each code is a QR code in byte mode:
+  // the text header WIRED2|session|index|count| followed by raw bytes of the backup.
   async function transferCodes(password) {
     const { files } = await backupFiles();
     const zip = makeZip(files.map(([name, data]) => ({ name, data })));
     const bytes = await encryptBackup(new Uint8Array(await zip.arrayBuffer()), password);
-    const text = bytesToB64(bytes);
     const session = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
-    const count = Math.max(1, Math.ceil(text.length / TRANSFER_CHUNK));
+    const count = Math.max(1, Math.ceil(bytes.length / TRANSFER_CHUNK));
     if (count > TRANSFER_MAX_CODES) {
       throw new Error("This backup needs " + count + " codes; the limit is " + TRANSFER_MAX_CODES + ". Use a file backup for it.");
     }
     const codes = [];
     for (let i = 0; i < count; i++) {
-      codes.push([TRANSFER_PREFIX, session, i + 1, count, text.slice(i * TRANSFER_CHUNK, (i + 1) * TRANSFER_CHUNK)].join("|"));
+      const head = new TextEncoder().encode(TRANSFER_HEADER + "|" + session + "|" + (i + 1) + "|" + count + "|");
+      const part = bytes.subarray(i * TRANSFER_CHUNK, (i + 1) * TRANSFER_CHUNK);
+      const frame = new Uint8Array(head.length + part.length);
+      frame.set(head, 0);
+      frame.set(part, head.length);
+      codes.push(frame);
     }
     return codes;
   }
-  function codeImage(text) {
+  function codeImage(bytes) {
+    let text = "";
+    for (const b of bytes) text += String.fromCharCode(b);
     const qr = qrcode(0, "L");
-    qr.addData(text);
+    qr.addData(text, "Byte");
     qr.make();
     return qr.createDataURL(6, 4);
   }
@@ -2878,16 +2885,23 @@
       stop();
       let bytes;
       try {
-        const text = [...parts.keys()].sort((a, b) => a - b).map((i) => parts.get(i)).join("");
-        bytes = b64ToBytes(text);
+        const pieces = [...parts.keys()].sort((a, b) => a - b).map((i) => parts.get(i));
+        bytes = new Uint8Array(pieces.reduce((n, p) => n + p.length, 0));
+        let at = 0;
+        for (const p of pieces) { bytes.set(p, at); at += p.length; }
       } catch {
         alert("The codes could not be read. Start again on the other device.");
         return;
       }
       await restoreBackup(new File([bytes], "transfer.enc", { type: "application/octet-stream" }));
     };
-    const handle = (text) => {
-      const m = /^WIRED1\|([a-z0-9]{6})\|(\d+)\|(\d+)\|([A-Za-z0-9+/=]*)$/.exec(text);
+    // A code holds the header WIRED2|session|index|count| as text, then raw bytes of the backup
+    const handle = (raw) => {
+      const frame = Uint8Array.from(raw);
+      const pipes = [];
+      for (let k = 0; k < frame.length && pipes.length < 4; k++) if (frame[k] === 124) pipes.push(k);
+      if (pipes.length < 4) return;
+      const m = /^WIRED2\|([a-z0-9]{6})\|(\d+)\|(\d+)\|$/.exec(new TextDecoder().decode(frame.subarray(0, pipes[3] + 1)));
       if (!m) return;
       const index = +m[2];
       const total = +m[3];
@@ -2901,7 +2915,7 @@
       }
       if (total !== count || index < 1 || index > count) return;
       if (parts.has(index)) return;
-      parts.set(index, m[4]);
+      parts.set(index, Uint8Array.from(frame.subarray(pipes[3] + 1)));
       status.textContent = "Received " + parts.size + " of " + count + " codes.";
       if (parts.size === count) finish();
     };
@@ -2919,7 +2933,7 @@
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const code = jsQR(frame.data, frame.width, frame.height);
-        if (code) handle(code.data);
+        if (code && code.binaryData) handle(code.binaryData);
       }
       setTimeout(scan, 250);
     };
