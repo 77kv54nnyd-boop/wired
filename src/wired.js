@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.209";
+  const APP_VERSION = "0.1.210";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3041,6 +3041,8 @@
     if (e.target.closest(".langRow")) return;
     // The download opens in a new tab, so the settings page stays open
     if (e.target.closest("a[download]")) return;
+    // A link to another page of Wired: Settings stays open, so the back button returns to it
+    if (e.target.closest("a[href$='.html']")) return;
     if (e.target.closest(".scriptGroup")) { settingsView.hidden = true; syncSettingsState(); }
   });
   document.getElementById("receiveDeviceBtn").addEventListener("click", openReceiveDevice);

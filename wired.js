@@ -1,4 +1,4 @@
-const APP_VERSION = "0.1.209";
+const APP_VERSION = "0.1.210";
 const KEY = "wired_chat";
 const messageBox = document.getElementById("messageBox");
 document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3177,6 +3177,8 @@ settingsView.addEventListener("click", (rZ) => {
 if (rZ.target.closest(".langRow"))
 return;
 if (rZ.target.closest("a[download]"))
+return;
+if (rZ.target.closest("a[href$='.html']"))
 return;
 if (rZ.target.closest(".scriptGroup")) {
 settingsView.hidden = true;
