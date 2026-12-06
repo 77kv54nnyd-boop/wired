@@ -12,7 +12,7 @@ opensOn: "Opens on", at: "At", noCapsule: "No capsule", set: "Set", monthlyBook:
 bookText: "Choose a month. The print dialog opens: choose Save as PDF to keep the book as a file. Hidden time capsules are left out.",
 month: "Month", print: "Print", yourFiles: "Your files", files: "Files", backup: "Backup", restoreBackup: "Restore backup",
 anotherDevice: "Another device", sendToDevice: "Send to another device", receiveFromDevice: "Receive from another device",
-help: "Help", docs: "Docs", faq: "FAQ", github: "GitHub", language: "Language",
+help: "Help", docs: "Docs", faq: "FAQ", github: "GitHub", download: "Download", language: "Language",
 transferText: "On the other device, choose Receive from another device and point its camera at this code. Keep this screen open until it says all codes are received.",
 codeToScan: "Code to scan on the other device", previous: "Previous", pause: "Pause", next: "Next",
 receiveText: "Point the camera at the codes on the other device. Wired restores them when all codes are received.",
