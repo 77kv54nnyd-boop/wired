@@ -1,10 +1,13 @@
-// miniLain: makes the JavaScript files smaller.
-//   Phase 1 removes comments, indentation and blank lines.
-//   Phase 2 (--rename) shortens the names of variables and functions inside functions.
+// miniLain: makes the JavaScript and HTML files smaller.
+//   JavaScript phase 1 removes comments, indentation and blank lines.
+//   JavaScript phase 2 (--rename) shortens the names of variables and functions inside functions.
 //           Names at the top level of a file are kept, because other scripts can use them.
-// It uses the TypeScript package, so strings, regular expressions and template text are never changed.
+//   HTML (input ends in .html) removes comments and collapses runs of whitespace to one space.
+//           The content of script, style, pre and textarea elements is kept unchanged.
+// JavaScript is parsed with the TypeScript package, so strings, regular expressions and template text are never changed.
 // A license block comment at the top of a file is kept. Strict mode is kept exactly as the file had it.
 // Usage: node tools/miniLain.js [--rename] src/input.js output.js
+//        node tools/miniLain.js src/input.html output.html
 // TS_PATH = folder of the typescript package (for example node_modules/typescript).
 const fs = require("fs");
 const ts = require(process.env.TS_PATH);
@@ -12,6 +15,19 @@ const ts = require(process.env.TS_PATH);
 const args = process.argv.slice(2);
 const doRename = args.includes("--rename");
 const [input, output] = args.filter((a) => a !== "--rename");
+
+if (input.endsWith(".html")) {
+  const html = fs.readFileSync(input, "utf8");
+  const keep = [];
+  const hold = (m) => { keep.push(m); return "\u0000" + (keep.length - 1) + "\u0000"; };
+  let t = html.replace(/<!--(?!\[if)[\s\S]*?-->/g, "");
+  t = t.replace(/<(script|style|pre|textarea)\b[\s\S]*?<\/\1\s*>/gi, hold);
+  t = t.replace(/\s+/g, " ").trim();
+  t = t.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[Number(i)]);
+  fs.writeFileSync(output, t + "\n");
+  console.log(input + ": " + html.length + " -> " + fs.statSync(output).size + " bytes");
+  process.exit(0);
+}
 const original = fs.readFileSync(input, "utf8");
 let src = original;
 
