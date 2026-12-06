@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.195";
+  const APP_VERSION = "0.1.196";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -969,7 +969,7 @@
       item.className = "mentionPost";
       const when = document.createElement("div");
       when.className = "time";
-      when.textContent = e.time + (e.edited ? " \u00B7 Edited" : "");
+      when.textContent = timeOnScreen(e.time) + (e.edited ? " \u00B7 " + t("editedMark") : "");
       const body = document.createElement("div");
       body.className = "text";
       renderLainScript(body, visibleText(e.text));
@@ -1237,7 +1237,7 @@
     const audioFile = safeMedia(e.audio, "audio");
     const header = document.createElement("div");
     header.className = "userPostHeader";
-    const stamp = e.time + (e.edited ? " \u00B7 Edited" : "");
+    const stamp = timeOnScreen(e.time) + (e.edited ? " \u00B7 " + t("editedMark") : "");
     const time = document.createElement("span");
     time.className = "time";
     time.textContent = stamp;
@@ -1413,7 +1413,7 @@
         note.className = "capsuleNote";
         note.textContent = sealed && Date.now() >= capsule.opens.getTime()
           ? t("capsuleLocked")
-          : t("capsuleOpens") + now(capsule.opens);
+          : t("capsuleOpens") + dateTextOnScreen(capsule.opens);
         div.appendChild(note);
         rows.appendChild(makeSwipeable(div, () => deleteEntry(i), () => { if (!sealed) editEntry(i); }));
         return;
@@ -1578,6 +1578,35 @@
     return weekday + " " + d.getDate() + ". " + month + " " + d.getFullYear() + " @ " + clock;
   }
 
+  // The dates on screen follow the chosen language. The stored time text stays in English.
+  const DATE_LOCALES = { en: "en-GB", es: "es-ES", fr: "fr-FR", de: "de-DE", pt: "pt-PT", nl: "nl-NL" };
+  const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const isEnglish = () => !window.wiredLang || window.wiredLang === "en";
+  function dateLocale() { return DATE_LOCALES[window.wiredLang] || "en-GB"; }
+  function capitalized(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
+  // A date and time as text: the English form as before, or the chosen language
+  function dateTextOnScreen(d) {
+    if (isEnglish()) return now(d);
+    return new Intl.DateTimeFormat(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d);
+  }
+  // A stored post time such as "Fri 13. Nov 2026 @ 07:59 AM", shown in the chosen language
+  function timeOnScreen(text) {
+    const m = /^\w{3} (\d{1,2})\. (\w{3}) (\d{4}) @ (\d{1,2}):(\d{2}) (AM|PM)$/.exec(text || "");
+    const month = m ? MONTHS_EN.indexOf(m[2]) : -1;
+    if (!m || month < 0 || isEnglish()) return text;
+    const hour = (+m[4] % 12) + (m[6] === "PM" ? 12 : 0);
+    return dateTextOnScreen(new Date(+m[3], month, +m[1], hour, +m[5]));
+  }
+  // The name of a month, starting with a capital letter
+  function monthOnScreen(index) {
+    if (isEnglish()) return MONTH_NAMES[index];
+    return capitalized(new Intl.DateTimeFormat(dateLocale(), { month: "long" }).format(new Date(2026, index, 1)));
+  }
+  // A day and month, for example "2 Dec", in the chosen language
+  function dayOnScreen(y, m, d) {
+    if (isEnglish()) return d + " " + MONTHS_EN[m - 1];
+    return new Intl.DateTimeFormat(dateLocale(), { day: "numeric", month: "short" }).format(new Date(y, m - 1, d));
+  }
   // Shrink the photo so it fits into storage
   function shrinkPhoto(file) {
     return new Promise((resolve, reject) => {
@@ -2471,7 +2500,7 @@
         if (key !== lastDay) {
           const mark = document.createElement("div");
           mark.className = "dayMark";
-          mark.textContent = dt.d + " " + MONTHS[dt.m - 1];
+          mark.textContent = dayOnScreen(dt.y, dt.m, dt.d);
           scriptsList.appendChild(mark);
           lastDay = key;
         }
@@ -2712,18 +2741,18 @@
       return d && d.year === year && d.month === month - 1 && !capsuleLocked(e.text);
     });
     const error = document.getElementById("bookError");
-    if (!posts.length) { error.textContent = t("noPostsIn").replace("{m}", MONTH_NAMES[month - 1]).replace("{y}", year); return false; }
+    if (!posts.length) { error.textContent = t("noPostsIn").replace("{m}", monthOnScreen(month - 1)).replace("{y}", year); return false; }
     const view = document.getElementById("bookView");
     view.textContent = "";
     const cover = bookEl("div", "bookCover");
     cover.appendChild(bookEl("h1", "", "Wired"));
-    cover.appendChild(bookEl("h2", "", MONTH_NAMES[month - 1] + " " + year));
+    cover.appendChild(bookEl("h2", "", monthOnScreen(month - 1) + " " + year));
     cover.appendChild(bookEl("p", "", posts.length + (posts.length === 1 ? t("postOne") : t("postMany"))));
     view.appendChild(cover);
     const images = [];
     for (const e of posts) {
       const box = bookEl("div", "bookPost");
-      box.appendChild(bookEl("div", "bookDate", e.time));
+      box.appendChild(bookEl("div", "bookDate", timeOnScreen(e.time)));
       const text = visibleText(e.text);
       if (text) box.appendChild(bookEl("div", "bookText", text));
       const photo = safeMedia(e.photo, "image");

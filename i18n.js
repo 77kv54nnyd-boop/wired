@@ -882,6 +882,15 @@
     nl: { wholeOne: "Hele overdracht: {t} ({n} code)." }
   };
   Object.keys(MORE3).forEach((l) => Object.assign(T[l], MORE3[l]));
+  const MORE4 = {
+    en: { editedMark: "Edited" },
+    es: { editedMark: "Editado" },
+    fr: { editedMark: "Modifié" },
+    de: { editedMark: "Bearbeitet" },
+    pt: { editedMark: "Editado" },
+    nl: { editedMark: "Bewerkt" }
+  };
+  Object.keys(MORE4).forEach((l) => Object.assign(T[l], MORE4[l]));
   const saved = (() => { try { return localStorage.getItem("wired_lang"); } catch (e) { return null; } })();
   const browser = ((navigator.language || "en").slice(0, 2)).toLowerCase();
   const lang = T[saved] ? saved : (T[browser] ? browser : "en");
