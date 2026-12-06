@@ -26,8 +26,8 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.206">
-<script src="lainTheme.js?v=0.1.206"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.207">
+<script src="lainTheme.js?v=0.1.207"></script>
 </head>
 <body class="doc">
 <main class="doc">
@@ -90,9 +90,13 @@
       <tr><td><code>~~text~~</code></td><td><s>text</s></td></tr>
       <tr><td><code>{{text}}</code></td><td>inline code</td></tr>
       <tr><td><code>[text](https://example.com)</code></td><td>a link that opens in the browser</td></tr>
-      <tr><td><code># Title</code></td><td>a heading (start of a line)</td></tr>
-      <tr><td><code>- item</code></td><td>a list item with a dot</td></tr>
+      <tr><td><code># Title</code></td><td>a heading (start of a line); <code>## </code>, <code>### </code> and <code>#### </code> give smaller headings</td></tr>
+      <tr><td><code>- item</code>, <code>* item</code> or <code>+ item</code></td><td>a list item with a dot (the three signs work the same)</td></tr>
+      <tr><td><code>  - item</code> (two spaces or a tab in front)</td><td>an indented list item; more spaces, more indent (up to four steps)</td></tr>
+      <tr><td>a line that starts with spaces but has no sign</td><td>an indented line</td></tr>
       <tr><td><code>&gt; quote</code></td><td>a quote (start of a line)</td></tr>
+      <tr><td><code>&gt;&gt; quote</code></td><td>a quote inside a quote (one <code>&gt;</code> more for each level)</td></tr>
+      <tr><td><code>---</code>, <code>***</code> or <code>___</code> on a line of their own</td><td>a horizontal line (three or more, spaces allowed)</td></tr>
       <tr><td><code>||text||</code></td><td>a spoiler: hidden under a black bar, tap it to show the text, tap again to hide it</td></tr>
     </table>
     <p>Only web addresses starting with http or https become links. Anything typed as HTML shows as plain text, so a post cannot change the look or the behaviour of the page.</p>

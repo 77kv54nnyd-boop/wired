@@ -148,7 +148,19 @@ html.doc-page, html.doc-page body { height: auto; }
   .text { font-size: 17px; white-space: pre-wrap; word-wrap: break-word; }
   .md-line:empty::before { content: "\00a0"; }
   .md-heading { font-weight: 700; font-size: 1.15em; }
+  .md-h1 { font-size: 1.5em; }
+  .md-h2 { font-size: 1.3em; }
+  .md-h3 { font-size: 1.15em; }
+  .md-h4 { font-size: 1.05em; }
   .md-quote { border-left: 3px solid var(--line); padding-left: 10px; color: var(--muted); }
+  .md-quote-2 { margin-left: 12px; }
+  .md-quote-3 { margin-left: 24px; }
+  .md-quote-4 { margin-left: 36px; }
+  .md-indent-1 { padding-left: 16px; }
+  .md-indent-2 { padding-left: 32px; }
+  .md-indent-3 { padding-left: 48px; }
+  .md-indent-4 { padding-left: 64px; }
+  hr.md-rule { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
   .md-code { margin: 6px 0; padding: 10px; background: var(--line); border-radius: 8px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
   .md-code code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: none; padding: 0; }
   /* Prism theme: B4T Classic A dark (Bram de Haan), used for code blocks */
