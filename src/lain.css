@@ -163,6 +163,11 @@ html.doc-page, html.doc-page body { height: auto; }
   /* Share buttons (share.html) */
   .shareRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
   .shareBtn { font: inherit; font-size: 14px; color: inherit; background: none; border: 1px solid currentColor; border-radius: 8px; padding: 6px 12px; text-decoration: none; cursor: pointer; }
+  /* Link card: the default picture of a link (opens the link) and the domain under it */
+  .linkPreview { margin: 8px 0; }
+  .linkPreviewPic { display: block; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .linkPreviewPic img { display: block; width: 100%; height: auto; }
+  .linkPreviewDomain { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
   hr.md-rule { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
   .md-code { margin: 6px 0; padding: 10px; background: var(--line); border-radius: 8px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
   .md-code code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; background: none; padding: 0; }

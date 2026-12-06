@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.210";
+  const APP_VERSION = "0.1.211";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1405,6 +1405,40 @@
     }
   }
 
+  // The first web address of a post as a card: the default picture (black, Wired logo, globe) and the domain under it.
+  // Both open the address in a new tab. No page is fetched: the domain is read from the address.
+  function linkPreviewFor(text) {
+    const m = /https:\/\/[^\s<>"']+/.exec(text || "");
+    if (!m) return null;
+    const url = m[0].replace(/[.,;:!?)]+$/, "");
+    let host = "";
+    try { host = new URL(url).hostname; } catch (err) { return null; }
+    if (!host) return null;
+    const wrap = document.createElement("div");
+    wrap.className = "linkPreview";
+    const pic = document.createElement("a");
+    pic.className = "linkPreviewPic";
+    pic.href = url;
+    pic.target = "_blank";
+    pic.rel = "noopener noreferrer";
+    pic.setAttribute("aria-label", t("openLink"));
+    const img = document.createElement("img");
+    img.src = "link-default.png";
+    img.alt = "";
+    img.width = 1200;
+    img.height = 630;
+    img.loading = "lazy";
+    pic.appendChild(img);
+    const caption = document.createElement("a");
+    caption.className = "linkPreviewDomain";
+    caption.href = url;
+    caption.target = "_blank";
+    caption.rel = "noopener noreferrer";
+    caption.textContent = host;
+    wrap.append(pic, caption);
+    return wrap;
+  }
+
   function renderList(list) {
     stopAudioTrack();
     const entries = list || loadEntries();
@@ -1465,6 +1499,11 @@
       const audioCard = audioCardFor(e);
       if (audioCard) div.appendChild(audioCard);
       const shown = visibleText(e.text);
+      // A post with a link and no picture or video shows the default picture of the link
+      if (!safeMedia(e.photo, "image") && !safeMedia(e.video, "video")) {
+        const preview = linkPreviewFor(shown);
+        if (preview) div.appendChild(preview);
+      }
       if (shown) {
         const text = document.createElement("div");
         text.className = "text";
@@ -1713,6 +1752,11 @@
       const audioCard = audioCardFor(e);
       if (audioCard) div.appendChild(audioCard);
       const shown = visibleText(e.text);
+      // A post with a link and no picture or video shows the default picture of the link
+      if (!safeMedia(e.photo, "image") && !safeMedia(e.video, "video")) {
+        const preview = linkPreviewFor(shown);
+        if (preview) div.appendChild(preview);
+      }
       if (shown) {
         const text = document.createElement("div");
         text.className = "text";
