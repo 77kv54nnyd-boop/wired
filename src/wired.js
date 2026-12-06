@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.214";
+  const APP_VERSION = "0.1.215";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3030,7 +3030,7 @@
       if (i >= current.length && testStep >= 0) { nextStep(); return; }
       index = (i + current.length) % current.length;
       img.src = frameUrl(index);
-      if (index === current.length - 1) { gifBtn.hidden = false; videoBtn.hidden = false; } // one full pass is shown
+      if (index === current.length - 1) { gifBtn.hidden = false; videoBtn.hidden = videoTypes().length === 0; } // one full pass is shown
       render();
     };
     const setPlayIcon = (on) => {
@@ -3103,10 +3103,16 @@
         gifBtn.textContent = t("downloadGif");
       }
     };
-    // One full pass of the normal codes as a video, recorded in real time at the speed chosen now
+    // The first format this browser can record: MP4 first, then WebM. Null when no video can be recorded.
+  const VIDEO_TYPES = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
+  function videoTypes() {
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return [];
+    return VIDEO_TYPES.filter((m) => MediaRecorder.isTypeSupported(m));
+  }
+  // One full pass of the normal codes as a video, recorded in real time at the speed chosen now
     const saveVideo = async () => {
-      const mime = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
-      if (!mime || !HTMLCanvasElement.prototype.captureStream) {
+      const types = videoTypes();
+      if (types.length === 0) {
         alert(t("videoUnsupported"));
         return;
       }
@@ -3122,7 +3128,17 @@
         canvas.height = size;
         const ctx2 = canvas.getContext("2d");
         const pixels = ctx2.createImageData(size, size);
-        const recorder = new MediaRecorder(canvas.captureStream(fps), { mimeType: mime, videoBitsPerSecond: 8000000 });
+        // Some browsers refuse a format when the recorder starts, so the next format is tried
+        let recorder = null;
+        let mime = null;
+        for (const m of types) {
+          try {
+            recorder = new MediaRecorder(canvas.captureStream(fps), { mimeType: m, videoBitsPerSecond: 8000000 });
+            mime = m;
+            break;
+          } catch { /* try the next format */ }
+        }
+        if (!recorder) throw new Error(t("videoUnsupported"));
         const chunks = [];
         recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
         const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
