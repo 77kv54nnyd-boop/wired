@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.197";
+  const APP_VERSION = "0.1.198";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2989,6 +2989,8 @@
   document.getElementById("settingsClose").addEventListener("click", () => { settingsView.hidden = true; });
   // Choosing an item leaves the settings page; the item opens its own page or dialog
   settingsView.addEventListener("click", (e) => {
+    // The language row stays open so the menu can be used
+    if (e.target.closest(".langRow")) return;
     if (e.target.closest(".scriptGroup")) settingsView.hidden = true;
   });
   document.getElementById("receiveDeviceBtn").addEventListener("click", openReceiveDevice);
