@@ -16,6 +16,23 @@ const args = process.argv.slice(2);
 const doRename = args.includes("--rename");
 const [input, output] = args.filter((a) => a !== "--rename");
 
+if (input.endsWith(".css")) {
+  // CSS: removes comments and whitespace around punctuation. Text inside quotes is kept unchanged.
+  const css = fs.readFileSync(input, "utf8");
+  const kept = [];
+  const hold = (m) => { kept.push(m); return "\u0000" + (kept.length - 1) + "\u0000"; };
+  let c = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  c = c.replace(/"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g, hold);
+  c = c.replace(/\s+/g, " ");
+  c = c.replace(/\s*([{};,>])\s*/g, "$1");
+  c = c.replace(/:\s+/g, ":"); // a space before : is kept, because "a :hover" is a different selector
+  c = c.replace(/;}/g, "}").trim();
+  c = c.replace(/\u0000(\d+)\u0000/g, (_, i) => kept[Number(i)]);
+  fs.writeFileSync(output, c + "\n");
+  console.log(input + ": " + css.length + " -> " + fs.statSync(output).size + " bytes");
+  process.exit(0);
+}
+
 if (input.endsWith(".html")) {
   const html = fs.readFileSync(input, "utf8");
   const keep = [];
