@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.200";
+  const APP_VERSION = "0.1.201";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2855,12 +2855,27 @@
     qr.make();
     return qr.createDataURL(6, 4);
   }
+  // The QR libraries load only when a device transfer starts, not on every page start
+  let qrLibsReady = null;
+  function loadQrLibs() {
+    if (!qrLibsReady) {
+      qrLibsReady = Promise.all(["lainQR.js", "lainQRCode.js"].map((src) => new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = () => reject(new Error("Could not load " + src));
+        document.head.appendChild(s);
+      }))).catch((err) => { qrLibsReady = null; throw err; });
+    }
+    return qrLibsReady;
+  }
   async function openSendDevice() {
     closeSettings();
     const choice = await askDialog({ title: t("sendToDevice"), text: t("sendText"), checkLabel: null, passTwice: true, okLabel: t("showCodes"), minLength: 12, tooShort: t("useAtLeast12") });
     if (!choice) return;
     let codes;
     try {
+      await loadQrLibs();
       codes = await transferCodes(choice.password);
     } catch (err) {
       alert(t("couldNotMakeCodes") + (err && err.message ? err.message : err));
@@ -2899,6 +2914,12 @@
     const video = document.getElementById("receiveVideo");
     const status = document.getElementById("receiveStatus");
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      alert(t("cannotUseCamera"));
+      return;
+    }
+    try {
+      await loadQrLibs();
+    } catch (err) {
       alert(t("cannotUseCamera"));
       return;
     }
