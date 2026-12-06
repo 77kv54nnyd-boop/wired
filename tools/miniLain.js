@@ -1,3 +1,11 @@
+/*
+ * Lain License 1.0
+ * Copyright (c) 2026 rnk4k5. All rights reserved.
+ * Free for non-commercial use and sharing. Modified versions for private use only.
+ * Commercial use requires written permission. See LICENSE.
+ * Provided AS IS, without warranty.
+ */
+
 // miniLain: makes the JavaScript and HTML files smaller.
 //   JavaScript phase 1 removes comments, indentation and blank lines.
 //   JavaScript phase 2 (--rename) shortens the names of variables and functions inside functions.
