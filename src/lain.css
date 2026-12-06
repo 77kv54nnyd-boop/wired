@@ -189,6 +189,8 @@ html.doc-page, html.doc-page body { height: auto; }
   #searchList::-webkit-scrollbar { display: none; }
   #searchList > :first-child { margin-top: auto; }
   .searchOverlay[hidden] { display: none; }
+  /* Settings reopening after a language change: shown from the first paint (see lainTheme.js) */
+  html[data-open-settings] #settingsView[hidden] { display: flex; }
   .searchHeader { order: 2; flex-shrink: 0; display: flex; gap: 8px; align-items: center; margin-top: 12px; }
   .searchHeader input { flex: 1; min-width: 0; height: 44px; font-size: 17px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-family: inherit; box-sizing: border-box; outline: none; }
   .searchHeader input::placeholder { color: var(--muted); }

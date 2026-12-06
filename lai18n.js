@@ -933,6 +933,7 @@ F = sessionStorage.getItem("wired_open_settings") === "1";
 sessionStorage.removeItem("wired_open_settings");
 }
 catch (G) { }
+document.documentElement.removeAttribute("data-open-settings");
 if (F)
 document.getElementById("navBtn").click();
 });

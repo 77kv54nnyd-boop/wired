@@ -924,6 +924,7 @@
     window.addEventListener("load", () => {
       let reopen = false;
       try { reopen = sessionStorage.getItem("wired_open_settings") === "1"; sessionStorage.removeItem("wired_open_settings"); } catch (e) {}
+      document.documentElement.removeAttribute("data-open-settings");
       if (reopen) document.getElementById("navBtn").click();
     });
   }
