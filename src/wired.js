@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.216";
+  const APP_VERSION = "0.1.217";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2215,7 +2215,7 @@
   async function readZip(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     // The most a backup may expand to in memory; a small file cannot expand without limit
-    const MAX_EXPANDED = 1024 * 1024 * 1024;
+    const MAX_EXPANDED = 512 * 1024 * 1024;
     let budget = MAX_EXPANDED;
     let eocd = -1;
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65557); i--) {
@@ -2226,7 +2226,10 @@
     let pos = view.getUint32(eocd + 16, true);
     const dec = new TextDecoder();
     const out = new Map();
+    // A read beyond the end of the file means the ZIP is damaged, so nothing is read past the data
+    const need = (at, len) => { if (at < 0 || at + len > bytes.length) throw new Error(t("zipDamaged")); };
     for (let n = 0; n < count; n++) {
+      need(pos, 46);
       if (view.getUint32(pos, true) !== 0x02014b50) throw new Error(t("zipDamaged"));
       const method = view.getUint16(pos + 10, true);
       const size = view.getUint32(pos + 20, true);
@@ -2236,10 +2239,13 @@
       const extraLen = view.getUint16(pos + 30, true);
       const commentLen = view.getUint16(pos + 32, true);
       const local = view.getUint32(pos + 42, true);
+      need(pos + 46, nameLen);
       const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
       pos += 46 + nameLen + extraLen + commentLen;
+      need(local, 30);
       if (view.getUint32(local, true) !== 0x04034b50) throw new Error(t("zipDamaged"));
       const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+      need(start, size);
       const data = bytes.subarray(start, start + size);
       if (method === 0) {
         budget -= data.length;
@@ -2644,29 +2650,34 @@
     title.className = "scriptFileTitle";
     title.textContent = name;
     body.appendChild(title);
-    if (value.mime.startsWith("video/")) {
+    // Only data that really is of the kind the file says it is is shown, as in the posts
+    const picture = safeMedia(value.data, "image");
+    const movie = safeMedia(value.data, "video");
+    const sound = safeMedia(value.data, "audio");
+    const pdf = safePdf(value.data);
+    if (value.mime.startsWith("video/") && movie) {
       const vid = document.createElement("video");
       vid.className = "codeFullMedia";
       vid.controls = true;
       vid.playsInline = true;
-      vid.src = videoSrc(value.data);
+      vid.src = videoSrc(movie);
       body.appendChild(vid);
-    } else if (value.mime.startsWith("image/")) {
+    } else if (value.mime.startsWith("image/") && picture) {
       const img = document.createElement("img");
       img.className = "codeFullMedia";
       img.alt = name;
-      img.src = value.data;
+      img.src = picture;
       body.appendChild(img);
-    } else if (value.mime.startsWith("audio/")) {
+    } else if (value.mime.startsWith("audio/") && sound) {
       const player = document.createElement("audio");
       player.controls = true;
-      player.src = videoSrc(value.data);
+      player.src = videoSrc(sound);
       body.appendChild(player);
-    } else if (value.mime === "application/pdf") {
+    } else if (value.mime === "application/pdf" && pdf) {
       const frame = document.createElement("iframe");
       frame.className = "scriptPdf";
       frame.title = name;
-      frame.src = value.data;
+      frame.src = pdf;
       body.appendChild(frame);
     } else {
       const note = document.createElement("p");
@@ -3205,6 +3216,8 @@
     gifBtn.hidden = true;
     videoBtn.hidden = true;
     testInfo.hidden = true;
+    fpsInput.min = TRANSFER_MIN_FPS;
+    fpsInput.max = TRANSFER_MAX_FPS;
     fpsInput.value = TRANSFER_START_FPS;
     show(0);
     start();
