@@ -1,4 +1,4 @@
-const APP_VERSION = "0.1.213";
+const APP_VERSION = "0.1.214";
 const KEY = "wired_chat";
 const messageBox = document.getElementById("messageBox");
 document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2115,110 +2115,110 @@ lh.set(le, 0);
 lh.set(lg, BACKUP_HEADER);
 return lh;
 }
-async function decryptBackup(li, lj) {
-if (!isEncryptedBackup(li))
+async function decryptBackup(lj, lk) {
+if (!isEncryptedBackup(lj))
 throw new Error(t("notEncryptedBackup"));
-const lk = new DataView(li.buffer, li.byteOffset, li.byteLength);
-const ll = lk.getUint32(8, false);
-if (ll < BACKUP_MIN_ITERATIONS || ll > BACKUP_MAX_ITERATIONS)
+const ll = new DataView(lj.buffer, lj.byteOffset, lj.byteLength);
+const ln = ll.getUint32(8, false);
+if (ln < BACKUP_MIN_ITERATIONS || ln > BACKUP_MAX_ITERATIONS)
 throw new Error(t("backupDamaged"));
-const ln = li.subarray(0, BACKUP_HEADER);
-const lo = await deriveBackupKey(lj, li.subarray(12, 28), ll, "decrypt");
+const lo = lj.subarray(0, BACKUP_HEADER);
+const lp = await deriveBackupKey(lk, lj.subarray(12, 28), ln, "decrypt");
 try {
-return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: li.subarray(28, 40), additionalData: ln, tagLength: 128 }, lo, li.subarray(BACKUP_HEADER)));
+return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: lj.subarray(28, 40), additionalData: lo, tagLength: 128 }, lp, lj.subarray(BACKUP_HEADER)));
 }
 catch {
-const lp = new Error(t("wrongPassword"));
-lp.wrongPassword = true;
-throw lp;
+const lq = new Error(t("wrongPassword"));
+lq.wrongPassword = true;
+throw lq;
 }
 }
-function askDialog(lq) {
-const lr = document.getElementById("dialogWrap");
-const lt = document.getElementById("dialogCheck");
-const lu = document.getElementById("dialogCheckRow");
-const lv = document.getElementById("dialogPass");
-const lw = document.getElementById("dialogPass2");
-const lx = document.getElementById("dialogPassWrap");
-const ly = document.getElementById("dialogPass2Wrap");
-const lz = [[document.getElementById("dialogEye"), lv], [document.getElementById("dialogEye2"), lw]];
-const lA = document.getElementById("dialogNote");
-const lB = document.getElementById("dialogError");
-const lC = document.getElementById("dialogOk");
-const lD = document.getElementById("dialogCancel");
-document.getElementById("dialogTitle").textContent = lq.title;
-document.getElementById("dialogText").textContent = lq.text;
-document.getElementById("dialogCheckLabel").textContent = lq.checkLabel || "";
-lu.hidden = !lq.checkLabel;
-lt.checked = !!lq.checkDefault;
-lC.textContent = lq.okLabel;
-lD.textContent = t("cancel");
-const lE = () => (lq.checkLabel ? lt.checked : true);
-const lF = () => {
-const lG = lE();
-lv.disabled = !lG;
-lw.disabled = !lG;
-lx.hidden = !lG;
-ly.hidden = !lG || !lq.passTwice;
-if (!lG) {
-lv.value = "";
+function askDialog(lr) {
+const lt = document.getElementById("dialogWrap");
+const lu = document.getElementById("dialogCheck");
+const lv = document.getElementById("dialogCheckRow");
+const lw = document.getElementById("dialogPass");
+const lx = document.getElementById("dialogPass2");
+const ly = document.getElementById("dialogPassWrap");
+const lz = document.getElementById("dialogPass2Wrap");
+const lA = [[document.getElementById("dialogEye"), lw], [document.getElementById("dialogEye2"), lx]];
+const lB = document.getElementById("dialogNote");
+const lC = document.getElementById("dialogError");
+const lD = document.getElementById("dialogOk");
+const lE = document.getElementById("dialogCancel");
+document.getElementById("dialogTitle").textContent = lr.title;
+document.getElementById("dialogText").textContent = lr.text;
+document.getElementById("dialogCheckLabel").textContent = lr.checkLabel || "";
+lv.hidden = !lr.checkLabel;
+lu.checked = !!lr.checkDefault;
+lD.textContent = lr.okLabel;
+lE.textContent = t("cancel");
+const lF = () => (lr.checkLabel ? lu.checked : true);
+const lG = () => {
+const lH = lF();
+lw.disabled = !lH;
+lx.disabled = !lH;
+ly.hidden = !lH;
+lz.hidden = !lH || !lr.passTwice;
+if (!lH) {
 lw.value = "";
+lx.value = "";
 }
-lA.textContent = lq.checkLabel ? (lG ? lq.noteOn : lq.noteOff) : "";
-lB.textContent = "";
+lB.textContent = lr.checkLabel ? (lH ? lr.noteOn : lr.noteOff) : "";
+lC.textContent = "";
 };
-const lH = () => lz.forEach(([lI, lJ]) => { lJ.type = "password"; lI.setAttribute("aria-pressed", "false"); lI.setAttribute("aria-label", lI === lz[0][0] ? t("showPassword") : t("showRepeated")); });
-lH();
-lF();
-lB.textContent = lq.error || "";
-return new Promise((lK) => {
-const lL = () => lF();
-const lM = (lN) => {
-const [lO, lP] = lz.find(([lQ]) => lQ === lN.currentTarget);
-const lR = lP.type === "password";
-lP.type = lR ? "text" : "password";
-lO.setAttribute("aria-pressed", lR ? "true" : "false");
-lO.setAttribute("aria-label", (lO === lz[0][0] ? t(lR ? "hidePassword" : "showPassword") : t(lR ? "hideRepeated" : "showRepeated")));
+const lI = () => lA.forEach(([lJ, lK]) => { lK.type = "password"; lJ.setAttribute("aria-pressed", "false"); lJ.setAttribute("aria-label", lJ === lA[0][0] ? t("showPassword") : t("showRepeated")); });
+lI();
+lG();
+lC.textContent = lr.error || "";
+return new Promise((lL) => {
+const lM = () => lG();
+const lN = (lO) => {
+const [lP, lQ] = lA.find(([lR]) => lR === lO.currentTarget);
+const lS = lQ.type === "password";
+lQ.type = lS ? "text" : "password";
+lP.setAttribute("aria-pressed", lS ? "true" : "false");
+lP.setAttribute("aria-label", (lP === lA[0][0] ? t(lS ? "hidePassword" : "showPassword") : t(lS ? "hideRepeated" : "showRepeated")));
 };
-const lS = () => {
-if (!lE())
-return lW({ password: "", encrypt: false });
-if (lv.value.length < lq.minLength) {
-lB.textContent = lq.tooShort;
+const lT = () => {
+if (!lF())
+return lX({ password: "", encrypt: false });
+if (lw.value.length < lr.minLength) {
+lC.textContent = lr.tooShort;
 return;
 }
-if (lq.passTwice && lv.value !== lw.value) {
-lB.textContent = t("passwordsDoNotMatch");
+if (lr.passTwice && lw.value !== lx.value) {
+lC.textContent = t("passwordsDoNotMatch");
 return;
 }
-lW({ password: lv.value, encrypt: true });
+lX({ password: lw.value, encrypt: true });
 };
-const lT = () => lW(null);
-const lU = (lV) => {
-if (lV.key === "Escape")
+const lU = () => lX(null);
+const lV = (lW) => {
+if (lW.key === "Escape")
+lU();
+else if (lW.key === "Enter" && lW.target.tagName === "INPUT")
 lT();
-else if (lV.key === "Enter" && lV.target.tagName === "INPUT")
-lS();
 };
-const lW = (lX) => {
-lr.hidden = true;
-lz.forEach(([lY]) => lY.removeEventListener("click", lM));
-lt.removeEventListener("change", lL);
-lC.removeEventListener("click", lS);
+const lX = (lY) => {
+lt.hidden = true;
+lA.forEach(([lZ]) => lZ.removeEventListener("click", lN));
+lu.removeEventListener("change", lM);
 lD.removeEventListener("click", lT);
-lr.removeEventListener("keydown", lU);
-lv.value = "";
+lE.removeEventListener("click", lU);
+lt.removeEventListener("keydown", lV);
 lw.value = "";
-lH();
-lK(lX);
+lx.value = "";
+lI();
+lL(lY);
 };
-lz.forEach(([lZ]) => lZ.addEventListener("click", lM));
-lt.addEventListener("change", lL);
-lC.addEventListener("click", lS);
+lA.forEach(([l_]) => l_.addEventListener("click", lN));
+lu.addEventListener("change", lM);
 lD.addEventListener("click", lT);
-lr.addEventListener("keydown", lU);
-lr.hidden = false;
-(lE() && !lx.hidden ? lv : lC).focus();
+lE.addEventListener("click", lU);
+lt.addEventListener("keydown", lV);
+lt.hidden = false;
+(lF() && !ly.hidden ? lw : lD).focus();
 });
 }
 const BACKUP_DIALOG = {
@@ -2235,232 +2235,232 @@ noteOff: t("notEncryptedNote")
 };
 async function backupAll() {
 closeSettings();
-const l_ = await askDialog(BACKUP_DIALOG);
-if (!l_)
+const l$ = await askDialog(BACKUP_DIALOG);
+if (!l$)
 return;
 try {
-const { files: l$, missing: ma } = await backupFiles();
-if (l$.length === 0) {
+const { files: ma, missing: mb } = await backupFiles();
+if (ma.length === 0) {
 alert(t("noFilesBackup"));
 return;
 }
-if (ma)
-alert(t(ma === 1 ? "missingOne" : "missingMany").replace("{n}", ma));
-const mb = new Date();
-const mc = (md) => String(md).padStart(2, "0");
-const me = mc(mb.getDate()) + mc(mb.getMonth() + 1) + mb.getFullYear() + mc(mb.getHours()) + mc(mb.getMinutes()) + mc(mb.getSeconds());
-const mf = makeZip(l$.map(([mg, mh]) => ({ name: mg, data: mh })));
-let mi;
-if (l_.encrypt) {
-const mj = await encryptBackup(new Uint8Array(await mf.arrayBuffer()), l_.password);
-mi = new File([mj], "lainBackup_" + me + ".enc", { type: "application/octet-stream" });
+if (mb)
+alert(t(mb === 1 ? "missingOne" : "missingMany").replace("{n}", mb));
+const mc = new Date();
+const md = (me) => String(me).padStart(2, "0");
+const mf = md(mc.getDate()) + md(mc.getMonth() + 1) + mc.getFullYear() + md(mc.getHours()) + md(mc.getMinutes()) + md(mc.getSeconds());
+const mg = makeZip(ma.map(([mh, mi]) => ({ name: mh, data: mi })));
+let mj;
+if (l$.encrypt) {
+const mk = await encryptBackup(new Uint8Array(await mg.arrayBuffer()), l$.password);
+mj = new File([mk], "lainBackup_" + mf + ".enc", { type: "application/octet-stream" });
 }
 else {
-mi = new File([mf], "lainBackup_" + me + ".zip", { type: "application/zip" });
+mj = new File([mg], "lainBackup_" + mf + ".zip", { type: "application/zip" });
 }
-await shareOrDownload(mi);
+await shareOrDownload(mj);
 }
-catch (mk) {
-alert(t("backupFailed") + (mk && mk.message ? mk.message : mk));
+catch (ml) {
+alert(t("backupFailed") + (ml && ml.message ? ml.message : ml));
 }
 }
 document.getElementById("backupBtn").addEventListener("click", backupAll);
-async function readZip(ml) {
-const mm = new DataView(ml.buffer, ml.byteOffset, ml.byteLength);
-const mn = 1024 * 1024 * 1024;
-let mo = mn;
-let mp = -1;
-for (let mq = ml.length - 22; mq >= Math.max(0, ml.length - 22 - 65557); mq--) {
-if (mm.getUint32(mq, true) === 0x06054b50) {
-mp = mq;
+async function readZip(mm) {
+const mn = new DataView(mm.buffer, mm.byteOffset, mm.byteLength);
+const mo = 1024 * 1024 * 1024;
+let mp = mo;
+let mq = -1;
+for (let mr = mm.length - 22; mr >= Math.max(0, mm.length - 22 - 65557); mr--) {
+if (mn.getUint32(mr, true) === 0x06054b50) {
+mq = mr;
 break;
 }
 }
-if (mp < 0)
+if (mq < 0)
 throw new Error(t("notBackupZip"));
-const mr = mm.getUint16(mp + 10, true);
-let mt = mm.getUint32(mp + 16, true);
-const mu = new TextDecoder();
-const mv = new Map();
-for (let mw = 0; mw < mr; mw++) {
-if (mm.getUint32(mt, true) !== 0x02014b50)
+const mt = mn.getUint16(mq + 10, true);
+let mu = mn.getUint32(mq + 16, true);
+const mv = new TextDecoder();
+const mw = new Map();
+for (let mx = 0; mx < mt; mx++) {
+if (mn.getUint32(mu, true) !== 0x02014b50)
 throw new Error(t("zipDamaged"));
-const mx = mm.getUint16(mt + 10, true);
-const my = mm.getUint32(mt + 20, true);
-const mz = mm.getUint32(mt + 24, true);
-if (mz > mo)
+const my = mn.getUint16(mu + 10, true);
+const mz = mn.getUint32(mu + 20, true);
+const mA = mn.getUint32(mu + 24, true);
+if (mA > mp)
 throw new Error(t("backupTooLarge"));
-const mA = mm.getUint16(mt + 28, true);
-const mB = mm.getUint16(mt + 30, true);
-const mC = mm.getUint16(mt + 32, true);
-const mD = mm.getUint32(mt + 42, true);
-const mE = mu.decode(ml.subarray(mt + 46, mt + 46 + mA));
-mt += 46 + mA + mB + mC;
-if (mm.getUint32(mD, true) !== 0x04034b50)
+const mB = mn.getUint16(mu + 28, true);
+const mC = mn.getUint16(mu + 30, true);
+const mD = mn.getUint16(mu + 32, true);
+const mE = mn.getUint32(mu + 42, true);
+const mF = mv.decode(mm.subarray(mu + 46, mu + 46 + mB));
+mu += 46 + mB + mC + mD;
+if (mn.getUint32(mE, true) !== 0x04034b50)
 throw new Error(t("zipDamaged"));
-const mF = mD + 30 + mm.getUint16(mD + 26, true) + mm.getUint16(mD + 28, true);
-const mG = ml.subarray(mF, mF + my);
-if (mx === 0) {
-mo -= mG.length;
-mv.set(mE, mG);
+const mG = mE + 30 + mn.getUint16(mE + 26, true) + mn.getUint16(mE + 28, true);
+const mH = mm.subarray(mG, mG + mz);
+if (my === 0) {
+mp -= mH.length;
+mw.set(mF, mH);
 }
-else if (mx === 8) {
+else if (my === 8) {
 if (typeof DecompressionStream === "undefined")
 throw new Error(t("browserCannotOpenBackup"));
-const mH = new Blob([mG]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
-const mI = [];
-let mJ = 0;
+const mI = new Blob([mH]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+const mJ = [];
+let mK = 0;
 for (;;) {
-const { done: mK, value: mL } = await mH.read();
-if (mK)
+const { done: mL, value: mM } = await mI.read();
+if (mL)
 break;
-mJ += mL.length;
-if (mJ > mz || mJ > mo)
+mK += mM.length;
+if (mK > mA || mK > mp)
 throw new Error(t("zipDamagedLarge"));
-mI.push(mL);
+mJ.push(mM);
 }
-mo -= mJ;
-const mM = new Uint8Array(mJ);
-let mN = 0;
-for (const mO of mI) {
-mM.set(mO, mN);
-mN += mO.length;
+mp -= mK;
+const mN = new Uint8Array(mK);
+let mO = 0;
+for (const mP of mJ) {
+mN.set(mP, mO);
+mO += mP.length;
 }
-mv.set(mE, mM);
+mw.set(mF, mN);
 }
 else
 throw new Error(t("compressionUnsupported"));
 }
-return mv;
+return mw;
 }
 const BACKUP_MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", pdf: "application/pdf" };
-function backupMime(mP) {
-const mQ = mP.slice(mP.lastIndexOf(".") + 1).toLowerCase();
-return BACKUP_MIME[mQ] || "application/octet-stream";
+function backupMime(mQ) {
+const mR = mQ.slice(mQ.lastIndexOf(".") + 1).toLowerCase();
+return BACKUP_MIME[mR] || "application/octet-stream";
 }
-function bytesToDataUrl(mR, mS) {
-return new Promise((mT, mU) => {
-const mV = new FileReader();
-mV.onload = () => mT(mV.result);
-mV.onerror = () => mU(mV.error);
-mV.readAsDataURL(new Blob([mR], { type: mS }));
+function bytesToDataUrl(mS, mT) {
+return new Promise((mU, mV) => {
+const mW = new FileReader();
+mW.onload = () => mU(mW.result);
+mW.onerror = () => mV(mW.error);
+mW.readAsDataURL(new Blob([mS], { type: mT }));
 });
 }
-async function restoreBackup(mW) {
+async function restoreBackup(mX) {
 try {
-let mX = new Uint8Array(await mW.arrayBuffer());
-if (isEncryptedBackup(mX)) {
-const mY = new DataView(mX.buffer, mX.byteOffset, mX.byteLength).getUint32(8, false);
-if (mY < BACKUP_MIN_ITERATIONS || mY > BACKUP_MAX_ITERATIONS)
+let mY = new Uint8Array(await mX.arrayBuffer());
+if (isEncryptedBackup(mY)) {
+const mZ = new DataView(mY.buffer, mY.byteOffset, mY.byteLength).getUint32(8, false);
+if (mZ < BACKUP_MIN_ITERATIONS || mZ > BACKUP_MAX_ITERATIONS)
 throw new Error(t("backupDamaged"));
-let mZ = "";
+let m_ = "";
 for (;;) {
-const m_ = await askDialog({ title: t("encryptedBackupTitle"), text: t("enterPasswordRestore"), checkLabel: null, passTwice: false, okLabel: t("restore"), minLength: 1, tooShort: t("enterPassword"), error: mZ });
-if (!m_)
+const m$ = await askDialog({ title: t("encryptedBackupTitle"), text: t("enterPasswordRestore"), checkLabel: null, passTwice: false, okLabel: t("restore"), minLength: 1, tooShort: t("enterPassword"), error: m_ });
+if (!m$)
 return;
 try {
-mX = await decryptBackup(mX, m_.password);
+mY = await decryptBackup(mY, m$.password);
 break;
 }
-catch (m$) {
-if (!m$.wrongPassword)
-throw m$;
-mZ = m$.message;
+catch (na) {
+if (!na.wrongPassword)
+throw na;
+m_ = na.message;
 }
 }
 }
-const na = await readZip(mX);
-const nb = loadEntries();
-const nc = new Set(nb.map((nd) => nd.ls).filter(Boolean));
-const ne = new TextDecoder();
-const nf = [];
+const nb = await readZip(mY);
+const nc = loadEntries();
+const nd = new Set(nc.map((ne) => ne.ls).filter(Boolean));
+const nf = new TextDecoder();
 const ng = [];
-const nh = new Map();
-const ni = [];
-let nj = 0;
-const nk = (nm) => {
-if (!nh.has(nm))
-nh.set(nm, { id: nm, text: "", media: {} });
-return nh.get(nm);
+const nh = [];
+const ni = new Map();
+const nj = [];
+let nk = 0;
+const nm = (nn) => {
+if (!ni.has(nn))
+ni.set(nn, { id: nn, text: "", media: {} });
+return ni.get(nn);
 };
-for (const [nn, no] of na) {
-let np;
-if (nn.includes("..") || nn.startsWith("/")) {
-nj += 1;
+for (const [no, np] of nb) {
+let nq;
+if (no.includes("..") || no.startsWith("/")) {
+nk += 1;
 continue;
 }
-if ((np = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.lt$/.exec(nn))) {
-const nq = nn.slice(6);
-if (nc.has(nq))
+if ((nq = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.lt$/.exec(no))) {
+const nr = no.slice(6);
+if (nd.has(nr))
 continue;
-const nr = np[1], ns = np[2];
-const nt = new Date(+nr.slice(4), +nr.slice(2, 4) - 1, +nr.slice(0, 2), +ns.slice(0, 2), +ns.slice(2, 4), +ns.slice(4, 6));
-const nu = ne.decode(no);
-nf.push([nq, nu]);
-ng.push({ time: now(nt), text: await openText(nu), emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: nq });
+const ns = nq[1], nt = nq[2];
+const nu = new Date(+ns.slice(4), +ns.slice(2, 4) - 1, +ns.slice(0, 2), +nt.slice(0, 2), +nt.slice(2, 4), +nt.slice(4, 6));
+const nv = nf.decode(np);
+ng.push([nr, nv]);
+nh.push({ time: now(nu), text: await openText(nv), emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: nr });
 }
-else if ((np = /^posts\/(post_\d{4})\.lt$/.exec(nn))) {
-nk(np[1]).text = ne.decode(no);
+else if ((nq = /^posts\/(post_\d{4})\.lt$/.exec(no))) {
+nm(nq[1]).text = nf.decode(np);
 }
-else if ((np = /^posts\/(post_\d{4})_(picture|video|sound|pdf)(\.[A-Za-z0-9]+)?$/.exec(nn))) {
-nk(np[1]).media[np[2]] = { bytes: no, name: nn.slice(nn.lastIndexOf("/") + 1) };
+else if ((nq = /^posts\/(post_\d{4})_(picture|video|sound|pdf)(\.[A-Za-z0-9]+)?$/.exec(no))) {
+nm(nq[1]).media[nq[2]] = { bytes: np, name: no.slice(no.lastIndexOf("/") + 1) };
 }
-else if ((np = /^ScriptFiles\/(scripts|lm|LainArchive)\/(.+)$/.exec(nn))) {
-ni.push([np[2], np[1], no]);
+else if ((nq = /^ScriptFiles\/(scripts|lm|LainArchive)\/(.+)$/.exec(no))) {
+nj.push([nq[2], nq[1], np]);
 }
 else {
-nj += 1;
+nk += 1;
 }
 }
-const nv = [];
-for (const nw of [...nh.keys()].sort()) {
-const nx = nh.get(nw);
-const ny = { time: now(), text: await openText(nx.text), emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "" };
-const nz = nx.media;
-if (nz.picture)
-ny.photo = await bytesToDataUrl(nz.picture.bytes, backupMime(nz.picture.name));
-if (nz.video)
-ny.video = await bytesToDataUrl(nz.video.bytes, backupMime(nz.video.name));
-if (nz.sound) {
-ny.audio = await bytesToDataUrl(nz.sound.bytes, backupMime(nz.sound.name));
-ny.audioName = nz.sound.name;
+const nw = [];
+for (const nx of [...ni.keys()].sort()) {
+const ny = ni.get(nx);
+const nz = { time: now(), text: await openText(ny.text), emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "" };
+const nA = ny.media;
+if (nA.picture)
+nz.photo = await bytesToDataUrl(nA.picture.bytes, backupMime(nA.picture.name));
+if (nA.video)
+nz.video = await bytesToDataUrl(nA.video.bytes, backupMime(nA.video.name));
+if (nA.sound) {
+nz.audio = await bytesToDataUrl(nA.sound.bytes, backupMime(nA.sound.name));
+nz.audioName = nA.sound.name;
 }
-if (nz.pdf) {
-ny.pdf = await bytesToDataUrl(nz.pdf.bytes, "application/pdf");
-ny.pdfName = "PDF from backup";
+if (nA.pdf) {
+nz.pdf = await bytesToDataUrl(nA.pdf.bytes, "application/pdf");
+nz.pdfName = "PDF from backup";
 }
-nv.push(ny);
+nw.push(nz);
 }
-let nA = 0;
-for (const [nB, nC] of nf) {
-await LainDB.put(nB, nC, "scripts");
-nA += 1;
+let nB = 0;
+for (const [nC, nD] of ng) {
+await LainDB.put(nC, nD, "scripts");
+nB += 1;
 }
-for (const [nD, nE, nF] of ni) {
-const nG = await LainDB.get(nD, nE).catch(() => undefined);
-if (nG !== undefined)
+for (const [nE, nF, nG] of nj) {
+const nH = await LainDB.get(nE, nF).catch(() => undefined);
+if (nH !== undefined)
 continue;
-if (nE === "lm")
-await LainDB.put(nD, { mime: backupMime(nD), data: new Blob([nF], { type: backupMime(nD) }) }, "lm");
+if (nF === "lm")
+await LainDB.put(nE, { mime: backupMime(nE), data: new Blob([nG], { type: backupMime(nE) }) }, "lm");
 else
-await LainDB.put(nD, ne.decode(nF), nE);
-nA += 1;
+await LainDB.put(nE, nf.decode(nG), nF);
+nB += 1;
 }
-const nH = [...ng, ...nv];
-if (nH.length > 0) {
-if (!saveEntries(nb.concat(nH), () => renderList()))
+const nI = [...nh, ...nw];
+if (nI.length > 0) {
+if (!saveEntries(nc.concat(nI), () => renderList()))
 return;
 renderList();
 }
-const nI = [];
-nI.push(t(nH.length === 1 ? "restoredPostOne" : "restoredPostMany").replace("{n}", nH.length));
-nI.push(t(nA === 1 ? "restoredFileOne" : "restoredFileMany").replace("{n}", nA));
-if (nj)
-nI.push(t(nj === 1 ? "skippedOne" : "skippedMany").replace("{n}", nj));
-alert(nI.join(", ") + ".");
+const nJ = [];
+nJ.push(t(nI.length === 1 ? "restoredPostOne" : "restoredPostMany").replace("{n}", nI.length));
+nJ.push(t(nB === 1 ? "restoredFileOne" : "restoredFileMany").replace("{n}", nB));
+if (nk)
+nJ.push(t(nk === 1 ? "skippedOne" : "skippedMany").replace("{n}", nk));
+alert(nJ.join(", ") + ".");
 }
-catch (nJ) {
-alert(t("restoreFailed") + (nJ && nJ.message ? nJ.message : nJ));
+catch (nK) {
+alert(t("restoreFailed") + (nK && nK.message ? nK.message : nK));
 }
 }
 document.getElementById("restoreBtn").addEventListener("click", () => {
@@ -2468,10 +2468,10 @@ closeSettings();
 backupInput.click();
 });
 backupInput.addEventListener("change", () => {
-const nK = backupInput.files && backupInput.files[0];
+const nL = backupInput.files && backupInput.files[0];
 backupInput.value = "";
-if (nK)
-restoreBackup(nK);
+if (nL)
+restoreBackup(nL);
 });
 const scriptsTitle = document.querySelector(".scriptsTitle");
 const SCRIPT_GROUPS = {
@@ -2481,303 +2481,303 @@ archive: { title: "LainArchive", store: "LainArchive", ending: "" },
 media: { title: "LainMedia", store: "lm", ending: "" }
 };
 let scriptsGroup = null;
-function mediaValue(nL, nM) {
-return { mime: mimeOf(nL) || nM, data: nL };
+function mediaValue(nM, nN) {
+return { mime: mimeOf(nM) || nN, data: nM };
 }
 const lmAddresses = new Map();
-function lmAddress(nN, nO) {
-if (!lmAddresses.has(nN)) {
-const nP = URL.createObjectURL(nO);
-lmAddresses.set(nN, nP);
-mediaInfo.set(nP, { key: nN, mime: nO.type, blob: nO });
+function lmAddress(nO, nP) {
+if (!lmAddresses.has(nO)) {
+const nQ = URL.createObjectURL(nP);
+lmAddresses.set(nO, nQ);
+mediaInfo.set(nQ, { key: nO, mime: nP.type, blob: nP });
 }
-return lmAddresses.get(nN);
+return lmAddresses.get(nO);
 }
-function codeBlocksOf(nQ) {
-const nR = String(nQ || "").split("\n");
-const nS = [];
-for (let nT = 0; nT < nR.length; nT++) {
-if (nR[nT].trim() !== "{{")
+function codeBlocksOf(nR) {
+const nS = String(nR || "").split("\n");
+const nT = [];
+for (let nU = 0; nU < nS.length; nU++) {
+if (nS[nU].trim() !== "{{")
 continue;
-const nU = nR.findIndex((nV, nW) => nW > nT && nV.trim() === "}}");
-if (nU > nT) {
-nS.push(nR.slice(nT + 1, nU).join("\n"));
-nT = nU;
+const nV = nS.findIndex((nW, nX) => nX > nU && nW.trim() === "}}");
+if (nV > nU) {
+nT.push(nS.slice(nU + 1, nV).join("\n"));
+nU = nV;
 }
 }
-return nS;
+return nT;
 }
-async function groupRows(nX) {
-const nY = SCRIPT_GROUPS[nX];
-let nZ = [];
+async function groupRows(nY) {
+const nZ = SCRIPT_GROUPS[nY];
+let n_ = [];
 try {
-nZ = await LainDB.all(nY.store);
+n_ = await LainDB.all(nZ.store);
 }
 catch {
-nZ = [];
+n_ = [];
 }
-if (nY.ending)
-nZ = nZ.filter(([n_]) => n_.endsWith(nY.ending));
-const n$ = new Set(loadEntries().filter((oa) => oa.ls && capsuleLocked(oa.text)).map((ob) => ob.ls));
-nZ = nZ.filter(([oc]) => !n$.has(oc));
-nZ = await Promise.all(nZ.map(async ([od, oe]) => [od, typeof oe === "string" ? await openText(oe) : oe]));
-nZ = nZ.map(([of, og]) => [of, og && og.data instanceof Blob ? { mime: og.mime, data: lmAddress(of, og.data) } : og]);
-nZ.sort((oh, oi) => (lsSortKey(oh[0]) < lsSortKey(oi[0]) ? 1 : -1));
-if (nX !== "media" && nX !== "codes")
-return nZ;
-const oj = [];
-for (const ol of loadEntries().reverse()) {
-if (capsuleLocked(ol.text))
+if (nZ.ending)
+n_ = n_.filter(([n$]) => n$.endsWith(nZ.ending));
+const oa = new Set(loadEntries().filter((ob) => ob.ls && capsuleLocked(ob.text)).map((oc) => oc.ls));
+n_ = n_.filter(([od]) => !oa.has(od));
+n_ = await Promise.all(n_.map(async ([oe, of]) => [oe, typeof of === "string" ? await openText(of) : of]));
+n_ = n_.map(([og, oh]) => [og, oh && oh.data instanceof Blob ? { mime: oh.mime, data: lmAddress(og, oh.data) } : oh]);
+n_.sort((oi, oj) => (lsSortKey(oi[0]) < lsSortKey(oj[0]) ? 1 : -1));
+if (nY !== "media" && nY !== "codes")
+return n_;
+const ol = [];
+for (const om of loadEntries().reverse()) {
+if (capsuleLocked(om.text))
 continue;
-const om = ol.time || "";
-if (nX === "codes") {
-codeBlocksOf(ol.text).forEach((oo) => oj.push(["Code in post " + om + ".lc", oo]));
+const oo = om.time || "";
+if (nY === "codes") {
+codeBlocksOf(om.text).forEach((op) => ol.push(["Code in post " + oo + ".lc", op]));
 continue;
 }
-if (safeMedia(ol.photo, "image"))
-oj.push(["Picture in post " + om, mediaValue(ol.photo, "image/jpeg")]);
-if (safeMedia(ol.video, "video"))
-oj.push(["Video in post " + om, Object.assign(mediaValue(ol.video, "video/mp4"), { thumb: ol.videoThumb || null })]);
-if (safePdf(ol.pdf))
-oj.push(["PDF in post " + om, mediaValue(ol.pdf, "application/pdf")]);
-if (safeMedia(ol.audio, "audio"))
-oj.push(["Music in post " + om, Object.assign(mediaValue(ol.audio, "audio/mpeg"), { thumb: ol.audioCover || null })]);
+if (safeMedia(om.photo, "image"))
+ol.push(["Picture in post " + oo, mediaValue(om.photo, "image/jpeg")]);
+if (safeMedia(om.video, "video"))
+ol.push(["Video in post " + oo, Object.assign(mediaValue(om.video, "video/mp4"), { thumb: om.videoThumb || null })]);
+if (safePdf(om.pdf))
+ol.push(["PDF in post " + oo, mediaValue(om.pdf, "application/pdf")]);
+if (safeMedia(om.audio, "audio"))
+ol.push(["Music in post " + oo, Object.assign(mediaValue(om.audio, "audio/mpeg"), { thumb: om.audioCover || null })]);
 }
-return [...oj, ...nZ];
+return [...ol, ...n_];
 }
 const thumbCache = new Map();
 const scriptThumbObserver = "IntersectionObserver" in window
-? new IntersectionObserver((op, oq) => {
-op.forEach((or) => {
-if (!or.isIntersecting)
+? new IntersectionObserver((oq, or) => {
+oq.forEach((os) => {
+if (!os.isIntersecting)
 return;
-oq.unobserve(or.target);
-or.target.__run();
+or.unobserve(os.target);
+os.target.__run();
 });
 }, { root: scriptsList, rootMargin: "200px" })
 : null;
-function scaleTo(os, ot) {
-return new Promise((ou, ov) => {
-const ow = new Image();
-ow.onload = () => {
-const ox = Math.min(1, ot / Math.max(ow.width, ow.height));
-const oy = document.createElement("canvas");
-oy.width = Math.max(1, Math.round(ow.width * ox));
-oy.height = Math.max(1, Math.round(ow.height * ox));
-oy.getContext("2d").drawImage(ow, 0, 0, oy.width, oy.height);
-ou(oy.toDataURL("image/jpeg", 0.8));
+function scaleTo(ot, ou) {
+return new Promise((ov, ow) => {
+const ox = new Image();
+ox.onload = () => {
+const oy = Math.min(1, ou / Math.max(ox.width, ox.height));
+const oz = document.createElement("canvas");
+oz.width = Math.max(1, Math.round(ox.width * oy));
+oz.height = Math.max(1, Math.round(ox.height * oy));
+oz.getContext("2d").drawImage(ox, 0, 0, oz.width, oz.height);
+ov(oz.toDataURL("image/jpeg", 0.8));
 };
-ow.onerror = () => ov(new Error("no picture"));
-ow.src = os;
+ox.onerror = () => ow(new Error("no picture"));
+ox.src = ot;
 });
 }
-function thumbOf(oz) {
-if (!thumbCache.has(oz.data)) {
-const oA = String(oz.mime || "");
-let oB;
-if (oA.startsWith("image/"))
-oB = Promise.resolve(oz.data);
-else if (oA.startsWith("video/"))
-oB = oz.thumb ? Promise.resolve(oz.thumb) : posterFor(oz.data).catch(() => videoPlaceholder());
-else if (oA.startsWith("audio/"))
-oB = oz.thumb ? Promise.resolve(oz.thumb) : audioPlaceholder();
+function thumbOf(oA) {
+if (!thumbCache.has(oA.data)) {
+const oB = String(oA.mime || "");
+let oC;
+if (oB.startsWith("image/"))
+oC = Promise.resolve(oA.data);
+else if (oB.startsWith("video/"))
+oC = oA.thumb ? Promise.resolve(oA.thumb) : posterFor(oA.data).catch(() => videoPlaceholder());
+else if (oB.startsWith("audio/"))
+oC = oA.thumb ? Promise.resolve(oA.thumb) : audioPlaceholder();
 else
-oB = lainPdfCache.has(oz.data) ? Promise.resolve(lainPdfCache.get(oz.data)) : renderFirstPage(oz.data).then((oC) => { lainPdfCache.set(oz.data, oC); return oC; });
-const oD = oB.then((oE) => scaleTo(oE, 120));
-oD.catch(() => thumbCache.delete(oz.data));
-thumbCache.set(oz.data, oD);
+oC = lainPdfCache.has(oA.data) ? Promise.resolve(lainPdfCache.get(oA.data)) : renderFirstPage(oA.data).then((oD) => { lainPdfCache.set(oA.data, oD); return oD; });
+const oE = oC.then((oF) => scaleTo(oF, 120));
+oE.catch(() => thumbCache.delete(oA.data));
+thumbCache.set(oA.data, oE);
 }
-return thumbCache.get(oz.data);
+return thumbCache.get(oA.data);
 }
-function makeThumb(oF) {
-const oG = document.createElement("div");
-oG.className = "scriptThumb";
-oG.setAttribute("aria-hidden", "true");
-const oH = String(oF.mime || "").startsWith("video/") ? t("kindVideo") : String(oF.mime || "").startsWith("image/") ? t("kindPicture") : String(oF.mime || "").startsWith("audio/") ? t("music") : "PDF";
-oG.__run = () => {
-thumbOf(oF).then((oI) => {
-const oJ = document.createElement("img");
-oJ.alt = "";
-oJ.src = oI;
-oG.replaceChildren(oJ);
-}).catch(() => { oG.textContent = oH; });
+function makeThumb(oG) {
+const oH = document.createElement("div");
+oH.className = "scriptThumb";
+oH.setAttribute("aria-hidden", "true");
+const oI = String(oG.mime || "").startsWith("video/") ? t("kindVideo") : String(oG.mime || "").startsWith("image/") ? t("kindPicture") : String(oG.mime || "").startsWith("audio/") ? t("music") : "PDF";
+oH.__run = () => {
+thumbOf(oG).then((oJ) => {
+const oK = document.createElement("img");
+oK.alt = "";
+oK.src = oJ;
+oH.replaceChildren(oK);
+}).catch(() => { oH.textContent = oI; });
 };
 if (scriptThumbObserver)
-scriptThumbObserver.observe(oG);
+scriptThumbObserver.observe(oH);
 else
-oG.__run();
-return oG;
+oH.__run();
+return oH;
 }
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function dayOf(oK) {
-let oL = /^(\d{2})(\d{2})(\d{4})\d{6}/.exec(oK);
-if (oL)
-return { d: +oL[1], m: +oL[2], y: +oL[3] };
-oL = /(\d{1,2})\. (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})/.exec(oK);
-if (oL)
-return { d: +oL[1], m: MONTHS.indexOf(oL[2]) + 1, y: +oL[3] };
+function dayOf(oL) {
+let oM = /^(\d{2})(\d{2})(\d{4})\d{6}/.exec(oL);
+if (oM)
+return { d: +oM[1], m: +oM[2], y: +oM[3] };
+oM = /(\d{1,2})\. (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})/.exec(oL);
+if (oM)
+return { d: +oM[1], m: MONTHS.indexOf(oM[2]) + 1, y: +oM[3] };
 return null;
 }
-function previewOf(oM, oN) {
-if (typeof oN === "object") {
-const oO = String(oN.mime || "");
-return oO.startsWith("video/") ? t("kindVideo") : oO.startsWith("image/") ? t("kindPicture") : oO.startsWith("audio/") ? t("music") : "PDF";
+function previewOf(oN, oO) {
+if (typeof oO === "object") {
+const oP = String(oO.mime || "");
+return oP.startsWith("video/") ? t("kindVideo") : oP.startsWith("image/") ? t("kindPicture") : oP.startsWith("audio/") ? t("music") : "PDF";
 }
-const oP = String(oN).split("\n").map((oQ) => oQ.trim()).filter((oR) => oR && oR !== "{{" && oR !== "}}").join(" ")
+const oQ = String(oO).split("\n").map((oR) => oR.trim()).filter((oS) => oS && oS !== "{{" && oS !== "}}").join(" ")
 .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
 .replace(/\*\*|~~|\|\||\{\{|\}\}|\*/g, "")
 .replace(/^[#>-]\s*/, "")
 .trim();
-const oS = oP || "(empty)";
-return oM.endsWith(".lc") ? t("codeColon") + oS : oS;
+const oT = oQ || "(empty)";
+return oN.endsWith(".lc") ? t("codeColon") + oT : oT;
 }
 async function fillScripts() {
 scriptsList.textContent = "";
 document.getElementById("scriptsUpload").style.display = scriptsGroup === null ? "" : "none";
 if (scriptsGroup === null) {
 scriptsTitle.textContent = t("files");
-for (const oT of Object.keys(SCRIPT_GROUPS)) {
-const oU = (await groupRows(oT)).length;
-const oV = document.createElement("button");
-oV.type = "button";
-oV.className = "scriptGroup";
-oV.textContent = SCRIPT_GROUPS[oT].title + " (" + oU + ")";
-oV.addEventListener("click", () => { scriptsGroup = oT; fillScripts(); });
-scriptsList.appendChild(oV);
+for (const oU of Object.keys(SCRIPT_GROUPS)) {
+const oV = (await groupRows(oU)).length;
+const oW = document.createElement("button");
+oW.type = "button";
+oW.className = "scriptGroup";
+oW.textContent = SCRIPT_GROUPS[oU].title + " (" + oV + ")";
+oW.addEventListener("click", () => { scriptsGroup = oU; fillScripts(); });
+scriptsList.appendChild(oW);
 }
 return;
 }
 scriptsTitle.textContent = SCRIPT_GROUPS[scriptsGroup].title;
-const oW = await groupRows(scriptsGroup);
-if (oW.length === 0) {
-const oX = document.createElement("div");
-oX.className = "scriptsEmpty";
-oX.textContent = t("noFilesHere");
-scriptsList.appendChild(oX);
+const oX = await groupRows(scriptsGroup);
+if (oX.length === 0) {
+const oY = document.createElement("div");
+oY.className = "scriptsEmpty";
+oY.textContent = t("noFilesHere");
+scriptsList.appendChild(oY);
 }
-let oY = null;
 let oZ = null;
-for (const [o_, o$] of oW) {
-const pa = dayOf(o_);
-if (pa) {
-if (pa.y !== oY) {
-const pb = document.createElement("div");
-pb.className = "yearMark";
-pb.textContent = String(pa.y);
-scriptsList.appendChild(pb);
-oY = pa.y;
-oZ = null;
+let o_ = null;
+for (const [o$, pa] of oX) {
+const pb = dayOf(o$);
+if (pb) {
+if (pb.y !== oZ) {
+const pc = document.createElement("div");
+pc.className = "yearMark";
+pc.textContent = String(pb.y);
+scriptsList.appendChild(pc);
+oZ = pb.y;
+o_ = null;
 }
-const pc = pa.y * 10000 + pa.m * 100 + pa.d;
-if (pc !== oZ) {
-const pd = document.createElement("div");
-pd.className = "dayMark";
-pd.textContent = dayOnScreen(pa.y, pa.m, pa.d);
-scriptsList.appendChild(pd);
-oZ = pc;
+const pd = pb.y * 10000 + pb.m * 100 + pb.d;
+if (pd !== o_) {
+const pe = document.createElement("div");
+pe.className = "dayMark";
+pe.textContent = dayOnScreen(pb.y, pb.m, pb.d);
+scriptsList.appendChild(pe);
+o_ = pd;
 }
 }
-const pe = typeof o$ === "object";
-const pf = document.createElement("div");
-pf.className = pe ? "scriptRow mediaRow" : "scriptRow";
+const pf = typeof pa === "object";
 const pg = document.createElement("div");
-pg.className = "scriptMain";
-pg.addEventListener("click", () => {
-if (pe)
-openMediaFile(o_, o$);
-else
-openScriptFile(o_, o$);
-});
+pg.className = pf ? "scriptRow mediaRow" : "scriptRow";
 const ph = document.createElement("div");
-ph.className = "scriptPreview";
-ph.textContent = previewOf(o_, o$);
-const pi = document.createElement("span");
-pi.className = "scriptName";
-pi.textContent = o_;
-pg.append(ph, pi);
+ph.className = "scriptMain";
+ph.addEventListener("click", () => {
+if (pf)
+openMediaFile(o$, pa);
+else
+openScriptFile(o$, pa);
+});
+const pi = document.createElement("div");
+pi.className = "scriptPreview";
+pi.textContent = previewOf(o$, pa);
 const pj = document.createElement("span");
-pj.className = "md-codeTools";
-const pk = document.createElement("button");
-pk.type = "button";
-pk.setAttribute("aria-label", t("downloadWord") + o_);
-pk.innerHTML = CODE_ICON_DOWNLOAD;
-pk.addEventListener("click", async () => {
-if (pe) {
-const pl = await (await fetch(o$.data)).blob();
-shareOrDownload(new File([pl], o_, { type: o$.mime }));
+pj.className = "scriptName";
+pj.textContent = o$;
+ph.append(pi, pj);
+const pk = document.createElement("span");
+pk.className = "md-codeTools";
+const pl = document.createElement("button");
+pl.type = "button";
+pl.setAttribute("aria-label", t("downloadWord") + o$);
+pl.innerHTML = CODE_ICON_DOWNLOAD;
+pl.addEventListener("click", async () => {
+if (pf) {
+const pm = await (await fetch(pa.data)).blob();
+shareOrDownload(new File([pm], o$, { type: pa.mime }));
 }
 else {
-shareOrDownload(new File([o$], o_, { type: "text/plain" }));
+shareOrDownload(new File([pa], o$, { type: "text/plain" }));
 }
 });
-pj.appendChild(pk);
-if (pe)
-pf.append(makeThumb(o$));
-pf.append(pg, pj);
-scriptsList.appendChild(pf);
+pk.appendChild(pl);
+if (pf)
+pg.append(makeThumb(pa));
+pg.append(ph, pk);
+scriptsList.appendChild(pg);
 }
 }
-function openScriptFile(pm, pn) {
-const po = document.createElement("div");
-po.className = "text";
+function openScriptFile(pn, po) {
 const pp = document.createElement("div");
-pp.className = "scriptFileTitle";
-pp.textContent = pm;
-po.appendChild(pp);
-if (pm.endsWith(".lc")) {
-const pq = document.createElement("code");
-pq.textContent = String(pn);
-const pr = document.createElement("pre");
-pr.className = "md-code language-arm";
-pr.appendChild(pq);
-po.appendChild(codeBox(pr, pq));
+pp.className = "text";
+const pq = document.createElement("div");
+pq.className = "scriptFileTitle";
+pq.textContent = pn;
+pp.appendChild(pq);
+if (pn.endsWith(".lc")) {
+const pr = document.createElement("code");
+pr.textContent = String(po);
+const ps = document.createElement("pre");
+ps.className = "md-code language-arm";
+ps.appendChild(pr);
+pp.appendChild(codeBox(ps, pr));
 }
 else {
-renderLainScript(po, String(pn));
+renderLainScript(pp, String(po));
 }
-openFullPanel(po);
+openFullPanel(pp);
 }
-function openMediaFile(ps, pu) {
-const pv = document.createElement("div");
-pv.className = "text";
+function openMediaFile(pu, pv) {
 const pw = document.createElement("div");
-pw.className = "scriptFileTitle";
-pw.textContent = ps;
-pv.appendChild(pw);
-if (pu.mime.startsWith("video/")) {
-const py = document.createElement("video");
-py.className = "codeFullMedia";
-py.controls = true;
-py.playsInline = true;
-py.src = videoSrc(pu.data);
-pv.appendChild(py);
-}
-else if (pu.mime.startsWith("image/")) {
-const pz = document.createElement("img");
+pw.className = "text";
+const py = document.createElement("div");
+py.className = "scriptFileTitle";
+py.textContent = pu;
+pw.appendChild(py);
+if (pv.mime.startsWith("video/")) {
+const pz = document.createElement("video");
 pz.className = "codeFullMedia";
-pz.alt = ps;
-pz.src = pu.data;
-pv.appendChild(pz);
+pz.controls = true;
+pz.playsInline = true;
+pz.src = videoSrc(pv.data);
+pw.appendChild(pz);
 }
-else if (pu.mime.startsWith("audio/")) {
-const pA = document.createElement("audio");
-pA.controls = true;
-pA.src = videoSrc(pu.data);
-pv.appendChild(pA);
+else if (pv.mime.startsWith("image/")) {
+const pA = document.createElement("img");
+pA.className = "codeFullMedia";
+pA.alt = pu;
+pA.src = pv.data;
+pw.appendChild(pA);
 }
-else if (pu.mime === "application/pdf") {
-const pB = document.createElement("iframe");
-pB.className = "scriptPdf";
-pB.title = ps;
-pB.src = pu.data;
-pv.appendChild(pB);
+else if (pv.mime.startsWith("audio/")) {
+const pB = document.createElement("audio");
+pB.controls = true;
+pB.src = videoSrc(pv.data);
+pw.appendChild(pB);
+}
+else if (pv.mime === "application/pdf") {
+const pC = document.createElement("iframe");
+pC.className = "scriptPdf";
+pC.title = pu;
+pC.src = pv.data;
+pw.appendChild(pC);
 }
 else {
-const pC = document.createElement("p");
-pC.textContent = t("fileNotShown");
-pv.appendChild(pC);
+const pD = document.createElement("p");
+pD.textContent = t("fileNotShown");
+pw.appendChild(pD);
 }
-openFullPanel(pv);
+openFullPanel(pw);
 }
 async function openScripts() {
 closeSettings();
@@ -2798,38 +2798,38 @@ scriptsOverlay.hidden = true;
 const txtInput = document.getElementById("txtInput");
 document.getElementById("scriptsUpload").addEventListener("click", () => { txtInput.click(); });
 txtInput.addEventListener("change", async () => {
-const pD = txtInput.files[0];
+const pE = txtInput.files[0];
 txtInput.value = "";
-if (!pD)
+if (!pE)
 return;
 scriptsMsg.textContent = "";
-const pE = fileKind(pD);
-if (!pE) {
+const pF = fileKind(pE);
+if (!pF) {
 scriptsMsg.textContent = t("fileNotUploaded");
 return;
 }
-if (pD.size > pE.max) {
-scriptsMsg.textContent = t("fileTooLarge").replace("{mb}", Math.round(pE.max / (1024 * 1024) * 10) / 10);
+if (pE.size > pF.max) {
+scriptsMsg.textContent = t("fileTooLarge").replace("{mb}", Math.round(pF.max / (1024 * 1024) * 10) / 10);
 return;
 }
-if (pE.text) {
-const pF = new Uint8Array(await pD.slice(0, 8192).arrayBuffer());
-if (pF.includes(0)) {
+if (pF.text) {
+const pG = new Uint8Array(await pE.slice(0, 8192).arrayBuffer());
+if (pG.includes(0)) {
 scriptsMsg.textContent = t("notTextFile");
 return;
 }
 }
-else if (!signatureMatches(new Uint8Array(await pD.slice(0, 16).arrayBuffer()), pE.mime)) {
-scriptsMsg.textContent = t("notLookLike").replace("{m}", pE.mime);
+else if (!signatureMatches(new Uint8Array(await pE.slice(0, 16).arrayBuffer()), pF.mime)) {
+scriptsMsg.textContent = t("notLookLike").replace("{m}", pF.mime);
 return;
 }
 try {
-const pG = lsNameNow(pE.ext);
-if (pE.ext === ".lm") {
-await LainDB.put(pG, { mime: pE.mime, data: new Blob([pD], { type: pE.mime }) }, "lm");
+const pH = lsNameNow(pF.ext);
+if (pF.ext === ".lm") {
+await LainDB.put(pH, { mime: pF.mime, data: new Blob([pE], { type: pF.mime }) }, "lm");
 }
 else {
-await LainDB.put(pG, await pD.text(), "scripts");
+await LainDB.put(pH, await pE.text(), "scripts");
 }
 await fillScripts();
 }
@@ -2837,181 +2837,183 @@ catch {
 scriptsMsg.textContent = t("couldNotSaveFileShort");
 }
 });
-plusBtn.addEventListener("click", (pH) => {
-pH.stopPropagation();
-const pI = plusMenu.hidden;
-plusMenu.hidden = !pI;
-plusBtn.setAttribute("aria-expanded", String(pI));
+plusBtn.addEventListener("click", (pI) => {
+pI.stopPropagation();
+const pJ = plusMenu.hidden;
+plusMenu.hidden = !pJ;
+plusBtn.setAttribute("aria-expanded", String(pJ));
 closeSettings();
 });
-plusMenu.addEventListener("click", (pJ) => {
-if (pJ.target.closest("button")) {
+plusMenu.addEventListener("click", (pK) => {
+if (pK.target.closest("button")) {
 plusMenu.hidden = true;
 plusBtn.setAttribute("aria-expanded", "false");
 }
 });
-document.addEventListener("click", (pK) => {
-if (!plusMenu.contains(pK.target) && pK.target !== plusBtn) {
+document.addEventListener("click", (pL) => {
+if (!plusMenu.contains(pL.target) && pL.target !== plusBtn) {
 plusMenu.hidden = true;
 plusBtn.setAttribute("aria-expanded", "false");
 }
 });
 photoBtn.addEventListener("click", () => fileInput.click());
 function openCapsuleDialog() {
-const pL = document.getElementById("capsuleWrap");
-const pM = document.getElementById("capsuleDate");
-const pN = document.getElementById("capsuleTime");
-const pO = document.getElementById("capsuleError");
-const pP = document.getElementById("capsuleOk");
-const pQ = document.getElementById("capsuleRemove");
-const pR = document.getElementById("capsuleCancel");
-const pS = capsuleOf(messageBox.value);
-pM.value = (pS ? pS.opens : new Date(Date.now() + 86400000)).toLocaleDateString("en-CA");
-pN.value = pS && pS.hasTime ? pS.opens.toTimeString().slice(0, 5) : "00:00";
-pQ.hidden = !pS;
-pO.textContent = "";
-const pT = () => {
-pL.hidden = true;
-pP.removeEventListener("click", pU);
-pQ.removeEventListener("click", pX);
-pR.removeEventListener("click", pT);
-};
+const pM = document.getElementById("capsuleWrap");
+const pN = document.getElementById("capsuleDate");
+const pO = document.getElementById("capsuleTime");
+const pP = document.getElementById("capsuleError");
+const pQ = document.getElementById("capsuleOk");
+const pR = document.getElementById("capsuleRemove");
+const pS = document.getElementById("capsuleCancel");
+const pT = capsuleOf(messageBox.value);
+pN.value = (pT ? pT.opens : new Date(Date.now() + 86400000)).toLocaleDateString("en-CA");
+pO.value = pT && pT.hasTime ? pT.opens.toTimeString().slice(0, 5) : "00:00";
+pR.hidden = !pT;
+pP.textContent = "";
 const pU = () => {
-const pV = visibleText(messageBox.value);
-if (!pV.trim()) {
-pO.textContent = t("writeThenTime");
-return;
-}
-const pW = new Date(pM.value + "T" + (pN.value || "00:00"));
-if (!pM.value || isNaN(pW.getTime())) {
-pO.textContent = t("chooseDate");
-return;
-}
-if (pW.getTime() <= Date.now()) {
-pO.textContent = t("chooseFuture");
-return;
-}
-messageBox.value = "[capsule " + pM.value + (pN.value ? " " + pN.value : "") + "]\n" + pV;
-messageBox.dispatchEvent(new Event("input"));
-pT();
+pM.hidden = true;
+pQ.removeEventListener("click", pV);
+pR.removeEventListener("click", pY);
+pS.removeEventListener("click", pU);
 };
-const pX = () => {
+const pV = () => {
+const pW = visibleText(messageBox.value);
+if (!pW.trim()) {
+pP.textContent = t("writeThenTime");
+return;
+}
+const pX = new Date(pN.value + "T" + (pO.value || "00:00"));
+if (!pN.value || isNaN(pX.getTime())) {
+pP.textContent = t("chooseDate");
+return;
+}
+if (pX.getTime() <= Date.now()) {
+pP.textContent = t("chooseFuture");
+return;
+}
+messageBox.value = "[capsule " + pN.value + (pO.value ? " " + pO.value : "") + "]\n" + pW;
+messageBox.dispatchEvent(new Event("input"));
+pU();
+};
+const pY = () => {
 messageBox.value = visibleText(messageBox.value);
 messageBox.dispatchEvent(new Event("input"));
-pT();
+pU();
 };
-pP.addEventListener("click", pU);
-pQ.addEventListener("click", pX);
-pR.addEventListener("click", pT);
-pL.hidden = false;
-pM.focus();
+pQ.addEventListener("click", pV);
+pR.addEventListener("click", pY);
+pS.addEventListener("click", pU);
+pM.hidden = false;
+pN.focus();
 }
 document.getElementById("capsuleBtn").addEventListener("click", openCapsuleDialog);
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-function monthOfTime(pY) {
-const pZ = /^\w+ (\d{1,2})\. (\w+) (\d{4}) @/.exec(pY || "");
-if (!pZ)
+function monthOfTime(pZ) {
+const p_ = /^\w+ (\d{1,2})\. (\w+) (\d{4}) @/.exec(pZ || "");
+if (!p_)
 return null;
-const p_ = MONTH_NAMES.findIndex((p$) => p$.slice(0, 3) === pZ[2].slice(0, 3));
-return p_ < 0 ? null : { year: +pZ[3], month: p_ };
+const p$ = MONTH_NAMES.findIndex((qa) => qa.slice(0, 3) === p_[2].slice(0, 3));
+return p$ < 0 ? null : { year: +p_[3], month: p$ };
 }
-function bookEl(qa, qb, qc) {
-const qd = document.createElement(qa);
-if (qb)
-qd.className = qb;
-if (qc !== undefined)
-qd.textContent = qc;
-return qd;
+function bookEl(qb, qc, qd) {
+const qe = document.createElement(qb);
+if (qc)
+qe.className = qc;
+if (qd !== undefined)
+qe.textContent = qd;
+return qe;
 }
-async function printMonthlyBook(qe) {
-const [qf, qg] = qe.split("-").map(Number);
-const qh = loadEntries().filter((qi) => {
-const qj = monthOfTime(qi.time);
-return qj && qj.year === qf && qj.month === qg - 1 && !capsuleLocked(qi.text);
+async function printMonthlyBook(qf) {
+const [qg, qh] = qf.split("-").map(Number);
+const qi = loadEntries().filter((qj) => {
+const qk = monthOfTime(qj.time);
+return qk && qk.year === qg && qk.month === qh - 1 && !capsuleLocked(qj.text);
 });
-const qk = document.getElementById("bookError");
-if (!qh.length) {
-qk.textContent = t("noPostsIn").replace("{m}", monthOnScreen(qg - 1)).replace("{y}", qf);
+const ql = document.getElementById("bookError");
+if (!qi.length) {
+ql.textContent = t("noPostsIn").replace("{m}", monthOnScreen(qh - 1)).replace("{y}", qg);
 return false;
 }
-const ql = document.getElementById("bookView");
-ql.textContent = "";
-const qm = bookEl("div", "bookCover");
-qm.appendChild(bookEl("h1", "", "Wired"));
-qm.appendChild(bookEl("h2", "", monthOnScreen(qg - 1) + " " + qf));
-qm.appendChild(bookEl("p", "", qh.length + (qh.length === 1 ? t("postOne") : t("postMany"))));
-ql.appendChild(qm);
-const qn = [];
-for (const qo of qh) {
-const qp = bookEl("div", "bookPost");
-qp.appendChild(bookEl("div", "bookDate", timeOnScreen(qo.time)));
-const qq = visibleText(qo.text);
-if (qq)
-qp.appendChild(bookEl("div", "bookText", qq));
-const qs = safeMedia(qo.photo, "image");
-if (qs) {
-const qt = document.createElement("img");
-qt.src = qs;
-qt.alt = t("photoFromPost");
-qn.push(qt);
-qp.appendChild(qt);
+const qm = document.getElementById("bookView");
+qm.textContent = "";
+const qn = bookEl("div", "bookCover");
+qn.appendChild(bookEl("h1", "", "Wired"));
+qn.appendChild(bookEl("h2", "", monthOnScreen(qh - 1) + " " + qg));
+qn.appendChild(bookEl("p", "", qi.length + (qi.length === 1 ? t("postOne") : t("postMany"))));
+qm.appendChild(qn);
+const qo = [];
+for (const qp of qi) {
+const qq = bookEl("div", "bookPost");
+qq.appendChild(bookEl("div", "bookDate", timeOnScreen(qp.time)));
+const qs = visibleText(qp.text);
+if (qs)
+qq.appendChild(bookEl("div", "bookText", qs));
+const qt = safeMedia(qp.photo, "image");
+if (qt) {
+const qu = document.createElement("img");
+qu.src = qt;
+qu.alt = t("photoFromPost");
+qo.push(qu);
+qq.appendChild(qu);
 }
-const qu = [];
-if (safeMedia(qo.video, "video"))
-qu.push(t("videoNotPrinted"));
-if (safeMedia(qo.audio, "audio"))
-qu.push(t("musicNotPrinted"));
-if (safePdf(qo.pdf))
-qu.push(t("pdfNotPrinted"));
-if (qu.length)
-qp.appendChild(bookEl("div", "bookNote", qu.join(" \u00B7 ")));
-ql.appendChild(qp);
+const qv = [];
+if (safeMedia(qp.video, "video"))
+qv.push(t("videoNotPrinted"));
+if (safeMedia(qp.audio, "audio"))
+qv.push(t("musicNotPrinted"));
+if (safePdf(qp.pdf))
+qv.push(t("pdfNotPrinted"));
+if (qv.length)
+qq.appendChild(bookEl("div", "bookNote", qv.join(" \u00B7 ")));
+qm.appendChild(qq);
 }
-await Promise.all(qn.map((qv) => (qv.decode ? qv.decode().catch(() => { }) : Promise.resolve())));
-const qw = () => {
+await Promise.all(qo.map((qw) => (qw.decode ? qw.decode().catch(() => { }) : Promise.resolve())));
+const qx = () => {
 document.documentElement.classList.remove("printing");
 document.body.classList.remove("printing");
-ql.textContent = "";
-window.removeEventListener("afterprint", qw);
+qm.textContent = "";
+window.removeEventListener("afterprint", qx);
 };
-window.addEventListener("afterprint", qw);
+window.addEventListener("afterprint", qx);
 document.documentElement.classList.add("printing");
 document.body.classList.add("printing");
 window.print();
 return true;
 }
 function openBookDialog() {
-const qx = document.getElementById("bookWrap");
-const qy = document.getElementById("bookMonth");
-const qz = document.getElementById("bookError");
-const qA = document.getElementById("bookOk");
-const qB = document.getElementById("bookCancel");
-const qC = new Date();
-qy.value = qC.getFullYear() + "-" + String(qC.getMonth() + 1).padStart(2, "0");
-qz.textContent = "";
-qx.hidden = false;
-const qD = () => {
-qx.hidden = true;
-qA.removeEventListener("click", qE);
-qB.removeEventListener("click", qD);
+const qy = document.getElementById("bookWrap");
+const qz = document.getElementById("bookMonth");
+const qA = document.getElementById("bookError");
+const qB = document.getElementById("bookOk");
+const qC = document.getElementById("bookCancel");
+const qD = new Date();
+qz.value = qD.getFullYear() + "-" + String(qD.getMonth() + 1).padStart(2, "0");
+qA.textContent = "";
+qy.hidden = false;
+const qE = () => {
+qy.hidden = true;
+qB.removeEventListener("click", qF);
+qC.removeEventListener("click", qE);
 };
-const qE = async () => {
-if (!qy.value) {
-qz.textContent = t("chooseMonth");
+const qF = async () => {
+if (!qz.value) {
+qA.textContent = t("chooseMonth");
 return;
 }
-if (await printMonthlyBook(qy.value))
-qD();
+if (await printMonthlyBook(qz.value))
+qE();
 };
-qA.addEventListener("click", qE);
-qB.addEventListener("click", qD);
+qB.addEventListener("click", qF);
+qC.addEventListener("click", qE);
 }
 document.getElementById("bookBtn").addEventListener("click", () => {
 closeSettings();
 openBookDialog();
 });
 const TRANSFER_CHUNK = 976;
-const TRANSFER_HEADER = "WIRED2";
+const TEST_SPEEDS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
+const TRANSFER_VIDEO_SCALE = 6;
+const SCAN_INTERVAL_MS = 40;
 const TRANSFER_MIN_FPS = 2;
 const TRANSFER_MAX_FPS = 20;
 const TRANSFER_START_FPS = 2;
@@ -3020,201 +3022,323 @@ const ICON_PREV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const ICON_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>';
 const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
-function durationText(qF) {
-const qG = Math.max(0, Math.round(qF));
-if (qG < 60)
+function durationText(qG) {
+const qH = Math.max(0, Math.round(qG));
+if (qH < 60)
 return t("lessThanMinute");
-const qH = Math.floor(qG / 3600);
-const qI = Math.round((qG % 3600) / 60);
-const qJ = (qK, qL, qM) => (qK === 1 ? t(qL) : t(qM)).replace("{n}", qK);
-if (qH === 0)
-return qJ(qI, "aboutMinuteOne", "aboutMinuteMany");
-const qN = qI === 60 ? [qH + 1, 0] : [qH, qI];
-return qJ(qN[0], "aboutHourOne", "aboutHourMany") + (qN[1] ? " " + qJ(qN[1], "minuteOne", "minuteMany") : "");
+const qI = Math.floor(qH / 3600);
+const qJ = Math.round((qH % 3600) / 60);
+const qK = (qL, qM, qN) => (qL === 1 ? t(qM) : t(qN)).replace("{n}", qL);
+if (qI === 0)
+return qK(qJ, "aboutMinuteOne", "aboutMinuteMany");
+const qO = qJ === 60 ? [qI + 1, 0] : [qI, qJ];
+return qK(qO[0], "aboutHourOne", "aboutHourMany") + (qO[1] ? " " + qK(qO[1], "minuteOne", "minuteMany") : "");
 }
-async function transferCodes(qO) {
-const { files: qP } = await backupFiles();
-const qQ = makeZip(qP.map(([qR, qS]) => ({ name: qR, data: qS })));
-const qT = await encryptBackup(new Uint8Array(await qQ.arrayBuffer()), qO);
-const qU = Array.from(crypto.getRandomValues(new Uint8Array(6)), (qV) => "0123456789abcdefghijklmnopqrstuvwxyz"[qV % 36]).join("");
-const qW = Math.max(1, Math.ceil(qT.length / TRANSFER_CHUNK));
-const qX = [];
-for (let qY = 0; qY < qW; qY++) {
-const qZ = new TextEncoder().encode(TRANSFER_HEADER + "|" + qU + "|" + (qY + 1) + "|" + qW + "|");
-const q_ = qT.subarray(qY * TRANSFER_CHUNK, (qY + 1) * TRANSFER_CHUNK);
-const q$ = new Uint8Array(qZ.length + q_.length);
-q$.set(qZ, 0);
-q$.set(q_, qZ.length);
-qX.push(q$);
+async function sealBackup(qP) {
+const { files: qQ } = await backupFiles();
+const qR = makeZip(qQ.map(([qS, qT]) => ({ name: qS, data: qT })));
+const qU = await encryptBackup(new Uint8Array(await qR.arrayBuffer()), qP);
+const qV = Array.from(crypto.getRandomValues(new Uint8Array(6)), (qW) => "0123456789abcdefghijklmnopqrstuvwxyz"[qW % 36]).join("");
+return { bytes: qU, session: qV };
 }
-return qX;
+function buildCodes(qX, qY) {
+const { bytes: qZ, session: q_ } = qX;
+const q$ = Math.max(1, Math.ceil(qZ.length / TRANSFER_CHUNK));
+const ra = [];
+for (let rb = 0; rb < q$; rb++) {
+const rc = qY === null
+? "WIRED2|" + q_ + "|" + (rb + 1) + "|" + q$ + "|"
+: "WIRED3|" + q_ + "|" + (rb + 1) + "|" + q$ + "|" + qY + "|";
+const rd = new TextEncoder().encode(rc);
+const rf = qZ.subarray(rb * TRANSFER_CHUNK, (rb + 1) * TRANSFER_CHUNK);
+const rg = new Uint8Array(rd.length + rf.length);
+rg.set(rd, 0);
+rg.set(rf, rd.length);
+ra.push(rg);
 }
-function clockText(ra) {
-const rb = Math.max(0, Math.round(ra));
-const rc = Math.floor(rb / 60);
-const rd = rb % 60;
-if (rc === 0)
-return t("secOnly").replace("{s}", rd);
-return t("minSec").replace("{m}", rc).replace("{s}", rd);
+return ra;
 }
-function makeQr(rf) {
-let rg = "";
-for (const rh of rf)
-rg += String.fromCharCode(rh);
-const ri = qrcode(0, "L");
-ri.addData(rg, "Byte");
-ri.make();
-return ri;
+function clockText(rh) {
+const ri = Math.max(0, Math.round(rh));
+const rj = Math.floor(ri / 60);
+const rk = ri % 60;
+if (rj === 0)
+return t("secOnly").replace("{s}", rk);
+return t("minSec").replace("{m}", rj).replace("{s}", rk);
 }
-function codeImage(rj) {
-return makeQr(rj).createDataURL(6, 4);
-}
-function codePixels(rk, rl, rm) {
-const rn = rk.getModuleCount();
-const ro = new Uint8Array(rm * rm);
-const rp = Math.floor((rm - rn * rl) / 2);
-for (let rq = 0; rq < rn; rq++) {
-for (let rr = 0; rr < rn; rr++) {
-if (!rk.isDark(rq, rr))
-continue;
-for (let rs = 0; rs < rl; rs++) {
-const rt = (rp + rq * rl + rs) * rm + rp + rr * rl;
-ro.fill(1, rt, rt + rl);
-}
-}
-}
+function makeQr(rl) {
+let rm = "";
+for (const rn of rl)
+rm += String.fromCharCode(rn);
+const ro = qrcode(0, "L");
+ro.addData(rm, "Byte");
+ro.make();
 return ro;
+}
+function codeImage(rp) {
+return makeQr(rp).createDataURL(6, 4);
+}
+function codePixels(rq, rr, rs) {
+const rt = rq.getModuleCount();
+const ru = new Uint8Array(rs * rs);
+const rv = Math.floor((rs - rt * rr) / 2);
+for (let rw = 0; rw < rt; rw++) {
+for (let rx = 0; rx < rt; rx++) {
+if (!rq.isDark(rw, rx))
+continue;
+for (let ry = 0; ry < rr; ry++) {
+const rz = (rv + rw * rr + ry) * rs + rv + rx * rr;
+ru.fill(1, rz, rz + rr);
+}
+}
+}
+return ru;
 }
 let qrLibsReady = null;
 function loadQrLibs() {
 if (!qrLibsReady) {
-qrLibsReady = Promise.all(["lainQR.js", "lainQRCode.js", "lainGif.js"].map((ru) => new Promise((rv, rw) => {
-const rx = document.createElement("script");
-rx.src = ru;
-rx.onload = rv;
-rx.onerror = () => rw(new Error("Could not load " + ru));
-document.head.appendChild(rx);
-}))).catch((ry) => { qrLibsReady = null; throw ry; });
+qrLibsReady = Promise.all(["lainQR.js", "lainQRCode.js", "lainGif.js"].map((rA) => new Promise((rB, rC) => {
+const rD = document.createElement("script");
+rD.src = rA;
+rD.onload = rB;
+rD.onerror = () => rC(new Error("Could not load " + rA));
+document.head.appendChild(rD);
+}))).catch((rE) => { qrLibsReady = null; throw rE; });
 }
 return qrLibsReady;
 }
 async function openSendDevice() {
 closeSettings();
-const rz = await askDialog({ title: t("sendToDevice"), text: t("sendText"), checkLabel: null, passTwice: true, okLabel: t("showCodes"), minLength: 12, tooShort: t("useAtLeast12") });
-if (!rz)
+const rF = await askDialog({ title: t("sendToDevice"), text: t("sendText"), checkLabel: null, passTwice: true, okLabel: t("showCodes"), minLength: 12, tooShort: t("useAtLeast12") });
+if (!rF)
 return;
-let rA;
+let rG;
+let rH;
 try {
 await loadQrLibs();
-rA = await transferCodes(rz.password);
+rG = await sealBackup(rF.password);
+rH = buildCodes(rG, null);
 }
-catch (rB) {
-alert(t("couldNotMakeCodes") + (rB && rB.message ? rB.message : rB));
+catch (rI) {
+alert(t("couldNotMakeCodes") + (rI && rI.message ? rI.message : rI));
 return;
 }
-const rC = new TextDecoder().decode(rA[0].subarray(7, 13));
-if (rA.length > 400 && !confirm(t("confirmTransfer").replace("{n}", rA.length).replace("{t}", durationText(rA.length / TRANSFER_START_FPS))))
+if (rH.length > 400 && !confirm(t("confirmTransfer").replace("{n}", rH.length).replace("{t}", durationText(rH.length / TRANSFER_START_FPS))))
 return;
-const rD = document.getElementById("transferView");
-const rE = document.getElementById("transferImg");
-const rF = document.getElementById("transferCount");
-const rG = document.getElementById("transferPlay");
-const rH = document.getElementById("transferGif");
-const rI = document.getElementById("transferFps");
-const rJ = document.getElementById("transferFpsValue");
-const rK = rA.reduce((rL, rM) => rL + rM.length, 0) / rA.length / 1000;
-let rN = TRANSFER_START_FPS;
-let rO = 0;
-let rP = null;
-const rQ = new Map();
-const rR = (rS) => {
-if (!rQ.has(rS))
-rQ.set(rS, codeImage(rA[rS]));
-return rQ.get(rS);
+const rJ = document.getElementById("transferView");
+const rK = document.getElementById("transferImg");
+const rL = document.getElementById("transferCount");
+const rM = document.getElementById("transferTestInfo");
+const rN = document.getElementById("transferPlay");
+const rO = document.getElementById("transferTest");
+const rP = document.getElementById("transferGif");
+const rQ = document.getElementById("transferVideo");
+const rR = document.getElementById("transferFps");
+const rS = document.getElementById("transferFpsValue");
+const rT = document.getElementById("transferEstimate");
+const rU = rH.reduce((rV, rW) => rV + rW.length, 0) / rH.length / 1000;
+let rX = TRANSFER_START_FPS;
+let rY = 0;
+let rZ = null;
+let r_ = -1;
+let r$ = rH;
+let sa = new Map();
+const sb = (sc) => {
+if (!sa.has(sc))
+sa.set(sc, codeImage(r$[sc]));
+return sa.get(sc);
 };
-const rT = () => {
-rF.textContent = t("frameLine").replace("{i}", rO + 1).replace("{n}", rA.length).replace("{kb}", (rN * rK).toFixed(1)).replace("{t}", clockText(rA.length / rN));
-rJ.textContent = rN + " fps";
-document.getElementById("transferEstimate").textContent = t(rA.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(rA.length / rN)).replace("{n}", rA.length);
+const sd = () => {
+rL.textContent = t("frameLine").replace("{i}", rY + 1).replace("{n}", r$.length).replace("{kb}", (rX * rU).toFixed(1)).replace("{t}", clockText(r$.length / rX));
+rS.textContent = rX + " fps";
+rT.textContent = t(rH.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(rH.length / rX)).replace("{n}", rH.length);
+if (r_ >= 0)
+rM.textContent = t("testStep").replace("{k}", r_ + 1).replace("{n}", TEST_SPEEDS.length).replace("{f}", rX);
 };
-const rU = (rV) => {
-rO = (rV + rA.length) % rA.length;
-rE.src = rR(rO);
-if (rO === rA.length - 1)
-rH.hidden = false;
-rT();
+const se = (sf) => {
+if (sf >= r$.length && r_ >= 0) {
+sk();
+return;
+}
+rY = (sf + r$.length) % r$.length;
+rK.src = sb(rY);
+if (rY === r$.length - 1) {
+rP.hidden = false;
+rQ.hidden = false;
+}
+sd();
 };
-const rW = (rX) => {
-rG.innerHTML = rX ? ICON_PAUSE : ICON_PLAY;
-rG.setAttribute("aria-label", t(rX ? "pause" : "play"));
+const sg = (sh) => {
+rN.innerHTML = sh ? ICON_PAUSE : ICON_PLAY;
+rN.setAttribute("aria-label", t(sh ? "pause" : "play"));
 };
-const rY = () => {
-clearInterval(rP);
-rP = setInterval(() => rU(rO + 1), 1000 / rN);
-rW(true);
+const si = () => {
+clearInterval(rZ);
+rZ = setInterval(() => se(rY + 1), 1000 / rX);
+sg(true);
 };
-const rZ = () => {
-clearInterval(rP);
-rP = null;
-rW(false);
+const sj = () => {
+clearInterval(rZ);
+rZ = null;
+sg(false);
 };
-const r_ = () => {
-rZ();
-rD.hidden = true;
-rE.removeAttribute("src");
-rH.hidden = true;
+const sk = () => {
+r_++;
+if (r_ >= TEST_SPEEDS.length) {
+sl(true);
+return;
+}
+rX = TEST_SPEEDS[r_];
+rR.value = rX;
+r$ = buildCodes(rG, rX);
+sa = new Map();
+se(0);
+si();
 };
-const r$ = async () => {
-rH.disabled = true;
-rH.textContent = t("preparingGif");
+const sl = (sm) => {
+r_ = -1;
+r$ = rH;
+sa = new Map();
+rX = TRANSFER_START_FPS;
+rR.value = rX;
+sj();
+rO.textContent = t("speedTest");
+se(0);
+rM.hidden = !sm;
+rM.textContent = sm ? t("testDone") : "";
+};
+const sn = () => {
+rM.hidden = false;
+rO.textContent = t("stopTest");
+r_ = -1;
+sk();
+};
+const so = () => {
+sj();
+r_ = -1;
+rJ.hidden = true;
+rK.removeAttribute("src");
+rP.hidden = true;
+rQ.hidden = true;
+rM.hidden = true;
+rO.textContent = t("speedTest");
+};
+const sp = async () => {
+rP.disabled = true;
+rP.textContent = t("preparingGif");
 try {
 await loadQrLibs();
-let sa = 0;
-for (const sb of rA)
-sa = Math.max(sa, makeQr(sb).getModuleCount());
-const sc = (sa + 8) * TRANSFER_GIF_SCALE;
-const sd = await encodeGif(sc, sc, rA.length, Math.max(2, Math.round(100 / rN)), (se) => codePixels(makeQr(rA[se]), TRANSFER_GIF_SCALE, sc));
-const sf = URL.createObjectURL(sd);
-const sg = document.createElement("a");
-sg.href = sf;
-sg.download = "wired-" + rC + ".gif";
-document.body.appendChild(sg);
-sg.click();
-sg.remove();
-setTimeout(() => URL.revokeObjectURL(sf), 300000);
+let sq = 0;
+for (const sr of rH)
+sq = Math.max(sq, makeQr(sr).getModuleCount());
+const ss = (sq + 8) * TRANSFER_GIF_SCALE;
+const st = await encodeGif(ss, ss, rH.length, Math.max(2, Math.round(100 / rX)), (su) => codePixels(makeQr(rH[su]), TRANSFER_GIF_SCALE, ss));
+sV(st, "wired-" + rG.session + ".gif");
 }
-catch (sh) {
-alert(t("couldNotMakeGif") + (sh && sh.message ? sh.message : sh));
+catch (sv) {
+alert(t("couldNotMakeGif") + (sv && sv.message ? sv.message : sv));
 }
 finally {
-rH.disabled = false;
-rH.textContent = t("downloadGif");
+rP.disabled = false;
+rP.textContent = t("downloadGif");
 }
+};
+const sw = async () => {
+const sx = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find((sy) => window.MediaRecorder && MediaRecorder.isTypeSupported(sy));
+if (!sx || !HTMLCanvasElement.prototype.captureStream) {
+alert(t("videoUnsupported"));
+return;
+}
+rQ.disabled = true;
+rQ.textContent = t("preparingVideo");
+try {
+await loadQrLibs();
+let sz = 0;
+for (const sA of rH)
+sz = Math.max(sz, makeQr(sA).getModuleCount());
+const sB = (sz + 8) * TRANSFER_VIDEO_SCALE;
+const sC = document.createElement("canvas");
+sC.width = sB;
+sC.height = sB;
+const sD = sC.getContext("2d");
+const sE = sD.createImageData(sB, sB);
+const sF = new MediaRecorder(sC.captureStream(rX), { mimeType: sx, videoBitsPerSecond: 8000000 });
+const sG = [];
+sF.ondataavailable = (sH) => { if (sH.data && sH.data.size)
+sG.push(sH.data); };
+const sI = new Promise((sJ) => { sF.onstop = sJ; });
+sF.start();
+const sK = 1000 / rX;
+const sL = performance.now();
+for (let sM = 0; sM < rH.length; sM++) {
+await new Promise((sN) => setTimeout(sN, Math.max(0, sL + sM * sK - performance.now())));
+const sO = codePixels(makeQr(rH[sM]), TRANSFER_VIDEO_SCALE, sB);
+const sP = sE.data;
+for (let sQ = 0; sQ < sO.length; sQ++) {
+const sR = sO[sQ] ? 0 : 255;
+sP[sQ * 4] = sR;
+sP[sQ * 4 + 1] = sR;
+sP[sQ * 4 + 2] = sR;
+sP[sQ * 4 + 3] = 255;
+}
+sD.putImageData(sE, 0, 0);
+}
+await new Promise((sS) => setTimeout(sS, sK));
+sF.stop();
+await sI;
+const sT = sx.startsWith("video/mp4") ? "mp4" : "webm";
+sV(new Blob(sG, { type: sx.split(";")[0] }), "wired-" + rG.session + "." + sT);
+}
+catch (sU) {
+alert(t("couldNotMakeVideo") + (sU && sU.message ? sU.message : sU));
+}
+finally {
+rQ.disabled = false;
+rQ.textContent = t("downloadVideo");
+}
+};
+const sV = (sW, sX) => {
+const sY = URL.createObjectURL(sW);
+const sZ = document.createElement("a");
+sZ.href = sY;
+sZ.download = sX;
+document.body.appendChild(sZ);
+sZ.click();
+sZ.remove();
+setTimeout(() => URL.revokeObjectURL(sY), 300000);
 };
 document.getElementById("transferPrev").innerHTML = ICON_PREV;
 document.getElementById("transferNext").innerHTML = ICON_NEXT;
-document.getElementById("transferPrev").onclick = () => rU(rO - 1);
-document.getElementById("transferNext").onclick = () => rU(rO + 1);
-rG.onclick = () => (rP ? rZ() : rY());
-rI.value = TRANSFER_START_FPS;
-rI.oninput = () => {
-rN = Number(rI.value);
-rT();
-if (rP)
-rY();
+document.getElementById("transferPrev").onclick = () => se(rY - 1);
+document.getElementById("transferNext").onclick = () => se(rY + 1);
+rN.onclick = () => (rZ ? sj() : si());
+rO.onclick = () => (r_ >= 0 ? sl(false) : sn());
+rR.oninput = () => {
+if (r_ >= 0) {
+rR.value = rX;
+return;
+}
+rX = Number(rR.value);
+sd();
+if (rZ)
+si();
 };
-rH.onclick = r$;
-document.getElementById("transferClose").onclick = r_;
-rD.hidden = false;
-rH.hidden = true;
-rU(0);
-rY();
+rP.onclick = sp;
+rQ.onclick = sw;
+document.getElementById("transferClose").onclick = so;
+rJ.hidden = false;
+rP.hidden = true;
+rQ.hidden = true;
+rM.hidden = true;
+rR.value = TRANSFER_START_FPS;
+se(0);
+si();
 }
 async function openReceiveDevice() {
 closeSettings();
-const si = document.getElementById("receiveView");
-const sj = document.getElementById("receiveVideo");
-const sk = document.getElementById("receiveStatus");
+const s_ = document.getElementById("receiveView");
+const s$ = document.getElementById("receiveVideo");
+const ta = document.getElementById("receiveStatus");
 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
 alert(t("cannotUseCamera"));
 return;
@@ -3222,118 +3346,166 @@ return;
 try {
 await loadQrLibs();
 }
-catch (sl) {
+catch (tb) {
 alert(t("cannotUseCamera"));
 return;
 }
-let sm;
+let tc;
 try {
-sm = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+tc = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
 }
 catch {
 alert(t("cameraAllow"));
 return;
 }
-const sn = document.createElement("canvas");
-const so = sn.getContext("2d", { willReadFrequently: true });
-const sp = new Map();
-let sq = 0;
-let sr = null;
-let ss = 0;
-let st = true;
-const su = () => {
-st = false;
-sm.getTracks().forEach((sv) => sv.stop());
-sj.srcObject = null;
-si.hidden = true;
+const td = document.createElement("canvas");
+const te = td.getContext("2d", { willReadFrequently: true });
+const tf = new Map();
+let tg = 0;
+let th = null;
+let ti = 0;
+let tj = true;
+const tk = () => {
+tj = false;
+tc.getTracks().forEach((tl) => tl.stop());
+s$.srcObject = null;
+s_.hidden = true;
 };
-document.getElementById("receiveClose").onclick = su;
-const sw = async () => {
-su();
-let sx;
+document.getElementById("receiveClose").onclick = tk;
+const tm = async () => {
+tk();
+let tn;
 try {
-const sy = [...sp.keys()].sort((sz, sA) => sz - sA).map((sB) => sp.get(sB));
-sx = new Uint8Array(sy.reduce((sC, sD) => sC + sD.length, 0));
-let sE = 0;
-for (const sF of sy) {
-sx.set(sF, sE);
-sE += sF.length;
+const to = [...tf.keys()].sort((tp, tq) => tp - tq).map((tr) => tf.get(tr));
+tn = new Uint8Array(to.reduce((ts, tt) => ts + tt.length, 0));
+let tu = 0;
+for (const tv of to) {
+tn.set(tv, tu);
+tu += tv.length;
 }
 }
 catch {
 alert(t("codesNotRead"));
 return;
 }
-await restoreBackup(new File([sx], "transfer.enc", { type: "application/octet-stream" }));
+await restoreBackup(new File([tn], "transfer.enc", { type: "application/octet-stream" }));
 };
-const sG = (sH) => {
-const sI = Uint8Array.from(sH);
-const sJ = [];
-for (let sK = 0; sK < sI.length && sJ.length < 4; sK++)
-if (sI[sK] === 124)
-sJ.push(sK);
-if (sJ.length < 4)
-return;
-const sL = /^WIRED2\|([a-z0-9]{6})\|(\d+)\|(\d+)\|$/.exec(new TextDecoder().decode(sI.subarray(0, sJ[3] + 1)));
-if (!sL)
-return;
-const sM = +sL[2];
-const sN = +sL[3];
-if (sr === null) {
-sr = sL[1];
-ss = sN;
+const tw = [];
+let ty = null;
+const tz = () => {
+const tA = document.getElementById("receivePasses");
+tA.replaceChildren();
+for (const tB of tw) {
+if (!tB.ended || tB.firstIndex !== 1)
+continue;
+const tC = Math.max(0.001, (tB.last - tB.first) / 1000);
+const tD = tB.seen.size > 1 ? (tB.seen.size - 1) / tC : 0;
+const tE = document.createElement("li");
+tE.textContent = t("passStats")
+.replace("{f}", tB.fps ? tB.fps + " fps" : t("speedNotMarked"))
+.replace("{r}", tB.seen.size)
+.replace("{n}", ti)
+.replace("{m}", ti - tB.seen.size)
+.replace("{s}", tD.toFixed(1));
+tA.appendChild(tE);
 }
-else if (sL[1] !== sr) {
-sk.textContent = t("anotherSet");
-return;
-}
-if (sN !== ss || sM < 1 || sM > ss)
-return;
-if (sp.has(sM))
-return;
-sp.set(sM, Uint8Array.from(sI.subarray(sJ[3] + 1)));
-if (sp.size === 1)
-sq = Date.now();
-const sO = (Date.now() - sq) / 1000;
-const sP = sp.size >= 3 && sp.size < ss ? " " + t("aboutLeft").replace("{t}", durationText((ss - sp.size) * sO / sp.size)) : "";
-sk.textContent = t("receivedText").replace("{k}", sp.size).replace("{n}", ss) + sP;
-if (sp.size === ss)
-sw();
 };
-si.hidden = false;
-sk.textContent = t("lookingForCodes");
-sj.srcObject = sm;
+const tF = (tG, tH) => {
+const tI = Date.now();
+if (!ty || tG < ty.lastIndex) {
+if (ty)
+ty.ended = true;
+ty = { fps: tH, seen: new Set(), first: tI, last: tI, lastIndex: 0, firstIndex: tG, ended: false };
+tw.push(ty);
+tz();
+}
+if (tH !== null)
+ty.fps = tH;
+if (ty.seen.has(tG))
+return;
+ty.seen.add(tG);
+ty.lastIndex = tG;
+ty.last = tI;
+};
+const tJ = () => {
+if (!ty || ty.ended)
+return;
+document.getElementById("receiveLive").textContent = t("passLive")
+.replace("{k}", tw.length)
+.replace("{r}", ty.seen.size)
+.replace("{n}", ti)
+.replace("{m}", ty.lastIndex - ty.seen.size);
+};
+const tK = (tL) => {
+const tM = Uint8Array.from(tL);
+const tN = new TextDecoder().decode(tM.subarray(0, 48));
+const tO = /^WIRED2\|([a-z0-9]{6})\|(\d+)\|(\d+)\|/.exec(tN);
+const tP = /^WIRED3\|([a-z0-9]{6})\|(\d+)\|(\d+)\|(\d+)\|/.exec(tN);
+const tQ = tO || tP;
+if (!tQ)
+return;
+const tR = tP ? +tQ[4] : null;
+const tS = +tQ[2];
+const tT = +tQ[3];
+if (th === null) {
+th = tQ[1];
+ti = tT;
+}
+else if (tQ[1] !== th) {
+ta.textContent = t("anotherSet");
+return;
+}
+if (tT !== ti || tS < 1 || tS > ti)
+return;
+tF(tS, tR);
+tJ();
+if (tf.has(tS))
+return;
+tf.set(tS, Uint8Array.from(tM.subarray(tQ[0].length)));
+if (tf.size === 1)
+tg = Date.now();
+const tU = (Date.now() - tg) / 1000;
+const tV = tf.size >= 3 && tf.size < ti ? " " + t("aboutLeft").replace("{t}", durationText((ti - tf.size) * tU / tf.size)) : "";
+ta.textContent = t("receivedText").replace("{k}", tf.size).replace("{n}", ti) + tV;
+if (tf.size === ti && !document.getElementById("receiveMeasure").checked)
+tm();
+};
+document.getElementById("receivePasses").replaceChildren();
+document.getElementById("receiveLive").textContent = "";
+s_.hidden = false;
+ta.textContent = t("lookingForCodes");
+s$.srcObject = tc;
 try {
-await sj.play();
+await s$.play();
 }
 catch { }
-const sQ = () => {
-if (!st)
+const tW = () => {
+if (!tj)
 return;
-if (sj.readyState >= 2 && sj.videoWidth) {
-const sR = Math.min(1, 640 / sj.videoWidth);
-sn.width = Math.round(sj.videoWidth * sR);
-sn.height = Math.round(sj.videoHeight * sR);
-so.drawImage(sj, 0, 0, sn.width, sn.height);
-const sS = so.getImageData(0, 0, sn.width, sn.height);
-const sT = jsQR(sS.data, sS.width, sS.height);
-if (sT && sT.binaryData)
-sG(sT.binaryData);
+if (s$.readyState >= 2 && s$.videoWidth) {
+const tX = Math.min(1, 640 / s$.videoWidth);
+td.width = Math.round(s$.videoWidth * tX);
+td.height = Math.round(s$.videoHeight * tX);
+te.drawImage(s$, 0, 0, td.width, td.height);
+const tY = te.getImageData(0, 0, td.width, td.height);
+const tZ = jsQR(tY.data, tY.width, tY.height);
+if (tZ && tZ.binaryData)
+tK(tZ.binaryData);
 }
-setTimeout(sQ, 250);
+setTimeout(tW, SCAN_INTERVAL_MS);
 };
-sQ();
+tW();
 }
 document.getElementById("sendDeviceBtn").addEventListener("click", openSendDevice);
 document.getElementById("settingsClose").addEventListener("click", () => { settingsView.hidden = true; syncSettingsState(); });
-settingsView.addEventListener("click", (sU) => {
-if (sU.target.closest(".langRow"))
+settingsView.addEventListener("click", (t_) => {
+if (t_.target.closest(".langRow"))
 return;
-if (sU.target.closest("a[download]"))
+if (t_.target.closest("a[download]"))
 return;
-if (sU.target.closest("a[href$='.html']"))
+if (t_.target.closest("a[href$='.html']"))
 return;
-if (sU.target.closest(".scriptGroup")) {
+if (t_.target.closest(".scriptGroup")) {
 settingsView.hidden = true;
 syncSettingsState();
 }
@@ -3343,34 +3515,34 @@ const soundBtn = document.getElementById("soundBtn");
 const soundInput = document.getElementById("soundInput");
 soundBtn.addEventListener("click", () => soundInput.click());
 soundInput.addEventListener("change", async () => {
-const sV = soundInput.files && soundInput.files[0];
+const t$ = soundInput.files && soundInput.files[0];
 soundInput.value = "";
-if (!sV)
+if (!t$)
 return;
 if (currentPhoto || currentVideo || currentPdf || currentAudio) {
 errorMsg.textContent = t("onlyOneAttachment");
 return;
 }
-await attachSound(sV);
+await attachSound(t$);
 });
 fileInput.addEventListener("change", async () => {
-const sW = fileInput.files && fileInput.files[0];
-if (!sW)
+const ua = fileInput.files && fileInput.files[0];
+if (!ua)
 return;
 fileInput.value = "";
 if (currentPhoto || currentVideo || currentPdf || currentAudio) {
 errorMsg.textContent = t("onlyOneAttachment");
 return;
 }
-if (sW.type === "application/pdf") {
-if (sW.size > MAX_PDF_BYTES) {
+if (ua.type === "application/pdf") {
+if (ua.size > MAX_PDF_BYTES) {
 errorMsg.textContent = t("pdfTooLarge");
 return;
 }
 try {
-currentPdf = await fileToDataUrl(sW);
-currentPdfName = sW.name;
-previewPdfName.textContent = sW.name;
+currentPdf = await fileToDataUrl(ua);
+currentPdfName = ua.name;
+previewPdfName.textContent = ua.name;
 previewPdfBox.style.display = "block";
 errorMsg.textContent = "";
 }
@@ -3380,33 +3552,33 @@ errorMsg.textContent = t("couldNotLoadPdf");
 updateState();
 return;
 }
-if (isSoundFile(sW)) {
-await attachSound(sW);
+if (isSoundFile(ua)) {
+await attachSound(ua);
 return;
 }
-if (sW.type.startsWith("video/")) {
-if (sW.size > MAX_VIDEO_BYTES) {
+if (ua.type.startsWith("video/")) {
+if (ua.size > MAX_VIDEO_BYTES) {
 errorMsg.textContent = t("videoTooLarge");
 return;
 }
 try {
-const sX = await fileToDataUrl(sW);
-let sY = null;
+const ub = await fileToDataUrl(ua);
+let uc = null;
 try {
-sY = await withTimeout(videoThumbnail(sW), 5000);
+uc = await withTimeout(videoThumbnail(ua), 5000);
 }
 catch {
-sY = null;
+uc = null;
 }
-currentVideo = sX;
-currentVideoThumb = sY;
-previewVideo.src = videoSrc(sX);
-if (sY)
-previewVideo.poster = sY;
+currentVideo = ub;
+currentVideoThumb = uc;
+previewVideo.src = videoSrc(ub);
+if (uc)
+previewVideo.poster = uc;
 else {
 previewVideo.removeAttribute("poster");
-posterFor(sX).catch(() => videoPlaceholder()).then((sZ) => { if (currentVideo === sX)
-previewVideo.poster = sZ; }).catch(() => { });
+posterFor(ub).catch(() => videoPlaceholder()).then((ud) => { if (currentVideo === ub)
+previewVideo.poster = ud; }).catch(() => { });
 }
 previewVideoBox.style.display = "block";
 errorMsg.textContent = "";
@@ -3419,7 +3591,7 @@ errorMsg.textContent = t("couldNotLoadVideo");
 }
 else {
 try {
-currentPhoto = await shrinkPhoto(sW);
+currentPhoto = await shrinkPhoto(ua);
 previewImage.src = currentPhoto;
 preview.style.display = "block";
 errorMsg.textContent = "";
@@ -3461,53 +3633,53 @@ messageBox.addEventListener("input", () => {
 updateState();
 });
 function saveText() {
-const s_ = messageBox.value.trim();
-if (!s_ && !currentPhoto && !currentVideo && !currentPdf && !currentAudio)
+const ue = messageBox.value.trim();
+if (!ue && !currentPhoto && !currentVideo && !currentPdf && !currentAudio)
 return false;
-const s$ = loadEntries();
-if (editIndex !== null && !s$[editIndex]) {
+const uf = loadEntries();
+if (editIndex !== null && !uf[editIndex]) {
 errorMsg.textContent = t("postGone");
 return false;
 }
-const ta = composerDraft();
-const tb = Object.assign({ time: now(), text: s_, emojis: [], photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName }, audioFieldsOf(currentAudio, currentAudioMeta));
-const tc = editIndex !== null ? s$[editIndex] : null;
-let td = null;
-if (editIndex !== null && s$[editIndex]) {
-const te = s$[editIndex];
-const tf = (te.text || "") !== (s_ || "") || (te.photo || null) !== (currentPhoto || null) || (te.video || null) !== (currentVideo || null) || (te.pdf || null) !== (currentPdf || null) || (te.audio || null) !== (currentAudio || null);
-if (tf) {
-tb.edited = true;
-s$[editIndex] = tb;
-td = tc;
+const ug = composerDraft();
+const uh = Object.assign({ time: now(), text: ue, emojis: [], photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName }, audioFieldsOf(currentAudio, currentAudioMeta));
+const ui = editIndex !== null ? uf[editIndex] : null;
+let uj = null;
+if (editIndex !== null && uf[editIndex]) {
+const uk = uf[editIndex];
+const ul = (uk.text || "") !== (ue || "") || (uk.photo || null) !== (currentPhoto || null) || (uk.video || null) !== (currentVideo || null) || (uk.pdf || null) !== (currentPdf || null) || (uk.audio || null) !== (currentAudio || null);
+if (ul) {
+uh.edited = true;
+uf[editIndex] = uh;
+uj = ui;
 }
 }
 else {
-s$.push(tb);
+uf.push(uh);
 }
-if (s$.includes(tb) && !!s_ && !currentPhoto && !currentVideo && !currentPdf && !currentAudio)
-tb.ls = lsNameNow();
-if (!saveEntries(s$, () => { restoreDraft(ta); renderList(); }))
+if (uf.includes(uh) && !!ue && !currentPhoto && !currentVideo && !currentPdf && !currentAudio)
+uh.ls = lsNameNow();
+if (!saveEntries(uf, () => { restoreDraft(ug); renderList(); }))
 return false;
-if (s$.includes(tb) && (tb.ls || td))
-keepTextFile(tb, td);
+if (uf.includes(uh) && (uh.ls || uj))
+keepTextFile(uh, uj);
 clearComposer();
-renderList(s$);
+renderList(uf);
 return true;
 }
 function composerDraft() {
 return { text: messageBox.value, editIndex: editIndex, photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName, audio: currentAudio, audioMeta: currentAudioMeta };
 }
-function restoreDraft(tg) {
-editIndex = tg.editIndex;
-messageBox.value = tg.text;
-currentPhoto = tg.photo;
-currentVideo = tg.video;
-currentVideoThumb = tg.videoThumb;
-currentPdf = tg.pdf;
-currentPdfName = tg.pdfName;
-currentAudio = tg.audio;
-currentAudioMeta = tg.audioMeta;
+function restoreDraft(um) {
+editIndex = um.editIndex;
+messageBox.value = um.text;
+currentPhoto = um.photo;
+currentVideo = um.video;
+currentVideoThumb = um.videoThumb;
+currentPdf = um.pdf;
+currentPdfName = um.pdfName;
+currentAudio = um.audio;
+currentAudioMeta = um.audioMeta;
 if (currentVideoThumb)
 previewVideo.poster = currentVideoThumb;
 else
@@ -3533,7 +3705,7 @@ previewImage.src = "";
 }
 updateState();
 if (editIndex !== null)
-openEditor(tg.text);
+openEditor(um.text);
 }
 function clearComposer() {
 editIndex = null;
@@ -3561,42 +3733,42 @@ return;
 saveText();
 });
 updateState();
-Promise.all([LainDB.keys("scripts"), LainDB.keys("LainArchive"), LainDB.keys("lm")]).then((th) => {
-for (const ti of th)
-for (const tj of ti)
-lsNames.add(tj);
+Promise.all([LainDB.keys("scripts"), LainDB.keys("LainArchive"), LainDB.keys("lm")]).then((un) => {
+for (const uo of un)
+for (const up of uo)
+lsNames.add(up);
 }).catch(() => { });
-async function moveMediaToBlobs(tk) {
-for (const tl of tk) {
-if (typeof tl[1] !== "string" || !tl[1].startsWith("data:"))
+async function moveMediaToBlobs(uq) {
+for (const ur of uq) {
+if (typeof ur[1] !== "string" || !ur[1].startsWith("data:"))
 continue;
-tl[1] = dataUrlToBlob(tl[1]);
-await LainDB.put(tl[0], tl[1]).catch(() => { });
+ur[1] = dataUrlToBlob(ur[1]);
+await LainDB.put(ur[0], ur[1]).catch(() => { });
 }
-let tm = [];
+let us = [];
 try {
-tm = await LainDB.all("lm");
+us = await LainDB.all("lm");
 }
 catch {
-tm = [];
+us = [];
 }
-for (const [tn, to] of tm) {
-if (!to || typeof to.data !== "string" || !to.data.startsWith("data:"))
+for (const [ut, uu] of us) {
+if (!uu || typeof uu.data !== "string" || !uu.data.startsWith("data:"))
 continue;
-await LainDB.put(tn, { mime: to.mime, data: dataUrlToBlob(to.data) }, "lm").catch(() => { });
+await LainDB.put(ut, { mime: uu.mime, data: dataUrlToBlob(uu.data) }, "lm").catch(() => { });
 }
 }
-LainDB.ready.then(async (tp) => {
-if (tp) {
+LainDB.ready.then(async (uv) => {
+if (uv) {
 mediaOk = true;
-await moveMediaToBlobs(tp);
-for (const [tq, tr] of tp) {
-if (tr instanceof Blob)
-addMedia(tq, tr);
+await moveMediaToBlobs(uv);
+for (const [uw, ux] of uv) {
+if (ux instanceof Blob)
+addMedia(uw, ux);
 }
 }
 try {
-await startPosts(tp);
+await startPosts(uv);
 }
 catch {
 postsBackend = "local";

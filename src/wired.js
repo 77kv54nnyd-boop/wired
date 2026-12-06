@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.213";
+  const APP_VERSION = "0.1.214";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2884,7 +2884,9 @@
   // Device transfer: the encrypted backup is shown as QR codes, one at a time, and the other device reads them with its camera.
   // Each code holds WIRED1|session|index|count|data, where data is a part of the base64 text of the encrypted backup.
   const TRANSFER_CHUNK = 976; // bytes of backup per code: with the header a code stays at 1000 bytes, which reads reliably
-  const TRANSFER_HEADER = "WIRED2";
+  const TEST_SPEEDS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]; // the speeds of a speed test, one full pass each
+  const TRANSFER_VIDEO_SCALE = 6; // pixels per module of a QR code in the video
+  const SCAN_INTERVAL_MS = 40; // the other device looks at the camera this often (about 25 times a second)
   const TRANSFER_MIN_FPS = 2; // the slowest speed of the sender, in codes per second
   const TRANSFER_MAX_FPS = 20; // the fastest speed of the sender
   const TRANSFER_START_FPS = 2; // the speed when the codes are first shown
@@ -2904,18 +2906,25 @@
     const hm = m === 60 ? [h + 1, 0] : [h, m];
     return pick(hm[0], "aboutHourOne", "aboutHourMany") + (hm[1] ? " " + pick(hm[1], "minuteOne", "minuteMany") : "");
   }
-  // The codes of this device's backup, encrypted with the password. Each code is a QR code in byte mode:
-  // the text header WIRED2|session|index|count| followed by raw bytes of the backup.
-  async function transferCodes(password) {
+  // The backup of this device, zipped and encrypted with the password, with a random session name of six characters
+  async function sealBackup(password) {
     const { files } = await backupFiles();
     const zip = makeZip(files.map(([name, data]) => ({ name, data })));
     const bytes = await encryptBackup(new Uint8Array(await zip.arrayBuffer()), password);
-    // Six random characters from a-z and 0-9, from a secure random source
     const session = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "0123456789abcdefghijklmnopqrstuvwxyz"[b % 36]).join("");
+    return { bytes, session };
+  }
+  // The codes of a sealed backup, each a QR code in byte mode. A normal code starts with WIRED2|session|index|count|.
+  // A speed test code starts with WIRED3|session|index|count|fps|, so the other device knows the speed of its pass.
+  function buildCodes(sealed, fps) {
+    const { bytes, session } = sealed;
     const count = Math.max(1, Math.ceil(bytes.length / TRANSFER_CHUNK));
     const codes = [];
     for (let i = 0; i < count; i++) {
-      const head = new TextEncoder().encode(TRANSFER_HEADER + "|" + session + "|" + (i + 1) + "|" + count + "|");
+      const text = fps === null
+        ? "WIRED2|" + session + "|" + (i + 1) + "|" + count + "|"
+        : "WIRED3|" + session + "|" + (i + 1) + "|" + count + "|" + fps + "|";
+      const head = new TextEncoder().encode(text);
       const part = bytes.subarray(i * TRANSFER_CHUNK, (i + 1) * TRANSFER_CHUNK);
       const frame = new Uint8Array(head.length + part.length);
       frame.set(head, 0);
@@ -2977,41 +2986,51 @@
     closeSettings();
     const choice = await askDialog({ title: t("sendToDevice"), text: t("sendText"), checkLabel: null, passTwice: true, okLabel: t("showCodes"), minLength: 12, tooShort: t("useAtLeast12") });
     if (!choice) return;
+    let sealed;
     let codes;
     try {
       await loadQrLibs();
-      codes = await transferCodes(choice.password);
+      sealed = await sealBackup(choice.password);
+      codes = buildCodes(sealed, null);
     } catch (err) {
       alert(t("couldNotMakeCodes") + (err && err.message ? err.message : err));
       return;
     }
-    const session = new TextDecoder().decode(codes[0].subarray(7, 13));
     if (codes.length > 400 && !confirm(t("confirmTransfer").replace("{n}", codes.length).replace("{t}", durationText(codes.length / TRANSFER_START_FPS)))) return;
     const view = document.getElementById("transferView");
     const img = document.getElementById("transferImg");
     const count = document.getElementById("transferCount");
+    const testInfo = document.getElementById("transferTestInfo");
     const play = document.getElementById("transferPlay");
+    const testBtn = document.getElementById("transferTest");
     const gifBtn = document.getElementById("transferGif");
+    const videoBtn = document.getElementById("transferVideo");
     const fpsInput = document.getElementById("transferFps");
     const fpsValue = document.getElementById("transferFpsValue");
+    const estimate = document.getElementById("transferEstimate");
     const avgKb = codes.reduce((sum, c) => sum + c.length, 0) / codes.length / 1000; // the average size of one code in KB
     let fps = TRANSFER_START_FPS;
     let index = 0;
     let timer = null;
-    const images = new Map(); // the picture of each code, made the first time it is shown
+    let testStep = -1; // -1 when no speed test runs, otherwise the step in TEST_SPEEDS
+    let current = codes; // the codes on screen: the normal set, or the set of one speed test step
+    let images = new Map(); // the picture of each code, made the first time it is shown
     const frameUrl = (i) => {
-      if (!images.has(i)) images.set(i, codeImage(codes[i]));
+      if (!images.has(i)) images.set(i, codeImage(current[i]));
       return images.get(i);
     };
     const render = () => {
-      count.textContent = t("frameLine").replace("{i}", index + 1).replace("{n}", codes.length).replace("{kb}", (fps * avgKb).toFixed(1)).replace("{t}", clockText(codes.length / fps));
+      count.textContent = t("frameLine").replace("{i}", index + 1).replace("{n}", current.length).replace("{kb}", (fps * avgKb).toFixed(1)).replace("{t}", clockText(current.length / fps));
       fpsValue.textContent = fps + " fps";
-      document.getElementById("transferEstimate").textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(codes.length / fps)).replace("{n}", codes.length);
+      estimate.textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(codes.length / fps)).replace("{n}", codes.length);
+      if (testStep >= 0) testInfo.textContent = t("testStep").replace("{k}", testStep + 1).replace("{n}", TEST_SPEEDS.length).replace("{f}", fps);
     };
     const show = (i) => {
-      index = (i + codes.length) % codes.length;
+      // The end of a pass during a speed test moves on to the next speed
+      if (i >= current.length && testStep >= 0) { nextStep(); return; }
+      index = (i + current.length) % current.length;
       img.src = frameUrl(index);
-      if (index === codes.length - 1) gifBtn.hidden = false; // the last code was shown: one full pass is done
+      if (index === current.length - 1) { gifBtn.hidden = false; videoBtn.hidden = false; } // one full pass is shown
       render();
     };
     const setPlayIcon = (on) => {
@@ -3028,13 +3047,45 @@
       timer = null;
       setPlayIcon(false);
     };
+    const nextStep = () => {
+      testStep++;
+      if (testStep >= TEST_SPEEDS.length) { endTest(true); return; }
+      fps = TEST_SPEEDS[testStep];
+      fpsInput.value = fps;
+      current = buildCodes(sealed, fps);
+      images = new Map();
+      show(0);
+      start();
+    };
+    const endTest = (done) => {
+      testStep = -1;
+      current = codes;
+      images = new Map();
+      fps = TRANSFER_START_FPS;
+      fpsInput.value = fps;
+      stop();
+      testBtn.textContent = t("speedTest");
+      show(0);
+      testInfo.hidden = !done;
+      testInfo.textContent = done ? t("testDone") : "";
+    };
+    const startTest = () => {
+      testInfo.hidden = false;
+      testBtn.textContent = t("stopTest");
+      testStep = -1;
+      nextStep();
+    };
     const close = () => {
       stop();
+      testStep = -1;
       view.hidden = true;
       img.removeAttribute("src");
       gifBtn.hidden = true;
+      videoBtn.hidden = true;
+      testInfo.hidden = true;
+      testBtn.textContent = t("speedTest");
     };
-    // One full pass of the codes as an animated GIF, at the speed chosen now
+    // One full pass of the normal codes as an animated GIF, at the speed chosen now
     const saveGif = async () => {
       gifBtn.disabled = true;
       gifBtn.textContent = t("preparingGif");
@@ -3044,14 +3095,7 @@
         for (const c of codes) maxN = Math.max(maxN, makeQr(c).getModuleCount());
         const size = (maxN + 8) * TRANSFER_GIF_SCALE;
         const blob = await encodeGif(size, size, codes.length, Math.max(2, Math.round(100 / fps)), (i) => codePixels(makeQr(codes[i]), TRANSFER_GIF_SCALE, size));
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "wired-" + session + ".gif";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 300000);
+        saveFile(blob, "wired-" + sealed.session + ".gif");
       } catch (err) {
         alert(t("couldNotMakeGif") + (err && err.message ? err.message : err));
       } finally {
@@ -3059,21 +3103,89 @@
         gifBtn.textContent = t("downloadGif");
       }
     };
+    // One full pass of the normal codes as a video, recorded in real time at the speed chosen now
+    const saveVideo = async () => {
+      const mime = ["video/mp4", "video/webm;codecs=vp9", "video/webm"].find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+      if (!mime || !HTMLCanvasElement.prototype.captureStream) {
+        alert(t("videoUnsupported"));
+        return;
+      }
+      videoBtn.disabled = true;
+      videoBtn.textContent = t("preparingVideo");
+      try {
+        await loadQrLibs();
+        let maxN = 0;
+        for (const c of codes) maxN = Math.max(maxN, makeQr(c).getModuleCount());
+        const size = (maxN + 8) * TRANSFER_VIDEO_SCALE;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx2 = canvas.getContext("2d");
+        const pixels = ctx2.createImageData(size, size);
+        const recorder = new MediaRecorder(canvas.captureStream(fps), { mimeType: mime, videoBitsPerSecond: 8000000 });
+        const chunks = [];
+        recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+        const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
+        recorder.start();
+        const interval = 1000 / fps;
+        const t0 = performance.now();
+        for (let i = 0; i < codes.length; i++) {
+          // Each code is drawn at its own time, so every code stays on screen for one frame time
+          await new Promise((resolve) => setTimeout(resolve, Math.max(0, t0 + i * interval - performance.now())));
+          const px = codePixels(makeQr(codes[i]), TRANSFER_VIDEO_SCALE, size);
+          const d = pixels.data;
+          for (let p = 0; p < px.length; p++) {
+            const v = px[p] ? 0 : 255;
+            d[p * 4] = v;
+            d[p * 4 + 1] = v;
+            d[p * 4 + 2] = v;
+            d[p * 4 + 3] = 255;
+          }
+          ctx2.putImageData(pixels, 0, 0);
+        }
+        await new Promise((resolve) => setTimeout(resolve, interval)); // the last code stays for one frame time too
+        recorder.stop();
+        await stopped;
+        const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
+        saveFile(new Blob(chunks, { type: mime.split(";")[0] }), "wired-" + sealed.session + "." + ext);
+      } catch (err) {
+        alert(t("couldNotMakeVideo") + (err && err.message ? err.message : err));
+      } finally {
+        videoBtn.disabled = false;
+        videoBtn.textContent = t("downloadVideo");
+      }
+    };
+    const saveFile = (blob, name) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 300000);
+    };
     document.getElementById("transferPrev").innerHTML = ICON_PREV;
     document.getElementById("transferNext").innerHTML = ICON_NEXT;
     document.getElementById("transferPrev").onclick = () => show(index - 1);
     document.getElementById("transferNext").onclick = () => show(index + 1);
     play.onclick = () => (timer ? stop() : start());
-    fpsInput.value = TRANSFER_START_FPS;
+    testBtn.onclick = () => (testStep >= 0 ? endTest(false) : startTest());
     fpsInput.oninput = () => {
+      // The speed is set by the test while it runs
+      if (testStep >= 0) { fpsInput.value = fps; return; }
       fps = Number(fpsInput.value);
       render();
       if (timer) start();
     };
     gifBtn.onclick = saveGif;
+    videoBtn.onclick = saveVideo;
     document.getElementById("transferClose").onclick = close;
     view.hidden = false;
     gifBtn.hidden = true;
+    videoBtn.hidden = true;
+    testInfo.hidden = true;
+    fpsInput.value = TRANSFER_START_FPS;
     show(0);
     start();
   }
@@ -3128,14 +3240,58 @@
       }
       await restoreBackup(new File([bytes], "transfer.enc", { type: "application/octet-stream" }));
     };
-    // A code holds the header WIRED2|session|index|count| as text, then raw bytes of the backup
+    // A code holds the header WIRED2|session|index|count| (or WIRED3 with the speed of the other device) as text, then raw bytes of the backup
+    const passes = [];
+    let pass = null;
+    // The results of the passes that started at the first code and ended, one line per pass
+    const renderPasses = () => {
+      const list = document.getElementById("receivePasses");
+      list.replaceChildren();
+      for (const p of passes) {
+        if (!p.ended || p.firstIndex !== 1) continue;
+        const seconds = Math.max(0.001, (p.last - p.first) / 1000);
+        const speed = p.seen.size > 1 ? (p.seen.size - 1) / seconds : 0;
+        const li = document.createElement("li");
+        li.textContent = t("passStats")
+          .replace("{f}", p.fps ? p.fps + " fps" : t("speedNotMarked"))
+          .replace("{r}", p.seen.size)
+          .replace("{n}", count)
+          .replace("{m}", count - p.seen.size)
+          .replace("{s}", speed.toFixed(1));
+        list.appendChild(li);
+      }
+    };
+    // Counts each code of a pass once. A code with a lower index than the last one starts a new pass.
+    const note = (index, fps) => {
+      const now = Date.now();
+      if (!pass || index < pass.lastIndex) {
+        if (pass) pass.ended = true;
+        pass = { fps, seen: new Set(), first: now, last: now, lastIndex: 0, firstIndex: index, ended: false };
+        passes.push(pass);
+        renderPasses();
+      }
+      if (fps !== null) pass.fps = fps;
+      if (pass.seen.has(index)) return;
+      pass.seen.add(index);
+      pass.lastIndex = index;
+      pass.last = now;
+    };
+    const showLive = () => {
+      if (!pass || pass.ended) return;
+      document.getElementById("receiveLive").textContent = t("passLive")
+        .replace("{k}", passes.length)
+        .replace("{r}", pass.seen.size)
+        .replace("{n}", count)
+        .replace("{m}", pass.lastIndex - pass.seen.size);
+    };
     const handle = (raw) => {
       const frame = Uint8Array.from(raw);
-      const pipes = [];
-      for (let k = 0; k < frame.length && pipes.length < 4; k++) if (frame[k] === 124) pipes.push(k);
-      if (pipes.length < 4) return;
-      const m = /^WIRED2\|([a-z0-9]{6})\|(\d+)\|(\d+)\|$/.exec(new TextDecoder().decode(frame.subarray(0, pipes[3] + 1)));
+      const head = new TextDecoder().decode(frame.subarray(0, 48));
+      const m2 = /^WIRED2\|([a-z0-9]{6})\|(\d+)\|(\d+)\|/.exec(head);
+      const m3 = /^WIRED3\|([a-z0-9]{6})\|(\d+)\|(\d+)\|(\d+)\|/.exec(head);
+      const m = m2 || m3;
       if (!m) return;
+      const fps = m3 ? +m[4] : null;
       const index = +m[2];
       const total = +m[3];
       // The first set of codes read is kept; another set on screen is ignored until the view is closed and opened again
@@ -3147,14 +3303,19 @@
         return;
       }
       if (total !== count || index < 1 || index > count) return;
+      note(index, fps);
+      showLive();
       if (parts.has(index)) return;
-      parts.set(index, Uint8Array.from(frame.subarray(pipes[3] + 1)));
+      parts.set(index, Uint8Array.from(frame.subarray(m[0].length)));
       if (parts.size === 1) startedAt = Date.now();
       const elapsed = (Date.now() - startedAt) / 1000;
       const eta = parts.size >= 3 && parts.size < count ? " " + t("aboutLeft").replace("{t}", durationText((count - parts.size) * elapsed / parts.size)) : "";
       status.textContent = t("receivedText").replace("{k}", parts.size).replace("{n}", count) + eta;
-      if (parts.size === count) finish();
+      // With "only measure" checked, the backup is not restored, and the view stays open
+      if (parts.size === count && !document.getElementById("receiveMeasure").checked) finish();
     };
+    document.getElementById("receivePasses").replaceChildren();
+    document.getElementById("receiveLive").textContent = "";
     view.hidden = false;
     status.textContent = t("lookingForCodes");
     video.srcObject = stream;
@@ -3171,7 +3332,7 @@
         const code = jsQR(frame.data, frame.width, frame.height);
         if (code && code.binaryData) handle(code.binaryData);
       }
-      setTimeout(scan, 250);
+      setTimeout(scan, SCAN_INTERVAL_MS);
     };
     scan();
   }

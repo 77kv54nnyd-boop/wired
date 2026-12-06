@@ -371,7 +371,9 @@ html.doc-page, html.doc-page body { height: auto; }
 .transferSpeed { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(88vw, 60vh); margin: 14px auto 0; }
 .transferSpeed input[type=range] { width: 100%; accent-color: var(--btn-bg, #ea580c); }
 .transferSpeedLabel { font-size: 14px; color: var(--muted); display: flex; gap: 8px; }
-#transferGif[hidden] { display: none; }
+#transferGif[hidden], #transferVideo[hidden], #transferTestInfo[hidden] { display: none; }
+.transferActions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.passList { list-style: none; margin: 0; padding: 0; width: 100%; box-sizing: border-box; font-size: 14px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; text-align: left; }
 #receiveVideo { display: block; width: 100%; max-height: 60vh; object-fit: cover; border-radius: 12px; background: #000; }
 
 /* More settings: the same rows as the Files index, grouped by task */
