@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.212";
+  const APP_VERSION = "0.1.213";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2885,7 +2885,14 @@
   // Each code holds WIRED1|session|index|count|data, where data is a part of the base64 text of the encrypted backup.
   const TRANSFER_CHUNK = 976; // bytes of backup per code: with the header a code stays at 1000 bytes, which reads reliably
   const TRANSFER_HEADER = "WIRED2";
-  const TRANSFER_INTERVAL_MS = 700; // the sender shows one code this often
+  const TRANSFER_MIN_FPS = 2; // the slowest speed of the sender, in codes per second
+  const TRANSFER_MAX_FPS = 20; // the fastest speed of the sender
+  const TRANSFER_START_FPS = 2; // the speed when the codes are first shown
+  const TRANSFER_GIF_SCALE = 4; // pixels per module of a QR code in the GIF
+  const ICON_PREV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>';
+  const ICON_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>';
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
   // A time in words, for example "about 2 hours 5 minutes", from a number of seconds
   function durationText(seconds) {
     const s = Math.max(0, Math.round(seconds));
@@ -2917,19 +2924,46 @@
     }
     return codes;
   }
-  function codeImage(bytes) {
+  // A time in the form "9 min 13 sec", from a number of seconds
+  function clockText(seconds) {
+    const s = Math.max(0, Math.round(seconds));
+    const m = Math.floor(s / 60);
+    const rest = s % 60;
+    if (m === 0) return t("secOnly").replace("{s}", rest);
+    return t("minSec").replace("{m}", m).replace("{s}", rest);
+  }
+  function makeQr(bytes) {
     let text = "";
     for (const b of bytes) text += String.fromCharCode(b);
     const qr = qrcode(0, "L");
     qr.addData(text, "Byte");
     qr.make();
-    return qr.createDataURL(6, 4);
+    return qr;
+  }
+  function codeImage(bytes) {
+    return makeQr(bytes).createDataURL(6, 4);
+  }
+  // The pixels of one code for the GIF: 1 is a black module, 0 is white. The code is centred in a square of size pixels.
+  function codePixels(qr, scale, size) {
+    const n = qr.getModuleCount();
+    const px = new Uint8Array(size * size);
+    const start = Math.floor((size - n * scale) / 2);
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        if (!qr.isDark(r, c)) continue;
+        for (let y = 0; y < scale; y++) {
+          const row = (start + r * scale + y) * size + start + c * scale;
+          px.fill(1, row, row + scale);
+        }
+      }
+    }
+    return px;
   }
   // The QR libraries load only when a device transfer starts, not on every page start
   let qrLibsReady = null;
   function loadQrLibs() {
     if (!qrLibsReady) {
-      qrLibsReady = Promise.all(["lainQR.js", "lainQRCode.js"].map((src) => new Promise((resolve, reject) => {
+      qrLibsReady = Promise.all(["lainQR.js", "lainQRCode.js", "lainGif.js"].map((src) => new Promise((resolve, reject) => {
         const s = document.createElement("script");
         s.src = src;
         s.onload = resolve;
@@ -2951,29 +2985,95 @@
       alert(t("couldNotMakeCodes") + (err && err.message ? err.message : err));
       return;
     }
-    const total = durationText(codes.length * TRANSFER_INTERVAL_MS / 1000);
-    document.getElementById("transferEstimate").textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", total).replace("{n}", codes.length);
-    if (codes.length > 400 && !confirm(t("confirmTransfer").replace("{n}", codes.length).replace("{t}", total))) return;
+    const session = new TextDecoder().decode(codes[0].subarray(7, 13));
+    if (codes.length > 400 && !confirm(t("confirmTransfer").replace("{n}", codes.length).replace("{t}", durationText(codes.length / TRANSFER_START_FPS)))) return;
     const view = document.getElementById("transferView");
     const img = document.getElementById("transferImg");
     const count = document.getElementById("transferCount");
     const play = document.getElementById("transferPlay");
+    const gifBtn = document.getElementById("transferGif");
+    const fpsInput = document.getElementById("transferFps");
+    const fpsValue = document.getElementById("transferFpsValue");
+    const avgKb = codes.reduce((sum, c) => sum + c.length, 0) / codes.length / 1000; // the average size of one code in KB
+    let fps = TRANSFER_START_FPS;
     let index = 0;
     let timer = null;
+    const images = new Map(); // the picture of each code, made the first time it is shown
+    const frameUrl = (i) => {
+      if (!images.has(i)) images.set(i, codeImage(codes[i]));
+      return images.get(i);
+    };
+    const render = () => {
+      count.textContent = t("frameLine").replace("{i}", index + 1).replace("{n}", codes.length).replace("{kb}", (fps * avgKb).toFixed(1)).replace("{t}", clockText(codes.length / fps));
+      fpsValue.textContent = fps + " fps";
+      document.getElementById("transferEstimate").textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(codes.length / fps)).replace("{n}", codes.length);
+    };
     const show = (i) => {
       index = (i + codes.length) % codes.length;
-      img.src = codeImage(codes[index]);
-      const left = durationText((codes.length - index - 1) * TRANSFER_INTERVAL_MS / 1000);
-      count.textContent = t("codeCount").replace("{i}", index + 1).replace("{n}", codes.length) + (index + 1 < codes.length ? " \u00B7 " + t("leftText").replace("{t}", left) : "");
+      img.src = frameUrl(index);
+      if (index === codes.length - 1) gifBtn.hidden = false; // the last code was shown: one full pass is done
+      render();
     };
-    const start = () => { timer = setInterval(() => show(index + 1), TRANSFER_INTERVAL_MS); play.textContent = t("pause"); };
-    const stop = () => { clearInterval(timer); timer = null; play.textContent = t("play"); };
-    const close = () => { stop(); view.hidden = true; img.removeAttribute("src"); };
-    document.getElementById("transferPrev").onclick = () => { show(index - 1); };
-    document.getElementById("transferNext").onclick = () => { show(index + 1); };
+    const setPlayIcon = (on) => {
+      play.innerHTML = on ? ICON_PAUSE : ICON_PLAY;
+      play.setAttribute("aria-label", t(on ? "pause" : "play"));
+    };
+    const start = () => {
+      clearInterval(timer);
+      timer = setInterval(() => show(index + 1), 1000 / fps);
+      setPlayIcon(true);
+    };
+    const stop = () => {
+      clearInterval(timer);
+      timer = null;
+      setPlayIcon(false);
+    };
+    const close = () => {
+      stop();
+      view.hidden = true;
+      img.removeAttribute("src");
+      gifBtn.hidden = true;
+    };
+    // One full pass of the codes as an animated GIF, at the speed chosen now
+    const saveGif = async () => {
+      gifBtn.disabled = true;
+      gifBtn.textContent = t("preparingGif");
+      try {
+        await loadQrLibs();
+        let maxN = 0;
+        for (const c of codes) maxN = Math.max(maxN, makeQr(c).getModuleCount());
+        const size = (maxN + 8) * TRANSFER_GIF_SCALE;
+        const blob = await encodeGif(size, size, codes.length, Math.max(2, Math.round(100 / fps)), (i) => codePixels(makeQr(codes[i]), TRANSFER_GIF_SCALE, size));
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "wired-" + session + ".gif";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 300000);
+      } catch (err) {
+        alert(t("couldNotMakeGif") + (err && err.message ? err.message : err));
+      } finally {
+        gifBtn.disabled = false;
+        gifBtn.textContent = t("downloadGif");
+      }
+    };
+    document.getElementById("transferPrev").innerHTML = ICON_PREV;
+    document.getElementById("transferNext").innerHTML = ICON_NEXT;
+    document.getElementById("transferPrev").onclick = () => show(index - 1);
+    document.getElementById("transferNext").onclick = () => show(index + 1);
     play.onclick = () => (timer ? stop() : start());
+    fpsInput.value = TRANSFER_START_FPS;
+    fpsInput.oninput = () => {
+      fps = Number(fpsInput.value);
+      render();
+      if (timer) start();
+    };
+    gifBtn.onclick = saveGif;
     document.getElementById("transferClose").onclick = close;
     view.hidden = false;
+    gifBtn.hidden = true;
     show(0);
     start();
   }

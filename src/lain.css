@@ -365,7 +365,13 @@ html.doc-page, html.doc-page body { height: auto; }
 
 /* Device transfer: the QR code and the camera view */
 #transferImg { display: block; width: min(88vw, 60vh); height: auto; margin: 8px auto; padding: 8px; background: #fff; border-radius: 12px; image-rendering: pixelated; }
-.transferControls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.transferControls { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.transferControls .plus-btn { width: 48px; height: 48px; padding: 0; border-radius: 50%; border: none; background: var(--line); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.transferControls .plus-btn svg { width: 22px; height: 22px; }
+.transferSpeed { display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(88vw, 60vh); margin: 14px auto 0; }
+.transferSpeed input[type=range] { width: 100%; accent-color: var(--btn-bg, #ea580c); }
+.transferSpeedLabel { font-size: 14px; color: var(--muted); display: flex; gap: 8px; }
+#transferGif[hidden] { display: none; }
 #receiveVideo { display: block; width: 100%; max-height: 60vh; object-fit: cover; border-radius: 12px; background: #000; }
 
 /* More settings: the same rows as the Files index, grouped by task */
