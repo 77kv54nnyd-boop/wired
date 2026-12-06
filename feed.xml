@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Sun, 06 Dec 2026 09:00:44 GMT</lastBuildDate><item><title>Wired: ✨ LainScript: headings, quotes, lists, rules</title><link>https://github.com/77kv54nnyd-boop/wired/commit/bb43be0a679d174591dea9cea0a1227761d932c3</link><guid isPermaLink="false">bb43be0a679d174591dea9cea0a1227761d932c3</guid><pubDate>Sun, 06 Dec 2026 09:00:44 GMT</pubDate><description>LainScript now has headings &quot;#&quot; to &quot;####&quot;, nested quotes &quot;&gt;&gt;&quot;, list
+items with &quot;-&quot;, &quot;*&quot; or &quot;+&quot;, indented lines and list items, and
+horizontal lines &quot;---&quot;, &quot;***&quot; or &quot;___&quot;. The English documentation
+describes the new marks. The other languages follow at the next Layer
+version. Version 0.1.207.</description></item><item><title>Wired: 📚 miniLain under the Lain License</title><link>https://github.com/77kv54nnyd-boop/wired/commit/64f9a176434f1cb94b52db972839f8dcfe1d4ee4</link><guid isPermaLink="false">64f9a176434f1cb94b52db972839f8dcfe1d4ee4</guid><pubDate>Sun, 06 Dec 2026 08:53:36 GMT</pubDate><description>tools/miniLain.js is a JavaScript file (a Node script). It now carries
+the Lain License 1.0 header, like the other Wired files. The tool and
+its output are unchanged.</description></item><item><title>Wired: 🐞 Settings stays open on reload and download</title><link>https://github.com/77kv54nnyd-boop/wired/commit/1d52a65580f3dd25c4cc3d5653cbe5e6b40a347d</link><guid isPermaLink="false">1d52a65580f3dd25c4cc3d5653cbe5e6b40a347d</guid><pubDate>Sun, 06 Dec 2026 08:49:05 GMT</pubDate><description>A reload while Settings was open showed the start page. Settings now
+remembers its open state for this tab, so a reload opens it again. The
+Download link opens in a new tab and leaves Settings open. Version
+0.1.206.</description></item><item><title>Wired: 🐞 Settings list scrolls on small screens</title><link>https://github.com/77kv54nnyd-boop/wired/commit/8082d9c544ccad184dcb31483d36de2b7f868c0a</link><guid isPermaLink="false">8082d9c544ccad184dcb31483d36de2b7f868c0a</guid><pubDate>Sun, 06 Dec 2026 08:45:56 GMT</pubDate><description>On screens shorter than the Settings list, the bottom items (the new
+Download link) could not be reached. The list now scrolls. Version
+0.1.205.</description></item><item><title>Wired: 📲 Download label in all languages</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c0d1e72653ed0655a14eda4b4e291347020a425a</link><guid isPermaLink="false">c0d1e72653ed0655a14eda4b4e291347020a425a</guid><pubDate>Sun, 06 Dec 2026 08:43:05 GMT</pubDate><description>The Download link in Settings is now translated into German, Spanish,
+French, Portuguese and Dutch. Version 0.1.204.</description></item><item><title>Wired: ✨ Download link in Settings</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f99f477f6466f90b94a34972d331734690748004</link><guid isPermaLink="false">f99f477f6466f90b94a34972d331734690748004</guid><pubDate>Sun, 06 Dec 2026 08:40:20 GMT</pubDate><description>Settings has a new link &quot;Download&quot; under GitHub. It downloads the zip
+of the main branch straight from GitHub. The label is in English for
+now; the other languages get it at the next Layer version change.
+Version 0.1.203.</description></item><item><title>Wired: 🐞 Fixed a start page flash</title><link>https://github.com/77kv54nnyd-boop/wired/commit/9e1c777e542bffd36fe032902994ed3a258a1567</link><guid isPermaLink="false">9e1c777e542bffd36fe032902994ed3a258a1567</guid><pubDate>Sun, 06 Dec 2026 08:32:54 GMT</pubDate><description>After a language change the page reloaded and showed the start page for
+a moment before Settings opened again. A small head script now marks
+the page before the first paint, and the stylesheet shows Settings
+straight away. Version 0.1.202.</description></item><item><title>Wired: 📚 Numbered the FAQ questions</title><link>https://github.com/77kv54nnyd-boop/wired/commit/155e63df431ef6afd11e5fb90c1e25d9da8dc454</link><guid isPermaLink="false">155e63df431ef6afd11e5fb90c1e25d9da8dc454</guid><pubDate>Sun, 06 Dec 2026 08:23:18 GMT</pubDate><description>The FAQ questions now have numbers, as in the documentation: 1 to 14
+in English, and the same in German, Spanish, French, Dutch and
+Portuguese. &quot;More pages&quot; stays unnumbered. The built pages are in the
+root, and the sources are in src/.</description></item><item><title>Wired: ✨ miniLain phase 5: minified stylesheet</title><link>https://github.com/77kv54nnyd-boop/wired/commit/81a82f9be30b4ac351c491cf75307634e08fe29c</link><guid isPermaLink="false">81a82f9be30b4ac351c491cf75307634e08fe29c</guid><pubDate>Sun, 06 Dec 2026 08:22:07 GMT</pubDate><description>lain.css now has its source in src/ and is built with miniLain: comments
+and whitespace are removed, text inside quotes is kept. 27.5 KB to 20.8
+KB (6.7 KB to about 5.0 KB compressed). Computed styles and layout match
+the previous stylesheet on all four page types at 390 and 1280 px, in
+light and dark mode.</description></item><item><title>Wired: ✨ miniLain phase 4: minified QR libraries</title><link>https://github.com/77kv54nnyd-boop/wired/commit/b08684432e5e13e4c7c9db729687938aa2581588</link><guid isPermaLink="false">b08684432e5e13e4c7c9db729687938aa2581588</guid><pubDate>Sun, 06 Dec 2026 08:18:43 GMT</pubDate><description>The QR libraries (lainQR.js and lainQRCode.js) now have their sources
+in src/ and are built with miniLain. lainQR.js 256.7 KB to 174.5 KB,
+lainQRCode.js 56.7 KB to 32.1 KB. Encoding and decoding of test codes
+match the originals. NOTICE.txt now says the libraries are minified.
+miniLain also keeps the module names exports, module and require.</description></item><item><title>Wired: ✨ miniLain phase 3: minified HTML pages</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f509b8f21969118345fc9255f57bc50480e47caa</link><guid isPermaLink="false">f509b8f21969118345fc9255f57bc50480e47caa</guid><pubDate>Sun, 06 Dec 2026 08:15:35 GMT</pubDate><description>The HTML pages now have their sources in src/. tools/miniLain.js
+removes comments and collapses whitespace in the HTML; the content of
+script, style, pre and textarea is kept. The built pages are in the
+root. Rendered text and structure match the previous pages on all 14
+pages. Total HTML size: about 5% smaller.</description></item><item><title>Wired: ✨ miniLain phase 2: shorter local names</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f83362b93d9998133e878c7740f4042cd21784bd</link><guid isPermaLink="false">f83362b93d9998133e878c7740f4042cd21784bd</guid><pubDate>Sun, 06 Dec 2026 08:13:49 GMT</pubDate><description>miniLain now shortens the names of variables and functions inside
+functions. Names at the top level of a file stay the same. Built
+output: wired.js 107.0 KB (was 114.6 KB in phase 1). Version 0.1.201.</description></item><item><title>Wired: ✨ Added miniLain and minified scripts</title><link>https://github.com/77kv54nnyd-boop/wired/commit/2b8be520f27247826388449e18eedec10dd87783</link><guid isPermaLink="false">2b8be520f27247826388449e18eedec10dd87783</guid><pubDate>Sun, 06 Dec 2026 08:11:29 GMT</pubDate><description>Readable sources now live in src/. tools/miniLain.js removes comments,
+indentation and blank lines, and writes the minified files to the
+root, which the pages load. Phase 1 of miniLain: wired.js 152.6 KB to
+114.6 KB, lain.js 4.0 KB to 2.7 KB, lai18n.js 56.9 KB to 52.0 KB.
+Version 0.1.201.</description></item><item><title>Wired: ⚡ Load the QR libraries only when needed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d88dd8321a8f2f8e2e739ba8df20289041382839</link><guid isPermaLink="false">d88dd8321a8f2f8e2e739ba8df20289041382839</guid><pubDate>Sun, 06 Dec 2026 07:56:18 GMT</pubDate><description>The QR libraries (lainQR.js and lainQRCode.js) are no longer loaded on
+every page start. They load when a device transfer is sent or
+received. Version 0.1.201.</description></item><item><title>Wired: 🛠 Secure random ID for device transfers</title><link>https://github.com/77kv54nnyd-boop/wired/commit/76254db81a7096a5f2f0c7ca95c176012fca172b</link><guid isPermaLink="false">76254db81a7096a5f2f0c7ca95c176012fca172b</guid><pubDate>Sun, 06 Dec 2026 07:55:16 GMT</pubDate><description>The session ID of a device transfer now comes from a secure random
+source instead of Math.random(). The format is unchanged: six
+characters from a-z and 0-9. Version 0.1.200.</description></item><item><title>Wired: 🛠 Renamed the script files</title><link>https://github.com/77kv54nnyd-boop/wired/commit/60b172c351bd919eac7e0597544f8dfc6423caa5</link><guid isPermaLink="false">60b172c351bd919eac7e0597544f8dfc6423caa5</guid><pubDate>Sun, 06 Dec 2026 07:50:36 GMT</pubDate><description>Renamed i18n.js, theme.js, framebust.js, jsQR.js and qrcode.js to
+lai18n.js, lainTheme.js, lainFrame.js, lainQR.js and lainQRCode.js.
+References in the pages, README and NOTICE are updated. The file
+contents are unchanged. Version 0.1.199.</description></item><item><title>Wired: 🌐 Keep Settings open when using the language menu</title><link>https://github.com/77kv54nnyd-boop/wired/commit/7d0c31caba759b08e1867097d5de1dc7f3c3bcb6</link><guid isPermaLink="false">7d0c31caba759b08e1867097d5de1dc7f3c3bcb6</guid><pubDate>Sun, 06 Dec 2026 07:31:52 GMT</pubDate><description>Clicking the language menu inside Settings closed the page and jumped
+back to the start page. The Settings click handler now ignores clicks
+inside the language row. Version 0.1.198.</description></item><item><title>Wired: 🐞 Language menu stays in Settings (0.1.197)</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a9138f4e973abfc407318b218153d46e85aa0abd</link><guid isPermaLink="false">a9138f4e973abfc407318b218153d46e85aa0abd</guid><pubDate>Sun, 06 Dec 2026 07:27:41 GMT</pubDate><description>Bug: changing the language closed Settings and showed the start page,
+and the language menu had no visible border.
+
+- i18n.js: Settings reopens after a language change; choosing the
+  language already in use does nothing
+- lain.css: the language menu has a visible border
+- Version bumped to 0.1.197</description></item><item><title>Wired: ✨ Dates in the chosen language (0.1.196)</title><link>https://github.com/77kv54nnyd-boop/wired/commit/bf94f6160c2cbec3e0090670bad64d54b27a0ca7</link><guid isPermaLink="false">bf94f6160c2cbec3e0090670bad64d54b27a0ca7</guid><pubDate>Sun, 06 Dec 2026 07:23:54 GMT</pubDate><description>Feature: post times, the Edited mark, day and month labels in Files,
+the monthly book and time capsule dates are shown in the chosen
+language. The stored time text stays in English, so old posts,
+backups and the monthly book keep working.
+
+- wired.js: display helpers (timeOnScreen, dateTextOnScreen,
+  monthOnScreen, dayOnScreen) use the browser&apos;s date formatting
+- i18n.js: translated Edited mark
+- Version bumped to 0.1.196</description></item><item><title>Wired: 📚 Docs and FAQ in five languages (0.1.195)</title><link>https://github.com/77kv54nnyd-boop/wired/commit/6612dc54067614d2589de3917fc8662a94977dc3</link><guid isPermaLink="false">6612dc54067614d2589de3917fc8662a94977dc3</guid><pubDate>Sun, 06 Dec 2026 07:16:26 GMT</pubDate><description>Docs: the documentation and FAQ are translated into Spanish, French,
+German, Portuguese and Dutch as separate pages (doc.es.html,
+faq.nl.html and so on). Every page has a language bar at the top,
+and Settings opens the Docs and FAQ pages in the chosen language.
+
+- doc.&lt;lang&gt;.html and faq.&lt;lang&gt;.html: new pages, same sections
+- doc.html and faq.html: language bar added; broken FAQ card fixed
+- i18n.js: Docs and FAQ links follow the chosen language
+- lain.css: style for the language bar
+- Version bumped to 0.1.195</description></item></channel></rss>
