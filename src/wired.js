@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.205";
+  const APP_VERSION = "0.1.206";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1779,8 +1779,16 @@
     themeBtn.title = mode === "dark" ? t("darkMode") : t("lightMode");
   }
   setTheme(savedTheme());
+  // The open state of Settings is kept for this tab, so a reload opens Settings again
+  function syncSettingsState() {
+    try {
+      if (settingsView.hidden) sessionStorage.removeItem("wired_open_settings");
+      else sessionStorage.setItem("wired_open_settings", "1");
+    } catch (e) { /* storage blocked: a reload shows the start page */ }
+  }
   function closeSettings() {
     settingsView.hidden = true;
+    syncSettingsState();
     navBtn.setAttribute("aria-expanded", "false");
   }
   themeBtn.addEventListener("click", () => {
@@ -1794,6 +1802,7 @@
     plusMenu.hidden = true;
     plusBtn.setAttribute("aria-expanded", "false");
     settingsView.hidden = false;
+    syncSettingsState();
     navBtn.setAttribute("aria-expanded", "true");
   });
 
@@ -3008,12 +3017,14 @@
   document.getElementById("sendDeviceBtn").addEventListener("click", openSendDevice);
 
   // Settings page: the items grouped by task
-  document.getElementById("settingsClose").addEventListener("click", () => { settingsView.hidden = true; });
+  document.getElementById("settingsClose").addEventListener("click", () => { settingsView.hidden = true; syncSettingsState(); });
   // Choosing an item leaves the settings page; the item opens its own page or dialog
   settingsView.addEventListener("click", (e) => {
     // The language row stays open so the menu can be used
     if (e.target.closest(".langRow")) return;
-    if (e.target.closest(".scriptGroup")) settingsView.hidden = true;
+    // The download opens in a new tab, so the settings page stays open
+    if (e.target.closest("a[download]")) return;
+    if (e.target.closest(".scriptGroup")) { settingsView.hidden = true; syncSettingsState(); }
   });
   document.getElementById("receiveDeviceBtn").addEventListener("click", openReceiveDevice);
 
