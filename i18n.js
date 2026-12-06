@@ -895,6 +895,11 @@
       el.setAttribute(attr, t(key));
     });
   });
+  if (lang !== "en") {
+    // Docs and FAQ open the page in the chosen language, when it exists
+    document.querySelectorAll('a[href="doc.html"]').forEach((a) => { a.href = "doc." + lang + ".html"; });
+    document.querySelectorAll('a[href="faq.html"]').forEach((a) => { a.href = "faq." + lang + ".html"; });
+  }
   const select = document.getElementById("langSelect");
   if (select) {
     Object.keys(LANGS).forEach((code) => { const o = document.createElement("option"); o.value = code; o.textContent = LANGS[code]; select.appendChild(o); });

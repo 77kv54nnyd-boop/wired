@@ -355,3 +355,6 @@ a.scriptGroup { text-decoration: none; display: block; }
 .langRow select { flex: 1; background: none; color: inherit; font: inherit; border: 0; padding: 0; text-align: right; cursor: pointer; }
 .langRow select option { color: #000; background: #fff; }
 .searchHeader.topBar { order: 0; margin: 0 0 12px; }
+.langBar { font-size: 14px; margin: 0 0 16px; line-height: 1.8; opacity: 0.85; }
+.langBar a { color: inherit; }
+.langBar a[aria-current="page"] { font-weight: 700; text-decoration: none; }
