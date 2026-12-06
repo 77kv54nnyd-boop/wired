@@ -7,5 +7,6 @@
 - [Wired](https://77kv54nnyd-boop.github.io/wired/wired.html): the app.
 - [Documentation](https://77kv54nnyd-boop.github.io/wired/doc.html): writing posts, search, LainScript, Files, mentions and hashtags.
 - [Frequently asked questions](https://77kv54nnyd-boop.github.io/wired/faq.html): storage, size limits, Home Screen installation.
+- [Share](https://77kv54nnyd-boop.github.io/wired/share.html): buttons to share the address of Wired.
 - [Disclaimer](https://77kv54nnyd-boop.github.io/wired/disclaimer.html): Wired is under heavy development.
 - [Source code and licence](https://github.com/77kv54nnyd-boop/wired): Lain License 1.0, free for non-commercial use, private modifications only.
