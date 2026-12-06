@@ -41,6 +41,7 @@ function renameLocals(text) {
     ts.forEachChild(n, collectNames);
   })(sf);
   const reserved = new Set(["do", "if", "in", "arguments", "eval"]);
+  const keptNames = new Set(["exports", "module", "require", "define"]);
   const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_$";
   function* candidates() {
     for (const c of letters) yield c;
@@ -83,19 +84,22 @@ function renameLocals(text) {
   };
   const service = ts.createLanguageService(host, ts.createDocumentRegistry());
   const edits = [];
-  const done = new Set();
+  const covered = new Set(); // start positions already renamed (one symbol = one group of places)
   for (const id of locals) {
-    if (reserved.has(id.text) || done.has(id.text + "@" + id.pos)) continue;
-    const found = service.findRenameLocations(file, id.getStart(sf), false, false, { providePrefixAndSuffixTextForRename: true }) || [];
+    // Module names are kept: the TypeScript parser treats exports, module and require as module-level names
+    if (reserved.has(id.text) || keptNames.has(id.text)) continue;
+    const found = (service.findRenameLocations(file, id.getStart(sf), false, false, { providePrefixAndSuffixTextForRename: true }) || [])
+      .filter((loc) => loc.fileName === file);
     if (found.length === 0) continue;
+    // A symbol that was already renamed through another declaration is skipped as a whole
+    if (found.some((loc) => covered.has(loc.textSpan.start))) continue;
     const newName = nextName();
     for (const loc of found) {
-      if (loc.fileName !== file) continue;
       const prefix = loc.prefixText || "";
       const suffix = loc.suffixText || "";
       edits.push({ start: loc.textSpan.start, end: loc.textSpan.start + loc.textSpan.length, text: prefix + newName + suffix });
+      covered.add(loc.textSpan.start);
     }
-    done.add(id.text + "@" + id.pos);
   }
   edits.sort((a, b) => b.start - a.start);
   let out = text;
