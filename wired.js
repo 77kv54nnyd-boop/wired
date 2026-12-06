@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.199";
+  const APP_VERSION = "0.1.200";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2833,7 +2833,8 @@
     const { files } = await backupFiles();
     const zip = makeZip(files.map(([name, data]) => ({ name, data })));
     const bytes = await encryptBackup(new Uint8Array(await zip.arrayBuffer()), password);
-    const session = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+    // Six random characters from a-z and 0-9, from a secure random source
+    const session = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "0123456789abcdefghijklmnopqrstuvwxyz"[b % 36]).join("");
     const count = Math.max(1, Math.ceil(bytes.length / TRANSFER_CHUNK));
     const codes = [];
     for (let i = 0; i < count; i++) {
