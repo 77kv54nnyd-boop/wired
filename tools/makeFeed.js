@@ -6,9 +6,17 @@
  * Provided AS IS, without warranty.
  */
 
+/*
+ * Lain License 1.0
+ * Copyright (c) 2026 rnk4k5. All rights reserved.
+ * Free for non-commercial use and sharing. Modified versions for private use only.
+ * Commercial use requires written permission. See LICENSE.
+ * Provided AS IS, without warranty.
+ */
+
 // makeFeed: writes feed.xml, an RSS 2.0 feed with the last 20 commits of this repository.
 // Each item is one commit: the title is the commit title, the description is the commit description
-// without the trailer lines (Co-Authored-By, Claude-Session). Run it before each commit: node tools/makeFeed.js
+// without the trailer lines (Co-Authored-By, Claude-Session). It runs after every push in .github/workflows/feed.yml. To run it by hand: node tools/makeFeed.js
 const fs = require("fs");
 const { execFileSync } = require("child_process");
 

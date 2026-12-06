@@ -1,4 +1,5 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Sun, 06 Dec 2026 12:19:56 GMT</lastBuildDate><item><title>Wired: ✨ Share page with the share buttons</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d35a3e1570e4a1fdcbe16dd95e4f80359db3d322</link><guid isPermaLink="false">d35a3e1570e4a1fdcbe16dd95e4f80359db3d322</guid><pubDate>Sun, 06 Dec 2026 12:19:56 GMT</pubDate><description>Settings has a new point &quot;Share&quot; under Social. It opens share.html,
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Sun, 06 Dec 2026 12:21:31 GMT</lastBuildDate><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/bd29bcf36a3462a8e76aaddd0fafa04d41bfa6a8</link><guid isPermaLink="false">bd29bcf36a3462a8e76aaddd0fafa04d41bfa6a8</guid><pubDate>Sun, 06 Dec 2026 12:21:31 GMT</pubDate><description>feed.xml now includes the latest commits, up to and including the Share
+page. Made by tools/makeFeed.js.</description></item><item><title>Wired: ✨ Share page with the share buttons</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d35a3e1570e4a1fdcbe16dd95e4f80359db3d322</link><guid isPermaLink="false">d35a3e1570e4a1fdcbe16dd95e4f80359db3d322</guid><pubDate>Sun, 06 Dec 2026 12:19:56 GMT</pubDate><description>Settings has a new point &quot;Share&quot; under Social. It opens share.html,
 which has the share buttons from the dev blog (Hacker News, Reddit, X,
 LinkedIn, Pinterest, Facebook, WhatsApp, Telegram, Microsoft Teams,
 Claude, GitHub), a Copy link button and a Share button where the
@@ -55,10 +56,4 @@ lai18n.js, lainTheme.js, lainFrame.js, lainQR.js and lainQRCode.js.
 References in the pages, README and NOTICE are updated. The file
 contents are unchanged. Version 0.1.199.</description></item><item><title>Wired: 🌐 Keep Settings open when using the language menu</title><link>https://github.com/77kv54nnyd-boop/wired/commit/7d0c31caba759b08e1867097d5de1dc7f3c3bcb6</link><guid isPermaLink="false">7d0c31caba759b08e1867097d5de1dc7f3c3bcb6</guid><pubDate>Sun, 06 Dec 2026 07:31:52 GMT</pubDate><description>Clicking the language menu inside Settings closed the page and jumped
 back to the start page. The Settings click handler now ignores clicks
-inside the language row. Version 0.1.198.</description></item><item><title>Wired: 🐞 Language menu stays in Settings (0.1.197)</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a9138f4e973abfc407318b218153d46e85aa0abd</link><guid isPermaLink="false">a9138f4e973abfc407318b218153d46e85aa0abd</guid><pubDate>Sun, 06 Dec 2026 07:27:41 GMT</pubDate><description>Bug: changing the language closed Settings and showed the start page,
-and the language menu had no visible border.
-
-- i18n.js: Settings reopens after a language change; choosing the
-  language already in use does nothing
-- lain.css: the language menu has a visible border
-- Version bumped to 0.1.197</description></item></channel></rss>
+inside the language row. Version 0.1.198.</description></item></channel></rss>
