@@ -26,8 +26,8 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.211">
-<script src="lainTheme.js?v=0.1.211"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.212">
+<script src="lainTheme.js?v=0.1.212"></script>
 </head>
 <body class="doc">
 <main class="doc">
@@ -123,6 +123,7 @@
       <li><strong>Pictures</strong> are made smaller automatically, to at most 900 px, before they are saved.</li>
       <li><strong>Videos</strong> can be up to 1.5 MB. A video post shows its first frame as a picture, and the Play button plays the video. Tapping the video itself does not open the post for editing.</li>
       <li><strong>Music files</strong> are mp3, m4a, aac, wav or ogg, up to 8 MB. The post shows the cover picture from the file's ID3 tags, with the title under it, then the artist, album and year in one row, then the length. The round Play button in the bottom right corner of the cover plays the track; while it plays, the button shows a pause button. Only one track plays at a time. A file without a cover shows a &#9834; sign, and its title is taken from the file name when it has no title tag. Tapping anywhere else on the post opens it for editing.</li>
+      <li><strong>Links</strong> in the text of a post show a link card: a black picture with the Wired logo and a globe in the top right corner. Tap the picture or the domain under it to open the link in a new tab. The card shows only the domain of the link, not the title of the page.</li>
       <li><strong>PDFs</strong> are up to 1 MB. A PDF post shows its first page as a picture. Tap <em>Open PDF</em> to read the whole file. Saved PDFs take up browser storage, so a few large ones can fill it; then saving fails with a message.</li>
     </ul>
   </section>
@@ -173,11 +174,12 @@
   <section class="card">
     <h2>12. Settings</h2>
     <p>The header has a theme button: a sun in light mode and a moon in dark mode. Press it to switch between the two. Your choice is saved in this browser. Without a choice, the setting of your device is used.</p>
-    <p>The settings button opens the settings page directly, with the items grouped by task:</p>
+    <p>The settings button opens the settings page directly, and it stays open after a reload. The Back button on the Docs, FAQ and Share pages returns to the settings page:, with the items grouped by task:</p>
     <ul>
       <li><strong>Your files:</strong> Files (section 13), Backup, Restore backup and Monthly book (section 9).</li>
       <li><strong>Another device:</strong> Send to another device and Receive from another device (section 8).</li>
-      <li><strong>Help:</strong> Docs (this page), FAQ and GitHub, which opens the project's page in a new tab.</li>
+      <li><strong>Help:</strong> Docs (this page), FAQ, Download, which saves the whole project as a zip file from GitHub, and GitHub, which opens the project's page in a new tab.</li>
+      <li><strong>Social:</strong> RSS, which opens the feed of the last 20 changes to the project, and Share, which opens a page with buttons to share the link to Wired and a button to copy it.</li>
     </ul>
     <p>The top bar shows the name Wired with the version, for example <em>Layer:01 0.1.168</em>. Layer:01 means work in progress; the last number goes up with each new build. The line at the bottom of the start page shows the same version.</p>
   </section>
