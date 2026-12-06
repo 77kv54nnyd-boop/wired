@@ -1,4 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Sun, 06 Dec 2026 12:13:30 GMT</lastBuildDate><item><title>Wired: ✨ RSS feed and Social in Settings</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f6186bcfcbf015e8b30f88f86bead987c442a690</link><guid isPermaLink="false">f6186bcfcbf015e8b30f88f86bead987c442a690</guid><pubDate>Sun, 06 Dec 2026 12:13:30 GMT</pubDate><description>feed.xml is an RSS 2.0 feed with the last 20 commits: the commit title
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Sun, 06 Dec 2026 12:19:56 GMT</lastBuildDate><item><title>Wired: ✨ Share page with the share buttons</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d35a3e1570e4a1fdcbe16dd95e4f80359db3d322</link><guid isPermaLink="false">d35a3e1570e4a1fdcbe16dd95e4f80359db3d322</guid><pubDate>Sun, 06 Dec 2026 12:19:56 GMT</pubDate><description>Settings has a new point &quot;Share&quot; under Social. It opens share.html,
+which has the share buttons from the dev blog (Hacker News, Reddit, X,
+LinkedIn, Pinterest, Facebook, WhatsApp, Telegram, Microsoft Teams,
+Claude, GitHub), a Copy link button and a Share button where the
+device has a share sheet. They share the address of Wired. Version
+0.1.209.</description></item><item><title>Wired: ✨ RSS feed and Social in Settings</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f6186bcfcbf015e8b30f88f86bead987c442a690</link><guid isPermaLink="false">f6186bcfcbf015e8b30f88f86bead987c442a690</guid><pubDate>Sun, 06 Dec 2026 12:13:30 GMT</pubDate><description>feed.xml is an RSS 2.0 feed with the last 20 commits: the commit title
 is the item title and the commit description is the item text. It is
 made by tools/makeFeed.js. Settings has a new group &quot;Social&quot; with the
 link &quot;RSS&quot; to the feed. The headline is translated in all languages.
@@ -56,12 +61,4 @@ and the language menu had no visible border.
 - i18n.js: Settings reopens after a language change; choosing the
   language already in use does nothing
 - lain.css: the language menu has a visible border
-- Version bumped to 0.1.197</description></item><item><title>Wired: ✨ Dates in the chosen language (0.1.196)</title><link>https://github.com/77kv54nnyd-boop/wired/commit/bf94f6160c2cbec3e0090670bad64d54b27a0ca7</link><guid isPermaLink="false">bf94f6160c2cbec3e0090670bad64d54b27a0ca7</guid><pubDate>Sun, 06 Dec 2026 07:23:54 GMT</pubDate><description>Feature: post times, the Edited mark, day and month labels in Files,
-the monthly book and time capsule dates are shown in the chosen
-language. The stored time text stays in English, so old posts,
-backups and the monthly book keep working.
-
-- wired.js: display helpers (timeOnScreen, dateTextOnScreen,
-  monthOnScreen, dayOnScreen) use the browser&apos;s date formatting
-- i18n.js: translated Edited mark
-- Version bumped to 0.1.196</description></item></channel></rss>
+- Version bumped to 0.1.197</description></item></channel></rss>
