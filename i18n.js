@@ -914,8 +914,17 @@
     Object.keys(LANGS).forEach((code) => { const o = document.createElement("option"); o.value = code; o.textContent = LANGS[code]; select.appendChild(o); });
     select.value = lang;
     select.addEventListener("change", () => {
-      try { localStorage.setItem("wired_lang", select.value); } catch (e) {}
+      if (select.value === lang) return;
+      try {
+        localStorage.setItem("wired_lang", select.value);
+        sessionStorage.setItem("wired_open_settings", "1"); // Settings opens again after the reload
+      } catch (e) {}
       location.reload();
+    });
+    window.addEventListener("load", () => {
+      let reopen = false;
+      try { reopen = sessionStorage.getItem("wired_open_settings") === "1"; sessionStorage.removeItem("wired_open_settings"); } catch (e) {}
+      if (reopen) document.getElementById("navBtn").click();
     });
   }
 })();
