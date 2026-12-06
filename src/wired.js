@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.217";
+  const APP_VERSION = "0.1.218";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2946,6 +2946,10 @@
       frame.set(part, head.length);
       codes.push(frame);
     }
+    // Every code of a set has the same size: the largest code's size is used for all of them, so the pictures match
+    let largest = 0;
+    for (const c of codes) largest = Math.max(largest, makeQr(c).getModuleCount());
+    codes.typeNumber = (largest - 17) / 4;
     return codes;
   }
   // A time in the form "9 min 13 sec", from a number of seconds
@@ -2956,16 +2960,17 @@
     if (m === 0) return t("secOnly").replace("{s}", rest);
     return t("minSec").replace("{m}", m).replace("{s}", rest);
   }
-  function makeQr(bytes) {
+  // typeNumber is the size of the code (1 to 40). 0 lets the library choose the smallest that fits.
+  function makeQr(bytes, typeNumber = 0) {
     let text = "";
     for (const b of bytes) text += String.fromCharCode(b);
-    const qr = qrcode(0, "L");
+    const qr = qrcode(typeNumber, "L");
     qr.addData(text, "Byte");
     qr.make();
     return qr;
   }
-  function codeImage(bytes) {
-    return makeQr(bytes).createDataURL(6, 4);
+  function codeImage(bytes, typeNumber) {
+    return makeQr(bytes, typeNumber).createDataURL(6, 4);
   }
   // The pixels of one code for the GIF: 1 is a black module, 0 is white. The code is centred in a square of size pixels.
   function codePixels(qr, scale, size) {
@@ -3031,7 +3036,7 @@
     let current = codes; // the codes on screen: the normal set, or the set of one speed test step
     let images = new Map(); // the picture of each code, made the first time it is shown
     const frameUrl = (i) => {
-      if (!images.has(i)) images.set(i, codeImage(current[i]));
+      if (!images.has(i)) images.set(i, codeImage(current[i], current.typeNumber));
       return images.get(i);
     };
     const render = () => {
@@ -3106,10 +3111,8 @@
       gifBtn.textContent = t("preparingGif");
       try {
         await loadQrLibs();
-        let maxN = 0;
-        for (const c of codes) maxN = Math.max(maxN, makeQr(c).getModuleCount());
-        const size = (maxN + 8) * TRANSFER_GIF_SCALE;
-        const blob = await encodeGif(size, size, codes.length, Math.max(2, Math.round(100 / fps)), (i) => codePixels(makeQr(codes[i]), TRANSFER_GIF_SCALE, size));
+        const size = (makeQr(codes[0], codes.typeNumber).getModuleCount() + 8) * TRANSFER_GIF_SCALE;
+        const blob = await encodeGif(size, size, codes.length, Math.max(2, Math.round(100 / fps)), (i) => codePixels(makeQr(codes[i], codes.typeNumber), TRANSFER_GIF_SCALE, size));
         saveFile(blob, "wired-" + sealed.session + ".gif");
       } catch (err) {
         alert(t("couldNotMakeGif") + (err && err.message ? err.message : err));
@@ -3135,9 +3138,7 @@
       videoBtn.textContent = t("preparingVideo");
       try {
         await loadQrLibs();
-        let maxN = 0;
-        for (const c of codes) maxN = Math.max(maxN, makeQr(c).getModuleCount());
-        const size = (maxN + 8) * TRANSFER_VIDEO_SCALE;
+        const size = (makeQr(codes[0], codes.typeNumber).getModuleCount() + 8) * TRANSFER_VIDEO_SCALE;
         const canvas = document.createElement("canvas");
         canvas.width = size;
         canvas.height = size;
@@ -3163,7 +3164,7 @@
         for (let i = 0; i < codes.length; i++) {
           // Each code is drawn at its own time, so every code stays on screen for one frame time
           await new Promise((resolve) => setTimeout(resolve, Math.max(0, t0 + i * interval - performance.now())));
-          const px = codePixels(makeQr(codes[i]), TRANSFER_VIDEO_SCALE, size);
+          const px = codePixels(makeQr(codes[i], codes.typeNumber), TRANSFER_VIDEO_SCALE, size);
           const d = pixels.data;
           for (let p = 0; p < px.length; p++) {
             const v = px[p] ? 0 : 255;

@@ -1,4 +1,4 @@
-const APP_VERSION = "0.1.217";
+const APP_VERSION = "0.1.218";
 const KEY = "wired_chat";
 const messageBox = document.getElementById("messageBox");
 document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3070,213 +3070,211 @@ ro.set(rm, 0);
 ro.set(rn, rm.length);
 rj.push(ro);
 }
+let rp = 0;
+for (const rq of rj)
+rp = Math.max(rp, makeQr(rq).getModuleCount());
+rj.typeNumber = (rp - 17) / 4;
 return rj;
 }
-function clockText(rp) {
-const rq = Math.max(0, Math.round(rp));
-const rr = Math.floor(rq / 60);
-const rs = rq % 60;
-if (rr === 0)
-return t("secOnly").replace("{s}", rs);
-return t("minSec").replace("{m}", rr).replace("{s}", rs);
+function clockText(rr) {
+const rs = Math.max(0, Math.round(rr));
+const rt = Math.floor(rs / 60);
+const ru = rs % 60;
+if (rt === 0)
+return t("secOnly").replace("{s}", ru);
+return t("minSec").replace("{m}", rt).replace("{s}", ru);
 }
-function makeQr(rt) {
-let ru = "";
-for (const rv of rt)
-ru += String.fromCharCode(rv);
-const rw = qrcode(0, "L");
-rw.addData(ru, "Byte");
-rw.make();
-return rw;
+function makeQr(rv, rw = 0) {
+let rx = "";
+for (const ry of rv)
+rx += String.fromCharCode(ry);
+const rz = qrcode(rw, "L");
+rz.addData(rx, "Byte");
+rz.make();
+return rz;
 }
-function codeImage(rx) {
-return makeQr(rx).createDataURL(6, 4);
+function codeImage(rA, rB) {
+return makeQr(rA, rB).createDataURL(6, 4);
 }
-function codePixels(ry, rz, rA) {
-const rB = ry.getModuleCount();
-const rC = new Uint8Array(rA * rA);
-const rD = Math.floor((rA - rB * rz) / 2);
-for (let rE = 0; rE < rB; rE++) {
-for (let rF = 0; rF < rB; rF++) {
-if (!ry.isDark(rE, rF))
+function codePixels(rC, rD, rE) {
+const rF = rC.getModuleCount();
+const rG = new Uint8Array(rE * rE);
+const rH = Math.floor((rE - rF * rD) / 2);
+for (let rI = 0; rI < rF; rI++) {
+for (let rJ = 0; rJ < rF; rJ++) {
+if (!rC.isDark(rI, rJ))
 continue;
-for (let rG = 0; rG < rz; rG++) {
-const rH = (rD + rE * rz + rG) * rA + rD + rF * rz;
-rC.fill(1, rH, rH + rz);
+for (let rK = 0; rK < rD; rK++) {
+const rL = (rH + rI * rD + rK) * rE + rH + rJ * rD;
+rG.fill(1, rL, rL + rD);
 }
 }
 }
-return rC;
+return rG;
 }
 let qrLibsReady = null;
 function loadQrLibs() {
 if (!qrLibsReady) {
-qrLibsReady = Promise.all(["lainQR.js", "lainQRCode.js", "lainGif.js"].map((rI) => new Promise((rJ, rK) => {
-const rL = document.createElement("script");
-rL.src = rI;
-rL.onload = rJ;
-rL.onerror = () => rK(new Error("Could not load " + rI));
-document.head.appendChild(rL);
-}))).catch((rM) => { qrLibsReady = null; throw rM; });
+qrLibsReady = Promise.all(["lainQR.js", "lainQRCode.js", "lainGif.js"].map((rM) => new Promise((rN, rO) => {
+const rP = document.createElement("script");
+rP.src = rM;
+rP.onload = rN;
+rP.onerror = () => rO(new Error("Could not load " + rM));
+document.head.appendChild(rP);
+}))).catch((rQ) => { qrLibsReady = null; throw rQ; });
 }
 return qrLibsReady;
 }
 async function openSendDevice() {
 closeSettings();
-const rN = await askDialog({ title: t("sendToDevice"), text: t("sendText"), checkLabel: null, passTwice: true, okLabel: t("showCodes"), minLength: 12, tooShort: t("useAtLeast12") });
-if (!rN)
+const rR = await askDialog({ title: t("sendToDevice"), text: t("sendText"), checkLabel: null, passTwice: true, okLabel: t("showCodes"), minLength: 12, tooShort: t("useAtLeast12") });
+if (!rR)
 return;
-let rO;
-let rP;
+let rS;
+let rT;
 try {
 await loadQrLibs();
-rO = await sealBackup(rN.password);
-rP = buildCodes(rO, null);
+rS = await sealBackup(rR.password);
+rT = buildCodes(rS, null);
 }
-catch (rQ) {
-alert(t("couldNotMakeCodes") + (rQ && rQ.message ? rQ.message : rQ));
+catch (rU) {
+alert(t("couldNotMakeCodes") + (rU && rU.message ? rU.message : rU));
 return;
 }
-if (rP.length > 400 && !confirm(t("confirmTransfer").replace("{n}", rP.length).replace("{t}", durationText(rP.length / TRANSFER_START_FPS))))
+if (rT.length > 400 && !confirm(t("confirmTransfer").replace("{n}", rT.length).replace("{t}", durationText(rT.length / TRANSFER_START_FPS))))
 return;
-const rR = document.getElementById("transferView");
-const rS = document.getElementById("transferImg");
-const rT = document.getElementById("transferCount");
-const rU = document.getElementById("transferTestInfo");
-const rV = document.getElementById("transferPlay");
-const rW = document.getElementById("transferTest");
-const rX = document.getElementById("transferGif");
-const rY = document.getElementById("transferVideo");
-const rZ = document.getElementById("transferFps");
-const r_ = document.getElementById("transferFpsValue");
-const r$ = document.getElementById("transferEstimate");
-const sa = rP.reduce((sb, sc) => sb + sc.length, 0) / rP.length / 1000;
-let sd = TRANSFER_START_FPS;
-let se = 0;
-let sf = null;
-let sg = -1;
-let sh = rP;
-let si = new Map();
-const sj = (sk) => {
-if (!si.has(sk))
-si.set(sk, codeImage(sh[sk]));
-return si.get(sk);
+const rV = document.getElementById("transferView");
+const rW = document.getElementById("transferImg");
+const rX = document.getElementById("transferCount");
+const rY = document.getElementById("transferTestInfo");
+const rZ = document.getElementById("transferPlay");
+const r_ = document.getElementById("transferTest");
+const r$ = document.getElementById("transferGif");
+const sa = document.getElementById("transferVideo");
+const sb = document.getElementById("transferFps");
+const sc = document.getElementById("transferFpsValue");
+const sd = document.getElementById("transferEstimate");
+const se = rT.reduce((sf, sg) => sf + sg.length, 0) / rT.length / 1000;
+let sh = TRANSFER_START_FPS;
+let si = 0;
+let sj = null;
+let sk = -1;
+let sl = rT;
+let sm = new Map();
+const sn = (so) => {
+if (!sm.has(so))
+sm.set(so, codeImage(sl[so], sl.typeNumber));
+return sm.get(so);
 };
-const sl = () => {
-rT.textContent = t("frameLine").replace("{i}", se + 1).replace("{n}", sh.length).replace("{kb}", (sd * sa).toFixed(1)).replace("{t}", clockText(sh.length / sd));
-r_.textContent = sd + " fps";
-r$.textContent = t(rP.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(rP.length / sd)).replace("{n}", rP.length);
-if (sg >= 0)
-rU.textContent = t("testStep").replace("{k}", sg + 1).replace("{n}", TEST_SPEEDS.length).replace("{f}", sd);
+const sp = () => {
+rX.textContent = t("frameLine").replace("{i}", si + 1).replace("{n}", sl.length).replace("{kb}", (sh * se).toFixed(1)).replace("{t}", clockText(sl.length / sh));
+sc.textContent = sh + " fps";
+sd.textContent = t(rT.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(rT.length / sh)).replace("{n}", rT.length);
+if (sk >= 0)
+rY.textContent = t("testStep").replace("{k}", sk + 1).replace("{n}", TEST_SPEEDS.length).replace("{f}", sh);
 };
-const sm = (sn) => {
-if (sn >= sh.length && sg >= 0) {
-ss();
-return;
-}
-se = (sn + sh.length) % sh.length;
-rS.src = sj(se);
-if (se === sh.length - 1) {
-rX.hidden = false;
-rY.hidden = sF().length === 0;
-}
-sl();
-};
-const so = (sp) => {
-rV.innerHTML = sp ? ICON_PAUSE : ICON_PLAY;
-rV.setAttribute("aria-label", t(sp ? "pause" : "play"));
-};
-const sq = () => {
-clearInterval(sf);
-sf = setInterval(() => sm(se + 1), 1000 / sd);
-so(true);
-};
-const sr = () => {
-clearInterval(sf);
-sf = null;
-so(false);
-};
-const ss = () => {
-sg++;
-if (sg >= TEST_SPEEDS.length) {
-st(true);
+const sq = (sr) => {
+if (sr >= sl.length && sk >= 0) {
+sw();
 return;
 }
-sd = TEST_SPEEDS[sg];
-rZ.value = sd;
-sh = buildCodes(rO, sd);
-si = new Map();
-sm(0);
-sq();
+si = (sr + sl.length) % sl.length;
+rW.src = sn(si);
+if (si === sl.length - 1) {
+r$.hidden = false;
+sa.hidden = sH().length === 0;
+}
+sp();
 };
-const st = (su) => {
-sg = -1;
-sh = rP;
-si = new Map();
-sd = TRANSFER_START_FPS;
-rZ.value = sd;
-sr();
-rW.textContent = t("speedTest");
-sm(0);
-rU.hidden = !su;
-rU.textContent = su ? t("testDone") : "";
+const ss = (st) => {
+rZ.innerHTML = st ? ICON_PAUSE : ICON_PLAY;
+rZ.setAttribute("aria-label", t(st ? "pause" : "play"));
+};
+const su = () => {
+clearInterval(sj);
+sj = setInterval(() => sq(si + 1), 1000 / sh);
+ss(true);
 };
 const sv = () => {
-rU.hidden = false;
-rW.textContent = t("stopTest");
-sg = -1;
-ss();
+clearInterval(sj);
+sj = null;
+ss(false);
 };
 const sw = () => {
-sr();
-sg = -1;
-rR.hidden = true;
-rS.removeAttribute("src");
-rX.hidden = true;
-rY.hidden = true;
-rU.hidden = true;
-rW.textContent = t("speedTest");
+sk++;
+if (sk >= TEST_SPEEDS.length) {
+sx(true);
+return;
+}
+sh = TEST_SPEEDS[sk];
+sb.value = sh;
+sl = buildCodes(rS, sh);
+sm = new Map();
+sq(0);
+su();
 };
-const sx = async () => {
-rX.disabled = true;
-rX.textContent = t("preparingGif");
+const sx = (sy) => {
+sk = -1;
+sl = rT;
+sm = new Map();
+sh = TRANSFER_START_FPS;
+sb.value = sh;
+sv();
+r_.textContent = t("speedTest");
+sq(0);
+rY.hidden = !sy;
+rY.textContent = sy ? t("testDone") : "";
+};
+const sz = () => {
+rY.hidden = false;
+r_.textContent = t("stopTest");
+sk = -1;
+sw();
+};
+const sA = () => {
+sv();
+sk = -1;
+rV.hidden = true;
+rW.removeAttribute("src");
+r$.hidden = true;
+sa.hidden = true;
+rY.hidden = true;
+r_.textContent = t("speedTest");
+};
+const sB = async () => {
+r$.disabled = true;
+r$.textContent = t("preparingGif");
 try {
 await loadQrLibs();
-let sy = 0;
-for (const sz of rP)
-sy = Math.max(sy, makeQr(sz).getModuleCount());
-const sA = (sy + 8) * TRANSFER_GIF_SCALE;
-const sB = await encodeGif(sA, sA, rP.length, Math.max(2, Math.round(100 / sd)), (sC) => codePixels(makeQr(rP[sC]), TRANSFER_GIF_SCALE, sA));
-tf(sB, "wired-" + rO.session + ".gif");
+const sC = (makeQr(rT[0], rT.typeNumber).getModuleCount() + 8) * TRANSFER_GIF_SCALE;
+const sD = await encodeGif(sC, sC, rT.length, Math.max(2, Math.round(100 / sh)), (sE) => codePixels(makeQr(rT[sE], rT.typeNumber), TRANSFER_GIF_SCALE, sC));
+tf(sD, "wired-" + rS.session + ".gif");
 }
-catch (sD) {
-alert(t("couldNotMakeGif") + (sD && sD.message ? sD.message : sD));
+catch (sF) {
+alert(t("couldNotMakeGif") + (sF && sF.message ? sF.message : sF));
 }
 finally {
-rX.disabled = false;
-rX.textContent = t("downloadGif");
+r$.disabled = false;
+r$.textContent = t("downloadGif");
 }
 };
-const sE = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
-function sF() {
+const sG = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
+function sH() {
 if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream)
 return [];
-return sE.filter((sG) => MediaRecorder.isTypeSupported(sG));
+return sG.filter((sI) => MediaRecorder.isTypeSupported(sI));
 }
-const sH = async () => {
-const sI = sF();
-if (sI.length === 0) {
+const sJ = async () => {
+const sK = sH();
+if (sK.length === 0) {
 alert(t("videoUnsupported"));
 return;
 }
-rY.disabled = true;
-rY.textContent = t("preparingVideo");
+sa.disabled = true;
+sa.textContent = t("preparingVideo");
 try {
 await loadQrLibs();
-let sJ = 0;
-for (const sK of rP)
-sJ = Math.max(sJ, makeQr(sK).getModuleCount());
-const sL = (sJ + 8) * TRANSFER_VIDEO_SCALE;
+const sL = (makeQr(rT[0], rT.typeNumber).getModuleCount() + 8) * TRANSFER_VIDEO_SCALE;
 const sM = document.createElement("canvas");
 sM.width = sL;
 sM.height = sL;
@@ -3284,9 +3282,9 @@ const sN = sM.getContext("2d");
 const sO = sN.createImageData(sL, sL);
 let sP = null;
 let sQ = null;
-for (const sR of sI) {
+for (const sR of sK) {
 try {
-sP = new MediaRecorder(sM.captureStream(sd), { mimeType: sR, videoBitsPerSecond: 8000000 });
+sP = new MediaRecorder(sM.captureStream(sh), { mimeType: sR, videoBitsPerSecond: 8000000 });
 sQ = sR;
 break;
 }
@@ -3299,11 +3297,11 @@ sP.ondataavailable = (sT) => { if (sT.data && sT.data.size)
 sS.push(sT.data); };
 const sU = new Promise((sV) => { sP.onstop = sV; });
 sP.start();
-const sW = 1000 / sd;
+const sW = 1000 / sh;
 const sX = performance.now();
-for (let sY = 0; sY < rP.length; sY++) {
+for (let sY = 0; sY < rT.length; sY++) {
 await new Promise((sZ) => setTimeout(sZ, Math.max(0, sX + sY * sW - performance.now())));
-const s_ = codePixels(makeQr(rP[sY]), TRANSFER_VIDEO_SCALE, sL);
+const s_ = codePixels(makeQr(rT[sY], rT.typeNumber), TRANSFER_VIDEO_SCALE, sL);
 const s$ = sO.data;
 for (let ta = 0; ta < s_.length; ta++) {
 const tb = s_[ta] ? 0 : 255;
@@ -3318,14 +3316,14 @@ await new Promise((tc) => setTimeout(tc, sW));
 sP.stop();
 await sU;
 const td = sQ.startsWith("video/mp4") ? "mp4" : "webm";
-tf(new Blob(sS, { type: sQ.split(";")[0] }), "wired-" + rO.session + "." + td);
+tf(new Blob(sS, { type: sQ.split(";")[0] }), "wired-" + rS.session + "." + td);
 }
 catch (te) {
 alert(t("couldNotMakeVideo") + (te && te.message ? te.message : te));
 }
 finally {
-rY.disabled = false;
-rY.textContent = t("downloadVideo");
+sa.disabled = false;
+sa.textContent = t("downloadVideo");
 }
 };
 const tf = (tg, th) => {
@@ -3340,32 +3338,32 @@ setTimeout(() => URL.revokeObjectURL(ti), 300000);
 };
 document.getElementById("transferPrev").innerHTML = ICON_PREV;
 document.getElementById("transferNext").innerHTML = ICON_NEXT;
-document.getElementById("transferPrev").onclick = () => sm(se - 1);
-document.getElementById("transferNext").onclick = () => sm(se + 1);
-rV.onclick = () => (sf ? sr() : sq());
-rW.onclick = () => (sg >= 0 ? st(false) : sv());
-rZ.oninput = () => {
-if (sg >= 0) {
-rZ.value = sd;
+document.getElementById("transferPrev").onclick = () => sq(si - 1);
+document.getElementById("transferNext").onclick = () => sq(si + 1);
+rZ.onclick = () => (sj ? sv() : su());
+r_.onclick = () => (sk >= 0 ? sx(false) : sz());
+sb.oninput = () => {
+if (sk >= 0) {
+sb.value = sh;
 return;
 }
-sd = Number(rZ.value);
-sl();
-if (sf)
-sq();
+sh = Number(sb.value);
+sp();
+if (sj)
+su();
 };
-rX.onclick = sx;
-rY.onclick = sH;
-document.getElementById("transferClose").onclick = sw;
-rR.hidden = false;
-rX.hidden = true;
+r$.onclick = sB;
+sa.onclick = sJ;
+document.getElementById("transferClose").onclick = sA;
+rV.hidden = false;
+r$.hidden = true;
+sa.hidden = true;
 rY.hidden = true;
-rU.hidden = true;
-rZ.min = TRANSFER_MIN_FPS;
-rZ.max = TRANSFER_MAX_FPS;
-rZ.value = TRANSFER_START_FPS;
-sm(0);
-sq();
+sb.min = TRANSFER_MIN_FPS;
+sb.max = TRANSFER_MAX_FPS;
+sb.value = TRANSFER_START_FPS;
+sq(0);
+su();
 }
 async function openReceiveDevice() {
 closeSettings();
