@@ -1,6 +1,6 @@
 (function () {
-const LANGS = { en: "English", es: "Español", fr: "Français", de: "Deutsch", pt: "Português", nl: "Nederlands" };
-const T = {
+const b = { en: "English", es: "Español", fr: "Français", de: "Deutsch", pt: "Português", nl: "Nederlands" };
+const c = {
 en: {
 search: "Search", settings: "Settings", back: "Back", close: "Close", cancelEditing: "Cancel editing",
 editPost: "Edit post", save: "Save", postText: "Post text", removeVideo: "Remove video", removePhoto: "Remove photo",
@@ -104,7 +104,7 @@ receiveText: "Richt de camera op de codes op het andere apparaat. Wired herstelt
 searchText: "Tekst zoeken", edited: "Bewerkt", uploadText: "Tekstbestand uploaden"
 }
 };
-const MORE = {
+const d = {
 en: {
 errMediaUpdate: "Could not update the saved media.",
 savedUnreadable: "Saved posts could not be read. Nothing will be saved over them.",
@@ -784,8 +784,8 @@ minuteOne: "{n} minuut",
 minuteMany: "{n} minuten"
 }
 };
-Object.keys(MORE).forEach((l) => Object.assign(T[l], MORE[l]));
-const MORE2 = {
+Object.keys(d).forEach((f) => Object.assign(c[f], d[f]));
+const g = {
 en: {
 postOne: " post",
 postMany: " posts",
@@ -871,8 +871,8 @@ capsuleLocked: "Tijdcapsule · kan niet op dit apparaat worden geopend",
 capsuleOpens: "Tijdcapsule · opent op "
 }
 };
-Object.keys(MORE2).forEach((l) => Object.assign(T[l], MORE2[l]));
-const MORE3 = {
+Object.keys(g).forEach((h) => Object.assign(c[h], g[h]));
+const i = {
 en: { wholeOne: "Whole transfer: {t} ({n} code)." },
 es: { wholeOne: "Transferencia completa: {t} ({n} código)." },
 fr: { wholeOne: "Transfert complet : {t} ({n} code)." },
@@ -880,8 +880,8 @@ de: { wholeOne: "Gesamte Übertragung: {t} ({n} Code)." },
 pt: { wholeOne: "Transferência completa: {t} ({n} código)." },
 nl: { wholeOne: "Hele overdracht: {t} ({n} code)." }
 };
-Object.keys(MORE3).forEach((l) => Object.assign(T[l], MORE3[l]));
-const MORE4 = {
+Object.keys(i).forEach((j) => Object.assign(c[j], i[j]));
+const k = {
 en: { editedMark: "Edited" },
 es: { editedMark: "Editado" },
 fr: { editedMark: "Modifié" },
@@ -889,51 +889,51 @@ de: { editedMark: "Bearbeitet" },
 pt: { editedMark: "Editado" },
 nl: { editedMark: "Bewerkt" }
 };
-Object.keys(MORE4).forEach((l) => Object.assign(T[l], MORE4[l]));
-const saved = (() => { try {
+Object.keys(k).forEach((m) => Object.assign(c[m], k[m]));
+const n = (() => { try {
 return localStorage.getItem("wired_lang");
 }
-catch (e) {
+catch (p) {
 return null;
 } })();
-const browser = ((navigator.language || "en").slice(0, 2)).toLowerCase();
-const lang = T[saved] ? saved : (T[browser] ? browser : "en");
-window.wiredLang = lang;
-window.t = (key) => (T[lang] && T[lang][key]) || T.en[key] || key;
-document.documentElement.lang = lang;
-document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.getAttribute("data-i18n")); });
-document.querySelectorAll("[data-i18n-attr]").forEach((el) => {
-el.getAttribute("data-i18n-attr").split(";").forEach((pair) => {
-const [attr, key] = pair.split(":");
-el.setAttribute(attr, t(key));
+const q = ((navigator.language || "en").slice(0, 2)).toLowerCase();
+const r = c[n] ? n : (c[q] ? q : "en");
+window.wiredLang = r;
+window.t = (s) => (c[r] && c[r][s]) || c.en[s] || s;
+document.documentElement.lang = r;
+document.querySelectorAll("[data-i18n]").forEach((u) => { u.textContent = t(u.getAttribute("data-i18n")); });
+document.querySelectorAll("[data-i18n-attr]").forEach((v) => {
+v.getAttribute("data-i18n-attr").split(";").forEach((w) => {
+const [x, y] = w.split(":");
+v.setAttribute(x, t(y));
 });
 });
-if (lang !== "en") {
-document.querySelectorAll('a[href="doc.html"]').forEach((a) => { a.href = "doc." + lang + ".html"; });
-document.querySelectorAll('a[href="faq.html"]').forEach((a) => { a.href = "faq." + lang + ".html"; });
+if (r !== "en") {
+document.querySelectorAll('a[href="doc.html"]').forEach((z) => { z.href = "doc." + r + ".html"; });
+document.querySelectorAll('a[href="faq.html"]').forEach((A) => { A.href = "faq." + r + ".html"; });
 }
-const select = document.getElementById("langSelect");
-if (select) {
-Object.keys(LANGS).forEach((code) => { const o = document.createElement("option"); o.value = code; o.textContent = LANGS[code]; select.appendChild(o); });
-select.value = lang;
-select.addEventListener("change", () => {
-if (select.value === lang)
+const B = document.getElementById("langSelect");
+if (B) {
+Object.keys(b).forEach((C) => { const D = document.createElement("option"); D.value = C; D.textContent = b[C]; B.appendChild(D); });
+B.value = r;
+B.addEventListener("change", () => {
+if (B.value === r)
 return;
 try {
-localStorage.setItem("wired_lang", select.value);
+localStorage.setItem("wired_lang", B.value);
 sessionStorage.setItem("wired_open_settings", "1");
 }
-catch (e) { }
+catch (E) { }
 location.reload();
 });
 window.addEventListener("load", () => {
-let reopen = false;
+let F = false;
 try {
-reopen = sessionStorage.getItem("wired_open_settings") === "1";
+F = sessionStorage.getItem("wired_open_settings") === "1";
 sessionStorage.removeItem("wired_open_settings");
 }
-catch (e) { }
-if (reopen)
+catch (G) { }
+if (F)
 document.getElementById("navBtn").click();
 });
 }

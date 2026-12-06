@@ -1,11 +1,104 @@
-// miniLain phase 1: removes comments, indentation and blank lines from JavaScript files.
-// It uses the TypeScript parser, so strings, regular expressions and template text are never changed.
+// miniLain: makes the JavaScript files smaller.
+//   Phase 1 removes comments, indentation and blank lines.
+//   Phase 2 (--rename) shortens the names of variables and functions inside functions.
+//           Names at the top level of a file are kept, because other scripts can use them.
+// It uses the TypeScript package, so strings, regular expressions and template text are never changed.
 // A license block comment at the top of a file is kept. Strict mode is kept exactly as the file had it.
-// Usage: node tools/miniLain.js src/input.js output.js   (TS_PATH = folder of the typescript package, for example node_modules/typescript)
+// Usage: node tools/miniLain.js [--rename] src/input.js output.js
+// TS_PATH = folder of the typescript package (for example node_modules/typescript).
 const fs = require("fs");
 const ts = require(process.env.TS_PATH);
-const [, , input, output] = process.argv;
-const src = fs.readFileSync(input, "utf8");
+
+const args = process.argv.slice(2);
+const doRename = args.includes("--rename");
+const [input, output] = args.filter((a) => a !== "--rename");
+const original = fs.readFileSync(input, "utf8");
+let src = original;
+
+// Phase 2: rename local names with the language service, so every use is renamed too
+function renameLocals(text) {
+  const file = "input.js";
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.ESNext, true);
+  const taken = new Set();
+  (function collectNames(n) {
+    if (ts.isIdentifier(n)) taken.add(n.text);
+    ts.forEachChild(n, collectNames);
+  })(sf);
+  const reserved = new Set(["do", "if", "in", "arguments", "eval"]);
+  const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_$";
+  function* candidates() {
+    for (const c of letters) yield c;
+    for (const a of letters) for (const b of letters) yield a + b;
+  }
+  const gen = candidates();
+  function nextName() {
+    for (;;) {
+      const name = gen.next().value;
+      if (!taken.has(name) && !reserved.has(name)) { taken.add(name); return name; }
+    }
+  }
+  // Find declarations inside a function (not at the top level of the file)
+  const locals = [];
+  (function walk(n) {
+    let inside = false;
+    for (let p = n.parent; p; p = p.parent) {
+      if (ts.isFunctionLike(p)) { inside = true; break; }
+    }
+    if (inside) {
+      if ((ts.isVariableDeclaration(n) || ts.isParameter(n) || ts.isBindingElement(n)) && ts.isIdentifier(n.name)) locals.push(n.name);
+      if (ts.isFunctionDeclaration(n) && n.name) locals.push(n.name);
+    }
+    ts.forEachChild(n, walk);
+  })(sf);
+  if (locals.length === 0) return text;
+
+  const host = {
+    getScriptFileNames: () => [file],
+    getScriptVersion: () => "1",
+    getScriptSnapshot: (name) => (name === file ? ts.ScriptSnapshot.fromString(text) : undefined),
+    getCurrentDirectory: () => "/",
+    getCompilationSettings: () => ({ allowJs: true, noLib: true, target: ts.ScriptTarget.ESNext }),
+    getDefaultLibFileName: () => "lib.d.ts",
+    fileExists: (name) => name === file,
+    readFile: (name) => (name === file ? text : undefined),
+    readDirectory: () => [],
+    directoryExists: () => true,
+    getDirectories: () => [],
+  };
+  const service = ts.createLanguageService(host, ts.createDocumentRegistry());
+  const edits = [];
+  const done = new Set();
+  for (const id of locals) {
+    if (reserved.has(id.text) || done.has(id.text + "@" + id.pos)) continue;
+    const found = service.findRenameLocations(file, id.getStart(sf), false, false, { providePrefixAndSuffixTextForRename: true }) || [];
+    if (found.length === 0) continue;
+    const newName = nextName();
+    for (const loc of found) {
+      if (loc.fileName !== file) continue;
+      const prefix = loc.prefixText || "";
+      const suffix = loc.suffixText || "";
+      edits.push({ start: loc.textSpan.start, end: loc.textSpan.start + loc.textSpan.length, text: prefix + newName + suffix });
+    }
+    done.add(id.text + "@" + id.pos);
+  }
+  edits.sort((a, b) => b.start - a.start);
+  let out = text;
+  let last = Infinity;
+  for (const e of edits) {
+    if (e.end > last) throw new Error("miniLain: overlapping rename, file left unchanged");
+    out = out.slice(0, e.start) + e.text + out.slice(e.end);
+    last = e.start;
+  }
+  return out;
+}
+
+if (doRename) {
+  src = renameLocals(src);
+  // Check the renamed code still parses the same way
+  const check = ts.createSourceFile("check.js", src, ts.ScriptTarget.ESNext, true);
+  if (check.parseDiagnostics && check.parseDiagnostics.length) throw new Error("miniLain: rename broke the syntax of " + input);
+}
+
 const result = ts.transpileModule(src, {
   compilerOptions: { target: ts.ScriptTarget.ESNext, module: ts.ModuleKind.ESNext, removeComments: true, sourceMap: false, allowJs: true },
   fileName: input,
@@ -18,11 +111,11 @@ if (result.diagnostics && result.diagnostics.length) {
 }
 let body = result.outputText;
 // The parser adds "use strict" at the top, so remove it unless the file starts with it itself
-const bare = src.replace(/^(\s*(\/\/[^\n]*\n|\/\*[\s\S]*?\*\/))*/, "");
+const bare = original.replace(/^(\s*(\/\/[^\n]*\n|\/\*[\s\S]*?\*\/))*/, "");
 if (!/^\s*["']use strict["'];?/.test(bare)) body = body.replace(/^\s*"use strict";\s*\n?/, "");
 let header = "";
-const lic = /^\s*\/\*[\s\S]*?\*\//.exec(src);
+const lic = /^\s*\/\*[\s\S]*?\*\//.exec(original);
 if (lic && /License/.test(lic[0])) header = lic[0].trim() + "\n";
 const lines = body.split("\n").map((l) => l.trim()).filter((l) => l.length > 0);
 fs.writeFileSync(output, header + lines.join("\n") + "\n");
-console.log(input + ": " + src.length + " -> " + fs.statSync(output).size + " bytes");
+console.log(input + ": " + original.length + " -> " + fs.statSync(output).size + " bytes" + (doRename ? " (renamed)" : ""));
