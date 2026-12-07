@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.240";
+  const APP_VERSION = "0.1.241";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2535,6 +2535,34 @@
     web: { title: "LainWeb", store: "scripts", ending: ".lweb" }
   };
   let scriptsGroup = null; // null: the index; otherwise the key of the subpage shown
+  // The icons of the Files list: the mail and blog icons of the posts, and drawn icons of the same style for the other kinds
+  const fileSvg = (body) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + body + "</svg>";
+  const FILE_ICONS = {
+    archive: fileSvg('<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><line x1="10" y1="13" x2="14" y2="13"/>'),
+    blog: BLOG_ICON,
+    code: fileSvg('<polyline points="8 7 3 12 8 17"/><polyline points="16 7 21 12 16 17"/><line x1="14" y1="4" x2="10" y2="20"/>'),
+    mail: MAIL_ICON,
+    music: fileSvg('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
+    pdf: fileSvg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><text x="12" y="18" text-anchor="middle" font-size="5" font-family="sans-serif" fill="currentColor" stroke="none">PDF</text>'),
+    picture: fileSvg('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>'),
+    text: fileSvg('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/>'),
+    video: fileSvg('<rect x="3" y="6" width="13" height="12" rx="2"/><polygon points="16 10 21 7 21 17 16 14"/>'),
+    web: fileSvg('<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/>')
+  };
+  // The icon of each group of the index, and of a file by its ending
+  const GROUP_ICON = { archive: "archive", blog: "blog", codes: "code", mail: "mail", music: "music", pdf: "pdf", pictures: "picture", texts: "text", video: "video", web: "web" };
+  function fileIconOf(name) {
+    const ending = /\.(lmail|lblog|lweb|lcode|ltext|lpdf|lpic|lvideo|lmusic)$/.exec(name);
+    const kind = { lmail: "mail", lblog: "blog", lweb: "web", lcode: "code", ltext: "text", lpdf: "pdf", lpic: "picture", lvideo: "video", lmusic: "music" };
+    return kind[ending ? ending[1] : ""] || "archive";
+  }
+  function iconSpan(kind) {
+    const icon = document.createElement("span");
+    icon.className = "fileIcon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = FILE_ICONS[kind];
+    return icon;
+  }
   // A picture, video, music file or PDF as a LainMedia value: its type comes from the media itself
   function mediaValue(src, fallbackMime) {
     return { mime: mimeOf(src) || fallbackMime, data: src };
@@ -2693,8 +2721,8 @@
         const count = (await groupRows(key)).length;
         const row = document.createElement("button");
         row.type = "button";
-        row.className = "scriptGroup";
-        row.textContent = SCRIPT_GROUPS[key].title + " (" + count + ")";
+        row.className = "scriptGroup groupRow";
+        row.append(iconSpan(GROUP_ICON[key]), document.createTextNode(SCRIPT_GROUPS[key].title + " (" + count + ")"));
         row.addEventListener("click", () => { scriptsGroup = key; fillScripts(); });
         scriptsList.appendChild(row);
       }
@@ -2746,7 +2774,7 @@
       preview.textContent = previewOf(name, value);
       const label = document.createElement("span");
       label.className = "scriptName";
-      label.textContent = name;
+      label.append(iconSpan(fileIconOf(name)), document.createTextNode(name));
       main.append(preview, label);
       const tools = document.createElement("span");
       tools.className = "md-codeTools";
