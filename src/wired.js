@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.236";
+  const APP_VERSION = "0.1.237";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -339,7 +339,10 @@
       sendBtn.type = "button";
       sendBtn.setAttribute("aria-label", t("sendToDevice"));
       sendBtn.innerHTML = CODE_ICON_SEND;
-      sendBtn.addEventListener("click", () => openSendDevice(async () => (await postEntriesOf(entry, index + 1)).files));
+      sendBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation(); // the post is not opened for editing
+        openSendDevice(async () => (await postEntriesOf(entry, index + 1)).files);
+      });
       tools.appendChild(sendBtn);
     }
     const rule = document.createElement("div");
