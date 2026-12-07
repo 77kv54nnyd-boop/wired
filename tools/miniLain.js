@@ -45,7 +45,12 @@ if (input.endsWith(".html")) {
   const html = fs.readFileSync(input, "utf8");
   const keep = [];
   const hold = (m) => { keep.push(m); return "\u0000" + (keep.length - 1) + "\u0000"; };
-  let t = html.replace(/<!--(?!\[if)[\s\S]*?-->/g, "");
+  let t = html;
+  let prev;
+  do {
+    prev = t;
+    t = t.replace(/<!--(?!\[if)[\s\S]*?-->/g, "");
+  } while (t !== prev);
   t = t.replace(/<(script|style|pre|textarea)\b[\s\S]*?<\/\1\s*>/gi, hold);
   t = t.replace(/\s+/g, " ").trim();
   t = t.replace(/\u0000(\d+)\u0000/g, (_, i) => keep[Number(i)]);
