@@ -26,7 +26,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.239">
+<link rel="stylesheet" href="lain.css?v=0.1.245">
 <script src="lainTheme.js?v=0.1.239"></script>
 </head>
 <body class="doc">
@@ -222,13 +222,13 @@ Hello World 🌎</code></pre>
       <li><strong>LainWeb</strong> (<code>.lweb</code>): the web cards, that is posts that are only one web address. The card shows the default picture and the domain.</li>
       <li><strong>LainVideo</strong> (<code>.lvideo</code>): the videos of the posts, newest first, then the uploaded videos. Each has the first frame as its thumbnail.</li>
     </ul>
-    <p>Tap a group to see its files, and tap a file name to read it full screen. Nothing in the file is run.</p>
+    <p>Each group has its icon in front of its name. Tap a group to see its files, and tap a file name to read it full screen. Each file has its icon after its name. Nothing in the file is run.</p>
     <ul>
       <li><strong>Text posts</strong> are saved as LainText files (<code>.ltext</code>). An edited post gets a new file, and the old version is kept in the archive. Deleting a post deletes its file.</li>
       <li><strong>Upload:</strong> on the Files page itself (not inside one of its subpages), tap the upload button at the top and choose a file. Text files (<code>.txt</code>, <code>.md</code>) are saved as <code>.ltext</code>. Code files (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) are saved as LainCode (<code>.lcode</code>), and shown as a code box.</li>
       <li><strong>Media:</strong> uploaded videos, PDFs and pictures are saved with the ending of their type: <code>.lvideo</code>, <code>.lpdf</code> or <code>.lpic</code>. Pictures and videos up to 1.5 MB, PDFs up to 1 MB. Other file types cannot be uploaded.</li>
       <li><strong>Names</strong> are the date and time of saving, for example <code>30112026101907.ltext</code>. The original file name is not kept.</li>
-      <li><strong>Send to another device:</strong> every file has a QR button next to its download button. It sends only that file as a QR code stream (see section 8). The button at the top of a subpage sends every file of that subpage. The other device restores them the same way as a backup, and a text post becomes a post again.</li>
+      <li><strong>Send to another device:</strong> the QR button at the end of a group's row sends every file of that group as a QR code stream (see section 8). Tap it, choose a password, and show the codes to the other device. The other device restores the files the same way as a backup, and a text post becomes a post again.</li>
       <li><strong>Download:</strong> every file has a download button. It opens the share sheet, where you can save the file to Files or send it.</li>
     </ul>
     <p><strong>Backup:</strong> the settings page has a Backup item. A dialog asks whether to encrypt the backup. The box is not ticked by default: then the backup is a plain ZIP file with no password, and the dialog says so. Tick <em>Encrypt this backup with a password</em> and enter the password twice (at least 12 characters). The encrypted file is named <code>lainBackup_DDMMYYYYHHMMSS.enc</code>. Wired does not store the password, and without it the backup cannot be opened, so keep it safe. It saves every file you made, your text posts, the pictures, videos, music files and PDFs of your posts, and your Files, in one ZIP file named <code>lainBackup_DDMMYYYYHHMMSS.zip</code>, for example <code>lainBackup_02122026214800.zip</code>. The file opens in the share sheet, so you can save it to Files or send it; where there is no share sheet, it is downloaded. If a video, picture, music file or PDF cannot be found in the browser's database, the backup still runs and Wired tells you how many files are missing from it.</p>

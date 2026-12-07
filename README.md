@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.197**
+Current version: **Layer:01 0.1.245**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -71,7 +71,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Time capsules:** the plus menu item Time capsule posts text that stays hidden until a date and time you choose (`[capsule YYYY-MM-DD HH:MM]` on the first line). The text is encrypted at rest with a non-exportable key kept in this browser; the date stays readable.
 - **Backup:** the settings page item Backup saves all your files (posts, their photos, videos, music files and PDFs, and Files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`. Tick *Encrypt this backup with a password* to save an encrypted file named `lainBackup_DDMMYYYYHHMMSS.enc` instead (AES-256-GCM, key from the password with PBKDF2-SHA256). Without a password the backup is not encrypted. A forgotten password cannot be recovered.
 - **Restore backup:** the settings page item Restore backup adds the posts and Files of an earlier backup ZIP to this device. Existing posts stay. Encrypted backups ask for their password first. Restore each backup only once: media posts are added again if the same backup is restored twice.
-- **Files:** the settings page opens a page with four subpages: LainTexts, LainCodes, LainArchive (old versions of edited posts) and LainMedia (pictures, videos, music files and PDFs of the posts and uploaded media).
+- **Files:** the settings page opens a page with ten groups, each with its icon and a QR button at the end of its row to send the group to another device: LainArchive (old versions of edited posts), LainBlog, LainCodes, LainMail, LainMusic, LainPDF, LainPictures, LainTexts, LainVideo and LainWeb.
 - **Theme:** a sun or moon button in the header switches between light and dark mode (it shows the mode on screen).
 - **Settings:** the gear button opens the settings page directly, grouped by task: Your files, Another device and Help. Without a choice, the setting of your device is used. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.
