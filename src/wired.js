@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.224";
+  const APP_VERSION = "0.1.225";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1461,6 +1461,14 @@
     warn.textContent = t("mailTooLong");
     return warn;
   }
+  // A post that is only one web address is a web card: its file is a LainWeb file (.lweb)
+  function webOnlyOf(text) {
+    return /^https:\/\/[^\s<>"']+$/.test(String(text || "").trim());
+  }
+  // The ending of a text post's file: a mail (.lmail), a web card (.lweb) or any other text (.lt)
+  function textEndingOf(text) {
+    return mailOf(text) ? ".lmail" : webOnlyOf(text) ? ".lweb" : ".lt";
+  }
   function linkPreviewFor(text) {
     const m = /https:\/\/[^\s<>"']+/.exec(text || "");
     if (!m) return null;
@@ -1970,7 +1978,7 @@
     const max = mime === "application/pdf" ? MAX_PDF_BYTES : mime.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_PIC_BYTES;
     return { ext: mediaEndingOf(mime), mime: mime, max: max, text: false };
   }
-  // Old .ls files become .lt, and text files of mail posts become .lmail: the saved names of the files and the posts that use them
+  // Old .ls files become .lt, and text files of mail posts and web cards become .lmail and .lweb: the saved names of the files and the posts that use them
   async function renameLsFiles(list) {
     let changed = false;
     const mailMoves = []; // [old name, new name] of the .lt files that hold a mail
@@ -1979,8 +1987,8 @@
         e.ls = e.ls.slice(0, -3) + ".lt";
         changed = true;
       }
-      if (typeof e.ls === "string" && e.ls.endsWith(".lt") && mailOf(e.text)) {
-        const next = e.ls.slice(0, -3) + ".lmail";
+      if (typeof e.ls === "string" && e.ls.endsWith(".lt") && textEndingOf(e.text) !== ".lt") {
+        const next = e.ls.slice(0, -3) + textEndingOf(e.text);
         mailMoves.push([e.ls, next]);
         e.ls = next;
         changed = true;
@@ -2415,7 +2423,7 @@
       for (const [name, bytes] of zip) {
         let m;
         if (name.includes("..") || name.startsWith("/")) { skipped += 1; continue; }
-        if ((m = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.(lt|lmail)$/.exec(name))) {
+        if ((m = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.(lt|lmail|lweb)$/.exec(name))) {
           const file = name.slice(6);
           if (known.has(file)) continue;
           const d = m[1], t = m[2];
@@ -2503,7 +2511,8 @@
     pdf: { title: "LainPDF", store: "lm", ending: ".lpdf", fromPosts: "pdf" },
     pictures: { title: "LainPictures", store: "lm", ending: ".lpic", fromPosts: "picture" },
     texts: { title: "LainTexts", store: "scripts", ending: ".lt" },
-    video: { title: "LainVideo", store: "lm", ending: ".lvideo", fromPosts: "video" }
+    video: { title: "LainVideo", store: "lm", ending: ".lvideo", fromPosts: "video" },
+    web: { title: "LainWeb", store: "scripts", ending: ".lweb" }
   };
   let scriptsGroup = null; // null: the index; otherwise the key of the subpage shown
   // A picture, video, music file or PDF as a LainMedia value: its type comes from the media itself
@@ -3652,7 +3661,7 @@
       entries.push(entry);
     }
     // Only a text-only post is kept as a LainFile (pictures, videos and PDFs stay out)
-    if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) entry.ls = lsNameNow(mailOf(text) ? ".lmail" : ".lt");
+    if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) entry.ls = lsNameNow(textEndingOf(text));
     if (!saveEntries(entries, () => { restoreDraft(draft); renderList(); })) return false;
     if (entries.includes(entry) && (entry.ls || replaced)) keepTextFile(entry, replaced);
     clearComposer();
