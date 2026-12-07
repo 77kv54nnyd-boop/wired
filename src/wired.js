@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.220";
+  const APP_VERSION = "0.1.221";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1356,7 +1356,8 @@
           openPdfData(pdfFile);
         }
       });
-      tools.append(shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), fullBtn);
+      const mailHeaderBtn = mailHeaderButton(visibleText(e.text));
+      tools.append(shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), fullBtn);
       header.appendChild(tools);
     }
     const rule = document.createElement("div");
@@ -1430,19 +1431,34 @@
     const body = lines.slice(i + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
     return { to: to, subject: subject, body: body };
   }
-  // The button under a mail post: the default mail app opens with the address, the subject and the text filled in
-  function mailButtonFor(text) {
+  const MAIL_LIMIT = 2000; // the longest mail link that the mail app reliably opens, counted with its encoding
+  const MAIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>';
+  function mailLinkOf(mail) {
+    return "mailto:" + encodeURIComponent(mail.to) + "?subject=" + encodeURIComponent(mail.subject) + "&body=" + encodeURIComponent(mail.body);
+  }
+  // The send button in the post header, next to the other buttons. Only for a mail the mail app can open.
+  function mailHeaderButton(text) {
     const mail = mailOf(text);
-    if (!mail) return null;
+    if (!mail || mailLinkOf(mail).length > MAIL_LIMIT) return null;
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "mailBtn";
-    btn.textContent = t("sendMail");
+    btn.className = "mailHeaderBtn";
+    btn.setAttribute("aria-label", t("sendMail"));
+    btn.innerHTML = MAIL_ICON;
     btn.addEventListener("click", (ev) => {
       ev.stopPropagation();
-      window.location.href = "mailto:" + encodeURIComponent(mail.to) + "?subject=" + encodeURIComponent(mail.subject) + "&body=" + encodeURIComponent(mail.body);
+      window.location.href = mailLinkOf(mail);
     });
     return btn;
+  }
+  // A mail too long for the mail app: a small red line under the text says that it cannot be sent
+  function mailWarningFor(text) {
+    const mail = mailOf(text);
+    if (!mail || mailLinkOf(mail).length <= MAIL_LIMIT) return null;
+    const warn = document.createElement("div");
+    warn.className = "mailWarning";
+    warn.textContent = t("mailTooLong");
+    return warn;
   }
   function linkPreviewFor(text) {
     const m = /https:\/\/[^\s<>"']+/.exec(text || "");
@@ -1546,8 +1562,8 @@
         text.className = "text";
         renderLainScript(text, shown);
         div.appendChild(text);
-        const mailBtnEl = mailButtonFor(shown);
-        if (mailBtnEl) div.appendChild(mailBtnEl);
+        const mailWarn = mailWarningFor(shown);
+        if (mailWarn) div.appendChild(mailWarn);
         div.appendChild(userPostFooter(shown));
       }
 
@@ -1801,8 +1817,8 @@
         text.className = "text";
         renderLainScript(text, shown);
         div.appendChild(text);
-        const mailBtnEl = mailButtonFor(shown);
-        if (mailBtnEl) div.appendChild(mailBtnEl);
+        const mailWarn = mailWarningFor(shown);
+        if (mailWarn) div.appendChild(mailWarn);
         div.appendChild(userPostFooter(shown));
       }
       if (e.emojis && e.emojis.length) {

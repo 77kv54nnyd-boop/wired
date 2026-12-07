@@ -26,8 +26,8 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.220">
-<script src="lainTheme.js?v=0.1.220"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.221">
+<script src="lainTheme.js?v=0.1.221"></script>
 </head>
 <body class="doc">
 <main class="doc">
@@ -100,13 +100,15 @@
       <tr><td><code>||text||</code></td><td>a spoiler: hidden under a black bar, tap it to show the text, tap again to hide it</td></tr>
     </table>
     <p>Only web addresses starting with http or https become links. Anything typed as HTML shows as plain text, so a post cannot change the look or the behaviour of the page.</p>
-    <p><strong>Mail:</strong> a post that starts with a line of dashes, then the lines <code>to:</code> and <code>subject:</code>, then a second line of dashes and the text of the mail. A <em>Send mail</em> button appears under the post. Tap it, and the default mail app opens with the address, the subject and the text filled in. To rewrite the mail, tap the post's edit, which opens full screen.</p>
+    <p><strong>Mail:</strong> a post that starts with a line of dashes, then the lines <code>to:</code> and <code>subject:</code>, then a second line of dashes and the text of the mail. A send button (an envelope) appears in the post header, next to the copy, share and full screen buttons. Tap it, and the default mail app opens with the address, the subject and the text filled in. To rewrite the mail, tap the post's edit, which opens full screen.</p>
     <pre><code>---
 to: robert.tomsons@icloud.com
 subject: Hello World
 ---
 This is a Hello World 🌎</code></pre>
-    <p>The mail app receives the text as one link, so a very long mail may be cut short. Send long mails from the mail app itself.</p>
+    <ul>
+      <li><strong>Length:</strong> the mail app takes the whole mail as one link, and the link has a limit of 2000 characters. Emoji, accents and line breaks take more room in the link than in the text, so the limit is reached sooner. A longer mail gets no send button; a small red line under the text says that sending is not possible. Copy it with the copy button in the post header and paste it into your mail app.</li>
+    </ul>
   </section>
 
   <section class="card">
