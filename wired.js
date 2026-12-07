@@ -1,4 +1,4 @@
-const APP_VERSION = "0.1.229";
+const APP_VERSION = "0.1.230";
 const KEY = "wired_chat";
 const messageBox = document.getElementById("messageBox");
 document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2090,7 +2090,8 @@ for (const kQ of kN) {
 if (typeof kQ.ls !== "string" || !/\.(ls|lt|ltext)$/.test(kQ.ls))
 continue;
 const kR = kQ.ls.replace(/\.(ls|lt|ltext)$/, "") + textEndingOf(kQ.text);
-if (kR !== kQ.ls)
+if (kR === kQ.ls)
+continue;
 kP.set(kQ.ls, kR);
 kQ.ls = kR;
 kO = true;
