@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.235";
+  const APP_VERSION = "0.1.236";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -331,9 +331,17 @@
 
   // Shown under a text: characters (code points, so an emoji counts as one) and a rough token estimate
   // The icon buttons of a post are in its footer, under the text, so the header has room for the date and time
-  function postToolsFooter(tools) {
+  function postToolsFooter(tools, entry, index) {
     const frag = document.createDocumentFragment();
     if (!tools) return frag;
+    if (entry) {
+      const sendBtn = document.createElement("button");
+      sendBtn.type = "button";
+      sendBtn.setAttribute("aria-label", t("sendToDevice"));
+      sendBtn.innerHTML = CODE_ICON_SEND;
+      sendBtn.addEventListener("click", () => openSendDevice(async () => (await postEntriesOf(entry, index + 1)).files));
+      tools.appendChild(sendBtn);
+    }
     const rule = document.createElement("div");
     rule.className = "statRule";
     const row = document.createElement("div");
@@ -1635,7 +1643,7 @@
         if (mailWarn) div.appendChild(mailWarn);
       }
 
-      div.appendChild(postToolsFooter(head.toolsRow));
+      div.appendChild(postToolsFooter(head.toolsRow, e, i));
       if (e.emojis && e.emojis.length) {
         const em = document.createElement("div");
         em.className = "emojis";
@@ -1892,7 +1900,7 @@
         const mailWarn = mailWarningFor(shown);
         if (mailWarn) div.appendChild(mailWarn);
       }
-      div.appendChild(postToolsFooter(head.toolsRow));
+      div.appendChild(postToolsFooter(head.toolsRow, e, i));
       if (e.emojis && e.emojis.length) {
         const em = document.createElement("div");
         em.className = "emojis";
@@ -2165,6 +2173,25 @@
   }
   // Every file the user made: the text posts, the photos, videos and PDFs of the posts, and the Files.
   // Lain's replies are not the user's files and are left out.
+  // The backup entries of one post (its text, picture, video, sound and PDF), and how many of its media cannot be found.
+  // n is the number of the post, which makes its file names unique.
+  async function postEntriesOf(e, n) {
+    const files = [];
+    let missing = 0;
+    const text = new TextEncoder();
+    const id = "post_" + String(n).padStart(4, "0");
+    if (e.text) files.push(["posts/" + (e.ls || id + ".ltext"), text.encode(await sealText(e.text))]);
+    if (e.photo && !safeMedia(e.photo, "image")) missing += 1;
+    else if (e.photo) files.push(["posts/" + id + "_picture" + extOf(e.photo, ".jpg"), await bytesOf(e.photo)]);
+    // A video that cannot be found in LainDB is counted and left out, so the backup itself still runs
+    if (e.video && !safeMedia(e.video, "video")) missing += 1;
+    else if (e.video) files.push(["posts/" + id + "_video" + extOf(e.video, ".mp4"), await bytesOf(e.video)]);
+    if (e.audio && !safeMedia(e.audio, "audio")) missing += 1;
+    else if (e.audio) files.push(["posts/" + id + "_sound" + extOf(e.audio, ".mp3"), await bytesOf(e.audio)]);
+    if (e.pdf && !safePdf(e.pdf)) missing += 1;
+    else if (e.pdf) files.push(["posts/" + id + "_pdf.pdf", await bytesOf(e.pdf)]);
+    return { files: files, missing: missing };
+  }
   async function backupFiles() {
     const files = [];
     const text = new TextEncoder();
@@ -2175,17 +2202,9 @@
     let n = 0;
     for (const e of posts) {
       n += 1;
-      const id = "post_" + String(n).padStart(4, "0");
-      if (e.text) files.push(["posts/" + (e.ls || id + ".ltext"), text.encode(await sealText(e.text))]);
-      if (e.photo && !safeMedia(e.photo, "image")) missing += 1;
-      else if (e.photo) files.push(["posts/" + id + "_picture" + extOf(e.photo, ".jpg"), await bytesOf(e.photo)]);
-      // A video that cannot be found in LainDB is counted and left out, so the backup itself still runs
-      if (e.video && !safeMedia(e.video, "video")) missing += 1;
-      else if (e.video) files.push(["posts/" + id + "_video" + extOf(e.video, ".mp4"), await bytesOf(e.video)]);
-      if (e.audio && !safeMedia(e.audio, "audio")) missing += 1;
-      else if (e.audio) files.push(["posts/" + id + "_sound" + extOf(e.audio, ".mp3"), await bytesOf(e.audio)]);
-      if (e.pdf && !safePdf(e.pdf)) missing += 1;
-      else if (e.pdf) files.push(["posts/" + id + "_pdf.pdf", await bytesOf(e.pdf)]);
+      const r = await postEntriesOf(e, n);
+      files.push(...r.files);
+      missing += r.missing;
     }
     for (const store of ["scripts", "LainArchive", "lm"]) {
       let rows = [];
@@ -2811,15 +2830,7 @@
           shareOrDownload(new File([value], name, { type: "text/plain" }));
         }
       });
-      const sendBtn = document.createElement("button");
-      sendBtn.type = "button";
-      sendBtn.setAttribute("aria-label", t("sendToDevice") + " " + name);
-      sendBtn.innerHTML = CODE_ICON_SEND;
-      sendBtn.addEventListener("click", () => openSendDevice(async () => {
-        const entry = await backupEntryOf(scriptsGroup, name, value);
-        return entry ? [entry] : [];
-      }));
-      tools.append(sendBtn, btn);
+      tools.appendChild(btn);
       if (isMedia) row.append(makeThumb(value));
       row.append(main, tools);
       scriptsList.appendChild(row);
@@ -3578,6 +3589,7 @@
   }
   document.getElementById("sendDeviceBtn").addEventListener("click", () => openSendDevice());
   // The send button of a Files group: every file of the group, in one transfer
+  document.getElementById("scriptsSend").innerHTML = CODE_ICON_SEND;
   document.getElementById("scriptsSend").addEventListener("click", () => openSendDevice(async () => {
     const entries = [];
     for (const [name, value] of await groupRows(scriptsGroup)) {
