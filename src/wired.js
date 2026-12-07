@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.239";
+  const APP_VERSION = "0.1.240";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -550,9 +550,6 @@
   const AUDIO_MIME = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg" };
   const AUDIO_ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19"/></svg>';
   const AUDIO_ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
-  function isSoundFile(file) {
-    return file.type.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg)$/i.test(file.name);
-  }
   // Bytes as a data URL of the given type
   function bytesToDataUrl(bytes, mime) {
     let s = "";
@@ -856,16 +853,7 @@
   }
 
   // Time capsule: a post whose first line is [capsule YYYY-MM-DD] or [capsule YYYY-MM-DD HH:MM] stays hidden until then
-  const CAPSULE_RE = /^\[capsule (\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?\]\n?/;
   let nextCapsuleAt = 0; // when the first hidden post opens (0 when none is hidden)
-  function capsuleOf(text) {
-    const m = CAPSULE_RE.exec(text || "");
-    if (!m) return null;
-    const month = +m[2], day = +m[3];
-    const opens = new Date(+m[1], month - 1, day, m[4] ? +m[4] : 0, m[5] ? +m[5] : 0);
-    if (opens.getMonth() !== month - 1 || opens.getDate() !== day) return null; // not a real date
-    return { opens: opens, hasTime: !!m[4], body: text.slice(m[0].length) };
-  }
   // A hidden post: its time has not come, or its text could not be read on this device
   function capsuleLocked(text) {
     const c = capsuleOf(text);
@@ -959,11 +947,6 @@
   function visibleText(text) {
     const c = capsuleOf(text);
     return c ? c.body : (text || "");
-  }
-  // The @names or #words in a text (lower case, without the sign); an @ in an address does not count
-  function tagsOf(text, sign) {
-    const re = sign === "@" ? /(?:^|[^\p{L}\p{N}_.&\/])@([\p{L}\p{N}_]{1,32})/gu : /(?:^|[^\p{L}\p{N}_.&\/])#([\p{L}\p{N}_]{1,32})/gu;
-    return [...text.matchAll(re)].map((m) => m[1].toLowerCase());
   }
   // A page with every user post that uses @name or #word, newest first. Lain's replies are not user posts.
   function openTagPage(sign, name) {
@@ -1426,27 +1409,6 @@
     }
   }
 
-  // The first web address of a post as a card: the default picture (black, Wired logo, globe) and the domain under it.
-  // Both open the address in a new tab. No page is fetched: the domain is read from the address.
-  // A mail in a post: a line of dashes, the lines "to:" and "subject:", a second line of dashes, then the text of the mail
-  function mailOf(text) {
-    const lines = (text || "").replace(/\r/g, "").split("\n");
-    const dash = /^\s*[-\u2014]{2,}\s*$/;
-    if (lines.length < 4 || !dash.test(lines[0])) return null;
-    const fields = {};
-    let i = 1;
-    for (; i < lines.length && !dash.test(lines[i]); i++) {
-      const m = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(lines[i]);
-      if (!m) return null;
-      fields[m[1].toLowerCase()] = m[2];
-    }
-    if (i >= lines.length) return null; // the second line of dashes is missing
-    const to = fields.to || "";
-    const subject = fields.subject || "";
-    if (!/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$/.test(to) || !subject) return null; // one plain address, no commas or spaces
-    const body = lines.slice(i + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
-    return { to: to, subject: subject, body: body };
-  }
   const MAIL_LIMIT = 2000; // the longest mail link that the mail app reliably opens, counted with its encoding
   const MAIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>';
   function mailLinkOf(mail) {
@@ -1475,34 +1437,6 @@
     warn.className = "mailWarning";
     warn.textContent = t("mailTooLong");
     return warn;
-  }
-  // A post that is only one web address is a web card: its file is a LainWeb file (.lweb)
-  function webOnlyOf(text) {
-    return /^https:\/\/[^\s<>"']+$/.test(String(text || "").trim());
-  }
-  // The ending of a text post's file: a mail (.lmail), a web card (.lweb), a blog article (.lblog) or any other text (.ltext)
-  function textEndingOf(text) {
-    return mailOf(text) ? ".lmail" : webOnlyOf(text) ? ".lweb" : blogOf(text) ? ".lblog" : ".ltext";
-  }
-  // A blog article: a Jekyll front matter between two lines of dashes (author, title, date), then the text
-  function blogOf(text) {
-    const lines = (text || "").replace(/\r/g, "").split("\n");
-    const dash = /^\s*[-\u2014]{2,}\s*$/;
-    if (lines.length < 5 || !dash.test(lines[0])) return null;
-    const fields = {};
-    let i = 1;
-    for (; i < lines.length && !dash.test(lines[i]); i++) {
-      const m = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(lines[i]);
-      if (!m) return null;
-      fields[m[1].toLowerCase()] = m[2];
-    }
-    if (i >= lines.length) return null; // the closing line of dashes is missing
-    const author = fields.author || "";
-    const title = fields.title || "";
-    const date = fields.date || "";
-    if (!/^@[\p{L}\p{N}_]{1,32}$/u.test(author) || !title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
-    const body = lines.slice(i + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
-    return { author: author, title: title, date: date, body: body };
   }
   // The head of a blog article: the title, then the author (a mention: tapping it opens the posts of that author) and the date
   function blogHeadFor(blog) {
@@ -1539,6 +1473,8 @@
     btn.innerHTML = BLOG_ICON;
     return btn;
   }
+  // The first web address of a post as a card: the default picture (black, Wired logo, globe) and the domain under it.
+  // Both open the address in a new tab. No page is fetched: the domain is read from the address.
   function linkPreviewFor(text) {
     const m = /https:\/\/[^\s<>"']+/.exec(text || "");
     if (!m) return null;
@@ -2731,15 +2667,6 @@
     if (scriptThumbObserver) scriptThumbObserver.observe(box);
     else box.__run();
     return box;
-  }
-  // The day of a file (its name starts with DDMMYYYY) or of a post (its time text, e.g. "Tue 1. Dec 2026 @ 11:17 AM")
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  function dayOf(name) {
-    let m = /^(\d{2})(\d{2})(\d{4})\d{6}/.exec(name);
-    if (m) return { d: +m[1], m: +m[2], y: +m[3] };
-    m = /(\d{1,2})\. (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})/.exec(name);
-    if (m) return { d: +m[1], m: MONTHS.indexOf(m[2]) + 1, y: +m[3] };
-    return null;
   }
   // The first words of a file for the list: markup marks are left out; a media file shows its kind
   function previewOf(name, value) {
