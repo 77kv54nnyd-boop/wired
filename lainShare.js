@@ -6,22 +6,30 @@
  * Provided AS IS, without warranty.
  */
 (function () {
-var a = document.getElementById("shareRow");
-if (!a)
+var row = document.getElementById("shareRow");
+if (!row)
 return;
-var b = a.getAttribute("data-url");
-var c = a.getAttribute("data-title");
-var d = document.getElementById("shareCopy");
-var e = document.getElementById("shareNative");
-d.addEventListener("click", function () {
-var f = function () { d.textContent = "Copied"; setTimeout(function () { d.textContent = "Copy link"; }, 1500); };
+var url = row.getAttribute("data-url");
+var title = row.getAttribute("data-title");
+var copy = document.getElementById("shareCopy");
+var native = document.getElementById("shareNative");
+copy.addEventListener("click", function () {
+var done = function () { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy link"; }, 1500); };
 if (navigator.clipboard)
-navigator.clipboard.writeText(b).then(f, function () { });
+navigator.clipboard.writeText(url).then(done, function () { });
+});
+document.querySelectorAll("[data-open]").forEach(function (btn) {
+var label = btn.textContent;
+btn.addEventListener("click", function () {
+window.open(btn.getAttribute("data-open"), "_blank", "noopener,noreferrer");
+if (navigator.clipboard)
+navigator.clipboard.writeText(url).then(function () { btn.textContent = "Link copied"; setTimeout(function () { btn.textContent = label; }, 1500); }, function () { });
+});
 });
 if (navigator.share) {
-e.hidden = false;
-e.addEventListener("click", function () {
-navigator.share({ title: c, url: b }).catch(function () { });
+native.hidden = false;
+native.addEventListener("click", function () {
+navigator.share({ title: title, url: url }).catch(function () { });
 });
 }
 })();
