@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.218";
+  const APP_VERSION = "0.1.219";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2215,7 +2215,7 @@
   async function readZip(bytes) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     // The most a backup may expand to in memory; a small file cannot expand without limit
-    const MAX_EXPANDED = 512 * 1024 * 1024;
+    const MAX_EXPANDED = 1024 * 1024 * 1024;
     let budget = MAX_EXPANDED;
     let eocd = -1;
     for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65557); i--) {

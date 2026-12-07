@@ -26,8 +26,8 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.218">
-<script src="lainTheme.js?v=0.1.218"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.219">
+<script src="lainTheme.js?v=0.1.219"></script>
 </head>
 <body class="doc">
 <main class="doc">
@@ -133,9 +133,15 @@
     <p>Settings → <em>Send to another device</em> shows your posts and files as a series of QR codes. Choose a password of at least 12 characters first; the other device needs it.</p>
     <ol>
       <li>On the other device, open Wired and choose <em>Receive from another device</em>. Allow the camera.</li>
-      <li>Point its camera at the code on this device. The codes change about once every 0.7 seconds. The sending screen shows how long the whole transfer takes and how much time is left, and the receiving screen estimates the time still needed.</li>
+      <li>Point its camera at the code on this device. The codes change at the speed set with the slider. The sending screen shows how long the whole transfer takes and how much time is left, and the receiving screen estimates the time still needed.</li>
       <li>When all codes are received, Wired asks for the password and adds the posts and files. Existing posts stay.</li>
     </ol>
+    <p><strong>Speed:</strong> under the code, the line <em>Frame 1/278 · ~1.4 KB/s · full pass ~9 min 13 sec</em> shows the current code, the data speed, and how long one full pass takes. The slider sets the speed from 2 to 20 codes per second; it starts at 2. Previous, Pause and Next move through the codes by hand.</p>
+    <ul>
+      <li><strong>Speed test:</strong> <em>Speed test</em> sends one full pass at each speed from 2 to 20 codes per second, one after another. The other device marks each pass with its speed. Tap <em>Stop test</em> to end it early.</li>
+      <li><strong>Download GIF</strong> and <strong>Download video</strong> appear once one full pass has been shown. The GIF is an animation of all codes at the speed you set. The video is recorded in real time, so it takes as long as one pass. Wired saves an MP4 where the browser can record one; the video button is hidden where no video can be recorded.</li>
+      <li><strong>Receiving the speed:</strong> the receive view lists each full pass with its speed, the codes read, the codes missed and the codes per second. Tick <em>Only measure the speed, do not restore</em> to measure without adding the posts.</li>
+    </ul>
     <ul>
       <li>Each code carries part of the encrypted backup, so a larger backup needs more codes. There is no limit on the size; a large backup needs many codes and takes a long time, and Wired asks before it starts a transfer of more than 400 codes. Text posts need few codes; photos, videos and music files need many more. Keep the screen steady and bright.</li>
       <li>Wired reads one set of codes at a time. If another set appears on screen, close the receive view and open it again.</li>

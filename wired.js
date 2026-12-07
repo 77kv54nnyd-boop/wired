@@ -1,4 +1,4 @@
-const APP_VERSION = "0.1.218";
+const APP_VERSION = "0.1.219";
 const KEY = "wired_chat";
 const messageBox = document.getElementById("messageBox");
 document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2271,7 +2271,7 @@ alert(t("backupFailed") + (mm && mm.message ? mm.message : mm));
 document.getElementById("backupBtn").addEventListener("click", backupAll);
 async function readZip(mn) {
 const mo = new DataView(mn.buffer, mn.byteOffset, mn.byteLength);
-const mp = 512 * 1024 * 1024;
+const mp = 1024 * 1024 * 1024;
 let mq = mp;
 let mr = -1;
 for (let mt = mn.length - 22; mt >= Math.max(0, mn.length - 22 - 65557); mt--) {
