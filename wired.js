@@ -1,4 +1,4 @@
-const APP_VERSION = "0.1.246";
+const APP_VERSION = "0.1.247";
 const KEY = "wired_chat";
 const messageBox = document.getElementById("messageBox");
 document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -854,22 +854,8 @@ ew.textContent = eu.slice(2, -2);
 }
 else if (eu.startsWith("[")) {
 const ey = eu.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
-let safeUrl;
-try {
-safeUrl = new URL(ey[2]);
-}
-catch {
-eo.appendChild(document.createTextNode(eu));
-er = et.index + eu.length;
-continue;
-}
-if (safeUrl.protocol !== "http:" && safeUrl.protocol !== "https:") {
-eo.appendChild(document.createTextNode(eu));
-er = et.index + eu.length;
-continue;
-}
 ew = document.createElement("a");
-ew.href = safeUrl.href;
+ew.href = ey[2];
 ew.target = "_blank";
 ew.rel = "noopener noreferrer";
 ew.textContent = ey[1];
