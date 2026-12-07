@@ -26,8 +26,8 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.226">
-<script src="lainTheme.js?v=0.1.226"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.227">
+<script src="lainTheme.js?v=0.1.227"></script>
 </head>
 <body class="doc">
 <main class="doc">
@@ -109,6 +109,13 @@ This is a Hello World 🌎</code></pre>
     <ul>
       <li><strong>Length:</strong> the mail app takes the whole mail as one link, and the link has a limit of 2000 characters. Emoji, accents and line breaks take more room in the link than in the text, so the limit is reached sooner. A longer mail gets no send button; a small red line under the text says that sending is not possible. Copy it with the copy button in the post header and paste it into your mail app.</li>
     </ul>
+    <p><strong>Blog article:</strong> a post that starts with a line of dashes, then the lines <code>author:</code> (an @name), <code>title:</code> and <code>date:</code> (YYYY-MM-DD), then a closing line of dashes and the text. The header is the same as in a Jekyll post, so you can copy it. The title and the author show at the top of the post; the author is a link that opens the posts of that author. A blog button is in the post header. It has no function yet.</p>
+    <pre><code>---
+author: @rnk4k5
+title: Hello World
+date: 2026-12-04
+---
+Hello World 🌎</code></pre>
   </section>
 
   <section class="card">
@@ -202,10 +209,11 @@ This is a Hello World 🌎</code></pre>
   <section class="card">
     <h2>13. Files and Backup</h2>
     <p>Open the settings page and tap <em>Files</em>. Each file shows its first words; its name is below them. The files are sorted by date, newest first: a year heading appears when the year changes, and a day label (for example <em>2 Dec</em>) appears when the day changes.</p>
-    <p>The page lists nine groups, in alphabetical order:</p>
+    <p>The page lists ten groups, in alphabetical order:</p>
     <ul>
       <li><strong>LainTexts</strong> (<code>.ltext</code> files): your text posts.</li>
       <li><strong>LainMail</strong> (<code>.lmail</code> files): your mail posts (the text with the dashes, <em>to:</em> and <em>subject:</em> lines). A text post that is a mail is saved here instead of LainTexts, and an edited mail gets a new file, with the old version in LainArchive.</li>
+      <li><strong>LainBlog</strong> (<code>.lblog</code> files): your blog articles (a post that starts with the author, title and date lines).</li>
       <li><strong>LainCodes</strong>: the code blocks of the posts, newest first, then the <code>.lcode</code> files.</li>
       <li><strong>LainArchive</strong>: the old versions of edited text posts.</li>
       <li><strong>LainMusic</strong> (<code>.lmusic</code>): the music files of the posts, newest first. Each has a small thumbnail: the cover of the music file, or the word Sound when it has no cover.</li>

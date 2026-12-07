@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.226";
+  const APP_VERSION = "0.1.227";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1358,7 +1358,8 @@
         }
       });
       const mailHeaderBtn = mailHeaderButton(visibleText(e.text));
-      tools.append(shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), fullBtn);
+      const blogHeaderBtn = blogHeaderButton(visibleText(e.text));
+      tools.append(shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), ...(blogHeaderBtn ? [blogHeaderBtn] : []), fullBtn);
       header.appendChild(tools);
     }
     const rule = document.createElement("div");
@@ -1465,9 +1466,64 @@
   function webOnlyOf(text) {
     return /^https:\/\/[^\s<>"']+$/.test(String(text || "").trim());
   }
-  // The ending of a text post's file: a mail (.lmail), a web card (.lweb) or any other text (.ltext)
+  // The ending of a text post's file: a mail (.lmail), a web card (.lweb), a blog article (.lblog) or any other text (.ltext)
   function textEndingOf(text) {
-    return mailOf(text) ? ".lmail" : webOnlyOf(text) ? ".lweb" : ".ltext";
+    return mailOf(text) ? ".lmail" : webOnlyOf(text) ? ".lweb" : blogOf(text) ? ".lblog" : ".ltext";
+  }
+  // A blog article: a Jekyll front matter between two lines of dashes (author, title, date), then the text
+  function blogOf(text) {
+    const lines = (text || "").replace(/\r/g, "").split("\n");
+    const dash = /^\s*[-\u2014]{2,}\s*$/;
+    if (lines.length < 5 || !dash.test(lines[0])) return null;
+    const fields = {};
+    let i = 1;
+    for (; i < lines.length && !dash.test(lines[i]); i++) {
+      const m = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(lines[i]);
+      if (!m) return null;
+      fields[m[1].toLowerCase()] = m[2];
+    }
+    if (i >= lines.length) return null; // the closing line of dashes is missing
+    const author = fields.author || "";
+    const title = fields.title || "";
+    const date = fields.date || "";
+    if (!/^@[\p{L}\p{N}_]{1,32}$/u.test(author) || !title || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    const body = lines.slice(i + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
+    return { author: author, title: title, date: date, body: body };
+  }
+  // The head of a blog article: the title, then the author (a mention: tapping it opens the posts of that author) and the date
+  function blogHeadFor(blog) {
+    const head = document.createElement("div");
+    head.className = "blogHead";
+    const title = document.createElement("div");
+    title.className = "blogTitle";
+    title.textContent = blog.title;
+    const meta = document.createElement("div");
+    meta.className = "blogMeta";
+    const author = document.createElement("a");
+    author.href = "#";
+    author.className = "mention";
+    author.textContent = blog.author;
+    author.addEventListener("click", (ev) => {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openTagPage("@", blog.author.slice(1));
+    });
+    const date = document.createElement("span");
+    date.textContent = " \u00B7 " + blog.date;
+    meta.append(author, date);
+    head.append(title, meta);
+    return head;
+  }
+  const BLOG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1-1 4 1-4z"/></svg>';
+  // The blog button in the post header. It has no function yet.
+  function blogHeaderButton(text) {
+    if (!blogOf(text)) return null;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "blogHeaderBtn";
+    btn.setAttribute("aria-label", t("blogPost"));
+    btn.innerHTML = BLOG_ICON;
+    return btn;
   }
   function linkPreviewFor(text) {
     const m = /https:\/\/[^\s<>"']+/.exec(text || "");
@@ -1567,9 +1623,11 @@
         if (preview) div.appendChild(preview);
       }
       if (shown) {
+        const blog = blogOf(shown);
+        if (blog) div.appendChild(blogHeadFor(blog));
         const text = document.createElement("div");
         text.className = "text";
-        renderLainScript(text, shown);
+        renderLainScript(text, blog ? blog.body : shown);
         div.appendChild(text);
         const mailWarn = mailWarningFor(shown);
         if (mailWarn) div.appendChild(mailWarn);
@@ -1822,9 +1880,11 @@
         if (preview) div.appendChild(preview);
       }
       if (shown) {
+        const blog = blogOf(shown);
+        if (blog) div.appendChild(blogHeadFor(blog));
         const text = document.createElement("div");
         text.className = "text";
-        renderLainScript(text, shown);
+        renderLainScript(text, blog ? blog.body : shown);
         div.appendChild(text);
         const mailWarn = mailWarningFor(shown);
         if (mailWarn) div.appendChild(mailWarn);
@@ -1984,15 +2044,15 @@
     let changed = false;
     const moves = new Map(); // old name -> new name, for the files of the posts
     for (const e of list) {
-      if (typeof e.ls !== "string" || !/\.(ls|lt)$/.test(e.ls)) continue;
-      const next = e.ls.replace(/\.(ls|lt)$/, "") + textEndingOf(e.text);
+      if (typeof e.ls !== "string" || !/\.(ls|lt|ltext)$/.test(e.ls)) continue;
+      const next = e.ls.replace(/\.(ls|lt|ltext)$/, "") + textEndingOf(e.text);
       if (next !== e.ls) moves.set(e.ls, next);
       e.ls = next;
       changed = true;
     }
     const toDelete = [];
     for (const store of ["scripts", "LainArchive"]) {
-      const keys = (await LainDB.keys(store)).filter((k) => /\.(ls|lt|lc)$/.test(k));
+      const keys = (await LainDB.keys(store)).filter((k) => /\.(ls|lt|lc)$/.test(k) || (store === "scripts" && moves.has(k)));
       for (const k of keys) {
         const next = (store === "scripts" && moves.get(k)) || k.replace(/\.(ls|lt)$/, ".ltext").replace(/\.lc$/, ".lcode");
         const value = await LainDB.get(k, store);
@@ -2415,13 +2475,13 @@
       for (const [name, bytes] of zip) {
         let m;
         if (name.includes("..") || name.startsWith("/")) { skipped += 1; continue; }
-        if ((m = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.(ltext|lt|lmail|lweb)$/.exec(name))) {
+        if ((m = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.(ltext|lt|lmail|lweb|lblog)$/.exec(name))) {
           const d = m[1], t = m[2];
           const when = new Date(+d.slice(4), +d.slice(2, 4) - 1, +d.slice(0, 2), +t.slice(0, 2), +t.slice(2, 4), +t.slice(4, 6));
           const text = dec.decode(bytes);
           const plain = await openText(text);
           // The ending follows the content: a mail, a web card or a text (older backups have .lt for all of them)
-          const file = name.slice(6).replace(/\.(ltext|lt|lmail|lweb)$/, "") + textEndingOf(plain);
+          const file = name.slice(6).replace(/\.(ltext|lt|lmail|lweb|lblog)$/, "") + textEndingOf(plain);
           if (known.has(file)) continue;
           textFiles.push([file, text]);
           textPosts.push({ time: now(when), text: plain, emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: file });
@@ -2500,6 +2560,7 @@
   // The groups in alphabetical order. fromPosts: the items of the posts that the group also lists.
   const SCRIPT_GROUPS = {
     archive: { title: "LainArchive", store: "LainArchive", ending: "" },
+    blog: { title: "LainBlog", store: "scripts", ending: ".lblog" },
     codes: { title: "LainCodes", store: "scripts", ending: ".lcode", fromPosts: "code" },
     mail: { title: "LainMail", store: "scripts", ending: ".lmail" },
     music: { title: "LainMusic", store: "lm", ending: ".lmusic", fromPosts: "music" },

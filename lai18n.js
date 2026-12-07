@@ -1,6 +1,6 @@
 (function () {
-const b = { en: "English", es: "Español", fr: "Français", de: "Deutsch", pt: "Português", nl: "Nederlands" };
-const c = {
+const LANGS = { en: "English", es: "Español", fr: "Français", de: "Deutsch", pt: "Português", nl: "Nederlands" };
+const T = {
 en: {
 search: "Search", settings: "Settings", back: "Back", close: "Close", cancelEditing: "Cancel editing",
 editPost: "Edit post", save: "Save", postText: "Post text", removeVideo: "Remove video", removePhoto: "Remove photo",
@@ -104,7 +104,7 @@ receiveText: "Richt de camera op de codes op het andere apparaat. Wired herstelt
 searchText: "Tekst zoeken", edited: "Bewerkt", uploadText: "Tekstbestand uploaden"
 }
 };
-const d = {
+const MORE = {
 en: {
 errMediaUpdate: "Could not update the saved media.",
 savedUnreadable: "Saved posts could not be read. Nothing will be saved over them.",
@@ -173,6 +173,7 @@ showCodes: "Show codes",
 couldNotMakeCodes: "Could not make the codes: ",
 wholeText: "Whole transfer: {t} ({n} codes).",
 sendMail: "Send mail",
+blogPost: "Blog post",
 mailTooLong: "Sending is not possible: this mail is too long for the mail app. Copy it with the copy button in the post header and paste it into your mail app.",
 confirmTransfer: "{n} codes are needed. The transfer takes {t}. Continue?",
 speedTest: "Speed test",
@@ -305,6 +306,7 @@ showCodes: "Mostrar códigos",
 couldNotMakeCodes: "No se pudieron crear los códigos: ",
 wholeText: "Transferencia completa: {t} ({n} códigos).",
 sendMail: "Enviar correo",
+blogPost: "Entrada de blog",
 mailTooLong: "No se puede enviar: este correo es demasiado largo para la app de correo. Cópialo con el botón de copiar de la cabecera de la publicación y pégalo en tu app de correo.",
 confirmTransfer: "Se necesitan {n} códigos. La transferencia tarda {t}. ¿Continuar?",
 speedTest: "Prueba de velocidad",
@@ -437,6 +439,7 @@ showCodes: "Afficher les codes",
 couldNotMakeCodes: "Impossible de créer les codes : ",
 wholeText: "Transfert complet : {t} ({n} codes).",
 sendMail: "Envoyer le courriel",
+blogPost: "Article de blog",
 mailTooLong: "Envoi impossible : ce courriel est trop long pour l'application de messagerie. Copiez-le avec le bouton de copie dans l'en-tête du message et collez-le dans votre application de messagerie.",
 confirmTransfer: "{n} codes sont nécessaires. Le transfert prend {t}. Continuer ?",
 speedTest: "Test de vitesse",
@@ -569,6 +572,7 @@ showCodes: "Codes anzeigen",
 couldNotMakeCodes: "Codes konnten nicht erstellt werden: ",
 wholeText: "Gesamte Übertragung: {t} ({n} Codes).",
 sendMail: "E-Mail senden",
+blogPost: "Blogbeitrag",
 mailTooLong: "Senden nicht möglich: Diese Mail ist für das Mail-Programm zu lang. Kopiere sie mit dem Kopieren-Knopf im Kopf des Beitrags und füge sie in dein Mail-Programm ein.",
 confirmTransfer: "{n} Codes werden benötigt. Die Übertragung dauert {t}. Fortfahren?",
 speedTest: "Geschwindigkeitstest",
@@ -701,6 +705,7 @@ showCodes: "Mostrar códigos",
 couldNotMakeCodes: "Não foi possível criar os códigos: ",
 wholeText: "Transferência completa: {t} ({n} códigos).",
 sendMail: "Enviar e-mail",
+blogPost: "Post de blog",
 mailTooLong: "Não é possível enviar: este e-mail é demasiado longo para a app de e-mail. Copie-o com o botão de copiar no cabeçalho da publicação e cole-o na sua app de e-mail.",
 confirmTransfer: "São necessários {n} códigos. A transferência demora {t}. Continuar?",
 speedTest: "Teste de velocidade",
@@ -833,6 +838,7 @@ showCodes: "Codes tonen",
 couldNotMakeCodes: "De codes konden niet worden gemaakt: ",
 wholeText: "Hele overdracht: {t} ({n} codes).",
 sendMail: "E-mail versturen",
+blogPost: "Blogbericht",
 mailTooLong: "Verzenden kan niet: deze mail is te lang voor de mailapp. Kopieer hem met de kopieerknop in de kop van het bericht en plak hem in je mailapp.",
 confirmTransfer: "Er zijn {n} codes nodig. De overdracht duurt {t}. Doorgaan?",
 speedTest: "Snelheidstest",
@@ -898,8 +904,8 @@ minuteOne: "{n} minuut",
 minuteMany: "{n} minuten"
 }
 };
-Object.keys(d).forEach((f) => Object.assign(c[f], d[f]));
-const g = {
+Object.keys(MORE).forEach((l) => Object.assign(T[l], MORE[l]));
+const MORE2 = {
 en: {
 postOne: " post",
 postMany: " posts",
@@ -985,8 +991,8 @@ capsuleLocked: "Tijdcapsule · kan niet op dit apparaat worden geopend",
 capsuleOpens: "Tijdcapsule · opent op "
 }
 };
-Object.keys(g).forEach((h) => Object.assign(c[h], g[h]));
-const i = {
+Object.keys(MORE2).forEach((l) => Object.assign(T[l], MORE2[l]));
+const MORE3 = {
 en: { wholeOne: "Whole transfer: {t} ({n} code)." },
 es: { wholeOne: "Transferencia completa: {t} ({n} código)." },
 fr: { wholeOne: "Transfert complet : {t} ({n} code)." },
@@ -994,8 +1000,8 @@ de: { wholeOne: "Gesamte Übertragung: {t} ({n} Code)." },
 pt: { wholeOne: "Transferência completa: {t} ({n} código)." },
 nl: { wholeOne: "Hele overdracht: {t} ({n} code)." }
 };
-Object.keys(i).forEach((j) => Object.assign(c[j], i[j]));
-const k = {
+Object.keys(MORE3).forEach((l) => Object.assign(T[l], MORE3[l]));
+const MORE4 = {
 en: { editedMark: "Edited" },
 es: { editedMark: "Editado" },
 fr: { editedMark: "Modifié" },
@@ -1003,52 +1009,52 @@ de: { editedMark: "Bearbeitet" },
 pt: { editedMark: "Editado" },
 nl: { editedMark: "Bewerkt" }
 };
-Object.keys(k).forEach((m) => Object.assign(c[m], k[m]));
-const n = (() => { try {
+Object.keys(MORE4).forEach((l) => Object.assign(T[l], MORE4[l]));
+const saved = (() => { try {
 return localStorage.getItem("wired_lang");
 }
-catch (p) {
+catch (e) {
 return null;
 } })();
-const q = ((navigator.language || "en").slice(0, 2)).toLowerCase();
-const r = c[n] ? n : (c[q] ? q : "en");
-window.wiredLang = r;
-window.t = (s) => (c[r] && c[r][s]) || c.en[s] || s;
-document.documentElement.lang = r;
-document.querySelectorAll("[data-i18n]").forEach((u) => { u.textContent = t(u.getAttribute("data-i18n")); });
-document.querySelectorAll("[data-i18n-attr]").forEach((v) => {
-v.getAttribute("data-i18n-attr").split(";").forEach((w) => {
-const [x, y] = w.split(":");
-v.setAttribute(x, t(y));
+const browser = ((navigator.language || "en").slice(0, 2)).toLowerCase();
+const lang = T[saved] ? saved : (T[browser] ? browser : "en");
+window.wiredLang = lang;
+window.t = (key) => (T[lang] && T[lang][key]) || T.en[key] || key;
+document.documentElement.lang = lang;
+document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.getAttribute("data-i18n")); });
+document.querySelectorAll("[data-i18n-attr]").forEach((el) => {
+el.getAttribute("data-i18n-attr").split(";").forEach((pair) => {
+const [attr, key] = pair.split(":");
+el.setAttribute(attr, t(key));
 });
 });
-if (r !== "en") {
-document.querySelectorAll('a[href="doc.html"]').forEach((z) => { z.href = "doc." + r + ".html"; });
-document.querySelectorAll('a[href="faq.html"]').forEach((A) => { A.href = "faq." + r + ".html"; });
+if (lang !== "en") {
+document.querySelectorAll('a[href="doc.html"]').forEach((a) => { a.href = "doc." + lang + ".html"; });
+document.querySelectorAll('a[href="faq.html"]').forEach((a) => { a.href = "faq." + lang + ".html"; });
 }
-const B = document.getElementById("langSelect");
-if (B) {
-Object.keys(b).forEach((C) => { const D = document.createElement("option"); D.value = C; D.textContent = b[C]; B.appendChild(D); });
-B.value = r;
-B.addEventListener("change", () => {
-if (B.value === r)
+const select = document.getElementById("langSelect");
+if (select) {
+Object.keys(LANGS).forEach((code) => { const o = document.createElement("option"); o.value = code; o.textContent = LANGS[code]; select.appendChild(o); });
+select.value = lang;
+select.addEventListener("change", () => {
+if (select.value === lang)
 return;
 try {
-localStorage.setItem("wired_lang", B.value);
+localStorage.setItem("wired_lang", select.value);
 sessionStorage.setItem("wired_open_settings", "1");
 }
-catch (E) { }
+catch (e) { }
 location.reload();
 });
 window.addEventListener("load", () => {
-let F = false;
+let reopen = false;
 try {
-F = sessionStorage.getItem("wired_open_settings") === "1";
+reopen = sessionStorage.getItem("wired_open_settings") === "1";
 sessionStorage.removeItem("wired_open_settings");
 }
-catch (G) { }
+catch (e) { }
 document.documentElement.removeAttribute("data-open-settings");
-if (F)
+if (reopen)
 document.getElementById("navBtn").click();
 });
 }

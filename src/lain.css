@@ -393,3 +393,6 @@ a.scriptGroup { text-decoration: none; display: block; }
 .langBar { font-size: 14px; margin: 0 0 16px; line-height: 1.8; opacity: 0.85; }
 .langBar a { color: inherit; }
 .langBar a[aria-current="page"] { font-weight: 700; text-decoration: none; }
+.blogHead { margin: 2px 0 8px; }
+.blogTitle { font-weight: 600; font-size: 17px; line-height: 1.3; }
+.blogMeta { font-size: 13px; color: var(--muted); margin-top: 2px; }
