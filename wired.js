@@ -854,8 +854,22 @@ ew.textContent = eu.slice(2, -2);
 }
 else if (eu.startsWith("[")) {
 const ey = eu.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+let safeUrl;
+try {
+safeUrl = new URL(ey[2]);
+}
+catch {
+eo.appendChild(document.createTextNode(eu));
+er = et.index + eu.length;
+continue;
+}
+if (safeUrl.protocol !== "http:" && safeUrl.protocol !== "https:") {
+eo.appendChild(document.createTextNode(eu));
+er = et.index + eu.length;
+continue;
+}
 ew = document.createElement("a");
-ew.href = ey[2];
+ew.href = safeUrl.href;
 ew.target = "_blank";
 ew.rel = "noopener noreferrer";
 ew.textContent = ey[1];
