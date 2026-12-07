@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.225";
+  const APP_VERSION = "0.1.226";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -161,7 +161,7 @@
   }
   // LainFiles of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
   const lsNames = new Set(); // every name in use (files and archive)
-  function lsNameNow(ext = ".lt") {
+  function lsNameNow(ext = ".ltext") {
     const d = new Date();
     const p2 = (n) => String(n).padStart(2, "0");
     const base = p2(d.getDate()) + p2(d.getMonth() + 1) + d.getFullYear() + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
@@ -266,7 +266,7 @@
         }
       }
     }
-    // Old .ls files are renamed to .lt; a failure here leaves the names as they are
+    // Old .ls, .lt and .lc names are renamed to .ltext and .lcode; a failure here leaves the names as they are
     await renameLsFiles(list).catch(() => { /* names stay as they are */ });
     await renameMediaFiles().catch(() => { /* names stay as they are */ });
     postsCache = await openPosts(list);
@@ -1465,9 +1465,9 @@
   function webOnlyOf(text) {
     return /^https:\/\/[^\s<>"']+$/.test(String(text || "").trim());
   }
-  // The ending of a text post's file: a mail (.lmail), a web card (.lweb) or any other text (.lt)
+  // The ending of a text post's file: a mail (.lmail), a web card (.lweb) or any other text (.ltext)
   function textEndingOf(text) {
-    return mailOf(text) ? ".lmail" : webOnlyOf(text) ? ".lweb" : ".lt";
+    return mailOf(text) ? ".lmail" : webOnlyOf(text) ? ".lweb" : ".ltext";
   }
   function linkPreviewFor(text) {
     const m = /https:\/\/[^\s<>"']+/.exec(text || "");
@@ -1943,8 +1943,8 @@
   }
   const MAX_TXT_BYTES = 1024 * 1024; // 1 MB of text
   const MAX_PIC_BYTES = 1.5 * 1024 * 1024;
-  const TEXT_ENDINGS = ["txt", "md"];                                  // LainText (.lt)
-  const CODE_ENDINGS = ["json", "css", "html", "htm", "xml", "js"];    // LainCode (.lc)
+  const TEXT_ENDINGS = ["txt", "md"];                                  // LainText (.ltext)
+  const CODE_ENDINGS = ["json", "css", "html", "htm", "xml", "js"];    // LainCode (.lcode)
   const MEDIA_MIME = { mp4: "video/mp4", m4v: "video/x-m4v", mov: "video/quicktime", webm: "video/webm", pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", heic: "image/heic" };
   // Checks the first bytes of a media upload against its type, so a file renamed to .jpg is not stored as a picture
   function signatureMatches(head, mime) {
@@ -1971,48 +1971,40 @@
   // What kind of file is uploaded, from its ending: text, code or media (.lpdf, .lpic or .lvideo). Null when it cannot be uploaded.
   function fileKind(file) {
     const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
-    if (TEXT_ENDINGS.includes(ext)) return { ext: ".lt", mime: "text/plain", max: MAX_TXT_BYTES, text: true };
-    if (CODE_ENDINGS.includes(ext)) return { ext: ".lc", mime: "text/plain", max: MAX_TXT_BYTES, text: true };
+    if (TEXT_ENDINGS.includes(ext)) return { ext: ".ltext", mime: "text/plain", max: MAX_TXT_BYTES, text: true };
+    if (CODE_ENDINGS.includes(ext)) return { ext: ".lcode", mime: "text/plain", max: MAX_TXT_BYTES, text: true };
     const mime = MEDIA_MIME[ext];
     if (!mime) return null;
     const max = mime === "application/pdf" ? MAX_PDF_BYTES : mime.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_PIC_BYTES;
     return { ext: mediaEndingOf(mime), mime: mime, max: max, text: false };
   }
-  // Old .ls files become .lt, and text files of mail posts and web cards become .lmail and .lweb: the saved names of the files and the posts that use them
+  // The endings of the older files: .ls and .lt become .ltext (a mail or web card becomes .lmail or .lweb), .lc becomes .lcode.
+  // The posts and the files are renamed together; the old copies are removed last.
   async function renameLsFiles(list) {
     let changed = false;
-    const mailMoves = []; // [old name, new name] of the .lt files that hold a mail
+    const moves = new Map(); // old name -> new name, for the files of the posts
     for (const e of list) {
-      if (typeof e.ls === "string" && e.ls.endsWith(".ls")) {
-        e.ls = e.ls.slice(0, -3) + ".lt";
-        changed = true;
-      }
-      if (typeof e.ls === "string" && e.ls.endsWith(".lt") && textEndingOf(e.text) !== ".lt") {
-        const next = e.ls.slice(0, -3) + textEndingOf(e.text);
-        mailMoves.push([e.ls, next]);
-        e.ls = next;
-        changed = true;
-      }
+      if (typeof e.ls !== "string" || !/\.(ls|lt)$/.test(e.ls)) continue;
+      const next = e.ls.replace(/\.(ls|lt)$/, "") + textEndingOf(e.text);
+      if (next !== e.ls) moves.set(e.ls, next);
+      e.ls = next;
+      changed = true;
     }
-    for (const [from, to] of mailMoves) {
-      const value = await LainDB.get(from, "scripts").catch(() => null);
-      if (value !== null && value !== undefined) await LainDB.put(to, value, "scripts");
-    }
+    const toDelete = [];
     for (const store of ["scripts", "LainArchive"]) {
-      const keys = (await LainDB.keys(store)).filter((k) => k.endsWith(".ls"));
+      const keys = (await LainDB.keys(store)).filter((k) => /\.(ls|lt|lc)$/.test(k));
       for (const k of keys) {
+        const next = (store === "scripts" && moves.get(k)) || k.replace(/\.(ls|lt)$/, ".ltext").replace(/\.lc$/, ".lcode");
         const value = await LainDB.get(k, store);
-        await LainDB.put(k.slice(0, -3) + ".lt", value, store);
+        if (value === undefined) continue;
+        await LainDB.put(next, value, store);
+        toDelete.push([k, store]);
+        changed = true;
       }
-      if (keys.length) changed = true;
     }
     // The posts are saved first, then the old copies are removed
     if (changed) await LainDB.put(POSTS_KEY, list, "posts");
-    for (const [from] of mailMoves) await LainDB.del(from, "scripts").catch(() => { /* the copy stays */ });
-    for (const store of ["scripts", "LainArchive"]) {
-      const keys = (await LainDB.keys(store)).filter((k) => k.endsWith(".ls"));
-      for (const k of keys) await LainDB.del(k, store);
-    }
+    for (const [k, store] of toDelete) await LainDB.del(k, store).catch(() => { /* the copy stays */ });
   }
   // Uploaded media files saved as .lm get the ending of their type (.lpdf, .lpic, .lvideo or .lmusic)
   async function renameMediaFiles() {
@@ -2120,7 +2112,7 @@
     for (const e of posts) {
       n += 1;
       const id = "post_" + String(n).padStart(4, "0");
-      if (e.text) files.push(["posts/" + (e.ls || id + ".lt"), text.encode(await sealText(e.text))]);
+      if (e.text) files.push(["posts/" + (e.ls || id + ".ltext"), text.encode(await sealText(e.text))]);
       if (e.photo && !safeMedia(e.photo, "image")) missing += 1;
       else if (e.photo) files.push(["posts/" + id + "_picture" + extOf(e.photo, ".jpg"), await bytesOf(e.photo)]);
       // A video that cannot be found in LainDB is counted and left out, so the backup itself still runs
@@ -2423,15 +2415,17 @@
       for (const [name, bytes] of zip) {
         let m;
         if (name.includes("..") || name.startsWith("/")) { skipped += 1; continue; }
-        if ((m = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.(lt|lmail|lweb)$/.exec(name))) {
-          const file = name.slice(6);
-          if (known.has(file)) continue;
+        if ((m = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.(ltext|lt|lmail|lweb)$/.exec(name))) {
           const d = m[1], t = m[2];
           const when = new Date(+d.slice(4), +d.slice(2, 4) - 1, +d.slice(0, 2), +t.slice(0, 2), +t.slice(2, 4), +t.slice(4, 6));
           const text = dec.decode(bytes);
+          const plain = await openText(text);
+          // The ending follows the content: a mail, a web card or a text (older backups have .lt for all of them)
+          const file = name.slice(6).replace(/\.(ltext|lt|lmail|lweb)$/, "") + textEndingOf(plain);
+          if (known.has(file)) continue;
           textFiles.push([file, text]);
-          textPosts.push({ time: now(when), text: await openText(text), emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: file });
-        } else if ((m = /^posts\/(post_\d{4})\.lt$/.exec(name))) {
+          textPosts.push({ time: now(when), text: plain, emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: file });
+        } else if ((m = /^posts\/(post_\d{4})\.(ltext|lt)$/.exec(name))) {
           mixedOf(m[1]).text = dec.decode(bytes);
         } else if ((m = /^posts\/(post_\d{4})_(picture|video|sound|pdf)(\.[A-Za-z0-9]+)?$/.exec(name))) {
           mixedOf(m[1]).media[m[2]] = { bytes: bytes, name: name.slice(name.lastIndexOf("/") + 1) };
@@ -2461,6 +2455,7 @@
       }
       for (const [name, store, bytes] of archiveRows) {
         let target = name;
+        if (store !== "lm") target = name.replace(/\.(ls|lt)$/, ".ltext").replace(/\.lc$/, ".lcode"); // the older endings
         if (store === "lm") {
           if (!/\.(lm|lpdf|lpic|lvideo|lmusic)$/.test(name)) continue; // the media of the posts is restored from posts/
           const mime = sniffMime(bytes) || backupMime(name);
@@ -2505,12 +2500,12 @@
   // The groups in alphabetical order. fromPosts: the items of the posts that the group also lists.
   const SCRIPT_GROUPS = {
     archive: { title: "LainArchive", store: "LainArchive", ending: "" },
-    codes: { title: "LainCodes", store: "scripts", ending: ".lc", fromPosts: "code" },
+    codes: { title: "LainCodes", store: "scripts", ending: ".lcode", fromPosts: "code" },
     mail: { title: "LainMail", store: "scripts", ending: ".lmail" },
     music: { title: "LainMusic", store: "lm", ending: ".lmusic", fromPosts: "music" },
     pdf: { title: "LainPDF", store: "lm", ending: ".lpdf", fromPosts: "pdf" },
     pictures: { title: "LainPictures", store: "lm", ending: ".lpic", fromPosts: "picture" },
-    texts: { title: "LainTexts", store: "scripts", ending: ".lt" },
+    texts: { title: "LainTexts", store: "scripts", ending: ".ltext" },
     video: { title: "LainVideo", store: "lm", ending: ".lvideo", fromPosts: "video" },
     web: { title: "LainWeb", store: "scripts", ending: ".lweb" }
   };
@@ -2563,7 +2558,7 @@
       if (capsuleLocked(e.text)) continue;
       const when = e.time || "";
       if (want === "code") {
-        codeBlocksOf(e.text).forEach((code) => fromPosts.push(["Code in post " + when + ".lc", code]));
+        codeBlocksOf(e.text).forEach((code) => fromPosts.push(["Code in post " + when + ".lcode", code]));
         continue;
       }
       if (want === "picture" && safeMedia(e.photo, "image")) fromPosts.push(["Picture in post " + when + ".lpic", mediaValue(e.photo, "image/jpeg")]);
@@ -2654,7 +2649,7 @@
       .replace(/^[#>-]\s*/, "")
       .trim();
     const text = first || "(empty)";
-    return name.endsWith(".lc") ? t("codeColon") + text : text;
+    return name.endsWith(".lcode") ? t("codeColon") + text : text;
   }
   // Fills the page: the index of the groups, or the files of the subpage shown
   async function fillScripts() {
@@ -2741,7 +2736,7 @@
       scriptsList.appendChild(row);
     }
   }
-  // A text file (LainText .lt) shown full screen, drawn like a post; a code file (LainCode .lc) as a code box
+  // A text file (.ltext) shown full screen, drawn like a post; a code file (.lcode) as a code box
   function openScriptFile(name, text) {
     const body = document.createElement("div");
     body.className = "text";
@@ -2749,7 +2744,7 @@
     title.className = "scriptFileTitle";
     title.textContent = name;
     body.appendChild(title);
-    if (name.endsWith(".lc")) {
+    if (name.endsWith(".lcode")) {
       const code = document.createElement("code");
       code.textContent = String(text);
       const pre = document.createElement("pre");
