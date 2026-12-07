@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.247";
+  const APP_VERSION = "0.1.248";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1462,6 +1462,19 @@
     head.append(title, meta);
     return head;
   }
+  // The head of a mail post: the subject as the title, then the address it goes to (the same look as a blog article)
+  function mailHeadFor(mail) {
+    const head = document.createElement("div");
+    head.className = "blogHead mailHead";
+    const title = document.createElement("div");
+    title.className = "blogTitle";
+    title.textContent = mail.subject;
+    const meta = document.createElement("div");
+    meta.className = "blogMeta";
+    meta.textContent = mail.to;
+    head.append(title, meta);
+    return head;
+  }
   const BLOG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3.5l4.5 4.5L8.5 19.5 3 21l1.5-5.5z"/></svg>';
   // The blog button in the post header. It has no function yet.
   function blogHeaderButton(text) {
@@ -1575,10 +1588,12 @@
       }
       if (shown) {
         const blog = blogOf(shown);
+        const mail = blog ? null : mailOf(shown);
         if (blog) div.appendChild(blogHeadFor(blog));
+        else if (mail) div.appendChild(mailHeadFor(mail));
         const text = document.createElement("div");
         text.className = "text";
-        renderLainScript(text, blog ? blog.body : shown);
+        renderLainScript(text, blog ? blog.body : mail ? mail.body : shown);
         div.appendChild(text);
         const mailWarn = mailWarningFor(shown);
         if (mailWarn) div.appendChild(mailWarn);
@@ -1833,10 +1848,12 @@
       }
       if (shown) {
         const blog = blogOf(shown);
+        const mail = blog ? null : mailOf(shown);
         if (blog) div.appendChild(blogHeadFor(blog));
+        else if (mail) div.appendChild(mailHeadFor(mail));
         const text = document.createElement("div");
         text.className = "text";
-        renderLainScript(text, blog ? blog.body : shown);
+        renderLainScript(text, blog ? blog.body : mail ? mail.body : shown);
         div.appendChild(text);
         const mailWarn = mailWarningFor(shown);
         if (mailWarn) div.appendChild(mailWarn);
