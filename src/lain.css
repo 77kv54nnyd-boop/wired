@@ -395,7 +395,7 @@ html.doc-page, html.doc-page body { height: auto; }
 /* More settings: the same rows as the Files index, grouped by task */
 .settingsList { width: 100%; margin: 0; flex: 1; min-height: 0; overflow-y: auto; }
 .settingsGroup { margin-bottom: 12px; }
-.settingsGroup h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 16px 0 0; }
+.settingsGroup h3 { font-size: 19px; font-weight: 700; color: #C21E56; margin: 16px 0 0; }
 a.scriptGroup { text-decoration: none; display: block; }
 .langRow { display: flex; align-items: center; cursor: default; }
 .langRow select { flex: 1; background: none; color: inherit; font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; text-align: right; cursor: pointer; }
