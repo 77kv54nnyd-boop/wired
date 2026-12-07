@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.230";
+  const APP_VERSION = "0.1.231";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1429,7 +1429,7 @@
     if (i >= lines.length) return null; // the second line of dashes is missing
     const to = fields.to || "";
     const subject = fields.subject || "";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || !subject) return null;
+    if (!/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$/.test(to) || !subject) return null; // one plain address, no commas or spaces
     const body = lines.slice(i + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
     return { to: to, subject: subject, body: body };
   }

@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src data: blob:; connect-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; frame-src data: blob:; connect-src 'self' data: blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <script src="lainFrame.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="manifest.json">
@@ -27,8 +27,8 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.230">
-<script src="lainTheme.js?v=0.1.230"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.231">
+<script src="lainTheme.js?v=0.1.231"></script>
 </head>
 <body>
 <h1 class="srOnly">Wired</h1>
@@ -164,7 +164,7 @@
 <div id="bookView" aria-hidden="true"></div>
 <div class="searchOverlay" id="settingsView" hidden>
   <div class="searchHeader topBar">
-    <h2 class="dialogTitle" style="margin:0;flex:1" data-i18n="settings">Settings</h2>
+    <h2 class="dialogTitle dialogTitleGrow" data-i18n="settings">Settings</h2>
     <button class="plus-btn" id="settingsClose" data-i18n-attr="aria-label:back" aria-label="Back">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>
     </button>
@@ -202,7 +202,7 @@
 </div>
 <div class="searchOverlay" id="transferView" hidden>
   <div class="searchHeader topBar">
-    <h2 class="dialogTitle" style="margin:0;flex:1" data-i18n="sendToDevice">Send to another device</h2>
+    <h2 class="dialogTitle dialogTitleGrow" data-i18n="sendToDevice">Send to another device</h2>
     <button class="plus-btn" id="transferClose" data-i18n-attr="aria-label:close" aria-label="Close">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
     </button>
@@ -229,7 +229,7 @@
 </div>
 <div class="searchOverlay" id="receiveView" hidden>
   <div class="searchHeader topBar">
-    <h2 class="dialogTitle" style="margin:0;flex:1" data-i18n="receiveFromDevice">Receive from another device</h2>
+    <h2 class="dialogTitle dialogTitleGrow" data-i18n="receiveFromDevice">Receive from another device</h2>
     <button class="plus-btn" id="receiveClose" data-i18n-attr="aria-label:close" aria-label="Close">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
     </button>
@@ -272,8 +272,8 @@
   <div id="scriptsList"></div>
 </div>
 
-<script src="lai18n.js?v=0.1.230"></script>
-<script src="lain.js?v=0.1.230"></script>
-<script src="wired.js?v=0.1.230" defer></script>
+<script src="lai18n.js?v=0.1.231"></script>
+<script src="lain.js?v=0.1.231"></script>
+<script src="wired.js?v=0.1.231" defer></script>
 </body>
 </html>

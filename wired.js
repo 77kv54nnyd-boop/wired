@@ -1,4 +1,4 @@
-const APP_VERSION = "0.1.230";
+const APP_VERSION = "0.1.231";
 const KEY = "wired_chat";
 const messageBox = document.getElementById("messageBox");
 document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1473,7 +1473,7 @@ if (hU >= hR.length)
 return null;
 const hW = hT.to || "";
 const hX = hT.subject || "";
-if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hW) || !hX)
+if (!/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}$/.test(hW) || !hX)
 return null;
 const hY = hR.slice(hU + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
 return { to: hW, subject: hX, body: hY };
