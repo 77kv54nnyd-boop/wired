@@ -1,4 +1,4 @@
-const APP_VERSION = "0.1.228";
+const APP_VERSION = "0.1.229";
 const KEY = "wired_chat";
 const messageBox = document.getElementById("messageBox");
 document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -320,99 +320,99 @@ if (mediaInfo.has(a_))
 return mimeOf(a_).startsWith(a$ + "/") ? a_ : "";
 return a_.startsWith("data:" + a$ + "/") ? a_ : "";
 }
-function userPostFooter(ba) {
-const bb = [...ba].length;
-const bc = Math.ceil(bb / 4);
-const bd = document.createDocumentFragment();
-const be = document.createElement("div");
-be.className = "statRule";
-const bf = document.createElement("div");
-bf.className = "time userPostFooter";
-bf.textContent = t("tokensText").replace("{t}", bc).replace("{c}", bb);
-bd.append(be, bf);
-return bd;
+function postToolsFooter(ba) {
+const bb = document.createDocumentFragment();
+if (!ba)
+return bb;
+const bc = document.createElement("div");
+bc.className = "statRule";
+const bd = document.createElement("div");
+bd.className = "postToolsFooter";
+bd.appendChild(ba);
+bb.append(bc, bd);
+return bb;
 }
-function safePdf(bg) {
-if (typeof bg !== "string")
+function safePdf(be) {
+if (typeof be !== "string")
 return "";
-if (mediaInfo.has(bg))
-return mimeOf(bg) === "application/pdf" ? bg : "";
-return bg.startsWith("data:application/pdf;") ? bg : "";
+if (mediaInfo.has(be))
+return mimeOf(be) === "application/pdf" ? be : "";
+return be.startsWith("data:application/pdf;") ? be : "";
 }
 const videoAddresses = new Map();
-function videoSrc(bh) {
-if (mediaInfo.has(bh))
-return bh;
-if (videoAddresses.has(bh))
-return videoAddresses.get(bh);
-const bi = atob(bh.slice(bh.indexOf(",") + 1));
-const bj = new Uint8Array(bi.length);
-for (let bk = 0; bk < bi.length; bk++)
-bj[bk] = bi.charCodeAt(bk);
-const bl = URL.createObjectURL(new Blob([bj], { type: bh.slice(5, bh.indexOf(";")) }));
-videoAddresses.set(bh, bl);
-return bl;
+function videoSrc(bf) {
+if (mediaInfo.has(bf))
+return bf;
+if (videoAddresses.has(bf))
+return videoAddresses.get(bf);
+const bg = atob(bf.slice(bf.indexOf(",") + 1));
+const bh = new Uint8Array(bg.length);
+for (let bi = 0; bi < bg.length; bi++)
+bh[bi] = bg.charCodeAt(bi);
+const bj = URL.createObjectURL(new Blob([bh], { type: bf.slice(5, bf.indexOf(";")) }));
+videoAddresses.set(bf, bj);
+return bj;
 }
-function withTimeout(bm, bn) {
-return new Promise((bo, bp) => {
-const bq = setTimeout(() => bp(new Error("timeout")), bn);
-bm.then((br) => { clearTimeout(bq); bo(br); }, (bs) => { clearTimeout(bq); bp(bs); });
+function withTimeout(bk, bl) {
+return new Promise((bm, bn) => {
+const bo = setTimeout(() => bn(new Error("timeout")), bl);
+bk.then((bp) => { clearTimeout(bo); bm(bp); }, (bq) => { clearTimeout(bo); bn(bq); });
 });
 }
-function videoFrame(bt) {
-return new Promise((bu, bv) => {
-const bw = document.createElement("video");
-bw.muted = true;
-bw.playsInline = true;
-bw.preload = "auto";
-bw.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
-document.body.appendChild(bw);
-let bx = null;
-const by = (bz, bA) => { clearTimeout(bx); bw.remove(); bz(bA); };
-bx = setTimeout(() => by(bv, new Error("timeout")), 8000);
-let bB = false;
-const bC = () => {
-if (bB)
+function videoFrame(br) {
+return new Promise((bs, bt) => {
+const bu = document.createElement("video");
+bu.muted = true;
+bu.playsInline = true;
+bu.preload = "auto";
+bu.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+document.body.appendChild(bu);
+let bv = null;
+const bw = (bx, by) => { clearTimeout(bv); bu.remove(); bx(by); };
+bv = setTimeout(() => bw(bt, new Error("timeout")), 8000);
+let bz = false;
+const bA = () => {
+if (bz)
 return;
-bB = true;
-bw.currentTime = 0.1;
+bz = true;
+bu.currentTime = 0.1;
 };
-bw.onloadedmetadata = bC;
-bw.onloadeddata = bC;
-bw.onseeked = () => {
+bu.onloadedmetadata = bA;
+bu.onloadeddata = bA;
+bu.onseeked = () => {
 try {
-const bD = Math.min(1, 480 / Math.max(bw.videoWidth, bw.videoHeight, 1));
-const bE = document.createElement("canvas");
-bE.width = Math.max(1, Math.round(bw.videoWidth * bD));
-bE.height = Math.max(1, Math.round(bw.videoHeight * bD));
-bE.getContext("2d").drawImage(bw, 0, 0, bE.width, bE.height);
-by(bu, bE.toDataURL("image/jpeg", 0.8));
+const bB = Math.min(1, 480 / Math.max(bu.videoWidth, bu.videoHeight, 1));
+const bC = document.createElement("canvas");
+bC.width = Math.max(1, Math.round(bu.videoWidth * bB));
+bC.height = Math.max(1, Math.round(bu.videoHeight * bB));
+bC.getContext("2d").drawImage(bu, 0, 0, bC.width, bC.height);
+bw(bs, bC.toDataURL("image/jpeg", 0.8));
 }
-catch (bF) {
-by(bv, bF);
+catch (bD) {
+bw(bt, bD);
 }
 };
-bw.onerror = () => by(bv, new Error("no video"));
-bw.src = bt;
+bu.onerror = () => bw(bt, new Error("no video"));
+bu.src = br;
 });
 }
-function videoThumbnail(bG) {
-const bH = URL.createObjectURL(bG);
-return videoFrame(bH).finally(() => URL.revokeObjectURL(bH));
+function videoThumbnail(bE) {
+const bF = URL.createObjectURL(bE);
+return videoFrame(bF).finally(() => URL.revokeObjectURL(bF));
 }
-function blankPicture(bI, bJ) {
-return new Promise((bK) => {
-const bL = document.createElement("canvas");
-bL.width = bI;
-bL.height = bJ;
-const bM = bL.getContext("2d");
-bM.fillStyle = "#000000";
-bM.fillRect(0, 0, bI, bJ);
-const bN = Math.round(bJ * 0.156), bO = Math.round(bJ * 0.044);
-const bP = new Image();
-bP.onload = () => { bM.drawImage(bP, bI - bN - bO, bO, bN, bN); bK(bL.toDataURL("image/jpeg", 0.85)); };
-bP.onerror = () => bK(bL.toDataURL("image/jpeg", 0.85));
-bP.src = "icon-180.png";
+function blankPicture(bG, bH) {
+return new Promise((bI) => {
+const bJ = document.createElement("canvas");
+bJ.width = bG;
+bJ.height = bH;
+const bK = bJ.getContext("2d");
+bK.fillStyle = "#000000";
+bK.fillRect(0, 0, bG, bH);
+const bL = Math.round(bH * 0.156), bM = Math.round(bH * 0.044);
+const bN = new Image();
+bN.onload = () => { bK.drawImage(bN, bG - bL - bM, bM, bL, bL); bI(bJ.toDataURL("image/jpeg", 0.85)); };
+bN.onerror = () => bI(bJ.toDataURL("image/jpeg", 0.85));
+bN.src = "icon-180.png";
 });
 }
 let placeholderPromise = null;
@@ -429,234 +429,234 @@ return audioPlaceholderPromise;
 }
 const posterSource = new WeakMap();
 const posterCache = new Map();
-function posterFor(bQ) {
-if (!posterCache.has(bQ))
-posterCache.set(bQ, videoFrame(videoSrc(bQ)));
-return posterCache.get(bQ);
+function posterFor(bO) {
+if (!posterCache.has(bO))
+posterCache.set(bO, videoFrame(videoSrc(bO)));
+return posterCache.get(bO);
 }
-function makePoster(bR) {
-const bS = posterSource.get(bR);
-if (!bS)
+function makePoster(bP) {
+const bQ = posterSource.get(bP);
+if (!bQ)
 return;
-posterFor(bS).catch(() => videoPlaceholder()).then((bT) => { bR.poster = bT; }).catch(() => { });
+posterFor(bQ).catch(() => videoPlaceholder()).then((bR) => { bP.poster = bR; }).catch(() => { });
 }
 const posterObserver = "IntersectionObserver" in window
-? new IntersectionObserver((bU, bV) => {
-bU.forEach((bW) => {
-if (!bW.isIntersecting)
+? new IntersectionObserver((bS, bT) => {
+bS.forEach((bU) => {
+if (!bU.isIntersecting)
 return;
-bV.unobserve(bW.target);
-makePoster(bW.target);
+bT.unobserve(bU.target);
+makePoster(bU.target);
 });
 }, { root: postList, rootMargin: "300px" })
 : null;
-function queuePoster(bX, bY) {
-if (!bY)
+function queuePoster(bV, bW) {
+if (!bW)
 return;
-posterSource.set(bX, bY);
+posterSource.set(bV, bW);
 if (posterObserver)
-posterObserver.observe(bX);
+posterObserver.observe(bV);
 else
-makePoster(bX);
+makePoster(bV);
 }
 const lainPdfCache = new Map();
-async function renderFirstPage(bZ) {
-const b_ = await import("./lainpdf.mjs");
-b_.GlobalWorkerOptions.workerSrc = "./lainpdf.worker.mjs";
-const b$ = await bytesOf(bZ);
-const ca = await b_.getDocument({ data: b$ }).promise;
-const cb = await ca.getPage(1);
-const cc = cb.getViewport({ scale: 1 });
-const ce = cb.getViewport({ scale: 900 / cc.width });
-const cf = document.createElement("canvas");
-cf.width = Math.round(ce.width);
-cf.height = Math.round(ce.height);
-await cb.render({ canvasContext: cf.getContext("2d"), viewport: ce }).promise;
-if (typeof ca.destroy === "function")
-ca.destroy();
-return cf.toDataURL("image/jpeg", 0.85);
+async function renderFirstPage(bX) {
+const bY = await import("./lainpdf.mjs");
+bY.GlobalWorkerOptions.workerSrc = "./lainpdf.worker.mjs";
+const bZ = await bytesOf(bX);
+const b_ = await bY.getDocument({ data: bZ }).promise;
+const b$ = await b_.getPage(1);
+const ca = b$.getViewport({ scale: 1 });
+const cb = b$.getViewport({ scale: 900 / ca.width });
+const cc = document.createElement("canvas");
+cc.width = Math.round(cb.width);
+cc.height = Math.round(cb.height);
+await b$.render({ canvasContext: cc.getContext("2d"), viewport: cb }).promise;
+if (typeof b_.destroy === "function")
+b_.destroy();
+return cc.toDataURL("image/jpeg", 0.85);
 }
-function pdfPreviewFor(cg) {
-const ch = safePdf(cg.pdf);
-const ci = document.createElement("img");
-ci.alt = t("firstPdfPage");
-ci.className = "postImage";
-if (lainPdfCache.has(ch)) {
-ci.src = lainPdfCache.get(ch);
+function pdfPreviewFor(ce) {
+const cf = safePdf(ce.pdf);
+const cg = document.createElement("img");
+cg.alt = t("firstPdfPage");
+cg.className = "postImage";
+if (lainPdfCache.has(cf)) {
+cg.src = lainPdfCache.get(cf);
 }
 else {
-renderFirstPage(ch).then((cj) => {
-lainPdfCache.set(ch, cj);
-ci.src = cj;
+renderFirstPage(cf).then((ch) => {
+lainPdfCache.set(cf, ch);
+cg.src = ch;
 }).catch(() => {
-ci.style.display = "none";
+cg.style.display = "none";
 });
 }
-return ci;
+return cg;
 }
-function openPdfData(ck) {
+function openPdfData(ci) {
 try {
-if (mediaInfo.has(ck)) {
-if (!window.open(ck, "_blank"))
+if (mediaInfo.has(ci)) {
+if (!window.open(ci, "_blank"))
 errorMsg.textContent = t("allowPopups");
 return;
 }
-const cl = Uint8Array.from(atob(ck.slice(ck.indexOf(",") + 1)), (cm) => cm.charCodeAt(0));
-const cn = URL.createObjectURL(new Blob([cl], { type: "application/pdf" }));
-if (!window.open(cn, "_blank"))
+const cj = Uint8Array.from(atob(ci.slice(ci.indexOf(",") + 1)), (ck) => ck.charCodeAt(0));
+const cl = URL.createObjectURL(new Blob([cj], { type: "application/pdf" }));
+if (!window.open(cl, "_blank"))
 errorMsg.textContent = t("allowPopups");
-setTimeout(() => URL.revokeObjectURL(cn), 300000);
+setTimeout(() => URL.revokeObjectURL(cl), 300000);
 }
 catch {
 errorMsg.textContent = t("couldNotOpenPdf");
 }
 }
-function pdfLinkFor(co) {
-const cp = safePdf(co.pdf);
-if (!cp)
+function pdfLinkFor(cm) {
+const cn = safePdf(cm.pdf);
+if (!cn)
 return null;
-const cq = document.createElement("a");
-cq.href = "#";
-cq.textContent = t("openPdf") + (co.pdfName ? ": " + co.pdfName : "");
-cq.className = "postLink";
-cq.addEventListener("click", (cr) => {
-cr.preventDefault();
-openPdfData(cp);
+const co = document.createElement("a");
+co.href = "#";
+co.textContent = t("openPdf") + (cm.pdfName ? ": " + cm.pdfName : "");
+co.className = "postLink";
+co.addEventListener("click", (cp) => {
+cp.preventDefault();
+openPdfData(cn);
 });
-return cq;
+return co;
 }
 const AUDIO_MIME = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg" };
 const AUDIO_ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19"/></svg>';
 const AUDIO_ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
-function isSoundFile(cs) {
-return cs.type.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg)$/i.test(cs.name);
+function isSoundFile(cq) {
+return cq.type.startsWith("audio/") || /\.(mp3|m4a|aac|wav|ogg)$/i.test(cq.name);
 }
-function bytesToDataUrl(ct, cu) {
-let cv = "";
-for (let cw = 0; cw < ct.length; cw += 0x8000)
-cv += String.fromCharCode.apply(null, ct.subarray(cw, cw + 0x8000));
-return "data:" + cu + ";base64," + btoa(cv);
+function bytesToDataUrl(cr, cs) {
+let ct = "";
+for (let cu = 0; cu < cr.length; cu += 0x8000)
+ct += String.fromCharCode.apply(null, cr.subarray(cu, cu + 0x8000));
+return "data:" + cs + ";base64," + btoa(ct);
 }
-function id3Text(cx) {
-const cy = cx[0];
-const cz = cy === 1 ? "utf-16" : cy === 2 ? "utf-16be" : cy === 3 ? "utf-8" : "iso-8859-1";
-return new TextDecoder(cz).decode(cx.subarray(1)).split("\u0000")[0].trim();
+function id3Text(cv) {
+const cw = cv[0];
+const cx = cw === 1 ? "utf-16" : cw === 2 ? "utf-16be" : cw === 3 ? "utf-8" : "iso-8859-1";
+return new TextDecoder(cx).decode(cv.subarray(1)).split("\u0000")[0].trim();
 }
-function id3Picture(cA) {
-const cB = cA[0];
-const cC = cA.indexOf(0, 1);
-if (cC < 0)
+function id3Picture(cy) {
+const cz = cy[0];
+const cA = cy.indexOf(0, 1);
+if (cA < 0)
 return null;
-let cD = cC + 2;
-if (cB === 1 || cB === 2) {
-while (cD + 1 < cA.length && (cA[cD] !== 0 || cA[cD + 1] !== 0))
-cD += 2;
-cD += 2;
+let cB = cA + 2;
+if (cz === 1 || cz === 2) {
+while (cB + 1 < cy.length && (cy[cB] !== 0 || cy[cB + 1] !== 0))
+cB += 2;
+cB += 2;
 }
 else {
-while (cD < cA.length && cA[cD] !== 0)
-cD++;
-cD += 1;
+while (cB < cy.length && cy[cB] !== 0)
+cB++;
+cB += 1;
 }
-const cE = cA.subarray(cD);
-const cF = cE[0] === 0xFF && cE[1] === 0xD8 ? "image/jpeg" : cE[0] === 0x89 && cE[1] === 0x50 ? "image/png" : "";
-return cF ? { mime: cF, bytes: cE } : null;
+const cC = cy.subarray(cB);
+const cD = cC[0] === 0xFF && cC[1] === 0xD8 ? "image/jpeg" : cC[0] === 0x89 && cC[1] === 0x50 ? "image/png" : "";
+return cD ? { mime: cD, bytes: cC } : null;
 }
-function readId3(cG) {
-const cH = new Uint8Array(cG);
-const cI = {};
-if (cH.length < 10 || cH[0] !== 0x49 || cH[1] !== 0x44 || cH[2] !== 0x33)
-return cI;
-const cJ = cH[3];
-if (cJ !== 3 && cJ !== 4)
-return cI;
-const cK = (cL) => (cH[cL] << 21) | (cH[cL + 1] << 14) | (cH[cL + 2] << 7) | cH[cL + 3];
-const cM = (cN) => ((cH[cN] << 24) >>> 0) + (cH[cN + 1] << 16) + (cH[cN + 2] << 8) + cH[cN + 3];
-const cO = cJ === 4 ? cK : cM;
-const cP = Math.min(cH.length, 10 + cK(6));
-let cQ = 10;
-if (cH[5] & 0x40)
-cQ += cJ === 4 ? cK(10) : 4 + cM(10);
-while (cQ + 10 <= cP && cH[cQ] !== 0) {
-const cR = String.fromCharCode(cH[cQ], cH[cQ + 1], cH[cQ + 2], cH[cQ + 3]);
-const cS = cO(cQ + 4);
-const cT = cH[cQ + 9];
-const cU = cJ === 4 ? cT & 0x0C : cT & 0xC0;
-const cV = cQ + 10;
-const cW = cH.subarray(cV, Math.min(cP, cV + cS));
-if (!cU && cW.length) {
-if (cR === "TIT2")
-cI.title = id3Text(cW);
-else if (cR === "TPE1")
-cI.artist = id3Text(cW);
-else if (cR === "TALB")
-cI.album = id3Text(cW);
-else if (cR === "TYER" || cR === "TDRC")
-cI.year = id3Text(cW).slice(0, 4);
-else if (cR === "APIC" && !cI.cover)
-cI.cover = id3Picture(cW);
+function readId3(cE) {
+const cF = new Uint8Array(cE);
+const cG = {};
+if (cF.length < 10 || cF[0] !== 0x49 || cF[1] !== 0x44 || cF[2] !== 0x33)
+return cG;
+const cH = cF[3];
+if (cH !== 3 && cH !== 4)
+return cG;
+const cI = (cJ) => (cF[cJ] << 21) | (cF[cJ + 1] << 14) | (cF[cJ + 2] << 7) | cF[cJ + 3];
+const cK = (cL) => ((cF[cL] << 24) >>> 0) + (cF[cL + 1] << 16) + (cF[cL + 2] << 8) + cF[cL + 3];
+const cM = cH === 4 ? cI : cK;
+const cN = Math.min(cF.length, 10 + cI(6));
+let cO = 10;
+if (cF[5] & 0x40)
+cO += cH === 4 ? cI(10) : 4 + cK(10);
+while (cO + 10 <= cN && cF[cO] !== 0) {
+const cP = String.fromCharCode(cF[cO], cF[cO + 1], cF[cO + 2], cF[cO + 3]);
+const cQ = cM(cO + 4);
+const cR = cF[cO + 9];
+const cS = cH === 4 ? cR & 0x0C : cR & 0xC0;
+const cT = cO + 10;
+const cU = cF.subarray(cT, Math.min(cN, cT + cQ));
+if (!cS && cU.length) {
+if (cP === "TIT2")
+cG.title = id3Text(cU);
+else if (cP === "TPE1")
+cG.artist = id3Text(cU);
+else if (cP === "TALB")
+cG.album = id3Text(cU);
+else if (cP === "TYER" || cP === "TDRC")
+cG.year = id3Text(cU).slice(0, 4);
+else if (cP === "APIC" && !cG.cover)
+cG.cover = id3Picture(cU);
 }
-cQ = cV + cS;
+cO = cT + cQ;
 }
-return cI;
+return cG;
 }
-function audioLength(cX) {
-return new Promise((cY) => {
-const cZ = URL.createObjectURL(cX);
-const c_ = new Audio();
-const c$ = (da) => { URL.revokeObjectURL(cZ); cY(da); };
-c_.preload = "metadata";
-c_.onloadedmetadata = () => c$(isFinite(c_.duration) ? c_.duration : 0);
-c_.onerror = () => c$(0);
-setTimeout(() => c$(0), 5000);
-c_.src = cZ;
+function audioLength(cV) {
+return new Promise((cW) => {
+const cX = URL.createObjectURL(cV);
+const cY = new Audio();
+const cZ = (c_) => { URL.revokeObjectURL(cX); cW(c_); };
+cY.preload = "metadata";
+cY.onloadedmetadata = () => cZ(isFinite(cY.duration) ? cY.duration : 0);
+cY.onerror = () => cZ(0);
+setTimeout(() => cZ(0), 5000);
+cY.src = cX;
 });
 }
-function durationText(dc) {
-if (!dc || !isFinite(dc))
+function durationText(c$) {
+if (!c$ || !isFinite(c$))
 return "";
-return Math.floor(dc / 60) + ":" + String(Math.floor(dc % 60)).padStart(2, "0");
+return Math.floor(c$ / 60) + ":" + String(Math.floor(c$ % 60)).padStart(2, "0");
 }
-function audioFieldsOf(dd, df) {
-if (!dd || !df)
+function audioFieldsOf(da, dc) {
+if (!da || !dc)
 return { audio: null, audioName: "", audioTitle: "", audioArtist: "", audioAlbum: "", audioYear: "", audioDuration: 0, audioCover: null };
-return { audio: dd, audioName: df.name, audioTitle: df.title, audioArtist: df.artist, audioAlbum: df.album, audioYear: df.year, audioDuration: df.duration, audioCover: df.cover };
+return { audio: da, audioName: dc.name, audioTitle: dc.title, audioArtist: dc.artist, audioAlbum: dc.album, audioYear: dc.year, audioDuration: dc.duration, audioCover: dc.cover };
 }
-function showAudioPreview(dg) {
-previewAudioName.textContent = dg ? [dg.title, dg.artist].filter(Boolean).join(" – ") : "";
-previewAudioBox.style.display = dg ? "block" : "none";
-previewAudioCover.hidden = !dg;
-if (!dg) {
+function showAudioPreview(dd) {
+previewAudioName.textContent = dd ? [dd.title, dd.artist].filter(Boolean).join(" – ") : "";
+previewAudioBox.style.display = dd ? "block" : "none";
+previewAudioCover.hidden = !dd;
+if (!dd) {
 previewAudioCover.removeAttribute("src");
 return;
 }
-if (dg.cover)
-previewAudioCover.src = dg.cover;
+if (dd.cover)
+previewAudioCover.src = dd.cover;
 else
-audioPlaceholder().then((dh) => { if (currentAudioMeta === dg)
-previewAudioCover.src = dh; });
+audioPlaceholder().then((df) => { if (currentAudioMeta === dd)
+previewAudioCover.src = df; });
 }
-async function attachSound(di) {
-if (di.size > MAX_AUDIO_BYTES) {
+async function attachSound(dg) {
+if (dg.size > MAX_AUDIO_BYTES) {
 errorMsg.textContent = t("musicTooLarge");
 return;
 }
 try {
-const dj = await di.arrayBuffer();
-const dk = readId3(dj);
-const dl = di.name.includes(".") ? di.name.split(".").pop().toLowerCase() : "";
-const dm = bytesToDataUrl(new Uint8Array(dj), AUDIO_MIME[dl] || di.type || "audio/mpeg");
-const dn = dk.cover ? await scaleTo(bytesToDataUrl(dk.cover.bytes, dk.cover.mime), 480).catch(() => null) : null;
-const dp = await audioLength(di);
-currentAudio = dm;
+const dh = await dg.arrayBuffer();
+const di = readId3(dh);
+const dj = dg.name.includes(".") ? dg.name.split(".").pop().toLowerCase() : "";
+const dk = bytesToDataUrl(new Uint8Array(dh), AUDIO_MIME[dj] || dg.type || "audio/mpeg");
+const dl = di.cover ? await scaleTo(bytesToDataUrl(di.cover.bytes, di.cover.mime), 480).catch(() => null) : null;
+const dm = await audioLength(dg);
+currentAudio = dk;
 currentAudioMeta = {
-name: di.name,
-title: dk.title || di.name.replace(/\.[^.]+$/, ""),
-artist: dk.artist || "",
-album: dk.album || "",
-year: dk.year || "",
-duration: dp,
-cover: dn
+name: dg.name,
+title: di.title || dg.name.replace(/\.[^.]+$/, ""),
+artist: di.artist || "",
+album: di.album || "",
+year: di.year || "",
+duration: dm,
+cover: dl
 };
 showAudioPreview(currentAudioMeta);
 errorMsg.textContent = "";
@@ -668,54 +668,54 @@ errorMsg.textContent = t("couldNotLoadMusic");
 }
 updateState();
 }
-function audioCardFor(dq) {
-const dr = safeMedia(dq.audio, "audio");
-if (!dr)
+function audioCardFor(dn) {
+const dp = safeMedia(dn.audio, "audio");
+if (!dp)
 return null;
-const ds = document.createElement("div");
-ds.className = "audioCard";
-const du = document.createElement("div");
-du.className = "audioCover";
-const dv = safeMedia(dq.audioCover, "image");
-if (dv) {
-const dw = document.createElement("img");
-dw.alt = t("coverOf") + (dq.audioTitle || t("thisTrack"));
-dw.src = dv;
-du.appendChild(dw);
+const dq = document.createElement("div");
+dq.className = "audioCard";
+const dr = document.createElement("div");
+dr.className = "audioCover";
+const ds = safeMedia(dn.audioCover, "image");
+if (ds) {
+const du = document.createElement("img");
+du.alt = t("coverOf") + (dn.audioTitle || t("thisTrack"));
+du.src = ds;
+dr.appendChild(du);
 }
 else {
-const dz = document.createElement("img");
-dz.alt = t("coverOf") + (dq.audioTitle || t("thisTrack"));
-audioPlaceholder().then((dA) => { dz.src = dA; });
-du.appendChild(dz);
+const dv = document.createElement("img");
+dv.alt = t("coverOf") + (dn.audioTitle || t("thisTrack"));
+audioPlaceholder().then((dw) => { dv.src = dw; });
+dr.appendChild(dv);
 }
-const dB = document.createElement("button");
-dB.type = "button";
-dB.className = "send-btn audioPlay";
-showAudioState(dB, false);
-dB.addEventListener("click", (dC) => {
-dC.stopPropagation();
-toggleTrack(dr, dB);
+const dz = document.createElement("button");
+dz.type = "button";
+dz.className = "send-btn audioPlay";
+showAudioState(dz, false);
+dz.addEventListener("click", (dA) => {
+dA.stopPropagation();
+toggleTrack(dp, dz);
 });
-du.appendChild(dB);
-const dD = document.createElement("div");
-dD.className = "audioMeta";
-const dE = [dq.audioArtist, dq.audioAlbum, dq.audioYear].filter(Boolean).join(", ");
-[[dq.audioTitle || dq.audioName || t("music"), "audioTitle"], [dE, "audioArtist"], [durationText(dq.audioDuration), "audioInfo"]].forEach(([dF, dG]) => {
-if (!dF)
+dr.appendChild(dz);
+const dB = document.createElement("div");
+dB.className = "audioMeta";
+const dC = [dn.audioArtist, dn.audioAlbum, dn.audioYear].filter(Boolean).join(", ");
+[[dn.audioTitle || dn.audioName || t("music"), "audioTitle"], [dC, "audioArtist"], [durationText(dn.audioDuration), "audioInfo"]].forEach(([dD, dE]) => {
+if (!dD)
 return;
-const dH = document.createElement("div");
-dH.className = dG;
-dH.textContent = dF;
-dD.appendChild(dH);
+const dF = document.createElement("div");
+dF.className = dE;
+dF.textContent = dD;
+dB.appendChild(dF);
 });
-ds.append(du, dD);
-return ds;
+dq.append(dr, dB);
+return dq;
 }
 let currentTrack = null;
-function showAudioState(dI, dJ) {
-dI.innerHTML = dJ ? AUDIO_ICON_PAUSE : AUDIO_ICON_PLAY;
-dI.setAttribute("aria-label", dJ ? t("pause") : t("play"));
+function showAudioState(dG, dH) {
+dG.innerHTML = dH ? AUDIO_ICON_PAUSE : AUDIO_ICON_PLAY;
+dG.setAttribute("aria-label", dH ? t("pause") : t("play"));
 }
 function stopAudioTrack() {
 if (!currentTrack)
@@ -724,340 +724,340 @@ currentTrack.audio.pause();
 showAudioState(currentTrack.button, false);
 currentTrack = null;
 }
-function toggleTrack(dK, dL) {
-if (!currentTrack || currentTrack.button !== dL) {
+function toggleTrack(dI, dJ) {
+if (!currentTrack || currentTrack.button !== dJ) {
 stopAudioTrack();
-const dM = new Audio(videoSrc(dK));
-dM.addEventListener("ended", () => showAudioState(dL, false));
-currentTrack = { audio: dM, button: dL };
+const dK = new Audio(videoSrc(dI));
+dK.addEventListener("ended", () => showAudioState(dJ, false));
+currentTrack = { audio: dK, button: dJ };
 }
-const dN = currentTrack.audio;
-if (dN.paused) {
-dN.play().then(() => showAudioState(dL, true)).catch(() => showAudioState(dL, false));
+const dL = currentTrack.audio;
+if (dL.paused) {
+dL.play().then(() => showAudioState(dJ, true)).catch(() => showAudioState(dJ, false));
 }
 else {
-dN.pause();
-showAudioState(dL, false);
+dL.pause();
+showAudioState(dJ, false);
 }
 }
 const SWIPE_REVEAL = 60;
-function makeSwipeable(dO, dP, dQ) {
-const dR = document.createElement("div");
-dR.className = "swipeWrap";
-const dS = document.createElement("button");
-dS.className = "trash-btn";
-dS.setAttribute("aria-label", t("deletePost"));
-dS.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>';
-dS.addEventListener("click", (dT) => { dT.stopPropagation(); dP(); });
-dO.classList.add("swipeCard");
-dR.appendChild(dS);
-dR.appendChild(dO);
-let dU = false, dV = 0, dW = 0, dX = 0, dY = false, dZ = 0, d_ = false;
-const d$ = (ea, eb) => {
-dO.style.transition = eb ? "transform 0.2s ease" : "none";
-dO.style.transform = "translateX(" + ea + "px)";
-dZ = ea;
+function makeSwipeable(dM, dN, dO) {
+const dP = document.createElement("div");
+dP.className = "swipeWrap";
+const dQ = document.createElement("button");
+dQ.className = "trash-btn";
+dQ.setAttribute("aria-label", t("deletePost"));
+dQ.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>';
+dQ.addEventListener("click", (dR) => { dR.stopPropagation(); dN(); });
+dM.classList.add("swipeCard");
+dP.appendChild(dQ);
+dP.appendChild(dM);
+let dS = false, dT = 0, dU = 0, dV = 0, dW = false, dX = 0, dY = false;
+const dZ = (d_, d$) => {
+dM.style.transition = d$ ? "transform 0.2s ease" : "none";
+dM.style.transform = "translateX(" + d_ + "px)";
+dX = d_;
 };
-dO.addEventListener("pointerdown", (ec) => {
-dV = ec.clientX;
-dW = ec.clientY;
-dX = dZ;
-dY = false;
-d_ = true;
-});
-dO.addEventListener("pointermove", (ed) => {
-if (!d_)
-return;
-const ee = ed.clientX - dV;
-const ef = ed.clientY - dW;
-if (!dY) {
-if (Math.abs(ef) > 8 && Math.abs(ef) >= Math.abs(ee)) {
-d_ = false;
-return;
-}
-if (Math.abs(ee) > 8) {
+dM.addEventListener("pointerdown", (ea) => {
+dT = ea.clientX;
+dU = ea.clientY;
+dV = dX;
+dW = false;
 dY = true;
-dO.setPointerCapture(ed.pointerId);
-}
-}
-if (dY)
-d$(Math.max(-SWIPE_REVEAL, Math.min(0, dX + ee)), false);
 });
-const eg = () => {
-d_ = false;
+dM.addEventListener("pointermove", (eb) => {
 if (!dY)
 return;
-dU = dZ < -SWIPE_REVEAL / 2;
-d$(dU ? -SWIPE_REVEAL : 0, true);
-};
-dO.addEventListener("pointerup", eg);
-dO.addEventListener("pointercancel", eg);
-dO.addEventListener("click", (eh) => {
-if (dY) {
-eh.stopPropagation();
+const ec = eb.clientX - dT;
+const ed = eb.clientY - dU;
+if (!dW) {
+if (Math.abs(ed) > 8 && Math.abs(ed) >= Math.abs(ec)) {
 dY = false;
 return;
 }
-if (dU) {
-eh.stopPropagation();
-dU = false;
-d$(0, true);
-return;
+if (Math.abs(ec) > 8) {
+dW = true;
+dM.setPointerCapture(eb.pointerId);
 }
-if (eh.target.closest && eh.target.closest("video"))
-return;
-dQ();
+}
+if (dW)
+dZ(Math.max(-SWIPE_REVEAL, Math.min(0, dV + ec)), false);
 });
-return dR;
+const ee = () => {
+dY = false;
+if (!dW)
+return;
+dS = dX < -SWIPE_REVEAL / 2;
+dZ(dS ? -SWIPE_REVEAL : 0, true);
+};
+dM.addEventListener("pointerup", ee);
+dM.addEventListener("pointercancel", ee);
+dM.addEventListener("click", (ef) => {
+if (dW) {
+ef.stopPropagation();
+dW = false;
+return;
 }
-function addInlineLainScript(ei, ej) {
-const ek = /(\|\|[^|\n]+\|\||\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|@[\p{L}\p{N}_]{1,32}|#[\p{L}\p{N}_]{1,32})/gu;
-let eo = 0;
-let ep;
-while ((ep = ek.exec(ej))) {
-const eq = ep[0];
-if (/^[@#]/.test(eq) && /[\p{L}\p{N}_.&\/]/u.test(ep.index > 0 ? ej.charAt(ep.index - 1) : ""))
+if (dS) {
+ef.stopPropagation();
+dS = false;
+dZ(0, true);
+return;
+}
+if (ef.target.closest && ef.target.closest("video"))
+return;
+dO();
+});
+return dP;
+}
+function addInlineLainScript(eg, eh) {
+const ei = /(\|\|[^|\n]+\|\||\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|@[\p{L}\p{N}_]{1,32}|#[\p{L}\p{N}_]{1,32})/gu;
+let ej = 0;
+let ek;
+while ((ek = ei.exec(eh))) {
+const eo = ek[0];
+if (/^[@#]/.test(eo) && /[\p{L}\p{N}_.&\/]/u.test(ek.index > 0 ? eh.charAt(ek.index - 1) : ""))
 continue;
-if (ep.index > eo)
-ei.appendChild(document.createTextNode(ej.slice(eo, ep.index)));
-let er;
-if (eq.startsWith("||")) {
-er = document.createElement("span");
-er.className = "spoiler";
-er.textContent = eq.slice(2, -2);
-er.addEventListener("click", (et) => {
-et.stopPropagation();
-er.classList.toggle("revealed");
+if (ek.index > ej)
+eg.appendChild(document.createTextNode(eh.slice(ej, ek.index)));
+let ep;
+if (eo.startsWith("||")) {
+ep = document.createElement("span");
+ep.className = "spoiler";
+ep.textContent = eo.slice(2, -2);
+ep.addEventListener("click", (eq) => {
+eq.stopPropagation();
+ep.classList.toggle("revealed");
 });
 }
-else if (eq.startsWith("**")) {
-er = document.createElement("strong");
-er.textContent = eq.slice(2, -2);
+else if (eo.startsWith("**")) {
+ep = document.createElement("strong");
+ep.textContent = eo.slice(2, -2);
 }
-else if (eq.startsWith("~~")) {
-er = document.createElement("s");
-er.textContent = eq.slice(2, -2);
+else if (eo.startsWith("~~")) {
+ep = document.createElement("s");
+ep.textContent = eo.slice(2, -2);
 }
-else if (eq.startsWith("{{")) {
-er = document.createElement("code");
-er.textContent = eq.slice(2, -2);
+else if (eo.startsWith("{{")) {
+ep = document.createElement("code");
+ep.textContent = eo.slice(2, -2);
 }
-else if (eq.startsWith("[")) {
-const eu = eq.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
-er = document.createElement("a");
-er.href = eu[2];
-er.target = "_blank";
-er.rel = "noopener noreferrer";
-er.textContent = eu[1];
-er.addEventListener("click", (ew) => ew.stopPropagation());
+else if (eo.startsWith("[")) {
+const er = eo.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+ep = document.createElement("a");
+ep.href = er[2];
+ep.target = "_blank";
+ep.rel = "noopener noreferrer";
+ep.textContent = er[1];
+ep.addEventListener("click", (et) => et.stopPropagation());
 }
-else if (eq.startsWith("@") || eq.startsWith("#")) {
-er = document.createElement("a");
-er.href = "#";
-er.className = eq.startsWith("@") ? "mention" : "hashtag";
-er.textContent = eq;
-er.addEventListener("click", (ex) => {
-ex.preventDefault();
-ex.stopPropagation();
-openTagPage(eq[0], eq.slice(1));
+else if (eo.startsWith("@") || eo.startsWith("#")) {
+ep = document.createElement("a");
+ep.href = "#";
+ep.className = eo.startsWith("@") ? "mention" : "hashtag";
+ep.textContent = eo;
+ep.addEventListener("click", (eu) => {
+eu.preventDefault();
+eu.stopPropagation();
+openTagPage(eo[0], eo.slice(1));
 });
 }
 else {
-er = document.createElement("em");
-er.textContent = eq.slice(1, -1);
+ep = document.createElement("em");
+ep.textContent = eo.slice(1, -1);
 }
-ei.appendChild(er);
-eo = ep.index + eq.length;
+eg.appendChild(ep);
+ej = ek.index + eo.length;
 }
-if (eo < ej.length)
-ei.appendChild(document.createTextNode(ej.slice(eo)));
+if (ej < eh.length)
+eg.appendChild(document.createTextNode(eh.slice(ej)));
 }
 const CAPSULE_RE = /^\[capsule (\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?\]\n?/;
 let nextCapsuleAt = 0;
-function capsuleOf(ey) {
-const ez = CAPSULE_RE.exec(ey || "");
-if (!ez)
+function capsuleOf(ew) {
+const ex = CAPSULE_RE.exec(ew || "");
+if (!ex)
 return null;
-const eA = +ez[2], eB = +ez[3];
-const eC = new Date(+ez[1], eA - 1, eB, ez[4] ? +ez[4] : 0, ez[5] ? +ez[5] : 0);
-if (eC.getMonth() !== eA - 1 || eC.getDate() !== eB)
+const ey = +ex[2], ez = +ex[3];
+const eA = new Date(+ex[1], ey - 1, ez, ex[4] ? +ex[4] : 0, ex[5] ? +ex[5] : 0);
+if (eA.getMonth() !== ey - 1 || eA.getDate() !== ez)
 return null;
-return { opens: eC, hasTime: !!ez[4], body: ey.slice(ez[0].length) };
+return { opens: eA, hasTime: !!ex[4], body: ew.slice(ex[0].length) };
 }
-function capsuleLocked(eD) {
-const eE = capsuleOf(eD);
-return !!eE && (Date.now() < eE.opens.getTime() || isSealed(eD));
+function capsuleLocked(eB) {
+const eC = capsuleOf(eB);
+return !!eC && (Date.now() < eC.opens.getTime() || isSealed(eB));
 }
 const SEAL_MARK = "\u2063sealed1:";
 let capsuleKeyPromise = null;
 function openKeyDb() {
-return new Promise((eF, eG) => {
-const eH = indexedDB.open("wiredKeys", 1);
-eH.onupgradeneeded = () => eH.result.createObjectStore("keys");
-eH.onsuccess = () => eF(eH.result);
-eH.onerror = () => eG(eH.error);
+return new Promise((eD, eE) => {
+const eF = indexedDB.open("wiredKeys", 1);
+eF.onupgradeneeded = () => eF.result.createObjectStore("keys");
+eF.onsuccess = () => eD(eF.result);
+eF.onerror = () => eE(eF.error);
 });
 }
 function capsuleKey() {
 if (!capsuleKeyPromise) {
 capsuleKeyPromise = (async () => {
-const eI = await openKeyDb();
-const eJ = await new Promise((eK, eL) => {
-const eM = eI.transaction("keys").objectStore("keys").get("capsule");
-eM.onsuccess = () => eK(eM.result);
-eM.onerror = () => eL(eM.error);
+const eG = await openKeyDb();
+const eH = await new Promise((eI, eJ) => {
+const eK = eG.transaction("keys").objectStore("keys").get("capsule");
+eK.onsuccess = () => eI(eK.result);
+eK.onerror = () => eJ(eK.error);
 });
-if (eJ)
-return eJ;
-const eN = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-await new Promise((eO, eP) => {
-const eQ = eI.transaction("keys", "readwrite");
-eQ.objectStore("keys").put(eN, "capsule");
-eQ.oncomplete = () => eO();
-eQ.onerror = () => eP(eQ.error);
+if (eH)
+return eH;
+const eL = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+await new Promise((eM, eN) => {
+const eO = eG.transaction("keys", "readwrite");
+eO.objectStore("keys").put(eL, "capsule");
+eO.oncomplete = () => eM();
+eO.onerror = () => eN(eO.error);
 });
-return eN;
-})().catch((eR) => { capsuleKeyPromise = null; throw eR; });
+return eL;
+})().catch((eP) => { capsuleKeyPromise = null; throw eP; });
 }
 return capsuleKeyPromise;
 }
-function bytesToB64(eS) {
-let eT = "";
-for (const eU of eS)
-eT += String.fromCharCode(eU);
-return btoa(eT);
+function bytesToB64(eQ) {
+let eR = "";
+for (const eS of eQ)
+eR += String.fromCharCode(eS);
+return btoa(eR);
 }
-function b64ToBytes(eV) {
-return Uint8Array.from(atob(eV), (eW) => eW.charCodeAt(0));
+function b64ToBytes(eT) {
+return Uint8Array.from(atob(eT), (eU) => eU.charCodeAt(0));
 }
-function isSealed(eX) {
+function isSealed(eV) {
+const eW = CAPSULE_RE.exec(eV || "");
+return !!eW && eW[0].endsWith("\n") && eV.slice(eW[0].length).startsWith(SEAL_MARK);
+}
+async function sealText(eX) {
 const eY = CAPSULE_RE.exec(eX || "");
-return !!eY && eY[0].endsWith("\n") && eX.slice(eY[0].length).startsWith(SEAL_MARK);
+if (!eY || !eY[0].endsWith("\n") || isSealed(eX))
+return eX;
+const eZ = eY[0].slice(0, -1);
+const e_ = await capsuleKey();
+const e$ = crypto.getRandomValues(new Uint8Array(12));
+const fa = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: e$, additionalData: new TextEncoder().encode(eZ), tagLength: 128 }, e_, new TextEncoder().encode(eX.slice(eY[0].length))));
+const fb = new Uint8Array(12 + fa.length);
+fb.set(e$, 0);
+fb.set(fa, 12);
+return eZ + "\n" + SEAL_MARK + bytesToB64(fb);
 }
-async function sealText(eZ) {
-const e_ = CAPSULE_RE.exec(eZ || "");
-if (!e_ || !e_[0].endsWith("\n") || isSealed(eZ))
-return eZ;
-const e$ = e_[0].slice(0, -1);
-const fa = await capsuleKey();
-const fb = crypto.getRandomValues(new Uint8Array(12));
-const fc = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: fb, additionalData: new TextEncoder().encode(e$), tagLength: 128 }, fa, new TextEncoder().encode(eZ.slice(e_[0].length))));
-const fd = new Uint8Array(12 + fc.length);
-fd.set(fb, 0);
-fd.set(fc, 12);
-return e$ + "\n" + SEAL_MARK + bytesToB64(fd);
-}
-async function openText(fe) {
-if (!isSealed(fe))
-return fe;
-const ff = CAPSULE_RE.exec(fe);
-const fg = ff[0].slice(0, -1);
+async function openText(fc) {
+if (!isSealed(fc))
+return fc;
+const fd = CAPSULE_RE.exec(fc);
+const fe = fd[0].slice(0, -1);
 try {
-const fh = await capsuleKey();
-const fi = b64ToBytes(fe.slice(ff[0].length + SEAL_MARK.length));
-const fj = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fi.subarray(0, 12), additionalData: new TextEncoder().encode(fg), tagLength: 128 }, fh, fi.subarray(12));
-return fg + "\n" + new TextDecoder().decode(fj);
+const ff = await capsuleKey();
+const fg = b64ToBytes(fc.slice(fd[0].length + SEAL_MARK.length));
+const fh = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fg.subarray(0, 12), additionalData: new TextEncoder().encode(fe), tagLength: 128 }, ff, fg.subarray(12));
+return fe + "\n" + new TextDecoder().decode(fh);
 }
 catch {
-return fe;
+return fc;
 }
 }
-async function openPosts(fk) {
-return Promise.all(fk.map(async (fl) => (fl.text ? Object.assign({}, fl, { text: await openText(fl.text) }) : fl)));
+async function openPosts(fi) {
+return Promise.all(fi.map(async (fj) => (fj.text ? Object.assign({}, fj, { text: await openText(fj.text) }) : fj)));
 }
-async function sealPosts(fm) {
+async function sealPosts(fk) {
 try {
-return await Promise.all(fm.map(async (fo) => (fo.text && capsuleOf(fo.text) ? Object.assign({}, fo, { text: await sealText(fo.text) }) : fo)));
+return await Promise.all(fk.map(async (fl) => (fl.text && capsuleOf(fl.text) ? Object.assign({}, fl, { text: await sealText(fl.text) }) : fl)));
 }
 catch {
 throw new Error("seal");
 }
 }
-function visibleText(fp) {
-const fq = capsuleOf(fp);
-return fq ? fq.body : (fp || "");
+function visibleText(fm) {
+const fo = capsuleOf(fm);
+return fo ? fo.body : (fm || "");
 }
-function tagsOf(fs, ft) {
-const fu = ft === "@" ? /(?:^|[^\p{L}\p{N}_.&\/])@([\p{L}\p{N}_]{1,32})/gu : /(?:^|[^\p{L}\p{N}_.&\/])#([\p{L}\p{N}_]{1,32})/gu;
-return [...fs.matchAll(fu)].map((fv) => fv[1].toLowerCase());
+function tagsOf(fp, fq) {
+const fs = fq === "@" ? /(?:^|[^\p{L}\p{N}_.&\/])@([\p{L}\p{N}_]{1,32})/gu : /(?:^|[^\p{L}\p{N}_.&\/])#([\p{L}\p{N}_]{1,32})/gu;
+return [...fp.matchAll(fs)].map((ft) => ft[1].toLowerCase());
 }
-function openTagPage(fw, fx) {
-const fy = fx.toLowerCase();
-document.querySelectorAll(".codeFull").forEach((fz) => fz.remove());
-const fA = loadEntries().filter((fB) => fB.text && !capsuleLocked(fB.text) && tagsOf(visibleText(fB.text), fw).includes(fy)).reverse();
+function openTagPage(fu, fv) {
+const fw = fv.toLowerCase();
+document.querySelectorAll(".codeFull").forEach((fx) => fx.remove());
+const fy = loadEntries().filter((fz) => fz.text && !capsuleLocked(fz.text) && tagsOf(visibleText(fz.text), fu).includes(fw)).reverse();
+const fA = document.createElement("div");
+fA.className = "mentionPage";
+const fB = document.createElement("div");
+fB.className = "scriptFileTitle";
+fB.textContent = fu + fv + " \u00B7 " + fy.length + (fy.length === 1 ? t("postOne") : t("postMany"));
+fA.appendChild(fB);
+if (fy.length === 0) {
 const fC = document.createElement("div");
-fC.className = "mentionPage";
-const fD = document.createElement("div");
-fD.className = "scriptFileTitle";
-fD.textContent = fw + fx + " \u00B7 " + fA.length + (fA.length === 1 ? t("postOne") : t("postMany"));
-fC.appendChild(fD);
-if (fA.length === 0) {
+fC.className = "scriptsEmpty";
+fC.textContent = t("noPostsWith").replace("{x}", fu + fv);
+fA.appendChild(fC);
+}
+for (const fD of fy) {
 const fE = document.createElement("div");
-fE.className = "scriptsEmpty";
-fE.textContent = t("noPostsWith").replace("{x}", fw + fx);
-fC.appendChild(fE);
-}
-for (const fF of fA) {
+fE.className = "mentionPost";
+const fF = document.createElement("div");
+fF.className = "time";
+fF.textContent = timeOnScreen(fD.time) + (fD.edited ? " \u00B7 " + t("editedMark") : "");
 const fG = document.createElement("div");
-fG.className = "mentionPost";
-const fH = document.createElement("div");
-fH.className = "time";
-fH.textContent = timeOnScreen(fF.time) + (fF.edited ? " \u00B7 " + t("editedMark") : "");
-const fI = document.createElement("div");
-fI.className = "text";
-renderLainScript(fI, visibleText(fF.text));
-fG.append(fH, fI);
-fC.appendChild(fG);
+fG.className = "text";
+renderLainScript(fG, visibleText(fD.text));
+fE.append(fF, fG);
+fA.appendChild(fE);
 }
-openFullPanel(fC);
+openFullPanel(fA);
 }
 const CODE_KEYWORDS = new Set(["auto", "break", "case", "char", "const", "continue", "default", "do", "double", "else", "enum", "extern", "float", "for", "goto", "if", "int", "long", "register", "return", "short", "signed", "sizeof", "static", "struct", "switch", "typedef", "union", "unsigned", "void", "volatile", "while", "bool", "true", "false", "NULL", "then", "elsif", "end", "when", "otherwise", "to", "downto", "repeat", "until", "func", "let", "var", "constant", "integer", "bits", "boolean", "enumeration", "record", "array", "type", "of", "in", "and", "or", "not", "assert", "TRUE", "FALSE", "DIV", "MOD", "EOR", "UNDEFINED", "UNPREDICTABLE", "IMPLEMENTATION_DEFINED", "SEE"]);
 const CODE_TOKEN = /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|^[ \t]*#[^\n]*|\b\d+(?:\.\d+)?\b|[A-Za-z_]\w*|[\s\S]/gm;
-function addSpan(fJ, fK, fL) {
-const fM = document.createElement("span");
-fM.className = fK;
-fM.textContent = fL;
-fJ.appendChild(fM);
+function addSpan(fH, fI, fJ) {
+const fK = document.createElement("span");
+fK.className = fI;
+fK.textContent = fJ;
+fH.appendChild(fK);
 }
-function highlightCode(fN, fO) {
+function highlightCode(fL, fM) {
 CODE_TOKEN.lastIndex = 0;
-let fP;
-while ((fP = CODE_TOKEN.exec(fO)) !== null) {
-const fQ = fP[0];
-const fR = fO.slice(CODE_TOKEN.lastIndex).match(/^[ \t]*(.)/);
-if (fQ.startsWith("//") || fQ.startsWith("/*")) {
-addSpan(fN, "token comment", fQ);
+let fN;
+while ((fN = CODE_TOKEN.exec(fM)) !== null) {
+const fO = fN[0];
+const fP = fM.slice(CODE_TOKEN.lastIndex).match(/^[ \t]*(.)/);
+if (fO.startsWith("//") || fO.startsWith("/*")) {
+addSpan(fL, "token comment", fO);
 }
-else if (fQ[0] === '"' || fQ[0] === "'") {
-const fS = fQ.split(/(\\.)/);
-fS.forEach(fT => {
+else if (fO[0] === '"' || fO[0] === "'") {
+const fQ = fO.split(/(\\.)/);
+fQ.forEach(fR => {
+if (!fR)
+return;
+addSpan(fL, fR.startsWith("\\") ? "token regex" : "token string", fR);
+});
+}
+else if (fO[0] === "#" || /^[ \t]+#/.test(fO)) {
+const fS = fO.match(/^([ \t]*#[ \t]*\w*)([\s\S]*)$/);
+addSpan(fL, "token keyword", fS[1]);
+fS[2].split(/(<[^>\n]*>|"[^"\n]*")/).forEach(fT => {
 if (!fT)
 return;
-addSpan(fN, fT.startsWith("\\") ? "token regex" : "token string", fT);
+addSpan(fL, /^[<"]/.test(fT) ? "token string" : "", fT);
 });
 }
-else if (fQ[0] === "#" || /^[ \t]+#/.test(fQ)) {
-const fU = fQ.match(/^([ \t]*#[ \t]*\w*)([\s\S]*)$/);
-addSpan(fN, "token keyword", fU[1]);
-fU[2].split(/(<[^>\n]*>|"[^"\n]*")/).forEach(fV => {
-if (!fV)
-return;
-addSpan(fN, /^[<"]/.test(fV) ? "token string" : "", fV);
-});
+else if (/^\d/.test(fO)) {
+addSpan(fL, "token number", fO);
 }
-else if (/^\d/.test(fQ)) {
-addSpan(fN, "token number", fQ);
-}
-else if (/^[A-Za-z_]/.test(fQ)) {
-if (CODE_KEYWORDS.has(fQ))
-addSpan(fN, "token keyword", fQ);
-else if (fR && fR[1] === "(")
-addSpan(fN, "token function", fQ);
+else if (/^[A-Za-z_]/.test(fO)) {
+if (CODE_KEYWORDS.has(fO))
+addSpan(fL, "token keyword", fO);
+else if (fP && fP[1] === "(")
+addSpan(fL, "token function", fO);
 else
-fN.appendChild(document.createTextNode(fQ));
+fL.appendChild(document.createTextNode(fO));
 }
 else {
-fN.appendChild(document.createTextNode(fQ));
+fL.appendChild(document.createTextNode(fO));
 }
 }
 }
@@ -1066,644 +1066,645 @@ const CODE_ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 const CODE_ICON_FULL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M10 20H4v-6"/><path d="M20 4l-6 6"/><path d="M4 20l6-6"/></svg>';
 const CODE_ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
 const CODE_ICON_BACK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>';
-function codeBox(fW, fX) {
-const fY = document.createElement("div");
-fY.className = "md-codeBox";
-const fZ = document.createElement("div");
-fZ.className = "md-codeHead";
-const f_ = document.createElement("span");
-f_.textContent = t("codeWord");
-const f$ = document.createElement("span");
-f$.className = "md-codeTools";
-const ga = document.createElement("button");
-ga.type = "button";
-ga.setAttribute("aria-label", t("copyCode"));
-ga.innerHTML = CODE_ICON_COPY;
-const gb = document.createElement("button");
-gb.type = "button";
-gb.setAttribute("aria-label", t("showCodeFull"));
-gb.innerHTML = CODE_ICON_FULL;
-f$.append(ga, gb);
+function codeBox(fU, fV) {
+const fW = document.createElement("div");
+fW.className = "md-codeBox";
+const fX = document.createElement("div");
+fX.className = "md-codeHead";
+const fY = document.createElement("span");
+fY.textContent = t("codeWord");
+const fZ = document.createElement("span");
+fZ.className = "md-codeTools";
+const f_ = document.createElement("button");
+f_.type = "button";
+f_.setAttribute("aria-label", t("copyCode"));
+f_.innerHTML = CODE_ICON_COPY;
+const f$ = document.createElement("button");
+f$.type = "button";
+f$.setAttribute("aria-label", t("showCodeFull"));
+f$.innerHTML = CODE_ICON_FULL;
 fZ.append(f_, f$);
-fY.append(fZ, fW);
-ga.addEventListener("click", async (gc) => {
-gc.stopPropagation();
+fX.append(fY, fZ);
+fW.append(fX, fU);
+f_.addEventListener("click", async (ga) => {
+ga.stopPropagation();
 try {
-await navigator.clipboard.writeText(fX.textContent);
-f_.textContent = t("copied");
-setTimeout(() => { f_.textContent = t("codeWord"); }, 1500);
+await navigator.clipboard.writeText(fV.textContent);
+fY.textContent = t("copied");
+setTimeout(() => { fY.textContent = t("codeWord"); }, 1500);
 }
 catch { }
 });
-gb.addEventListener("click", (gd) => {
-gd.stopPropagation();
-openCodeFull(fX);
+f$.addEventListener("click", (gb) => {
+gb.stopPropagation();
+openCodeFull(fV);
 });
-return fY;
+return fW;
 }
-function openCodeFull(ge) {
-const gf = document.createElement("div");
-gf.className = "md-codeBox";
-const gg = document.createElement("div");
-gg.className = "md-codeHead";
-const gh = document.createElement("span");
-gh.textContent = t("codeWord");
-const gi = document.createElement("span");
-gi.className = "md-codeTools";
-const gj = document.createElement("button");
-gj.type = "button";
-gj.setAttribute("aria-label", t("copyCode"));
-gj.innerHTML = CODE_ICON_COPY;
-gj.addEventListener("click", async () => {
+function openCodeFull(gc) {
+const gd = document.createElement("div");
+gd.className = "md-codeBox";
+const ge = document.createElement("div");
+ge.className = "md-codeHead";
+const gf = document.createElement("span");
+gf.textContent = t("codeWord");
+const gg = document.createElement("span");
+gg.className = "md-codeTools";
+const gh = document.createElement("button");
+gh.type = "button";
+gh.setAttribute("aria-label", t("copyCode"));
+gh.innerHTML = CODE_ICON_COPY;
+gh.addEventListener("click", async () => {
 try {
-await navigator.clipboard.writeText(ge.textContent);
-gh.textContent = t("copied");
-setTimeout(() => { gh.textContent = t("codeWord"); }, 1500);
+await navigator.clipboard.writeText(gc.textContent);
+gf.textContent = t("copied");
+setTimeout(() => { gf.textContent = t("codeWord"); }, 1500);
 }
 catch { }
 });
-gi.appendChild(gj);
-gg.append(gh, gi);
-const gk = document.createElement("pre");
-gk.className = "md-code language-arm codeFullText";
-gk.appendChild(ge.cloneNode(true));
-gf.append(gg, gk);
-openFullPanel(gf);
+gg.appendChild(gh);
+ge.append(gf, gg);
+const gi = document.createElement("pre");
+gi.className = "md-code language-arm codeFullText";
+gi.appendChild(gc.cloneNode(true));
+gd.append(ge, gi);
+openFullPanel(gd);
 }
-function openFullPanel(gl) {
-const gm = document.createElement("div");
-gm.className = "codeFull";
-const gn = document.createElement("button");
-gn.type = "button";
-gn.className = "plus-btn";
-gn.setAttribute("aria-label", t("close"));
-gn.innerHTML = CODE_ICON_BACK;
-gm.append(gn, gl);
-gn.addEventListener("click", (go) => { go.stopPropagation(); gm.remove(); });
-document.body.appendChild(gm);
+function openFullPanel(gj) {
+const gk = document.createElement("div");
+gk.className = "codeFull";
+const gl = document.createElement("button");
+gl.type = "button";
+gl.className = "plus-btn";
+gl.setAttribute("aria-label", t("close"));
+gl.innerHTML = CODE_ICON_BACK;
+gk.append(gl, gj);
+gl.addEventListener("click", (gm) => { gm.stopPropagation(); gk.remove(); });
+document.body.appendChild(gk);
 }
-function pngBlobOf(gp) {
-return new Promise((gq, gr) => {
-const gs = new Image();
-gs.onload = () => {
-const gt = document.createElement("canvas");
-gt.width = gs.naturalWidth;
-gt.height = gs.naturalHeight;
-gt.getContext("2d").drawImage(gs, 0, 0);
-gt.toBlob((gu) => (gu ? gq(gu) : gr(new Error("no image"))), "image/png");
+function pngBlobOf(gn) {
+return new Promise((go, gp) => {
+const gq = new Image();
+gq.onload = () => {
+const gr = document.createElement("canvas");
+gr.width = gq.naturalWidth;
+gr.height = gq.naturalHeight;
+gr.getContext("2d").drawImage(gq, 0, 0);
+gr.toBlob((gs) => (gs ? go(gs) : gp(new Error("no image"))), "image/png");
 };
-gs.onerror = gr;
-gs.src = gp;
+gq.onerror = gp;
+gq.src = gn;
 });
 }
-async function shareVideo(gv) {
-const gw = await (await fetch(gv)).blob();
-const gx = new File([gw], "wired-video.mp4", { type: gw.type || "video/mp4" });
-if (navigator.canShare && navigator.canShare({ files: [gx] })) {
-await navigator.share({ files: [gx], title: "Wired video" });
+async function shareVideo(gt) {
+const gu = await (await fetch(gt)).blob();
+const gv = new File([gu], "wired-video.mp4", { type: gu.type || "video/mp4" });
+if (navigator.canShare && navigator.canShare({ files: [gv] })) {
+await navigator.share({ files: [gv], title: "Wired video" });
 }
 }
-async function shareOrDownload(gy) {
-if (navigator.canShare && navigator.canShare({ files: [gy] })) {
+async function shareOrDownload(gw) {
+if (navigator.canShare && navigator.canShare({ files: [gw] })) {
 try {
-await navigator.share({ files: [gy], title: gy.name });
+await navigator.share({ files: [gw], title: gw.name });
 return;
 }
-catch (gz) {
-if (gz && gz.name === "AbortError")
+catch (gx) {
+if (gx && gx.name === "AbortError")
 return;
 }
 }
-const gA = URL.createObjectURL(gy);
-const gB = document.createElement("a");
-gB.href = gA;
-gB.download = gy.name;
-document.body.appendChild(gB);
-gB.click();
-gB.remove();
-setTimeout(() => URL.revokeObjectURL(gA), 1000);
+const gy = URL.createObjectURL(gw);
+const gz = document.createElement("a");
+gz.href = gy;
+gz.download = gw.name;
+document.body.appendChild(gz);
+gz.click();
+gz.remove();
+setTimeout(() => URL.revokeObjectURL(gy), 1000);
 }
-async function downloadTextFile(gC) {
+async function downloadTextFile(gA) {
 try {
-let gD = gC.ls || null;
-let gE = gD ? await LainDB.get(gD, "scripts") : undefined;
-if (typeof gE === "string") {
-gE = await openText(gE);
-if (isSealed(gE))
+let gB = gA.ls || null;
+let gC = gB ? await LainDB.get(gB, "scripts") : undefined;
+if (typeof gC === "string") {
+gC = await openText(gC);
+if (isSealed(gC))
 return;
 }
 else {
-gD = lsNameNow();
-gE = gC.text;
-await LainDB.put(gD, await sealText(gE), "scripts");
-const gF = loadEntries();
-const gG = gF.findIndex((gH) => gH.time === gC.time && gH.text === gC.text && !gH.photo && !gH.video && !gH.pdf);
-if (gG >= 0) {
-gF[gG].ls = gD;
-saveEntries(gF);
+gB = lsNameNow();
+gC = gA.text;
+await LainDB.put(gB, await sealText(gC), "scripts");
+const gD = loadEntries();
+const gE = gD.findIndex((gF) => gF.time === gA.time && gF.text === gA.text && !gF.photo && !gF.video && !gF.pdf);
+if (gE >= 0) {
+gD[gE].ls = gB;
+saveEntries(gD);
 }
 }
-await shareOrDownload(new File([gE], gD, { type: "text/plain" }));
+await shareOrDownload(new File([gC], gB, { type: "text/plain" }));
 }
 catch {
 errorMsg.textContent = t("couldNotDownload");
 }
 }
-function postMediaFile(gI) {
-const gJ = safeMedia(gI.photo, "image");
+function postMediaFile(gG) {
+const gH = safeMedia(gG.photo, "image");
+if (gH)
+return { src: gH, name: "picture" + extOf(gH, ".jpg"), label: "picture" };
+const gI = safeMedia(gG.video, "video");
+if (gI)
+return { src: gI, name: "video" + extOf(gI, ".mp4"), label: "video" };
+const gJ = safePdf(gG.pdf);
 if (gJ)
-return { src: gJ, name: "picture" + extOf(gJ, ".jpg"), label: "picture" };
-const gK = safeMedia(gI.video, "video");
+return { src: gJ, name: gG.pdfName || "document.pdf", label: "PDF" };
+const gK = safeMedia(gG.audio, "audio");
 if (gK)
-return { src: gK, name: "video" + extOf(gK, ".mp4"), label: "video" };
-const gL = safePdf(gI.pdf);
-if (gL)
-return { src: gL, name: gI.pdfName || "document.pdf", label: "PDF" };
-const gM = safeMedia(gI.audio, "audio");
-if (gM)
-return { src: gM, name: gI.audioName || "music" + extOf(gM, ".mp3"), label: "music" };
+return { src: gK, name: gG.audioName || "music" + extOf(gK, ".mp3"), label: "music" };
 return null;
 }
-function fileOfMedia(gN, gO) {
-const gP = mediaInfo.has(gN) ? mediaInfo.get(gN).blob : dataUrlToBlob(gN);
-return new File([gP], gO, { type: mimeOf(gN) });
+function fileOfMedia(gL, gM) {
+const gN = mediaInfo.has(gL) ? mediaInfo.get(gL).blob : dataUrlToBlob(gL);
+return new File([gN], gM, { type: mimeOf(gL) });
 }
-function sharePost(gQ) {
+function sharePost(gO) {
 if (!navigator.share) {
 errorMsg.textContent = t("sharingNotSupported");
 return;
 }
-const gR = {};
-if (gQ.text)
-gR.text = gQ.text;
-const gS = postMediaFile(gQ);
-if (gS) {
-let gT = null;
+const gP = {};
+if (gO.text)
+gP.text = gO.text;
+const gQ = postMediaFile(gO);
+if (gQ) {
+let gR = null;
 try {
-gT = fileOfMedia(gS.src, gS.name);
+gR = fileOfMedia(gQ.src, gQ.name);
 }
 catch {
-gT = null;
+gR = null;
 }
-if (gT && navigator.canShare && navigator.canShare({ files: [gT] }))
-gR.files = [gT];
+if (gR && navigator.canShare && navigator.canShare({ files: [gR] }))
+gP.files = [gR];
 else
 errorMsg.textContent = t("cannotShareFile");
 }
-if (!gR.text && !gR.files)
+if (!gP.text && !gP.files)
 return;
 try {
-navigator.share(gR).catch(() => { });
+navigator.share(gP).catch(() => { });
 }
 catch {
 errorMsg.textContent = t("sharingNotSupported");
 }
 }
-function downloadMediaFile(gU, gV) {
-let gW;
+function downloadMediaFile(gS, gT) {
+let gU;
 try {
-gW = fileOfMedia(gU, gV);
+gU = fileOfMedia(gS, gT);
 }
 catch {
 errorMsg.textContent = t("couldNotSaveFile");
 return;
 }
-shareOrDownload(gW).catch(() => { errorMsg.textContent = t("couldNotSaveFile"); });
+shareOrDownload(gU).catch(() => { errorMsg.textContent = t("couldNotSaveFile"); });
 }
-function userPostHeader(gX) {
-const gY = document.createDocumentFragment();
-const gZ = safeMedia(gX.photo, "image");
-const g_ = safeMedia(gX.video, "video");
-const g$ = safePdf(gX.pdf);
-const ha = safeMedia(gX.audio, "audio");
-const hb = document.createElement("div");
-hb.className = "userPostHeader";
-const hc = timeOnScreen(gX.time) + (gX.edited ? " \u00B7 " + t("editedMark") : "");
-const hd = document.createElement("span");
-hd.className = "time";
-hd.textContent = hc;
-hb.appendChild(hd);
-if (gX.text || gZ || g_ || g$ || ha) {
-const he = document.createElement("span");
-he.className = "md-codeTools";
+function userPostHeader(gV) {
+const gW = document.createDocumentFragment();
+const gX = safeMedia(gV.photo, "image");
+const gY = safeMedia(gV.video, "video");
+const gZ = safePdf(gV.pdf);
+const g_ = safeMedia(gV.audio, "audio");
+const g$ = document.createElement("div");
+g$.className = "userPostHeader";
+const ha = timeOnScreen(gV.time) + (gV.edited ? " \u00B7 " + t("editedMark") : "");
+const hb = document.createElement("span");
+hb.className = "time";
+hb.textContent = ha;
+g$.appendChild(hb);
+if (gV.text || gX || gY || gZ || g_) {
+const hc = document.createElement("span");
+hc.className = "md-codeTools";
+const hd = document.createElement("button");
+hd.type = "button";
+hd.setAttribute("aria-label", gV.text ? t("copyPost") : gX ? t("copyPicture") : gY ? t("shareVideo") : g_ ? t("shareMusic") : t("sharePdf"));
+hd.innerHTML = CODE_ICON_COPY;
+const he = document.createElement("button");
+he.type = "button";
+he.setAttribute("aria-label", t("showPostFull"));
+he.innerHTML = CODE_ICON_FULL;
 const hf = document.createElement("button");
 hf.type = "button";
-hf.setAttribute("aria-label", gX.text ? t("copyPost") : gZ ? t("copyPicture") : g_ ? t("shareVideo") : ha ? t("shareMusic") : t("sharePdf"));
-hf.innerHTML = CODE_ICON_COPY;
-const hg = document.createElement("button");
-hg.type = "button";
-hg.setAttribute("aria-label", t("showPostFull"));
-hg.innerHTML = CODE_ICON_FULL;
-const hh = document.createElement("button");
-hh.type = "button";
-hh.setAttribute("aria-label", t("sharePost"));
-hh.innerHTML = CODE_ICON_SHARE;
-hh.addEventListener("click", (hi) => {
-hi.stopPropagation();
-sharePost(gX);
+hf.setAttribute("aria-label", t("sharePost"));
+hf.innerHTML = CODE_ICON_SHARE;
+hf.addEventListener("click", (hg) => {
+hg.stopPropagation();
+sharePost(gV);
 });
-let hj = null;
-const hk = postMediaFile(gX);
-if (hk || gX.text) {
-hj = document.createElement("button");
-hj.type = "button";
-hj.setAttribute("aria-label", hk ? t("downloadWord") + hk.label : t("downloadText"));
-hj.innerHTML = CODE_ICON_DOWNLOAD;
-hj.addEventListener("click", (hl) => {
-hl.stopPropagation();
-if (hk)
-downloadMediaFile(hk.src, hk.name);
+let hh = null;
+const hi = postMediaFile(gV);
+if (hi || gV.text) {
+hh = document.createElement("button");
+hh.type = "button";
+hh.setAttribute("aria-label", hi ? t("downloadWord") + hi.label : t("downloadText"));
+hh.innerHTML = CODE_ICON_DOWNLOAD;
+hh.addEventListener("click", (hj) => {
+hj.stopPropagation();
+if (hi)
+downloadMediaFile(hi.src, hi.name);
 else
-downloadTextFile(gX);
+downloadTextFile(gV);
 });
 }
-const hn = () => {
-hd.textContent = t("copied");
-setTimeout(() => { hd.textContent = hc; }, 1500);
+const hk = () => {
+hb.textContent = t("copied");
+setTimeout(() => { hb.textContent = ha; }, 1500);
 };
-hf.addEventListener("click", async (ho) => {
-ho.stopPropagation();
+hd.addEventListener("click", async (hl) => {
+hl.stopPropagation();
 try {
-if (gX.text) {
-await navigator.clipboard.writeText(gX.text);
-hn();
+if (gV.text) {
+await navigator.clipboard.writeText(gV.text);
+hk();
+}
+else if (gX) {
+await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlobOf(gX) })]);
+hk();
+}
+else if (gY) {
+await shareVideo(videoSrc(gY));
 }
 else if (gZ) {
-await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlobOf(gZ) })]);
-hn();
+const hn = await (await fetch(gZ)).blob();
+await shareOrDownload(new File([hn], gV.pdfName || "document.pdf", { type: "application/pdf" }));
 }
 else if (g_) {
-await shareVideo(videoSrc(g_));
-}
-else if (g$) {
-const hp = await (await fetch(g$)).blob();
-await shareOrDownload(new File([hp], gX.pdfName || "document.pdf", { type: "application/pdf" }));
-}
-else if (ha) {
-const hq = await (await fetch(ha)).blob();
-await shareOrDownload(new File([hq], gX.audioName || "sound.mp3", { type: hq.type || "audio/mpeg" }));
+const ho = await (await fetch(g_)).blob();
+await shareOrDownload(new File([ho], gV.audioName || "sound.mp3", { type: ho.type || "audio/mpeg" }));
 }
 }
 catch { }
 });
-hg.addEventListener("click", (hr) => {
-hr.stopPropagation();
-if (ha) {
-const hs = document.createElement("div");
-hs.className = "codeFullStack";
-hs.appendChild(audioCardFor(gX));
-if (gX.text) {
-const ht = document.createElement("div");
-ht.className = "text";
-renderLainScript(ht, visibleText(gX.text));
-hs.appendChild(ht);
+he.addEventListener("click", (hp) => {
+hp.stopPropagation();
+if (g_) {
+const hq = document.createElement("div");
+hq.className = "codeFullStack";
+hq.appendChild(audioCardFor(gV));
+if (gV.text) {
+const hr = document.createElement("div");
+hr.className = "text";
+renderLainScript(hr, visibleText(gV.text));
+hq.appendChild(hr);
 }
-openFullPanel(hs);
+openFullPanel(hq);
 return;
 }
-if (g_ || gZ) {
-const hu = document.createElement("div");
-hu.className = "codeFullStack";
-if (g_) {
-const hv = document.createElement("video");
-hv.className = "codeFullMedia";
-hv.controls = true;
-hv.playsInline = true;
-hv.src = videoSrc(g_);
-hu.appendChild(hv);
+if (gY || gX) {
+const hs = document.createElement("div");
+hs.className = "codeFullStack";
+if (gY) {
+const ht = document.createElement("video");
+ht.className = "codeFullMedia";
+ht.controls = true;
+ht.playsInline = true;
+ht.src = videoSrc(gY);
+hs.appendChild(ht);
 }
 else {
-const hw = document.createElement("img");
-hw.className = "codeFullMedia";
-hw.alt = t("photoInPost");
-hw.src = gZ;
-hu.appendChild(hw);
+const hu = document.createElement("img");
+hu.className = "codeFullMedia";
+hu.alt = t("photoInPost");
+hu.src = gX;
+hs.appendChild(hu);
 }
-if (gX.text) {
-const hx = document.createElement("div");
-hx.className = "text";
-renderLainScript(hx, visibleText(gX.text));
-hu.appendChild(hx);
+if (gV.text) {
+const hv = document.createElement("div");
+hv.className = "text";
+renderLainScript(hv, visibleText(gV.text));
+hs.appendChild(hv);
 }
-openFullPanel(hu);
+openFullPanel(hs);
 }
-else if (gX.text) {
-const hy = document.createElement("div");
-hy.className = "text";
-renderLainScript(hy, visibleText(gX.text));
-openFullPanel(hy);
+else if (gV.text) {
+const hw = document.createElement("div");
+hw.className = "text";
+renderLainScript(hw, visibleText(gV.text));
+openFullPanel(hw);
 }
-else if (g$) {
-openPdfData(g$);
+else if (gZ) {
+openPdfData(gZ);
 }
 });
-const hz = mailHeaderButton(visibleText(gX.text));
-const hA = blogHeaderButton(visibleText(gX.text));
-he.append(hh, hf, ...(hj ? [hj] : []), ...(hz ? [hz] : []), ...(hA ? [hA] : []), hg);
-hb.appendChild(he);
+const hx = mailHeaderButton(visibleText(gV.text));
+const hy = blogHeaderButton(visibleText(gV.text));
+hc.append(hf, hd, ...(hh ? [hh] : []), ...(hx ? [hx] : []), ...(hy ? [hy] : []), he);
+gW.toolsRow = hc;
 }
-const hB = document.createElement("div");
-hB.className = "statRule headRule";
-gY.append(hb, hB);
-return gY;
+const hz = document.createElement("div");
+hz.className = "statRule headRule";
+gW.append(g$, hz);
+return gW;
 }
-function renderLainScript(hC, hD) {
-const hE = hD.split("\n");
-for (let hF = 0; hF < hE.length; hF++) {
-const hG = hE[hF];
-if (hG.trim() === "{{") {
-const hH = hE.findIndex((hI, hJ) => hJ > hF && hI.trim() === "}}");
-if (hH > hF) {
-const hK = document.createElement("pre");
-hK.className = "md-code language-arm";
-const hL = document.createElement("code");
-highlightCode(hL, hE.slice(hF + 1, hH).join("\n"));
-hK.appendChild(hL);
-hC.appendChild(codeBox(hK, hL));
-hF = hH;
+function renderLainScript(hA, hB) {
+const hC = hB.split("\n");
+for (let hD = 0; hD < hC.length; hD++) {
+const hE = hC[hD];
+if (hE.trim() === "{{") {
+const hF = hC.findIndex((hG, hH) => hH > hD && hG.trim() === "}}");
+if (hF > hD) {
+const hI = document.createElement("pre");
+hI.className = "md-code language-arm";
+const hJ = document.createElement("code");
+highlightCode(hJ, hC.slice(hD + 1, hF).join("\n"));
+hI.appendChild(hJ);
+hA.appendChild(codeBox(hI, hJ));
+hD = hF;
 continue;
 }
 }
-if (/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(hG)) {
-hC.appendChild(document.createElement("hr")).className = "md-rule";
+if (/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(hE)) {
+hA.appendChild(document.createElement("hr")).className = "md-rule";
 continue;
 }
-const hM = document.createElement("div");
-hM.className = "md-line";
-let hN = hG;
-let hO;
-if ((hO = /^(#{1,4})\s+(.*)$/.exec(hG))) {
-hM.classList.add("md-heading", "md-h" + hO[1].length);
-hN = hO[2];
+const hK = document.createElement("div");
+hK.className = "md-line";
+let hL = hE;
+let hM;
+if ((hM = /^(#{1,4})\s+(.*)$/.exec(hE))) {
+hK.classList.add("md-heading", "md-h" + hM[1].length);
+hL = hM[2];
 }
-else if ((hO = /^((?:>\s?)+)(.*)$/.exec(hG))) {
-const hP = Math.min(4, (hO[1].match(/>/g) || []).length);
-hM.classList.add("md-quote", "md-quote-" + hP);
-hN = hO[2];
+else if ((hM = /^((?:>\s?)+)(.*)$/.exec(hE))) {
+const hN = Math.min(4, (hM[1].match(/>/g) || []).length);
+hK.classList.add("md-quote", "md-quote-" + hN);
+hL = hM[2];
 }
 else {
-const hQ = /^([ \t]*)(.*)$/.exec(hG);
-const hR = Math.min(4, Math.floor(hQ[1].replace(/\t/g, "  ").length / 2));
-if (hR > 0)
-hM.classList.add("md-indent-" + hR);
-hN = hQ[2];
-if ((hO = /^[-*+]\s+(.*)$/.exec(hN))) {
-hN = "\u2022 " + hO[1];
-hM.classList.add("md-item");
+const hO = /^([ \t]*)(.*)$/.exec(hE);
+const hP = Math.min(4, Math.floor(hO[1].replace(/\t/g, "  ").length / 2));
+if (hP > 0)
+hK.classList.add("md-indent-" + hP);
+hL = hO[2];
+if ((hM = /^[-*+]\s+(.*)$/.exec(hL))) {
+hL = "\u2022 " + hM[1];
+hK.classList.add("md-item");
 }
 }
-addInlineLainScript(hM, hN);
-hC.appendChild(hM);
+addInlineLainScript(hK, hL);
+hA.appendChild(hK);
 }
 }
-function mailOf(hS) {
-const hT = (hS || "").replace(/\r/g, "").split("\n");
-const hU = /^\s*[-\u2014]{2,}\s*$/;
-if (hT.length < 4 || !hU.test(hT[0]))
+function mailOf(hQ) {
+const hR = (hQ || "").replace(/\r/g, "").split("\n");
+const hS = /^\s*[-\u2014]{2,}\s*$/;
+if (hR.length < 4 || !hS.test(hR[0]))
 return null;
-const hV = {};
-let hW = 1;
-for (; hW < hT.length && !hU.test(hT[hW]); hW++) {
-const hX = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(hT[hW]);
-if (!hX)
+const hT = {};
+let hU = 1;
+for (; hU < hR.length && !hS.test(hR[hU]); hU++) {
+const hV = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(hR[hU]);
+if (!hV)
 return null;
-hV[hX[1].toLowerCase()] = hX[2];
+hT[hV[1].toLowerCase()] = hV[2];
 }
-if (hW >= hT.length)
+if (hU >= hR.length)
 return null;
-const hY = hV.to || "";
-const hZ = hV.subject || "";
-if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hY) || !hZ)
+const hW = hT.to || "";
+const hX = hT.subject || "";
+if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hW) || !hX)
 return null;
-const h_ = hT.slice(hW + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
-return { to: hY, subject: hZ, body: h_ };
+const hY = hR.slice(hU + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
+return { to: hW, subject: hX, body: hY };
 }
 const MAIL_LIMIT = 2000;
 const MAIL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><polyline points="3 7 12 13 21 7"/></svg>';
-function mailLinkOf(h$) {
-return "mailto:" + encodeURIComponent(h$.to) + "?subject=" + encodeURIComponent(h$.subject) + "&body=" + encodeURIComponent(h$.body);
+function mailLinkOf(hZ) {
+return "mailto:" + encodeURIComponent(hZ.to) + "?subject=" + encodeURIComponent(hZ.subject) + "&body=" + encodeURIComponent(hZ.body);
 }
-function mailHeaderButton(ia) {
-const ib = mailOf(ia);
-if (!ib || mailLinkOf(ib).length > MAIL_LIMIT)
+function mailHeaderButton(h_) {
+const h$ = mailOf(h_);
+if (!h$ || mailLinkOf(h$).length > MAIL_LIMIT)
 return null;
-const ic = document.createElement("button");
-ic.type = "button";
-ic.className = "mailHeaderBtn";
-ic.setAttribute("aria-label", t("sendMail"));
-ic.innerHTML = MAIL_ICON;
-ic.addEventListener("click", (ie) => {
-ie.stopPropagation();
-window.location.href = mailLinkOf(ib);
+const ia = document.createElement("button");
+ia.type = "button";
+ia.className = "mailHeaderBtn";
+ia.setAttribute("aria-label", t("sendMail"));
+ia.innerHTML = MAIL_ICON;
+ia.addEventListener("click", (ib) => {
+ib.stopPropagation();
+window.location.href = mailLinkOf(h$);
 });
-return ic;
+return ia;
 }
-function mailWarningFor(ig) {
-const ih = mailOf(ig);
-if (!ih || mailLinkOf(ih).length <= MAIL_LIMIT)
+function mailWarningFor(ic) {
+const ie = mailOf(ic);
+if (!ie || mailLinkOf(ie).length <= MAIL_LIMIT)
 return null;
-const ii = document.createElement("div");
-ii.className = "mailWarning";
-ii.textContent = t("mailTooLong");
-return ii;
+const ig = document.createElement("div");
+ig.className = "mailWarning";
+ig.textContent = t("mailTooLong");
+return ig;
 }
-function webOnlyOf(ij) {
-return /^https:\/\/[^\s<>"']+$/.test(String(ij || "").trim());
+function webOnlyOf(ih) {
+return /^https:\/\/[^\s<>"']+$/.test(String(ih || "").trim());
 }
-function textEndingOf(ik) {
-return mailOf(ik) ? ".lmail" : webOnlyOf(ik) ? ".lweb" : blogOf(ik) ? ".lblog" : ".ltext";
+function textEndingOf(ii) {
+return mailOf(ii) ? ".lmail" : webOnlyOf(ii) ? ".lweb" : blogOf(ii) ? ".lblog" : ".ltext";
 }
-function blogOf(il) {
-const im = (il || "").replace(/\r/g, "").split("\n");
-const io = /^\s*[-\u2014]{2,}\s*$/;
-if (im.length < 5 || !io.test(im[0]))
+function blogOf(ij) {
+const ik = (ij || "").replace(/\r/g, "").split("\n");
+const il = /^\s*[-\u2014]{2,}\s*$/;
+if (ik.length < 5 || !il.test(ik[0]))
 return null;
-const ip = {};
-let iq = 1;
-for (; iq < im.length && !io.test(im[iq]); iq++) {
-const ir = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(im[iq]);
-if (!ir)
+const im = {};
+let io = 1;
+for (; io < ik.length && !il.test(ik[io]); io++) {
+const ip = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(ik[io]);
+if (!ip)
 return null;
-ip[ir[1].toLowerCase()] = ir[2];
+im[ip[1].toLowerCase()] = ip[2];
 }
-if (iq >= im.length)
+if (io >= ik.length)
 return null;
-const is = ip.author || "";
-const iu = ip.title || "";
-const iw = ip.date || "";
-if (!/^@[\p{L}\p{N}_]{1,32}$/u.test(is) || !iu || !/^\d{4}-\d{2}-\d{2}$/.test(iw))
+const iq = im.author || "";
+const ir = im.title || "";
+const is = im.date || "";
+if (!/^@[\p{L}\p{N}_]{1,32}$/u.test(iq) || !ir || !/^\d{4}-\d{2}-\d{2}$/.test(is))
 return null;
-const ix = im.slice(iq + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
-return { author: is, title: iu, date: iw, body: ix };
+const iu = ik.slice(io + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
+return { author: iq, title: ir, date: is, body: iu };
 }
-function blogHeadFor(iy) {
+function blogHeadFor(iw) {
+const ix = document.createElement("div");
+ix.className = "blogHead";
+const iy = document.createElement("div");
+iy.className = "blogTitle";
+iy.textContent = iw.title;
 const iz = document.createElement("div");
-iz.className = "blogHead";
-const iA = document.createElement("div");
-iA.className = "blogTitle";
-iA.textContent = iy.title;
-const iB = document.createElement("div");
-iB.className = "blogMeta";
-const iC = document.createElement("a");
-iC.href = "#";
-iC.className = "mention";
-iC.textContent = iy.author;
-iC.addEventListener("click", (iD) => {
-iD.preventDefault();
-iD.stopPropagation();
-openTagPage("@", iy.author.slice(1));
+iz.className = "blogMeta";
+const iA = document.createElement("a");
+iA.href = "#";
+iA.className = "mention";
+iA.textContent = iw.author;
+iA.addEventListener("click", (iB) => {
+iB.preventDefault();
+iB.stopPropagation();
+openTagPage("@", iw.author.slice(1));
 });
-const iE = document.createElement("span");
-iE.textContent = " \u00B7 " + iy.date;
-iB.append(iC, iE);
-iz.append(iA, iB);
-return iz;
+const iC = document.createElement("span");
+iC.textContent = " \u00B7 " + iw.date;
+iz.append(iA, iC);
+ix.append(iy, iz);
+return ix;
 }
 const BLOG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3.5l4.5 4.5L8.5 19.5 3 21l1.5-5.5z"/></svg>';
-function blogHeaderButton(iF) {
-if (!blogOf(iF))
+function blogHeaderButton(iD) {
+if (!blogOf(iD))
 return null;
-const iG = document.createElement("button");
-iG.type = "button";
-iG.className = "blogHeaderBtn";
-iG.setAttribute("aria-label", t("blogPost"));
-iG.innerHTML = BLOG_ICON;
-return iG;
+const iE = document.createElement("button");
+iE.type = "button";
+iE.className = "blogHeaderBtn";
+iE.setAttribute("aria-label", t("blogPost"));
+iE.innerHTML = BLOG_ICON;
+return iE;
 }
-function linkPreviewFor(iH) {
-const iI = /https:\/\/[^\s<>"']+/.exec(iH || "");
+function linkPreviewFor(iF) {
+const iG = /https:\/\/[^\s<>"']+/.exec(iF || "");
+if (!iG)
+return null;
+const iH = iG[0].replace(/[.,;:!?)]+$/, "");
+let iI = "";
+try {
+iI = new URL(iH).hostname;
+}
+catch (iJ) {
+return null;
+}
 if (!iI)
 return null;
-const iJ = iI[0].replace(/[.,;:!?)]+$/, "");
-let iK = "";
-try {
-iK = new URL(iJ).hostname;
-}
-catch (iL) {
-return null;
-}
-if (!iK)
-return null;
-const iM = document.createElement("div");
-iM.className = "linkPreview";
+const iK = document.createElement("div");
+iK.className = "linkPreview";
+const iL = document.createElement("a");
+iL.className = "linkPreviewPic";
+iL.href = iH;
+iL.target = "_blank";
+iL.rel = "noopener noreferrer";
+iL.setAttribute("aria-label", t("openLink"));
+const iM = document.createElement("img");
+iM.src = "link-default.png";
+iM.alt = "";
+iM.width = 1200;
+iM.height = 630;
+iM.loading = "lazy";
+iL.appendChild(iM);
 const iN = document.createElement("a");
-iN.className = "linkPreviewPic";
-iN.href = iJ;
+iN.className = "linkPreviewDomain";
+iN.href = iH;
 iN.target = "_blank";
 iN.rel = "noopener noreferrer";
-iN.setAttribute("aria-label", t("openLink"));
-const iO = document.createElement("img");
-iO.src = "link-default.png";
-iO.alt = "";
-iO.width = 1200;
-iO.height = 630;
-iO.loading = "lazy";
-iN.appendChild(iO);
-const iP = document.createElement("a");
-iP.className = "linkPreviewDomain";
-iP.href = iJ;
-iP.target = "_blank";
-iP.rel = "noopener noreferrer";
-iP.textContent = iK;
-iM.append(iN, iP);
-return iM;
+iN.textContent = iI;
+iK.append(iL, iN);
+return iK;
 }
-function renderList(iQ) {
+function renderList(iO) {
 stopAudioTrack();
-const iR = iQ || loadEntries();
-nextCapsuleAt = Math.min(...iR.map((iS) => { const iT = capsuleOf(iS.text); return iT && Date.now() < iT.opens.getTime() ? iT.opens.getTime() : Infinity; }));
+const iP = iO || loadEntries();
+nextCapsuleAt = Math.min(...iP.map((iQ) => { const iR = capsuleOf(iQ.text); return iR && Date.now() < iR.opens.getTime() ? iR.opens.getTime() : Infinity; }));
 if (nextCapsuleAt === Infinity)
 nextCapsuleAt = 0;
 postList.innerHTML = "";
-if (iR.length === 0) {
+if (iP.length === 0) {
 postList.innerHTML = '<div class="empty">“Present Day, Present Time!”</div>';
 return;
 }
-const iU = document.createDocumentFragment();
-iR.map((iV, iW) => ({ e: iV, i: iW })).forEach(({ e: iX, i: iY }) => {
-const iZ = document.createElement("div");
-iZ.className = "entry";
-const i_ = capsuleOf(iX.text);
-if (i_ && capsuleLocked(iX.text)) {
-const i$ = isSealed(iX.text);
-iZ.classList.add("locked");
-iZ.appendChild(userPostHeader({ time: iX.time, edited: iX.edited }));
-const ja = document.createElement("div");
-ja.className = "capsuleNote";
-ja.textContent = i$ && Date.now() >= i_.opens.getTime()
+const iS = document.createDocumentFragment();
+iP.map((iT, iU) => ({ e: iT, i: iU })).forEach(({ e: iV, i: iW }) => {
+const iX = document.createElement("div");
+iX.className = "entry";
+const iY = capsuleOf(iV.text);
+if (iY && capsuleLocked(iV.text)) {
+const iZ = isSealed(iV.text);
+iX.classList.add("locked");
+iX.appendChild(userPostHeader({ time: iV.time, edited: iV.edited }));
+const i_ = document.createElement("div");
+i_.className = "capsuleNote";
+i_.textContent = iZ && Date.now() >= iY.opens.getTime()
 ? t("capsuleLocked")
-: t("capsuleOpens") + dateTextOnScreen(i_.opens);
-iZ.appendChild(ja);
-iU.appendChild(makeSwipeable(iZ, () => deleteEntry(iY), () => { if (!i$)
-editEntry(iY); }));
+: t("capsuleOpens") + dateTextOnScreen(iY.opens);
+iX.appendChild(i_);
+iS.appendChild(makeSwipeable(iX, () => deleteEntry(iW), () => { if (!iZ)
+editEntry(iW); }));
 return;
 }
-iZ.appendChild(userPostHeader(Object.assign({}, iX, { text: visibleText(iX.text) })));
-if (safeMedia(iX.photo, "image")) {
-const jb = document.createElement("img");
-jb.src = safeMedia(iX.photo, "image");
-jb.alt = t("photoInPost");
-jb.className = "postMedia";
-iZ.classList.add("hasMedia");
-iZ.appendChild(jb);
+const i$ = userPostHeader(Object.assign({}, iV, { text: visibleText(iV.text) }));
+iX.appendChild(i$);
+if (safeMedia(iV.photo, "image")) {
+const ja = document.createElement("img");
+ja.src = safeMedia(iV.photo, "image");
+ja.alt = t("photoInPost");
+ja.className = "postMedia";
+iX.classList.add("hasMedia");
+iX.appendChild(ja);
 }
-if (safeMedia(iX.video, "video")) {
-const jc = document.createElement("video");
-jc.src = videoSrc(safeMedia(iX.video, "video"));
-jc.controls = true;
-jc.preload = "metadata";
-if (safeMedia(iX.videoThumb, "image"))
-jc.poster = safeMedia(iX.videoThumb, "image");
+if (safeMedia(iV.video, "video")) {
+const jb = document.createElement("video");
+jb.src = videoSrc(safeMedia(iV.video, "video"));
+jb.controls = true;
+jb.preload = "metadata";
+if (safeMedia(iV.videoThumb, "image"))
+jb.poster = safeMedia(iV.videoThumb, "image");
 else
-queuePoster(jc, safeMedia(iX.video, "video"));
-jc.playsInline = true;
-jc.className = "postVideo postMedia";
-iZ.classList.add("hasMedia");
-iZ.appendChild(jc);
+queuePoster(jb, safeMedia(iV.video, "video"));
+jb.playsInline = true;
+jb.className = "postVideo postMedia";
+iX.classList.add("hasMedia");
+iX.appendChild(jb);
 }
-const jd = pdfLinkFor(iX);
-if (jd) {
-iZ.appendChild(pdfPreviewFor(iX));
-iZ.appendChild(jd);
+const jc = pdfLinkFor(iV);
+if (jc) {
+iX.appendChild(pdfPreviewFor(iV));
+iX.appendChild(jc);
 }
-const je = audioCardFor(iX);
-if (je)
-iZ.appendChild(je);
-const jf = visibleText(iX.text);
-if (!safeMedia(iX.photo, "image") && !safeMedia(iX.video, "video")) {
-const jg = linkPreviewFor(jf);
+const jd = audioCardFor(iV);
+if (jd)
+iX.appendChild(jd);
+const je = visibleText(iV.text);
+if (!safeMedia(iV.photo, "image") && !safeMedia(iV.video, "video")) {
+const jf = linkPreviewFor(je);
+if (jf)
+iX.appendChild(jf);
+}
+if (je) {
+const jg = blogOf(je);
 if (jg)
-iZ.appendChild(jg);
+iX.appendChild(blogHeadFor(jg));
+const jh = document.createElement("div");
+jh.className = "text";
+renderLainScript(jh, jg ? jg.body : je);
+iX.appendChild(jh);
+const ji = mailWarningFor(je);
+if (ji)
+iX.appendChild(ji);
 }
-if (jf) {
-const jh = blogOf(jf);
-if (jh)
-iZ.appendChild(blogHeadFor(jh));
-const ji = document.createElement("div");
-ji.className = "text";
-renderLainScript(ji, jh ? jh.body : jf);
-iZ.appendChild(ji);
-const jj = mailWarningFor(jf);
-if (jj)
-iZ.appendChild(jj);
-iZ.appendChild(userPostFooter(jf));
+iX.appendChild(postToolsFooter(i$.toolsRow));
+if (iV.emojis && iV.emojis.length) {
+const jj = document.createElement("div");
+jj.className = "emojis";
+jj.textContent = iV.emojis.join(" ");
+iX.appendChild(jj);
 }
-if (iX.emojis && iX.emojis.length) {
-const jk = document.createElement("div");
-jk.className = "emojis";
-jk.textContent = iX.emojis.join(" ");
-iZ.appendChild(jk);
-}
-iU.appendChild(makeSwipeable(iZ, () => deleteEntry(iY), () => editEntry(iY)));
+iS.appendChild(makeSwipeable(iX, () => deleteEntry(iW), () => editEntry(iW)));
 });
-postList.appendChild(iU);
+postList.appendChild(iS);
 postList.scrollTop = postList.scrollHeight;
 stickToBottom = true;
 }
 setInterval(() => { if (nextCapsuleAt && Date.now() >= nextCapsuleAt)
 renderList(); }, 15000);
-function openEditor(jl) {
-editArea.value = jl;
+function openEditor(jk) {
+editArea.value = jk;
 editPreviews.append(previewVideoBox, preview, previewPdfBox, previewAudioBox);
 errorMsg.textContent = "";
 updateEditSave();
@@ -1730,25 +1731,25 @@ editClose.addEventListener("click", () => {
 clearComposer();
 closeEditor();
 });
-function editEntry(jm) {
-const jn = loadEntries()[jm];
-if (!jn)
+function editEntry(jl) {
+const jm = loadEntries()[jl];
+if (!jm)
 return;
-editIndex = jm;
-const jo = [jn.text || "", ...(jn.emojis || [])].filter(Boolean).join(" ");
-currentPhoto = jn.photo || null;
-currentVideo = jn.video || null;
-currentVideoThumb = safeMedia(jn.videoThumb, "image") || null;
+editIndex = jl;
+const jn = [jm.text || "", ...(jm.emojis || [])].filter(Boolean).join(" ");
+currentPhoto = jm.photo || null;
+currentVideo = jm.video || null;
+currentVideoThumb = safeMedia(jm.videoThumb, "image") || null;
 if (currentVideoThumb)
 previewVideo.poster = currentVideoThumb;
 else
 previewVideo.removeAttribute("poster");
-currentPdf = safePdf(jn.pdf) || null;
-currentPdfName = jn.pdfName || "";
+currentPdf = safePdf(jm.pdf) || null;
+currentPdfName = jm.pdfName || "";
 previewPdfName.textContent = currentPdfName;
 previewPdfBox.style.display = currentPdf ? "block" : "none";
-currentAudio = safeMedia(jn.audio, "audio") || null;
-currentAudioMeta = currentAudio ? { name: jn.audioName || "", title: jn.audioTitle || "", artist: jn.audioArtist || "", album: jn.audioAlbum || "", year: jn.audioYear || "", duration: jn.audioDuration || 0, cover: safeMedia(jn.audioCover, "image") || null } : null;
+currentAudio = safeMedia(jm.audio, "audio") || null;
+currentAudioMeta = currentAudio ? { name: jm.audioName || "", title: jm.audioTitle || "", artist: jm.audioArtist || "", album: jm.audioAlbum || "", year: jm.audioYear || "", duration: jm.audioDuration || 0, cover: safeMedia(jm.audioCover, "image") || null } : null;
 showAudioPreview(currentAudioMeta);
 if (currentVideo) {
 previewVideo.src = videoSrc(currentVideo);
@@ -1767,85 +1768,85 @@ preview.style.display = "none";
 previewImage.src = "";
 }
 updateState();
-openEditor(jo);
+openEditor(jn);
 }
-function deleteEntry(jp) {
-const jq = loadEntries();
-const jr = jq[jp];
-jq.splice(jp, 1);
-const js = () => { if (jr && jr.ls)
-LainDB.del(jr.ls, "scripts").catch(() => { }); };
-saveEntries(jq, () => renderList(), js);
+function deleteEntry(jo) {
+const jp = loadEntries();
+const jq = jp[jo];
+jp.splice(jo, 1);
+const jr = () => { if (jq && jq.ls)
+LainDB.del(jq.ls, "scripts").catch(() => { }); };
+saveEntries(jp, () => renderList(), jr);
 editIndex = null;
 renderList();
 }
 function autoResizeComposer() {
 messageBox.style.height = "auto";
-const jt = messageBox.scrollHeight;
-const ju = Math.round(window.innerHeight * 0.4);
-messageBox.style.height = Math.min(jt, ju) + "px";
-messageBox.style.overflowY = jt > ju ? "auto" : "hidden";
+const js = messageBox.scrollHeight;
+const jt = Math.round(window.innerHeight * 0.4);
+messageBox.style.height = Math.min(js, jt) + "px";
+messageBox.style.overflowY = js > jt ? "auto" : "hidden";
 }
 function updateState() {
 autoResizeComposer();
-const jv = messageBox.value.trim().length > 0 || currentPhoto !== null || currentVideo !== null || currentPdf !== null || currentAudio !== null;
-sendBtn.disabled = !jv;
+const ju = messageBox.value.trim().length > 0 || currentPhoto !== null || currentVideo !== null || currentPdf !== null || currentAudio !== null;
+sendBtn.disabled = !ju;
 messageBox.classList.toggle("hasVideo", currentVideo !== null);
 }
-function now(jw) {
-const jx = jw || new Date();
-const jy = jx.toLocaleDateString("en-GB", { weekday: "short" });
-const jz = jx.toLocaleDateString("en-GB", { month: "short" });
-const jA = jx.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
-return jy + " " + jx.getDate() + ". " + jz + " " + jx.getFullYear() + " @ " + jA;
+function now(jv) {
+const jw = jv || new Date();
+const jx = jw.toLocaleDateString("en-GB", { weekday: "short" });
+const jy = jw.toLocaleDateString("en-GB", { month: "short" });
+const jz = jw.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+return jx + " " + jw.getDate() + ". " + jy + " " + jw.getFullYear() + " @ " + jz;
 }
 const DATE_LOCALES = { en: "en-GB", es: "es-ES", fr: "fr-FR", de: "de-DE", pt: "pt-PT", nl: "nl-NL" };
 const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const isEnglish = () => !window.wiredLang || window.wiredLang === "en";
 function dateLocale() { return DATE_LOCALES[window.wiredLang] || "en-GB"; }
-function capitalized(jB) { return jB.charAt(0).toUpperCase() + jB.slice(1); }
-function dateTextOnScreen(jC) {
+function capitalized(jA) { return jA.charAt(0).toUpperCase() + jA.slice(1); }
+function dateTextOnScreen(jB) {
 if (isEnglish())
-return now(jC);
-return new Intl.DateTimeFormat(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(jC);
+return now(jB);
+return new Intl.DateTimeFormat(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(jB);
 }
-function timeOnScreen(jD) {
-const jE = /^\w{3} (\d{1,2})\. (\w{3}) (\d{4}) @ (\d{1,2}):(\d{2}) (AM|PM)$/.exec(jD || "");
-const jF = jE ? MONTHS_EN.indexOf(jE[2]) : -1;
-if (!jE || jF < 0 || isEnglish())
-return jD;
-const jG = (+jE[4] % 12) + (jE[6] === "PM" ? 12 : 0);
-return dateTextOnScreen(new Date(+jE[3], jF, +jE[1], jG, +jE[5]));
+function timeOnScreen(jC) {
+const jD = /^\w{3} (\d{1,2})\. (\w{3}) (\d{4}) @ (\d{1,2}):(\d{2}) (AM|PM)$/.exec(jC || "");
+const jE = jD ? MONTHS_EN.indexOf(jD[2]) : -1;
+if (!jD || jE < 0 || isEnglish())
+return jC;
+const jF = (+jD[4] % 12) + (jD[6] === "PM" ? 12 : 0);
+return dateTextOnScreen(new Date(+jD[3], jE, +jD[1], jF, +jD[5]));
 }
-function monthOnScreen(jH) {
+function monthOnScreen(jG) {
 if (isEnglish())
-return MONTH_NAMES[jH];
-return capitalized(new Intl.DateTimeFormat(dateLocale(), { month: "long" }).format(new Date(2026, jH, 1)));
+return MONTH_NAMES[jG];
+return capitalized(new Intl.DateTimeFormat(dateLocale(), { month: "long" }).format(new Date(2026, jG, 1)));
 }
-function dayOnScreen(jI, jJ, jK) {
+function dayOnScreen(jH, jI, jJ) {
 if (isEnglish())
-return jK + " " + MONTHS_EN[jJ - 1];
-return new Intl.DateTimeFormat(dateLocale(), { day: "numeric", month: "short" }).format(new Date(jI, jJ - 1, jK));
+return jJ + " " + MONTHS_EN[jI - 1];
+return new Intl.DateTimeFormat(dateLocale(), { day: "numeric", month: "short" }).format(new Date(jH, jI - 1, jJ));
 }
-function shrinkPhoto(jL) {
-return new Promise((jM, jN) => {
-const jO = URL.createObjectURL(jL);
-const jP = new Image();
-jP.onload = () => {
-const jQ = 900;
-const jR = Math.min(1, jQ / Math.max(jP.width, jP.height));
-const jS = document.createElement("canvas");
-jS.width = Math.round(jP.width * jR);
-jS.height = Math.round(jP.height * jR);
-const jT = jS.getContext("2d");
-jT.fillStyle = "#ffffff";
-jT.fillRect(0, 0, jS.width, jS.height);
-jT.drawImage(jP, 0, 0, jS.width, jS.height);
-URL.revokeObjectURL(jO);
-jM(jS.toDataURL("image/jpeg", 0.8));
+function shrinkPhoto(jK) {
+return new Promise((jL, jM) => {
+const jN = URL.createObjectURL(jK);
+const jO = new Image();
+jO.onload = () => {
+const jP = 900;
+const jQ = Math.min(1, jP / Math.max(jO.width, jO.height));
+const jR = document.createElement("canvas");
+jR.width = Math.round(jO.width * jQ);
+jR.height = Math.round(jO.height * jQ);
+const jS = jR.getContext("2d");
+jS.fillStyle = "#ffffff";
+jS.fillRect(0, 0, jR.width, jR.height);
+jS.drawImage(jO, 0, 0, jR.width, jR.height);
+URL.revokeObjectURL(jN);
+jL(jR.toDataURL("image/jpeg", 0.8));
 };
-jP.onerror = () => { URL.revokeObjectURL(jO); jN(); };
-jP.src = jO;
+jO.onerror = () => { URL.revokeObjectURL(jN); jM(); };
+jO.src = jN;
 });
 }
 const searchBtn = document.getElementById("searchBtn");
@@ -1855,86 +1856,87 @@ const searchList = document.getElementById("searchList");
 const searchClose = document.getElementById("searchClose");
 function renderSearch() {
 stopAudioTrack();
-const jU = searchField.value.trim().toLowerCase();
+const jT = searchField.value.trim().toLowerCase();
 searchList.innerHTML = "";
-if (!jU && !searchOnlyEdited)
+if (!jT && !searchOnlyEdited)
 return;
-const jV = loadEntries().map((jW, jX) => ({ e: jW, i: jX })).filter(({ e: jY }) => {
-if (searchOnlyEdited && !jY.edited)
+const jU = loadEntries().map((jV, jW) => ({ e: jV, i: jW })).filter(({ e: jX }) => {
+if (searchOnlyEdited && !jX.edited)
 return false;
-if (capsuleLocked(jY.text))
+if (capsuleLocked(jX.text))
 return false;
-if (!jU)
+if (!jT)
 return true;
-const jZ = jY.pdf ? " open pdf " + (jY.pdfName || "") : "";
-const j_ = jY.audio ? " " + [jY.audioTitle, jY.audioArtist, jY.audioAlbum].filter(Boolean).join(" ") : "";
-const j$ = ((jY.time || "") + " " + visibleText(jY.text) + " " + (jY.emojis || []).join(" ") + jZ + j_).toLowerCase();
-return j$.includes(jU);
+const jY = jX.pdf ? " open pdf " + (jX.pdfName || "") : "";
+const jZ = jX.audio ? " " + [jX.audioTitle, jX.audioArtist, jX.audioAlbum].filter(Boolean).join(" ") : "";
+const j_ = ((jX.time || "") + " " + visibleText(jX.text) + " " + (jX.emojis || []).join(" ") + jY + jZ).toLowerCase();
+return j_.includes(jT);
 });
-if (jV.length === 0) {
+if (jU.length === 0) {
 searchList.innerHTML = '<div class="empty">No matches</div>';
 return;
 }
-jV.forEach(({ e: ka, i: kb }) => {
-const kc = document.createElement("div");
-kc.className = "entry";
-kc.appendChild(userPostHeader(Object.assign({}, ka, { text: visibleText(ka.text) })));
-if (safeMedia(ka.photo, "image")) {
+jU.forEach(({ e: j$, i: ka }) => {
+const kb = document.createElement("div");
+kb.className = "entry";
+const kc = userPostHeader(Object.assign({}, j$, { text: visibleText(j$.text) }));
+kb.appendChild(kc);
+if (safeMedia(j$.photo, "image")) {
 const kd = document.createElement("img");
-kd.src = safeMedia(ka.photo, "image");
+kd.src = safeMedia(j$.photo, "image");
 kd.alt = t("photoInPost");
 kd.className = "postMedia";
-kc.classList.add("hasMedia");
-kc.appendChild(kd);
+kb.classList.add("hasMedia");
+kb.appendChild(kd);
 }
-if (safeMedia(ka.video, "video")) {
+if (safeMedia(j$.video, "video")) {
 const ke = document.createElement("video");
-ke.src = videoSrc(safeMedia(ka.video, "video"));
+ke.src = videoSrc(safeMedia(j$.video, "video"));
 ke.controls = true;
 ke.preload = "metadata";
-if (safeMedia(ka.videoThumb, "image"))
-ke.poster = safeMedia(ka.videoThumb, "image");
+if (safeMedia(j$.videoThumb, "image"))
+ke.poster = safeMedia(j$.videoThumb, "image");
 else
-queuePoster(ke, safeMedia(ka.video, "video"));
+queuePoster(ke, safeMedia(j$.video, "video"));
 ke.playsInline = true;
 ke.className = "postVideo postMedia";
-kc.classList.add("hasMedia");
-kc.appendChild(ke);
+kb.classList.add("hasMedia");
+kb.appendChild(ke);
 }
-const kf = pdfLinkFor(ka);
+const kf = pdfLinkFor(j$);
 if (kf) {
-kc.appendChild(pdfPreviewFor(ka));
-kc.appendChild(kf);
+kb.appendChild(pdfPreviewFor(j$));
+kb.appendChild(kf);
 }
-const kg = audioCardFor(ka);
+const kg = audioCardFor(j$);
 if (kg)
-kc.appendChild(kg);
-const kh = visibleText(ka.text);
-if (!safeMedia(ka.photo, "image") && !safeMedia(ka.video, "video")) {
+kb.appendChild(kg);
+const kh = visibleText(j$.text);
+if (!safeMedia(j$.photo, "image") && !safeMedia(j$.video, "video")) {
 const ki = linkPreviewFor(kh);
 if (ki)
-kc.appendChild(ki);
+kb.appendChild(ki);
 }
 if (kh) {
 const kj = blogOf(kh);
 if (kj)
-kc.appendChild(blogHeadFor(kj));
+kb.appendChild(blogHeadFor(kj));
 const kk = document.createElement("div");
 kk.className = "text";
 renderLainScript(kk, kj ? kj.body : kh);
-kc.appendChild(kk);
+kb.appendChild(kk);
 const kl = mailWarningFor(kh);
 if (kl)
-kc.appendChild(kl);
-kc.appendChild(userPostFooter(kh));
+kb.appendChild(kl);
 }
-if (ka.emojis && ka.emojis.length) {
+kb.appendChild(postToolsFooter(kc.toolsRow));
+if (j$.emojis && j$.emojis.length) {
 const km = document.createElement("div");
 km.className = "emojis";
-km.textContent = ka.emojis.join(" ");
-kc.appendChild(km);
+km.textContent = j$.emojis.join(" ");
+kb.appendChild(km);
 }
-searchList.appendChild(makeSwipeable(kc, () => { deleteEntry(kb); renderSearch(); }, () => { searchOverlay.hidden = true; editEntry(kb); }));
+searchList.appendChild(makeSwipeable(kb, () => { deleteEntry(ka); renderSearch(); }, () => { searchOverlay.hidden = true; editEntry(ka); }));
 });
 searchList.scrollTop = searchList.scrollHeight;
 }

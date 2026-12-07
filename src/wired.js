@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.228";
+  const APP_VERSION = "0.1.229";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -330,16 +330,16 @@
   }
 
   // Shown under a text: characters (code points, so an emoji counts as one) and a rough token estimate
-  function userPostFooter(text) {
-    const chars = [...text].length;
-    const tokens = Math.ceil(chars / 4); // rough estimate: about 4 characters per token
+  // The icon buttons of a post are in its footer, under the text, so the header has room for the date and time
+  function postToolsFooter(tools) {
     const frag = document.createDocumentFragment();
+    if (!tools) return frag;
     const rule = document.createElement("div");
     rule.className = "statRule";
-    const el = document.createElement("div");
-    el.className = "time userPostFooter";
-    el.textContent = t("tokensText").replace("{t}", tokens).replace("{c}", chars);
-    frag.append(rule, el);
+    const row = document.createElement("div");
+    row.className = "postToolsFooter";
+    row.appendChild(tools);
+    frag.append(rule, row);
     return frag;
   }
 
@@ -1360,7 +1360,7 @@
       const mailHeaderBtn = mailHeaderButton(visibleText(e.text));
       const blogHeaderBtn = blogHeaderButton(visibleText(e.text));
       tools.append(shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), ...(blogHeaderBtn ? [blogHeaderBtn] : []), fullBtn);
-      header.appendChild(tools);
+      frag.toolsRow = tools; // added to the footer by the caller, after the text
     }
     const rule = document.createElement("div");
     rule.className = "statRule headRule";
@@ -1587,7 +1587,8 @@
         rows.appendChild(makeSwipeable(div, () => deleteEntry(i), () => { if (!sealed) editEntry(i); }));
         return;
       }
-      div.appendChild(userPostHeader(Object.assign({}, e, { text: visibleText(e.text) })));
+      const head = userPostHeader(Object.assign({}, e, { text: visibleText(e.text) }));
+      div.appendChild(head);
       if (safeMedia(e.photo, "image")) {
         const img = document.createElement("img");
         img.src = safeMedia(e.photo, "image");
@@ -1631,9 +1632,9 @@
         div.appendChild(text);
         const mailWarn = mailWarningFor(shown);
         if (mailWarn) div.appendChild(mailWarn);
-        div.appendChild(userPostFooter(shown));
       }
 
+      div.appendChild(postToolsFooter(head.toolsRow));
       if (e.emojis && e.emojis.length) {
         const em = document.createElement("div");
         em.className = "emojis";
@@ -1839,7 +1840,8 @@
       div.className = "entry";
 
       // Same header as the posting page
-      div.appendChild(userPostHeader(Object.assign({}, e, { text: visibleText(e.text) })));
+      const head = userPostHeader(Object.assign({}, e, { text: visibleText(e.text) }));
+      div.appendChild(head);
 
       if (safeMedia(e.photo, "image")) {
 
@@ -1888,8 +1890,8 @@
         div.appendChild(text);
         const mailWarn = mailWarningFor(shown);
         if (mailWarn) div.appendChild(mailWarn);
-        div.appendChild(userPostFooter(shown));
       }
+      div.appendChild(postToolsFooter(head.toolsRow));
       if (e.emojis && e.emojis.length) {
         const em = document.createElement("div");
         em.className = "emojis";
