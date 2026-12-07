@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="icon-180.png" width="120" alt="Wired logo">
+  <img src="wired_promo_picture.png" width="600" alt="Wired promo picture">
 </p>
 
 # Wired
