@@ -14,9 +14,9 @@
  * Provided AS IS, without warranty.
  */
 
-// makeFeed: writes feed.xml, an RSS 2.0 feed with the last 20 commits of this repository.
+// lainFeed: writes feed.xml, an RSS 2.0 feed with the last 20 commits of this repository.
 // Each item is one commit: the title is the commit title, the description is the commit description
-// without the trailer lines (Co-Authored-By, Claude-Session). It runs after every push in .github/workflows/feed.yml. To run it by hand: node tools/makeFeed.js
+// without the trailer lines (Co-Authored-By, Claude-Session). It runs after every push in .github/workflows/feed.yml. To run it by hand: node tools/lainFeed.js
 const fs = require("fs");
 const { execFileSync } = require("child_process");
 

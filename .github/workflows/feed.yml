@@ -15,7 +15,7 @@ jobs:
         with:
           fetch-depth: 50
       - name: Build feed.xml from the last 20 commits
-        run: node tools/makeFeed.js feed.xml
+        run: node tools/lainFeed.js feed.xml
       - name: Commit the feed if it changed
         run: |
           if git diff --quiet -- feed.xml; then echo "feed unchanged"; exit 0; fi
