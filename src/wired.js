@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.234";
+  const APP_VERSION = "0.1.235";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1035,6 +1035,7 @@
   const CODE_ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 5 16 12 9 19"/></svg>';
   const CODE_ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
   const CODE_ICON_FULL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M10 20H4v-6"/><path d="M20 4l-6 6"/><path d="M4 20l6-6"/></svg>';
+  const CODE_ICON_SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14h1M14 20h3M20 17v3"/></svg>';
   const CODE_ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>';
   const CODE_ICON_BACK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>';
   function codeBox(block, code) {
@@ -2602,6 +2603,21 @@
     }
     return blocks;
   }
+  // One file of the Files page (a row) as an entry of a backup: [path, bytes]. Null when the file is gone.
+  // Text posts keep their posts/ path, so the other device makes them posts again. Code blocks and media of posts are kept as their own files.
+  async function backupEntryOf(group, name, value) {
+    const g = SCRIPT_GROUPS[group];
+    const enc = new TextEncoder();
+    if (name.startsWith("Code in post ")) return ["ScriptFiles/scripts/" + name, enc.encode(await sealText(String(value)))];
+    if (/^(Picture|Video|PDF|Music) in post /.test(name)) return ["ScriptFiles/lm/" + name, await bytesOf(value.data)];
+    const raw = await LainDB.get(name, g.store).catch(() => undefined);
+    if (raw === undefined || raw === null) return null;
+    if (typeof raw === "string") {
+      const isPost = g.store === "scripts" && loadEntries().some((e) => e.ls === name);
+      return [(isPost ? "posts/" : "ScriptFiles/" + g.store + "/") + name, enc.encode(raw)];
+    }
+    return ["ScriptFiles/" + g.store + "/" + name, await bytesOf(raw.data)];
+  }
   // The files of one group, newest first. The media groups also list the pictures, videos, PDFs and music of the posts,
   // and LainCodes the code blocks of the posts.
   async function groupRows(key) {
@@ -2719,6 +2735,7 @@
   async function fillScripts() {
     scriptsList.textContent = "";
     document.getElementById("scriptsUpload").style.display = scriptsGroup === null ? "" : "none";
+    document.getElementById("scriptsSend").hidden = scriptsGroup === null;
     if (scriptsGroup === null) {
       scriptsTitle.textContent = t("files");
       for (const key of Object.keys(SCRIPT_GROUPS)) {
@@ -2794,7 +2811,15 @@
           shareOrDownload(new File([value], name, { type: "text/plain" }));
         }
       });
-      tools.appendChild(btn);
+      const sendBtn = document.createElement("button");
+      sendBtn.type = "button";
+      sendBtn.setAttribute("aria-label", t("sendToDevice") + " " + name);
+      sendBtn.innerHTML = CODE_ICON_SEND;
+      sendBtn.addEventListener("click", () => openSendDevice(async () => {
+        const entry = await backupEntryOf(scriptsGroup, name, value);
+        return entry ? [entry] : [];
+      }));
+      tools.append(sendBtn, btn);
       if (isMedia) row.append(makeThumb(value));
       row.append(main, tools);
       scriptsList.appendChild(row);
@@ -3100,8 +3125,7 @@
     return pick(hm[0], "aboutHourOne", "aboutHourMany") + (hm[1] ? " " + pick(hm[1], "minuteOne", "minuteMany") : "");
   }
   // The backup of this device, zipped and encrypted with the password, with a random session name of six characters
-  async function sealBackup(password) {
-    const { files } = await backupFiles();
+  async function sealBackup(password, files) {
     const zip = makeZip(files.map(([name, data]) => ({ name, data })));
     const bytes = await encryptBackup(new Uint8Array(await zip.arrayBuffer()), password);
     const session = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "0123456789abcdefghijklmnopqrstuvwxyz"[b % 36]).join("");
@@ -3180,7 +3204,9 @@
     }
     return qrLibsReady;
   }
-  async function openSendDevice() {
+  // collect (optional): returns the files to send as [path, bytes] pairs. Without it, the whole backup is sent.
+  async function openSendDevice(collect) {
+    const pick = typeof collect === "function" ? collect : null;
     closeSettings();
     const choice = await askDialog({ title: t("sendToDevice"), text: t("sendText"), checkLabel: null, passTwice: true, okLabel: t("showCodes"), minLength: 12, tooShort: t("useAtLeast12") });
     if (!choice) return;
@@ -3188,7 +3214,9 @@
     let codes;
     try {
       await loadQrLibs();
-      sealed = await sealBackup(choice.password);
+      const files = pick ? await pick() : (await backupFiles()).files;
+      if (files.length === 0) { alert(t("noFilesBackup")); return; }
+      sealed = await sealBackup(choice.password, files);
       codes = buildCodes(sealed, null);
     } catch (err) {
       alert(t("couldNotMakeCodes") + (err && err.message ? err.message : err));
@@ -3548,7 +3576,16 @@
     };
     scan();
   }
-  document.getElementById("sendDeviceBtn").addEventListener("click", openSendDevice);
+  document.getElementById("sendDeviceBtn").addEventListener("click", () => openSendDevice());
+  // The send button of a Files group: every file of the group, in one transfer
+  document.getElementById("scriptsSend").addEventListener("click", () => openSendDevice(async () => {
+    const entries = [];
+    for (const [name, value] of await groupRows(scriptsGroup)) {
+      const entry = await backupEntryOf(scriptsGroup, name, value);
+      if (entry) entries.push(entry);
+    }
+    return entries;
+  }));
 
   // Settings page: the items grouped by task
   document.getElementById("settingsClose").addEventListener("click", () => { settingsView.hidden = true; syncSettingsState(); });
