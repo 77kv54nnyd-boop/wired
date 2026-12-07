@@ -1,4 +1,4 @@
-const APP_VERSION = "0.1.227";
+const APP_VERSION = "0.1.228";
 const KEY = "wired_chat";
 const messageBox = document.getElementById("messageBox");
 document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1559,7 +1559,7 @@ iB.append(iC, iE);
 iz.append(iA, iB);
 return iz;
 }
-const BLOG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1-1 4 1-4z"/></svg>';
+const BLOG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3.5l4.5 4.5L8.5 19.5 3 21l1.5-5.5z"/></svg>';
 function blogHeaderButton(iF) {
 if (!blogOf(iF))
 return null;
