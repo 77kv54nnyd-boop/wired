@@ -399,3 +399,11 @@ a.scriptGroup { text-decoration: none; display: block; }
 .blogMeta { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .dialogTitle.dialogTitleGrow { margin: 0; flex: 1; }
 .plus-btn[hidden] { display: none; }
+.foldHead { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.foldBtn { flex: 0 0 auto; width: 28px; height: 28px; padding: 0; border: 0; background: none; color: inherit; display: grid; place-items: center; border-radius: 8px; cursor: pointer; }
+.foldBtn svg { width: 12px; height: 12px; transition: transform 0.15s; }
+.card.open .foldBtn svg { transform: rotate(90deg); }
+.foldBody[hidden] { display: none; }
+@media print { .foldBody[hidden] { display: block; } .foldBtn { display: none; } }
+.card > .foldHead { margin-bottom: 0; }
+.card.open > .foldHead { margin-bottom: 12px; }
