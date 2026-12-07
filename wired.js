@@ -1,4 +1,4 @@
-const APP_VERSION = "0.1.243";
+const APP_VERSION = "0.1.244";
 const KEY = "wired_chat";
 const messageBox = document.getElementById("messageBox");
 document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3346,6 +3346,7 @@ return;
 }
 if (ta.length > 400 && !confirm(t("confirmTransfer").replace("{n}", ta.length).replace("{t}", durationText(ta.length / TRANSFER_START_FPS))))
 return;
+scriptsOverlay.hidden = true;
 const td = document.getElementById("transferView");
 const te = document.getElementById("transferImg");
 const tf = document.getElementById("transferCount");
