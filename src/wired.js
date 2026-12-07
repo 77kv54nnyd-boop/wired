@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.237";
+  const APP_VERSION = "0.1.238";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -339,6 +339,8 @@
       sendBtn.type = "button";
       sendBtn.setAttribute("aria-label", t("sendToDevice"));
       sendBtn.innerHTML = CODE_ICON_SEND;
+      // The press itself stays with the button: the card of the post also reacts to press and release, not only to the click
+      for (const type of ["pointerdown", "pointerup", "touchstart", "touchend"]) sendBtn.addEventListener(type, (ev) => ev.stopPropagation());
       sendBtn.addEventListener("click", (ev) => {
         ev.stopPropagation(); // the post is not opened for editing
         openSendDevice(async () => (await postEntriesOf(entry, index + 1)).files);
