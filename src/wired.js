@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.222";
+  const APP_VERSION = "0.1.223";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1961,14 +1961,25 @@
     const max = mime === "application/pdf" ? MAX_PDF_BYTES : mime.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_PIC_BYTES;
     return { ext: ".lm", mime: mime, max: max, text: false };
   }
-  // Old .ls files become .lt: the saved names of the files and the posts that use them
+  // Old .ls files become .lt, and text files of mail posts become .lmail: the saved names of the files and the posts that use them
   async function renameLsFiles(list) {
     let changed = false;
+    const mailMoves = []; // [old name, new name] of the .lt files that hold a mail
     for (const e of list) {
       if (typeof e.ls === "string" && e.ls.endsWith(".ls")) {
         e.ls = e.ls.slice(0, -3) + ".lt";
         changed = true;
       }
+      if (typeof e.ls === "string" && e.ls.endsWith(".lt") && mailOf(e.text)) {
+        const next = e.ls.slice(0, -3) + ".lmail";
+        mailMoves.push([e.ls, next]);
+        e.ls = next;
+        changed = true;
+      }
+    }
+    for (const [from, to] of mailMoves) {
+      const value = await LainDB.get(from, "scripts").catch(() => null);
+      if (value !== null && value !== undefined) await LainDB.put(to, value, "scripts");
     }
     for (const store of ["scripts", "LainArchive"]) {
       const keys = (await LainDB.keys(store)).filter((k) => k.endsWith(".ls"));
@@ -1980,6 +1991,7 @@
     }
     // The posts are saved first, then the old copies are removed
     if (changed) await LainDB.put(POSTS_KEY, list, "posts");
+    for (const [from] of mailMoves) await LainDB.del(from, "scripts").catch(() => { /* the copy stays */ });
     for (const store of ["scripts", "LainArchive"]) {
       const keys = (await LainDB.keys(store)).filter((k) => k.endsWith(".ls"));
       for (const k of keys) await LainDB.del(k, store);
@@ -2374,7 +2386,7 @@
       for (const [name, bytes] of zip) {
         let m;
         if (name.includes("..") || name.startsWith("/")) { skipped += 1; continue; }
-        if ((m = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.lt$/.exec(name))) {
+        if ((m = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.(lt|lmail)$/.exec(name))) {
           const file = name.slice(6);
           if (known.has(file)) continue;
           const d = m[1], t = m[2];
@@ -2445,6 +2457,7 @@
   const scriptsTitle = document.querySelector(".scriptsTitle");
   const SCRIPT_GROUPS = {
     texts: { title: "LainTexts", store: "scripts", ending: ".lt" },
+    mail: { title: "LainMail", store: "scripts", ending: ".lmail" },
     codes: { title: "LainCodes", store: "scripts", ending: ".lc" },
     archive: { title: "LainArchive", store: "LainArchive", ending: "" },
     media: { title: "LainMedia", store: "lm", ending: "" }
@@ -3595,7 +3608,7 @@
       entries.push(entry);
     }
     // Only a text-only post is kept as a LainFile (pictures, videos and PDFs stay out)
-    if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) entry.ls = lsNameNow();
+    if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) entry.ls = lsNameNow(mailOf(text) ? ".lmail" : ".lt");
     if (!saveEntries(entries, () => { restoreDraft(draft); renderList(); })) return false;
     if (entries.includes(entry) && (entry.ls || replaced)) keepTextFile(entry, replaced);
     clearComposer();
