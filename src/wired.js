@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.241";
+  const APP_VERSION = "0.1.242";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2774,7 +2774,10 @@
       preview.textContent = previewOf(name, value);
       const label = document.createElement("span");
       label.className = "scriptName";
-      label.append(iconSpan(fileIconOf(name)), document.createTextNode(name));
+      const fileName = document.createElement("span");
+      fileName.className = "scriptFileName";
+      fileName.textContent = name;
+      label.append(fileName, iconSpan(fileIconOf(name)));
       main.append(preview, label);
       const tools = document.createElement("span");
       tools.className = "md-codeTools";

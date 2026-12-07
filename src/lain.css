@@ -293,6 +293,9 @@ html.doc-page, html.doc-page body { height: auto; }
 .scriptGroup.groupRow { display: flex; align-items: center; gap: 10px; }
 .fileIcon { display: inline-block; flex-shrink: 0; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
 .groupRow .fileIcon { width: 20px; height: 20px; margin-right: 0; vertical-align: 0; }
+.scriptName { display: flex; align-items: center; gap: 6px; }
+.scriptFileName { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scriptName .fileIcon { margin: 0; vertical-align: 0; }
 .fileIcon svg { display: block; width: 100%; height: 100%; }
 
 /* Spoiler (||text||): hidden under a black bar until it is tapped */
