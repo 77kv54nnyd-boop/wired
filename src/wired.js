@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.219";
+  const APP_VERSION = "0.1.220";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1411,6 +1411,39 @@
 
   // The first web address of a post as a card: the default picture (black, Wired logo, globe) and the domain under it.
   // Both open the address in a new tab. No page is fetched: the domain is read from the address.
+  // A mail in a post: a line of dashes, the lines "to:" and "subject:", a second line of dashes, then the text of the mail
+  function mailOf(text) {
+    const lines = (text || "").replace(/\r/g, "").split("\n");
+    const dash = /^\s*[-\u2014]{2,}\s*$/;
+    if (lines.length < 4 || !dash.test(lines[0])) return null;
+    const fields = {};
+    let i = 1;
+    for (; i < lines.length && !dash.test(lines[i]); i++) {
+      const m = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(lines[i]);
+      if (!m) return null;
+      fields[m[1].toLowerCase()] = m[2];
+    }
+    if (i >= lines.length) return null; // the second line of dashes is missing
+    const to = fields.to || "";
+    const subject = fields.subject || "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || !subject) return null;
+    const body = lines.slice(i + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
+    return { to: to, subject: subject, body: body };
+  }
+  // The button under a mail post: the default mail app opens with the address, the subject and the text filled in
+  function mailButtonFor(text) {
+    const mail = mailOf(text);
+    if (!mail) return null;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "mailBtn";
+    btn.textContent = t("sendMail");
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      window.location.href = "mailto:" + encodeURIComponent(mail.to) + "?subject=" + encodeURIComponent(mail.subject) + "&body=" + encodeURIComponent(mail.body);
+    });
+    return btn;
+  }
   function linkPreviewFor(text) {
     const m = /https:\/\/[^\s<>"']+/.exec(text || "");
     if (!m) return null;
@@ -1513,6 +1546,8 @@
         text.className = "text";
         renderLainScript(text, shown);
         div.appendChild(text);
+        const mailBtnEl = mailButtonFor(shown);
+        if (mailBtnEl) div.appendChild(mailBtnEl);
         div.appendChild(userPostFooter(shown));
       }
 
@@ -1766,6 +1801,8 @@
         text.className = "text";
         renderLainScript(text, shown);
         div.appendChild(text);
+        const mailBtnEl = mailButtonFor(shown);
+        if (mailBtnEl) div.appendChild(mailBtnEl);
         div.appendChild(userPostFooter(shown));
       }
       if (e.emojis && e.emojis.length) {
