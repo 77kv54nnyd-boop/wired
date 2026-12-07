@@ -18,14 +18,6 @@
     var done = function () { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy link"; }, 1500); };
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () {});
   });
-  // Services that cannot take the address: the address is copied, then the service opens (paste it into a post)
-  document.querySelectorAll("[data-open]").forEach(function (btn) {
-    var label = btn.textContent;
-    btn.addEventListener("click", function () {
-      window.open(btn.getAttribute("data-open"), "_blank", "noopener,noreferrer");
-      if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { btn.textContent = "Link copied"; setTimeout(function () { btn.textContent = label; }, 1500); }, function () {});
-    });
-  });
   if (navigator.share) {
     native.hidden = false;
     native.addEventListener("click", function () {

@@ -1,4 +1,4 @@
-const APP_VERSION = "0.1.232";
+const APP_VERSION = "0.1.233";
 const KEY = "wired_chat";
 const messageBox = document.getElementById("messageBox");
 document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
