@@ -291,6 +291,9 @@ html.doc-page, html.doc-page body { height: auto; }
 /* The Files index: one button per group of files */
 .scriptGroup { display: block; width: 100%; text-align: left; padding: 14px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: inherit; cursor: pointer; }
 .scriptGroup.groupRow { display: flex; align-items: center; gap: 10px; }
+.groupOpen { display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.groupSend { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.groupSend svg { width: 20px; height: 20px; }
 .fileIcon { display: inline-block; flex-shrink: 0; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
 .groupRow .fileIcon { width: 20px; height: 20px; margin-right: 0; vertical-align: 0; }
 .scriptName { display: flex; align-items: center; gap: 6px; }

@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.242";
+  const APP_VERSION = "0.1.243";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2710,20 +2710,37 @@
     const text = first || "(empty)";
     return name.endsWith(".lcode") ? t("codeColon") + text : text;
   }
+  // The backup entries of every file of a group, for sending it to another device
+  async function groupSendEntries(key) {
+    const entries = [];
+    for (const [name, value] of await groupRows(key)) {
+      const entry = await backupEntryOf(key, name, value);
+      if (entry) entries.push(entry);
+    }
+    return entries;
+  }
   // Fills the page: the index of the groups, or the files of the subpage shown
   async function fillScripts() {
     scriptsList.textContent = "";
     document.getElementById("scriptsUpload").style.display = scriptsGroup === null ? "" : "none";
-    document.getElementById("scriptsSend").hidden = scriptsGroup === null;
     if (scriptsGroup === null) {
       scriptsTitle.textContent = t("files");
       for (const key of Object.keys(SCRIPT_GROUPS)) {
         const count = (await groupRows(key)).length;
-        const row = document.createElement("button");
-        row.type = "button";
+        const row = document.createElement("div");
         row.className = "scriptGroup groupRow";
-        row.append(iconSpan(GROUP_ICON[key]), document.createTextNode(SCRIPT_GROUPS[key].title + " (" + count + ")"));
-        row.addEventListener("click", () => { scriptsGroup = key; fillScripts(); });
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "groupOpen";
+        open.append(iconSpan(GROUP_ICON[key]), document.createTextNode(SCRIPT_GROUPS[key].title + " (" + count + ")"));
+        open.addEventListener("click", () => { scriptsGroup = key; fillScripts(); });
+        const send = document.createElement("button");
+        send.type = "button";
+        send.className = "groupSend";
+        send.setAttribute("aria-label", t("sendToDevice"));
+        send.innerHTML = CODE_ICON_SEND;
+        send.addEventListener("click", () => openSendDevice(() => groupSendEntries(key)));
+        row.append(open, send);
         scriptsList.appendChild(row);
       }
       return;
@@ -3552,15 +3569,6 @@
   }
   document.getElementById("sendDeviceBtn").addEventListener("click", () => openSendDevice());
   // The send button of a Files group: every file of the group, in one transfer
-  document.getElementById("scriptsSend").innerHTML = CODE_ICON_SEND;
-  document.getElementById("scriptsSend").addEventListener("click", () => openSendDevice(async () => {
-    const entries = [];
-    for (const [name, value] of await groupRows(scriptsGroup)) {
-      const entry = await backupEntryOf(scriptsGroup, name, value);
-      if (entry) entries.push(entry);
-    }
-    return entries;
-  }));
 
   // Settings page: the items grouped by task
   document.getElementById("settingsClose").addEventListener("click", () => { settingsView.hidden = true; syncSettingsState(); });
