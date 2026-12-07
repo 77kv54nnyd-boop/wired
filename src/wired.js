@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.223";
+  const APP_VERSION = "0.1.224";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -268,6 +268,7 @@
     }
     // Old .ls files are renamed to .lt; a failure here leaves the names as they are
     await renameLsFiles(list).catch(() => { /* names stay as they are */ });
+    await renameMediaFiles().catch(() => { /* names stay as they are */ });
     postsCache = await openPosts(list);
     postsBackend = "db";
   }
@@ -1951,7 +1952,15 @@
     if (mime.startsWith("video/")) return ["ftyp", "moov", "mdat", "wide", "free"].some((s) => text(4, s));
     return false;
   }
-  // What kind of file is uploaded, from its ending: text, code or media (LainMedia, .lm). Null when it cannot be uploaded.
+  // The ending of a media file by its type: .lpdf, .lpic, .lvideo or .lmusic. Null for any other type.
+  function mediaEndingOf(mime) {
+    if (mime === "application/pdf") return ".lpdf";
+    if (mime.startsWith("image/")) return ".lpic";
+    if (mime.startsWith("video/")) return ".lvideo";
+    if (mime.startsWith("audio/")) return ".lmusic";
+    return null;
+  }
+  // What kind of file is uploaded, from its ending: text, code or media (.lpdf, .lpic or .lvideo). Null when it cannot be uploaded.
   function fileKind(file) {
     const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
     if (TEXT_ENDINGS.includes(ext)) return { ext: ".lt", mime: "text/plain", max: MAX_TXT_BYTES, text: true };
@@ -1959,7 +1968,7 @@
     const mime = MEDIA_MIME[ext];
     if (!mime) return null;
     const max = mime === "application/pdf" ? MAX_PDF_BYTES : mime.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_PIC_BYTES;
-    return { ext: ".lm", mime: mime, max: max, text: false };
+    return { ext: mediaEndingOf(mime), mime: mime, max: max, text: false };
   }
   // Old .ls files become .lt, and text files of mail posts become .lmail: the saved names of the files and the posts that use them
   async function renameLsFiles(list) {
@@ -1995,6 +2004,19 @@
     for (const store of ["scripts", "LainArchive"]) {
       const keys = (await LainDB.keys(store)).filter((k) => k.endsWith(".ls"));
       for (const k of keys) await LainDB.del(k, store);
+    }
+  }
+  // Uploaded media files saved as .lm get the ending of their type (.lpdf, .lpic, .lvideo or .lmusic)
+  async function renameMediaFiles() {
+    const rows = await LainDB.all("lm");
+    for (const [name, value] of rows) {
+      if (!name.endsWith(".lm")) continue; // the media of the posts has no ending and stays as it is
+      const ext = mediaEndingOf(String((value && value.mime) || ""));
+      if (!ext) continue;
+      const next = name.slice(0, -3) + ext;
+      await LainDB.put(next, value, "lm");
+      await LainDB.del(name, "lm");
+      lsNames.add(next);
     }
   }
   // Backup: every file of the user in one ZIP file, named lainBackup_DDMMYYYYHHMMSS.zip
@@ -2106,6 +2128,7 @@
       try { rows = await LainDB.all(store); } catch { rows = []; }
       for (const [name, value] of rows) {
         if (store === "scripts" && postFiles.has(name)) continue;
+        if (store === "lm" && !/\.(lpdf|lpic|lvideo|lmusic)$/.test(name)) continue; // the media of the posts is in posts/
         const bytes = typeof value === "string" ? text.encode(value) : await bytesOf(value.data);
         files.push(["ScriptFiles/" + store + "/" + name, bytes]);
       }
@@ -2338,6 +2361,12 @@
     return out;
   }
   const BACKUP_MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", pdf: "application/pdf" };
+  // The type of a file from its first bytes, with the same checks as at upload; null when none matches
+  function sniffMime(bytes) {
+    const head = bytes.subarray(0, 16);
+    return ["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "application/pdf", "video/webm", "video/mp4"]
+      .find((mime) => signatureMatches(head, mime)) || null;
+  }
   function backupMime(name) {
     const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
     return BACKUP_MIME[ext] || "application/octet-stream";
@@ -2423,10 +2452,20 @@
         restoredFiles += 1;
       }
       for (const [name, store, bytes] of archiveRows) {
-        const had = await LainDB.get(name, store).catch(() => undefined);
+        let target = name;
+        if (store === "lm") {
+          if (!/\.(lm|lpdf|lpic|lvideo|lmusic)$/.test(name)) continue; // the media of the posts is restored from posts/
+          const mime = sniffMime(bytes) || backupMime(name);
+          const ext = mediaEndingOf(mime);
+          if (!ext) continue;
+          target = name.slice(0, name.lastIndexOf(".")) + ext;
+        }
+        const had = await LainDB.get(target, store).catch(() => undefined);
         if (had !== undefined) continue;
-        if (store === "lm") await LainDB.put(name, { mime: backupMime(name), data: new Blob([bytes], { type: backupMime(name) }) }, "lm");
-        else await LainDB.put(name, dec.decode(bytes), store);
+        if (store === "lm") {
+          const mime = sniffMime(bytes) || backupMime(name);
+          await LainDB.put(target, { mime: mime, data: new Blob([bytes], { type: mime }) }, "lm");
+        } else await LainDB.put(target, dec.decode(bytes), store);
         restoredFiles += 1;
       }
       const fresh = [...textPosts, ...mixedPosts];
@@ -2455,12 +2494,16 @@
 
   // The Files page: an index of the four groups, and one subpage per group
   const scriptsTitle = document.querySelector(".scriptsTitle");
+  // The groups in alphabetical order. fromPosts: the items of the posts that the group also lists.
   const SCRIPT_GROUPS = {
-    texts: { title: "LainTexts", store: "scripts", ending: ".lt" },
-    mail: { title: "LainMail", store: "scripts", ending: ".lmail" },
-    codes: { title: "LainCodes", store: "scripts", ending: ".lc" },
     archive: { title: "LainArchive", store: "LainArchive", ending: "" },
-    media: { title: "LainMedia", store: "lm", ending: "" }
+    codes: { title: "LainCodes", store: "scripts", ending: ".lc", fromPosts: "code" },
+    mail: { title: "LainMail", store: "scripts", ending: ".lmail" },
+    music: { title: "LainMusic", store: "lm", ending: ".lmusic", fromPosts: "music" },
+    pdf: { title: "LainPDF", store: "lm", ending: ".lpdf", fromPosts: "pdf" },
+    pictures: { title: "LainPictures", store: "lm", ending: ".lpic", fromPosts: "picture" },
+    texts: { title: "LainTexts", store: "scripts", ending: ".lt" },
+    video: { title: "LainVideo", store: "lm", ending: ".lvideo", fromPosts: "video" }
   };
   let scriptsGroup = null; // null: the index; otherwise the key of the subpage shown
   // A picture, video, music file or PDF as a LainMedia value: its type comes from the media itself
@@ -2491,7 +2534,7 @@
     }
     return blocks;
   }
-  // The files of one group, newest first. LainMedia also lists the pictures, videos and PDFs of the posts,
+  // The files of one group, newest first. The media groups also list the pictures, videos, PDFs and music of the posts,
   // and LainCodes the code blocks of the posts.
   async function groupRows(key) {
     const g = SCRIPT_GROUPS[key];
@@ -2504,19 +2547,20 @@
     // LainMedia files are kept as Blobs; their rows show a Blob address instead
     rows = rows.map(([name, value]) => [name, value && value.data instanceof Blob ? { mime: value.mime, data: lmAddress(name, value.data) } : value]);
     rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
-    if (key !== "media" && key !== "codes") return rows;
+    const want = g.fromPosts;
+    if (!want) return rows;
     const fromPosts = [];
     for (const e of loadEntries().reverse()) {
       if (capsuleLocked(e.text)) continue;
       const when = e.time || "";
-      if (key === "codes") {
+      if (want === "code") {
         codeBlocksOf(e.text).forEach((code) => fromPosts.push(["Code in post " + when + ".lc", code]));
         continue;
       }
-      if (safeMedia(e.photo, "image")) fromPosts.push(["Picture in post " + when, mediaValue(e.photo, "image/jpeg")]);
-      if (safeMedia(e.video, "video")) fromPosts.push(["Video in post " + when, Object.assign(mediaValue(e.video, "video/mp4"), { thumb: e.videoThumb || null })]);
-      if (safePdf(e.pdf)) fromPosts.push(["PDF in post " + when, mediaValue(e.pdf, "application/pdf")]);
-      if (safeMedia(e.audio, "audio")) fromPosts.push(["Music in post " + when, Object.assign(mediaValue(e.audio, "audio/mpeg"), { thumb: e.audioCover || null })]);
+      if (want === "picture" && safeMedia(e.photo, "image")) fromPosts.push(["Picture in post " + when + ".lpic", mediaValue(e.photo, "image/jpeg")]);
+      if (want === "video" && safeMedia(e.video, "video")) fromPosts.push(["Video in post " + when + ".lvideo", Object.assign(mediaValue(e.video, "video/mp4"), { thumb: e.videoThumb || null })]);
+      if (want === "pdf" && safePdf(e.pdf)) fromPosts.push(["PDF in post " + when + ".lpdf", mediaValue(e.pdf, "application/pdf")]);
+      if (want === "music" && safeMedia(e.audio, "audio")) fromPosts.push(["Music in post " + when + ".lmusic", Object.assign(mediaValue(e.audio, "audio/mpeg"), { thumb: e.audioCover || null })]);
     }
     return [...fromPosts, ...rows];
   }
@@ -2793,7 +2837,7 @@
     }
     try {
       const name = lsNameNow(kind.ext);
-      if (kind.ext === ".lm") {
+      if (!kind.text) {
         await LainDB.put(name, { mime: kind.mime, data: new Blob([file], { type: kind.mime }) }, "lm");
       } else {
         await LainDB.put(name, await file.text(), "scripts");
