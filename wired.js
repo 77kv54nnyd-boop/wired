@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.254";
+  const APP_VERSION = "0.1.255";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -196,7 +196,7 @@
   function keepTextFile(entry, replaced) {
     const oldName = replaced ? replaced.ls : null;
     if (oldName) LainDB.move(oldName, "scripts", "LainArchive").catch(() => { /* the old file stays where it is */ });
-    if (entry.ls) sealText(entry.text).then((text) => LainDB.put(entry.ls, text, "scripts")).catch(() => { /* the post itself is saved */ });
+    if (entry.ls) sealStored(entry.text).then((text) => LainDB.put(entry.ls, text, "scripts")).catch(() => { /* the post itself is saved */ });
   }
   // A reference is replaced by its media address; one that cannot be found stays a reference, so it is kept on save
   function resolveMedia(list) {
@@ -1003,6 +1003,28 @@
       return text;
     }
   }
+  // Text files (posts as files, LainTexts, LainCodes and the rest) are sealed like the posts. A time capsule keeps its date line.
+  function sealStored(text) {
+    return capsuleOf(text) ? sealText(text) : sealAny(text);
+  }
+  async function openStored(text) {
+    return openAny(await openText(text));
+  }
+  // The text as a backup holds it: plain, except a time capsule, which stays encrypted
+  async function exportTextOf(text) {
+    return sealText(await openStored(text));
+  }
+  // Text files saved before this change are sealed on start
+  async function sealTextFiles() {
+    for (const store of ["scripts", "LainArchive"]) {
+      let rows = [];
+      try { rows = await LainDB.all(store); } catch { return; }
+      for (const [name, value] of rows) {
+        if (typeof value !== "string" || isDbSealed(value) || isSealed(value)) continue;
+        await LainDB.put(name, await sealStored(value), store).catch(() => { /* kept as it is */ });
+      }
+    }
+  }
   // Posts as they are kept in LainDB (sealed) and as the page uses them (readable)
   async function openPosts(list) {
     return Promise.all(list.map(async (e) => (e.text ? Object.assign({}, e, { text: await openAny(await openText(e.text)) }) : e)));
@@ -1233,12 +1255,12 @@
       let name = entry.ls || null;
       let text = name ? await LainDB.get(name, "scripts") : undefined;
       if (typeof text === "string") {
-        text = await openText(text);
+        text = await openStored(text);
         if (isSealed(text)) return; // a time capsule that cannot be opened here is not shared
       } else {
         name = lsNameNow();
         text = entry.text;
-        await LainDB.put(name, await sealText(text), "scripts");
+        await LainDB.put(name, await sealStored(text), "scripts");
         const entries = loadEntries();
         const i = entries.findIndex((x) => x.time === entry.time && x.text === entry.text && !x.photo && !x.video && !x.pdf);
         if (i >= 0) {
@@ -2241,7 +2263,7 @@
       for (const [name, value] of rows) {
         if (store === "scripts" && postFiles.has(name)) continue;
         if (store === "lm" && !/\.(lpdf|lpic|lvideo|lmusic)$/.test(name)) continue; // the media of the posts is in posts/
-        const bytes = typeof value === "string" ? text.encode(value) : await bytesOf(await openMediaRecord(value));
+        const bytes = typeof value === "string" ? text.encode(await exportTextOf(value)) : await bytesOf(await openMediaRecord(value));
         files.push(["ScriptFiles/" + store + "/" + name, bytes]);
       }
     }
@@ -2562,7 +2584,7 @@
       // Files: a file already in LainDB is kept, not overwritten
       let restoredFiles = 0;
       for (const [file, text] of textFiles) {
-        await LainDB.put(file, text, "scripts");
+        await LainDB.put(file, await sealStored(text), "scripts");
         restoredFiles += 1;
       }
       for (const [name, store, bytes] of archiveRows) {
@@ -2580,7 +2602,7 @@
         if (store === "lm") {
           const mime = sniffMime(bytes) || backupMime(name);
           await LainDB.put(target, await sealedMedia(new Blob([bytes], { type: mime })), "lm");
-        } else await LainDB.put(target, dec.decode(bytes), store);
+        } else await LainDB.put(target, await sealStored(dec.decode(bytes)), store);
         restoredFiles += 1;
       }
       const fresh = [...textPosts, ...mixedPosts];
@@ -2695,7 +2717,7 @@
     if (raw === undefined || raw === null) return null;
     if (typeof raw === "string") {
       const isPost = g.store === "scripts" && loadEntries().some((e) => e.ls === name);
-      return [(isPost ? "posts/" : "ScriptFiles/" + g.store + "/") + name, enc.encode(raw)];
+      return [(isPost ? "posts/" : "ScriptFiles/" + g.store + "/") + name, enc.encode(await exportTextOf(raw))];
     }
     return ["ScriptFiles/" + g.store + "/" + name, await bytesOf(await openMediaRecord(raw))];
   }
@@ -2708,7 +2730,7 @@
     if (g.ending) rows = rows.filter(([name]) => name.endsWith(g.ending));
     const hiddenFiles = new Set(loadEntries().filter((e) => e.ls && capsuleLocked(e.text)).map((e) => e.ls));
     rows = rows.filter(([name]) => !hiddenFiles.has(name));
-    rows = await Promise.all(rows.map(async ([name, value]) => [name, typeof value === "string" ? await openText(value) : value]));
+    rows = await Promise.all(rows.map(async ([name, value]) => [name, typeof value === "string" ? await openStored(value) : value]));
     // LainMedia files are kept as Blobs; their rows show a Blob address instead
     rows = await Promise.all(rows.map(async ([name, value]) => [name, value && typeof value === "object" && value.data instanceof Blob ? { mime: value.mime, data: await lmAddressOf(name, value) } : value]));
     rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
@@ -3017,7 +3039,7 @@
       if (!kind.text) {
         await LainDB.put(name, await sealedMedia(new Blob([file], { type: kind.mime })), "lm");
       } else {
-        await LainDB.put(name, await file.text(), "scripts");
+        await LainDB.put(name, await sealStored(await file.text()), "scripts");
       }
       await fillScripts();
     } catch {
@@ -3935,6 +3957,7 @@
     if (rows) {
       mediaOk = true;
       await moveMediaToBlobs(rows);
+      await sealTextFiles();
       for (const [key, value] of rows) {
         const blob = await openMediaRecord(value).catch(() => null);
         if (blob instanceof Blob) addMedia(key, blob);
