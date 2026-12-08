@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.248";
+  const APP_VERSION = "0.1.249";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -382,6 +382,10 @@
     });
   }
   // Draws one frame of a video (a blob or data URL) as a small JPEG, used as its picture (poster). The video is in the page while it works, so iPhone Safari decodes the frame.
+  // Only blob addresses are played for a picture: videoSrc makes them from the video the app saved
+  function isTrustedVideoSrc(url) {
+    try { return new URL(url, window.location.href).protocol === "blob:"; } catch (err) { return false; }
+  }
   function videoFrame(url) {
     return new Promise((resolve, reject) => {
       const v = document.createElement("video");
@@ -416,6 +420,7 @@
         }
       };
       v.onerror = () => finish(reject, new Error("no video"));
+      if (!isTrustedVideoSrc(url)) { finish(reject, new Error("invalid video src")); return; }
       v.src = url;
     });
   }
