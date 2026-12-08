@@ -2,6 +2,8 @@
   <img src="wired_promo_picture.png" width="600" alt="Wired promo picture">
 </p>
 
+[![CodeQL](https://github.com/77kv54nnyd-boop/wired/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/77kv54nnyd-boop/wired/actions/workflows/github-code-scanning/codeql)
+
 # Wired
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
