@@ -84,6 +84,25 @@
   const LainDB = {
     ready: open().then(() => all("files")).catch(() => null),
     put: (key, value, store = "files") => run("readwrite", store, (s) => s.put(value, key)),
+    // Writes value only when the record's version is still expected; the check and the write are one transaction.
+    // Resolves with the new version, or null when another tab changed the record first.
+    compareAndPut: (key, value, store, expected) => open().then((db) => new Promise((resolve, reject) => {
+      const tx = db.transaction(store, "readwrite");
+      const s = tx.objectStore(store);
+      const vKey = key + ".v";
+      let next = null;
+      const get = s.get(vKey);
+      get.onsuccess = () => {
+        const current = get.result === undefined ? 0 : get.result;
+        if (current !== expected) return;
+        next = current + 1;
+        s.put(value, key);
+        s.put(next, vKey);
+      };
+      tx.oncomplete = () => resolve(next);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    })),
     del: (key, store = "files") => run("readwrite", store, (s) => s.delete(key)),
     get: (key, store = "files") => run("readonly", store, (s) => s.get(key)),
     keys: (store) => open().then((db) => new Promise((resolve, reject) => {

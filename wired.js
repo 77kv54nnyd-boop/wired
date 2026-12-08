@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.262";
+  const APP_VERSION = "0.1.263";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -248,6 +248,8 @@
   const POSTS_KEY = "list";
   let postsBackend = "none"; // "none" while loading, then "db" or "local"
   let postsCache = [];
+  // The version of the posts record this tab last read or wrote; a save from an older version is refused
+  let postsVersion = 0;
   // The posts as they are kept in localStorage (or by the first version of the app)
   function readLocalPosts() {
     const raw = localStorage.getItem(KEY);
@@ -292,6 +294,7 @@
     // Old .ls, .lt and .lc names are renamed to .ltext and .lcode; a failure here leaves the names as they are
     await renameLsFiles(list).catch(() => { /* names stay as they are */ });
     await renameMediaFiles().catch(() => { /* names stay as they are */ });
+    postsVersion = (await LainDB.get(POSTS_KEY + ".v", "posts")) || 0;
     postsCache = await openPosts(list);
     postsBackend = "db";
   }
@@ -307,6 +310,13 @@
     }
   }
 
+  // Reads the posts saved by any tab and shows them
+  async function reloadPostsFromDb() {
+    const list = await LainDB.get(POSTS_KEY, "posts");
+    postsVersion = (await LainDB.get(POSTS_KEY + ".v", "posts")) || 0;
+    postsCache = await openPosts(Array.isArray(list) ? list : []);
+    renderList();
+  }
   // onFail runs after a rollback in the database, so the list and the composer can show the saved state again
   // onDone runs once the save is in storage (at once when posts are kept in localStorage)
   function saveEntries(entries, onFail, onDone) {
@@ -324,11 +334,22 @@
       flushMedia().then((ok) => {
         if (!ok) throw new Error("media");
         return sealPosts(stored);
-      }).then((sealed) => LainDB.put(POSTS_KEY, sealed, "posts")).then(() => { if (mediaOk) removeUnusedMedia(); if (onDone) onDone(); }).catch((err) => {
+      }).then((sealed) => LainDB.compareAndPut(POSTS_KEY, sealed, "posts", postsVersion)).then((next) => {
+        if (next === null) throw new Error("conflict");
+        postsVersion = next;
+        if (mediaOk) removeUnusedMedia();
+        if (onDone) onDone();
+      }).catch((err) => {
         const rolledBack = postsCache === stored;
         if (rolledBack) postsCache = previous;
         // Restore the screen first: reopening the editor clears the error text
         if (rolledBack && onFail) onFail();
+        if (err.message === "conflict") {
+          // Another tab saved first: show its posts instead of overwriting them
+          errorMsg.textContent = t("errConflict");
+          reloadPostsFromDb().catch(() => { /* the screen keeps the rolled back posts */ });
+          return;
+        }
         errorMsg.textContent = err.message === "media" ? t("errMedia")
           : err.message === "seal" ? t("errSeal")
           : t("errStorage");
