@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.256";
+  const APP_VERSION = "0.1.257";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -156,9 +156,8 @@
     if (value instanceof Blob) return value;
     if (!value || !(value.data instanceof Blob)) return null;
     if (!value.enc) return value.data;
-    const key = await capsuleKey();
     const bytes = new Uint8Array(await value.data.arrayBuffer());
-    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12), additionalData: MEDIA_AD, tagLength: 128 }, key, bytes.subarray(12));
+    const plain = await decryptFirst({ name: "AES-GCM", iv: bytes.subarray(0, 12), additionalData: MEDIA_AD, tagLength: 128 }, bytes.subarray(12));
     return new Blob([plain], { type: value.mime || "" });
   }
   // A Blob gets its Blob address, which is what the page shows and what a post keeps while the page is open
@@ -908,6 +907,10 @@
   // so a backup holds only ciphertext. The first line (the date) stays readable and is bound to the ciphertext.
   const SEAL_MARK = "\u2063sealed1:";
   let capsuleKeyPromise = null;
+  // Resolved with the data key after Face ID (or the recovery key) when protection is on
+  let unlockResolve = null;
+  const dataKeyReady = new Promise((resolve) => { unlockResolve = resolve; });
+  let openKeyCandidates = null; // while the data moves to a new key: [new key, old key]
   function openKeyDb() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open("wiredKeys", 1);
@@ -925,6 +928,8 @@
           req.onsuccess = () => resolve(req.result);
           req.onerror = () => reject(req.error);
         });
+        const mode = await keysRead("mode");
+        if (mode === "pending" || mode === "on") return dataKeyReady;
         if (stored) return stored;
         const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
         await new Promise((resolve, reject) => {
@@ -969,9 +974,8 @@
     const c = CAPSULE_RE.exec(text);
     const head = c[0].slice(0, -1);
     try {
-      const key = await capsuleKey();
       const payload = b64ToBytes(text.slice(c[0].length + SEAL_MARK.length));
-      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: payload.subarray(0, 12), additionalData: new TextEncoder().encode(head), tagLength: 128 }, key, payload.subarray(12));
+      const plain = await decryptFirst({ name: "AES-GCM", iv: payload.subarray(0, 12), additionalData: new TextEncoder().encode(head), tagLength: 128 }, payload.subarray(12));
       return head + "\n" + new TextDecoder().decode(plain);
     } catch {
       return text;
@@ -995,9 +999,8 @@
   async function openAny(text) {
     if (!isDbSealed(text)) return text;
     try {
-      const key = await capsuleKey();
       const payload = b64ToBytes(text.slice(DB_MARK.length));
-      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: payload.subarray(0, 12), additionalData: new TextEncoder().encode("post"), tagLength: 128 }, key, payload.subarray(12));
+      const plain = await decryptFirst({ name: "AES-GCM", iv: payload.subarray(0, 12), additionalData: new TextEncoder().encode("post"), tagLength: 128 }, payload.subarray(12));
       return new TextDecoder().decode(plain);
     } catch {
       return text;
@@ -1025,6 +1028,273 @@
       }
     }
   }
+  // ---- Passkey protection (opt-in, in Settings) ----
+  // The data key is wrapped by the passkey and by a recovery key. Only the wrapped forms are stored.
+  // Mode in the keys store: missing or "off" (default), "pending" (data is moving to the new key), "on" (locked by the passkey).
+  const PRF_SALT = new TextEncoder().encode("wired-data-key-v1");
+  const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const lockOverlay = document.getElementById("lockOverlay");
+  async function keysRead(name) {
+    const db = await openKeyDb();
+    return new Promise((resolve, reject) => {
+      const req = db.transaction("keys").objectStore("keys").get(name);
+      req.onsuccess = () => { db.close(); resolve(req.result); };
+      req.onerror = () => { db.close(); reject(req.error); };
+    });
+  }
+  async function keysWrite(name, value) {
+    const db = await openKeyDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("keys", "readwrite");
+      tx.objectStore("keys").put(value, name);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    });
+  }
+  async function keysDelete(name) {
+    const db = await openKeyDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("keys", "readwrite");
+      tx.objectStore("keys").delete(name);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    });
+  }
+  // Tries each candidate key; during a move the new key and the old key are both accepted
+  async function decryptFirst(params, data) {
+    const keys = openKeyCandidates || [await capsuleKey()];
+    let err = null;
+    for (const k of keys) {
+      try { return await crypto.subtle.decrypt(params, k, data); } catch (e) { err = e; }
+    }
+    throw err;
+  }
+  async function passkeyUsable() {
+    if (!window.PublicKeyCredential || !navigator.credentials) return false;
+    try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { return false; }
+  }
+  // Face ID or passcode, then the passkey's PRF output as an AES key. It only wraps or unwraps the data key.
+  async function passkeyWrapKey(credentialId) {
+    const cred = await navigator.credentials.get({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rpId: location.hostname,
+        allowCredentials: [{ type: "public-key", id: credentialId }],
+        userVerification: "required",
+        timeout: 60000,
+        extensions: { prf: { eval: { first: PRF_SALT } } }
+      }
+    });
+    const ext = cred.getClientExtensionResults();
+    const first = ext.prf && ext.prf.results && ext.prf.results.first;
+    if (!first) throw new Error("no-prf");
+    return crypto.subtle.importKey("raw", first, "AES-GCM", false, ["encrypt", "decrypt"]);
+  }
+  // A 16-byte recovery key, written as 26 letters and digits in groups of four
+  function recoveryText(bytes) {
+    let bits = 0, value = 0, out = "";
+    for (const b of bytes) {
+      value = (value << 8) | b; bits += 8;
+      while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
+    }
+    if (bits > 0) out += B32[(value << (5 - bits)) & 31];
+    return out.match(/.{1,4}/g).join("-");
+  }
+  function recoveryBytes(text) {
+    const s = String(text).toUpperCase().replace(/[^A-Z2-7]/g, "");
+    const out = [];
+    let bits = 0, value = 0;
+    for (const ch of s) {
+      value = (value << 5) | B32.indexOf(ch); bits += 5;
+      if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
+    }
+    return new Uint8Array(out);
+  }
+  async function recoveryWrapKey(bytes) {
+    const base = await crypto.subtle.importKey("raw", bytes, "HKDF", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: new TextEncoder().encode("wired-recovery-v1") }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  }
+  async function wrapRaw(wrapKey, raw) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    return { iv: iv, data: new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, wrapKey, raw)) };
+  }
+  async function unwrapRaw(wrapKey, rec) {
+    return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: rec.iv }, wrapKey, rec.data));
+  }
+  // Moves every stored record to the new key. The old key is kept until everything is moved.
+  async function moveData(rawNew) {
+    const newKey = await crypto.subtle.importKey("raw", rawNew, "AES-GCM", false, ["encrypt", "decrypt"]);
+    const oldKey = await keysRead("capsule");
+    openKeyCandidates = oldKey ? [newKey, oldKey] : [newKey];
+    capsuleKeyPromise = Promise.resolve(newKey);
+    try {
+      const list = await LainDB.get(POSTS_KEY, "posts");
+      if (Array.isArray(list)) {
+        const plain = await openPosts(list);
+        if (plain.some((e) => e.text && (isSealed(e.text) || isDbSealed(e.text)))) throw new Error("cannot-read");
+        await LainDB.put(POSTS_KEY, await sealPosts(plain), "posts");
+      }
+      for (const store of ["files", "lm"]) {
+        for (const [name, value] of await LainDB.all(store)) {
+          const blob = await openMediaRecord(value);
+          if (blob) await LainDB.put(name, await sealedMedia(blob, value.mime || blob.type), store);
+        }
+      }
+      for (const store of ["scripts", "LainArchive"]) {
+        for (const [name, value] of await LainDB.all(store)) {
+          if (typeof value !== "string") continue;
+          const plain = await openStored(value);
+          if (isSealed(plain) || isDbSealed(plain)) throw new Error("cannot-read");
+          await LainDB.put(name, await sealStored(plain), store);
+        }
+      }
+    } catch (e) {
+      capsuleKeyPromise = null;
+      throw e;
+    } finally {
+      openKeyCandidates = null;
+    }
+  }
+  // Moves the data, then marks protection on and removes the old key
+  async function finishMove(rawD) {
+    await moveData(rawD);
+    await keysWrite("mode", "on");
+    await keysDelete("capsule");
+  }
+  // Lock screen
+  function showLock(text) {
+    document.getElementById("lockText").textContent = text;
+    document.getElementById("lockError").textContent = "";
+    lockOverlay.hidden = false;
+    setLockBusy(false);
+  }
+  function hideLock() { lockOverlay.hidden = true; }
+  function setLockBusy(busy) {
+    for (const id of ["lockFace", "lockRecoveryBtn"]) document.getElementById(id).disabled = busy;
+  }
+  function lockFailed(message) {
+    document.getElementById("lockError").textContent = message;
+    setLockBusy(false);
+  }
+  async function finishUnlock(rawD) {
+    if ((await keysRead("mode")) === "pending") await finishMove(rawD);
+    const key = await crypto.subtle.importKey("raw", rawD, "AES-GCM", false, ["encrypt", "decrypt"]);
+    unlockResolve(key);
+    hideLock();
+  }
+  document.getElementById("lockFace").addEventListener("click", async () => {
+    setLockBusy(true);
+    try {
+      const credentialId = new Uint8Array(await keysRead("credential"));
+      const W = await passkeyWrapKey(credentialId);
+      const rawD = await unwrapRaw(W, await keysRead("wrapped"));
+      await finishUnlock(rawD);
+    } catch (e) {
+      lockFailed(t("unlockFailed"));
+    }
+  });
+  document.getElementById("lockRecoveryBtn").addEventListener("click", async () => {
+    setLockBusy(true);
+    const R = recoveryBytes(document.getElementById("lockRecoveryInput").value);
+    if (R.length !== 16) { lockFailed(t("wrongRecovery")); return; }
+    let rawD;
+    try {
+      rawD = await unwrapRaw(await recoveryWrapKey(R), await keysRead("recovery"));
+    } catch (e) {
+      lockFailed(t("wrongRecovery"));
+      return;
+    }
+    try {
+      await finishUnlock(rawD);
+    } catch (e) {
+      lockFailed(t("protectFailed"));
+    }
+  });
+  // Shows the recovery key. Resolves true when the user confirms it is saved.
+  function showRecovery(text) {
+    return new Promise((resolve) => {
+      const box = document.getElementById("recoveryOverlay");
+      document.getElementById("recoveryText").textContent = text;
+      box.hidden = false;
+      const ok = document.getElementById("recoverySaved");
+      const cancel = document.getElementById("recoveryCancel");
+      const done = (value) => { box.hidden = true; ok.onclick = null; cancel.onclick = null; resolve(value); };
+      ok.onclick = () => done(true);
+      cancel.onclick = () => done(false);
+    });
+  }
+  // Settings → Protect with passkey: asks once, then sets up the passkey within the tap
+  document.getElementById("protectBtn").addEventListener("click", async () => {
+    closeSettings();
+    if (!(await passkeyUsable())) { alert(t("noPasskey")); return; }
+    const mode = await keysRead("mode");
+    if (mode === "on" || mode === "pending") { alert(t("protectDone")); return; }
+    document.getElementById("lockText").textContent = t("protectText");
+    document.getElementById("lockError").textContent = "";
+    document.getElementById("lockFace").hidden = true;
+    document.getElementById("lockRecoveryBox").hidden = true;
+    document.getElementById("protectStart").hidden = false;
+    document.getElementById("protectCancel").hidden = false;
+    lockOverlay.hidden = false;
+  });
+  document.getElementById("protectCancel").addEventListener("click", () => {
+    document.getElementById("protectStart").hidden = true;
+    document.getElementById("protectCancel").hidden = true;
+    document.getElementById("lockFace").hidden = false;
+    document.getElementById("lockRecoveryBox").hidden = false;
+    hideLock();
+  });
+  document.getElementById("protectStart").addEventListener("click", () => {
+    setLockBusy(true);
+    let rawD = null;
+    navigator.credentials.create({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { id: location.hostname, name: "Wired" },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "wired", displayName: "Wired" },
+        pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+        authenticatorSelection: { residentKey: "required", userVerification: "required" },
+        timeout: 60000,
+        extensions: { prf: {} }
+      }
+    }).then((created) => {
+      const credentialId = new Uint8Array(created.rawId);
+      return passkeyWrapKey(credentialId).then(async (W) => {
+        rawD = crypto.getRandomValues(new Uint8Array(32));
+        const R = crypto.getRandomValues(new Uint8Array(16));
+        const wrappedW = await wrapRaw(W, rawD);
+        const wrappedR = await wrapRaw(await recoveryWrapKey(R), rawD);
+        return { credentialId: credentialId, wrappedW: wrappedW, wrappedR: wrappedR, recovery: recoveryText(R) };
+      });
+    }).then(async (setup) => {
+      const saved = await showRecovery(setup.recovery);
+      if (!saved) { showLock(t("protectText")); return; }
+      await keysWrite("credential", setup.credentialId);
+      await keysWrite("wrapped", setup.wrappedW);
+      await keysWrite("recovery", setup.wrappedR);
+      await keysWrite("mode", "pending");
+      showLock(t("protectWorking"));
+      document.getElementById("protectStart").hidden = true;
+      document.getElementById("protectCancel").hidden = true;
+      await finishMove(rawD);
+      document.getElementById("lockFace").hidden = false;
+      document.getElementById("lockRecoveryBox").hidden = false;
+      hideLock();
+      alert(t("protectDone"));
+    }).catch((e) => {
+      document.getElementById("protectStart").hidden = false;
+      document.getElementById("protectCancel").hidden = false;
+      lockFailed(t(e && e.message === "no-prf" ? "noPasskey" : "protectFailed"));
+      setLockBusy(false);
+    });
+  });
+  // On start: a protected store waits for Face ID (or the recovery key)
+  (async () => {
+    let mode = null;
+    try { mode = await keysRead("mode"); } catch { return; }
+    if (mode === "pending") showLock(t("lockPending"));
+    else if (mode === "on") showLock(t("lockText"));
+  })();
   // Posts as they are kept in LainDB (sealed) and as the page uses them (readable)
   async function openPosts(list) {
     return Promise.all(list.map(async (e) => (e.text ? Object.assign({}, e, { text: await openAny(await openText(e.text)) }) : e)));

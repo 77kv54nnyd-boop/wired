@@ -422,3 +422,15 @@ a.scriptGroup { text-decoration: none; display: block; }
 @media print { .foldBody[hidden] { display: block; } .foldBtn { display: none; } }
 .card > .foldHead { margin-bottom: 0; }
 .card.open > .foldHead { margin-bottom: 12px; }
+
+/* Passkey lock screen */
+.lockOverlay { display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.lockOverlay[hidden] { display: none; }
+.lockBox { max-width: 360px; width: calc(100% - 32px); padding: 20px; border-radius: 14px; background: #fff; color: #111; box-sizing: border-box; }
+.lockBox h2 { margin: 0 0 8px; font-size: 19px; color: #C21E56; }
+.lockBox input { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; margin: 8px 0; }
+.lockBtn { display: block; width: 100%; margin: 8px 0; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #888; background: #f3f3f3; color: #111; }
+.lockBtn[hidden] { display: none; }
+.lockBtn:disabled { opacity: 0.5; }
+.lockError { color: #C21E56; min-height: 1em; margin: 6px 0 0; }
+.recoveryKey { font-size: 18px; white-space: pre-wrap; word-break: break-all; padding: 12px; border-radius: 8px; background: #f3f3f3; color: #111; }
