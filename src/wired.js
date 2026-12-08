@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.249";
+  const APP_VERSION = "0.1.250";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -805,6 +805,15 @@
     return wrapper;
   }
 
+  // The normalized address when it parses as an http or https address, otherwise an empty text
+  function safeWebUrl(text) {
+    try {
+      const u = new URL(text);
+      return u.protocol === "https:" || u.protocol === "http:" ? u.href : "";
+    } catch (err) {
+      return "";
+    }
+  }
   // LainScript for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
   function addInlineLainScript(parent, s) {
     const pattern = /(\|\|[^|\n]+\|\||\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|@[\p{L}\p{N}_]{1,32}|#[\p{L}\p{N}_]{1,32})/gu;
@@ -831,12 +840,19 @@
       else if (t.startsWith("{{")) { el = document.createElement("code"); el.textContent = t.slice(2, -2); }
       else if (t.startsWith("[")) {
         const parts = t.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
-        el = document.createElement("a");
-        el.href = parts[2];
-        el.target = "_blank";
-        el.rel = "noopener noreferrer";
-        el.textContent = parts[1];
-        el.addEventListener("click", (ev) => ev.stopPropagation()); // do not also load the post into the text box
+        const safe = parts ? safeWebUrl(parts[2]) : "";
+        if (safe) {
+          el = document.createElement("a");
+          el.href = safe; // the normalized address, only after it was parsed as http or https
+          el.target = "_blank";
+          el.rel = "noopener noreferrer";
+          el.textContent = parts[1];
+          el.addEventListener("click", (ev) => ev.stopPropagation()); // do not also load the post into the text box
+        } else {
+          // A malformed or other address is not a link: the text stays as plain text
+          el = document.createElement("span");
+          el.textContent = t;
+        }
       }
       else if (t.startsWith("@") || t.startsWith("#")) {
         // A mention (@name) or a hashtag (#word): tapping it opens every post that uses it
