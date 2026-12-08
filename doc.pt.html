@@ -26,7 +26,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.pt.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Documentação do Wired</title>
-<link rel="stylesheet" href="lain.css?v=0.1.260">
+<link rel="stylesheet" href="lain.css?v=0.1.261">
 <script src="lainTheme.js?v=0.1.239"></script>
 </head>
 <body class="doc">
@@ -181,7 +181,7 @@ Hello World 🌎</code></pre>
       <li>A data e a hora vão na primeira linha da publicação, por exemplo <code>[capsule 2027-01-01 00:00]</code>. Também pode escrever <code>[capsule 2027-01-01]</code> para meia-noite. Volte a tocar em <em>Cápsula do tempo</em> ao editar para a alterar ou remover.</li>
       <li>Uma publicação oculta não pode ser copiada, partilhada nem aberta em ecrã inteiro, e não aparece na pesquisa, nas páginas de menções nem nas de etiquetas até se abrir.</li>
       <li>O texto de uma cápsula do tempo é cifrado (AES-256-GCM) antes de ser guardado. A chave é criada uma vez neste navegador e não pode ser exportada. Uma cópia de segurança guarda apenas o texto cifrado, e uma cópia restaurada noutro dispositivo não o consegue abrir. A data continua legível.</li>
-      <li>O texto e os meios (fotos, vídeos, música e PDF) de todas as outras publicações e ficheiros também são guardados cifrados neste navegador (AES-256-GCM, com a mesma chave). Uma cópia de segurança sem palavra-passe os contém em texto simples. Onde a LainDB não estiver disponível, as publicações são guardadas em texto simples no localStorage deste navegador.</li>
+      <li>O texto e os meios (fotos, vídeos, música e PDF) de todas as outras publicações e ficheiros também são guardados cifrados neste navegador (AES-256-GCM, com a mesma chave). Uma cópia de segurança sem palavra-passe os contém em texto simples. Onde a LainDB não estiver disponível, as publicações são guardadas em texto simples no localStorage deste navegador. Nele não é possível criar cápsulas do tempo.</li>
       <li>Sim. Abra as definições e toque em Proteger com chave de acesso. O Wired pede então o Face ID ou o seu código sempre que abre, e as suas publicações, fotos e ficheiros são guardados cifrados com uma chave que só a sua chave de acesso pode abrir. Guarde em segurança a chave de recuperação mostrada durante a configuração: abre os seus dados neste navegador se perder a chave de acesso, e é a chave das cópias feitas com a proteção ativa. Para a desativar, toque em Desativar a proteção com chave de acesso nas definições; o Face ID confirma.</li>
     </ul>
   </section>

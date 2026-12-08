@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.260";
+  const APP_VERSION = "0.1.261";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -334,6 +334,14 @@
           : t("errStorage");
       });
     } else {
+      // Without LainDB a time capsule cannot be encrypted, so a new capsule is refused here (see the FAQ)
+      let known = null;
+      try { known = readLocalPosts(); } catch { known = null; }
+      const newCapsule = entries.some((e) => e.text && capsuleOf(e.text) && !(known && known.some((x) => x.text === e.text)));
+      if (newCapsule) {
+        errorMsg.textContent = t("errCapsuleLocal");
+        return false;
+      }
       try {
         localStorage.setItem(KEY, JSON.stringify(stored));
       } catch {
