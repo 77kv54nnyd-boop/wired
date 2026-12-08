@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.259";
+  const APP_VERSION = "0.1.260";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1264,6 +1264,23 @@
       ok.onclick = () => done(true);
       cancel.onclick = () => done(false);
     });
+  }
+  // With protection on, a backup is encrypted with the recovery key, so it opens on a new device with that key
+  async function recoveryMatches(text) {
+    const R = recoveryBytes(text);
+    if (R.length !== 16) return false;
+    try { await unwrapRaw(await recoveryWrapKey(R), await keysRead("recovery")); return true; } catch { return false; }
+  }
+  async function askBackupChoice() {
+    const mode = await keysRead("mode").catch(() => null);
+    if (mode !== "on") return askDialog(BACKUP_DIALOG);
+    let error = "";
+    for (;;) {
+      const choice = await askDialog({ title: t("backupRecoveryTitle"), text: t("backupRecoveryText"), okLabel: t("backupRecoveryOk"), minLength: 20, tooShort: t("wrongRecovery"), error: error });
+      if (!choice) return null;
+      if (await recoveryMatches(choice.password)) return choice;
+      error = t("wrongRecovery");
+    }
   }
   // Settings → Protect with passkey: the intro is shown first, so the passkey prompt follows a tap
   document.getElementById("protectBtn").addEventListener("click", async () => {
@@ -2754,7 +2771,7 @@
   };
   async function backupAll() {
     closeSettings();
-    const choice = await askDialog(BACKUP_DIALOG);
+    const choice = await askBackupChoice();
     if (!choice) return;
     try {
       const { files, missing } = await backupFiles();

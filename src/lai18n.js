@@ -3,6 +3,9 @@
   const LANGS = { en: "English", es: "Español", fr: "Français", de: "Deutsch", pt: "Português", nl: "Nederlands" };
   const T = {
     en: {
+      backupRecoveryTitle: "Encrypted backup",
+      backupRecoveryText: "Enter your recovery key. The backup can only be opened with this key, for example on a new device.",
+      backupRecoveryOk: "Create backup",
       lockTitle: "Wired is locked",
       lockText: "Unlock with Face ID or your passcode to open your posts.",
       lockPending: "Wired is moving your data to the new protection. Unlock to finish.",
@@ -20,7 +23,7 @@
       protectFailed: "Protection could not be finished. Your data is kept. Reopen Wired to finish.",
       protectDone: "Protection is on. Wired asks for Face ID each time it opens.",
       recoveryTitle: "Your recovery key",
-      recoveryText: "Write this key down and keep it safe. Without your passkey, it is the only way to open your data on a new device.",
+      recoveryText: "Write this key down and keep it safe. It opens your data in this browser if the passkey is lost. To open a backup on a new device, enter this key.",
       recoverySaved: "I have saved it",
       protectOffItem: "Turn off passkey protection",
       protectOffStart: "Turn off protection",
@@ -45,6 +48,9 @@
       searchText: "Search text", edited: "Edited", uploadText: "Upload text file"
     },
     es: {
+      backupRecoveryTitle: "Copia cifrada",
+      backupRecoveryText: "Escribe tu clave de recuperación. La copia solo se puede abrir con esta clave, por ejemplo en un dispositivo nuevo.",
+      backupRecoveryOk: "Crear copia",
       lockTitle: "Wired está bloqueado",
       lockText: "Desbloquea con Face ID o tu código para abrir tus publicaciones.",
       lockPending: "Wired está pasando tus datos a la nueva protección. Desbloquea para terminar.",
@@ -62,7 +68,7 @@
       protectFailed: "No se pudo terminar la protección. Tus datos se conservan. Vuelve a abrir Wired para terminar.",
       protectDone: "La protección está activada. Wired pide Face ID cada vez que se abre.",
       recoveryTitle: "Tu clave de recuperación",
-      recoveryText: "Escríbela y guárdala a salvo. Sin tu clave de acceso, es la única forma de abrir tus datos en un dispositivo nuevo.",
+      recoveryText: "Escríbela y guárdala a salvo. Abre tus datos en este navegador si pierdes la clave de acceso. Para abrir una copia en un dispositivo nuevo, introduce esta clave.",
       recoverySaved: "La he guardado",
       protectOffItem: "Desactivar la protección con clave de acceso",
       protectOffStart: "Desactivar protección",
@@ -87,6 +93,9 @@
       searchText: "Buscar texto", edited: "Editado", uploadText: "Subir archivo de texto"
     },
     fr: {
+      backupRecoveryTitle: "Sauvegarde chiffrée",
+      backupRecoveryText: "Saisissez votre clé de récupération. La sauvegarde ne peut être ouverte qu’avec cette clé, par exemple sur un nouvel appareil.",
+      backupRecoveryOk: "Créer la sauvegarde",
       lockTitle: "Wired est verrouillé",
       lockText: "Déverrouillez avec Face ID ou votre code pour ouvrir vos publications.",
       lockPending: "Wired déplace vos données vers la nouvelle protection. Déverrouillez pour terminer.",
@@ -104,7 +113,7 @@
       protectFailed: "La protection n’a pas pu être terminée. Vos données sont conservées. Rouvrez Wired pour terminer.",
       protectDone: "La protection est activée. Wired demande Face ID à chaque ouverture.",
       recoveryTitle: "Votre clé de récupération",
-      recoveryText: "Notez cette clé et gardez-la en lieu sûr. Sans votre clé d’accès, c’est le seul moyen d’ouvrir vos données sur un nouvel appareil.",
+      recoveryText: "Notez cette clé et gardez-la en lieu sûr. Elle ouvre vos données dans ce navigateur si la clé d’accès est perdue. Pour ouvrir une sauvegarde sur un nouvel appareil, saisissez cette clé.",
       recoverySaved: "Je l’ai enregistrée",
       protectOffItem: "Désactiver la protection par clé d’accès",
       protectOffStart: "Désactiver la protection",
@@ -129,6 +138,9 @@
       searchText: "Rechercher du texte", edited: "Modifié", uploadText: "Importer un fichier texte"
     },
     de: {
+      backupRecoveryTitle: "Verschlüsselte Sicherung",
+      backupRecoveryText: "Gib deinen Wiederherstellungsschlüssel ein. Die Sicherung lässt sich nur mit diesem Schlüssel öffnen, zum Beispiel auf einem neuen Gerät.",
+      backupRecoveryOk: "Sicherung erstellen",
       lockTitle: "Wired ist gesperrt",
       lockText: "Entsperre mit Face ID oder deinem Code, um deine Beiträge zu öffnen.",
       lockPending: "Wired verschiebt deine Daten in den neuen Schutz. Entsperre, um fertigzustellen.",
@@ -146,7 +158,7 @@
       protectFailed: "Der Schutz konnte nicht abgeschlossen werden. Deine Daten bleiben erhalten. Öffne Wired erneut, um fortzufahren.",
       protectDone: "Der Schutz ist aktiv. Wired fragt bei jedem Öffnen nach Face ID.",
       recoveryTitle: "Dein Wiederherstellungsschlüssel",
-      recoveryText: "Schreib diesen Schlüssel auf und bewahre ihn sicher auf. Ohne deinen Passkey ist er der einzige Weg, deine Daten auf einem neuen Gerät zu öffnen.",
+      recoveryText: "Schreib diesen Schlüssel auf und bewahre ihn sicher auf. Er öffnet deine Daten in diesem Browser, wenn der Passkey verloren geht. Um eine Sicherung auf einem neuen Gerät zu öffnen, gib diesen Schlüssel ein.",
       recoverySaved: "Ich habe ihn gespeichert",
       protectOffItem: "Passkey-Schutz ausschalten",
       protectOffStart: "Schutz ausschalten",
@@ -171,6 +183,9 @@
       searchText: "Text suchen", edited: "Bearbeitet", uploadText: "Textdatei hochladen"
     },
     pt: {
+      backupRecoveryTitle: "Cópia cifrada",
+      backupRecoveryText: "Introduza a sua chave de recuperação. A cópia só se pode abrir com esta chave, por exemplo num novo dispositivo.",
+      backupRecoveryOk: "Criar cópia",
       lockTitle: "Wired está bloqueado",
       lockText: "Desbloqueie com o Face ID ou o seu código para abrir as suas publicações.",
       lockPending: "O Wired está a mover os seus dados para a nova proteção. Desbloqueie para terminar.",
@@ -188,7 +203,7 @@
       protectFailed: "Não foi possível terminar a proteção. Os seus dados são mantidos. Reabra o Wired para terminar.",
       protectDone: "A proteção está ativa. O Wired pede o Face ID sempre que abre.",
       recoveryTitle: "A sua chave de recuperação",
-      recoveryText: "Escreva esta chave e guarde-a em segurança. Sem a sua chave de acesso, é a única forma de abrir os seus dados num novo dispositivo.",
+      recoveryText: "Escreva esta chave e guarde-a em segurança. Abre os seus dados neste navegador se perder a chave de acesso. Para abrir uma cópia num novo dispositivo, introduza esta chave.",
       recoverySaved: "Já a guardei",
       protectOffItem: "Desativar a proteção com chave de acesso",
       protectOffStart: "Desativar proteção",
@@ -213,6 +228,9 @@
       searchText: "Pesquisar texto", edited: "Editado", uploadText: "Carregar ficheiro de texto"
     },
     nl: {
+      backupRecoveryTitle: "Versleutelde back-up",
+      backupRecoveryText: "Voer je herstelsleutel in. De back-up kan alleen met deze sleutel worden geopend, bijvoorbeeld op een nieuw apparaat.",
+      backupRecoveryOk: "Back-up maken",
       lockTitle: "Wired is vergrendeld",
       lockText: "Ontgrendel met Face ID of je toegangscode om je berichten te openen.",
       lockPending: "Wired verplaatst je gegevens naar de nieuwe beveiliging. Ontgrendel om af te ronden.",
@@ -230,7 +248,7 @@
       protectFailed: "De beveiliging kon niet worden afgerond. Je gegevens blijven bewaard. Open Wired opnieuw om af te ronden.",
       protectDone: "De beveiliging is aan. Wired vraagt elke keer om Face ID wanneer het opent.",
       recoveryTitle: "Je herstelsleutel",
-      recoveryText: "Schrijf deze sleutel op en bewaar hem veilig. Zonder je passkey is hij de enige manier om je gegevens op een nieuw apparaat te openen.",
+      recoveryText: "Schrijf deze sleutel op en bewaar hem veilig. Hij opent je gegevens in deze browser als de passkey verloren gaat. Om een back-up op een nieuw apparaat te openen, voer je deze sleutel in.",
       recoverySaved: "Ik heb hem bewaard",
       protectOffItem: "Passkey-beveiliging uitzetten",
       protectOffStart: "Beveiliging uitzetten",
