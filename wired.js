@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.253";
+  const APP_VERSION = "0.1.254";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -139,6 +139,28 @@
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
     return new Blob([bytes], { type: mimeOf(dataUrl) });
   }
+  // Media is encrypted in LainDB with the same key as the posts. A stored record is { mime, enc: 1, data: ciphertext Blob }.
+  // Older records (plain Blobs, or { mime, data: Blob }) are sealed again at start.
+  const MEDIA_AD = new TextEncoder().encode("media");
+  async function sealedMedia(blob, mime = blob.type) {
+    const key = await capsuleKey();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: MEDIA_AD, tagLength: 128 }, key, await blob.arrayBuffer()));
+    const out = new Uint8Array(12 + cipher.length);
+    out.set(iv, 0);
+    out.set(cipher, 12);
+    return { mime: mime, enc: 1, data: new Blob([out], { type: "application/octet-stream" }) };
+  }
+  // The plain Blob of a stored media record; null when the record holds no media
+  async function openMediaRecord(value) {
+    if (value instanceof Blob) return value;
+    if (!value || !(value.data instanceof Blob)) return null;
+    if (!value.enc) return value.data;
+    const key = await capsuleKey();
+    const bytes = new Uint8Array(await value.data.arrayBuffer());
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12), additionalData: MEDIA_AD, tagLength: 128 }, key, bytes.subarray(12));
+    return new Blob([plain], { type: value.mime || "" });
+  }
   // A Blob gets its Blob address, which is what the page shows and what a post keeps while the page is open
   function addMedia(key, blob) {
     const url = URL.createObjectURL(blob);
@@ -152,7 +174,7 @@
     const key = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const blob = dataUrlToBlob(src);
     addMedia(key, blob);
-    pendingMedia.push(LainDB.put(key, blob).then(() => true, () => false));
+    pendingMedia.push(sealedMedia(blob).then((record) => LainDB.put(key, record)).then(() => true, () => false));
     return key;
   }
   // Waits for the media written so far. Resolves to false when one of them could not be saved.
@@ -2219,7 +2241,7 @@
       for (const [name, value] of rows) {
         if (store === "scripts" && postFiles.has(name)) continue;
         if (store === "lm" && !/\.(lpdf|lpic|lvideo|lmusic)$/.test(name)) continue; // the media of the posts is in posts/
-        const bytes = typeof value === "string" ? text.encode(value) : await bytesOf(value.data);
+        const bytes = typeof value === "string" ? text.encode(value) : await bytesOf(await openMediaRecord(value));
         files.push(["ScriptFiles/" + store + "/" + name, bytes]);
       }
     }
@@ -2557,7 +2579,7 @@
         if (had !== undefined) continue;
         if (store === "lm") {
           const mime = sniffMime(bytes) || backupMime(name);
-          await LainDB.put(target, { mime: mime, data: new Blob([bytes], { type: mime }) }, "lm");
+          await LainDB.put(target, await sealedMedia(new Blob([bytes], { type: mime })), "lm");
         } else await LainDB.put(target, dec.decode(bytes), store);
         restoredFiles += 1;
       }
@@ -2643,6 +2665,11 @@
     }
     return lmAddresses.get(name);
   }
+  async function lmAddressOf(name, value) {
+    if (lmAddresses.has(name)) return lmAddresses.get(name);
+    const blob = await openMediaRecord(value);
+    return blob ? lmAddress(name, blob) : "";
+  }
   // The code blocks ({{ on a line of its own, }} ends it) of a text, in order
   function codeBlocksOf(text) {
     const lines = String(text || "").split("\n");
@@ -2663,14 +2690,14 @@
     const g = SCRIPT_GROUPS[group];
     const enc = new TextEncoder();
     if (name.startsWith("Code in post ")) return ["ScriptFiles/scripts/" + name, enc.encode(await sealText(String(value)))];
-    if (/^(Picture|Video|PDF|Music) in post /.test(name)) return ["ScriptFiles/lm/" + name, await bytesOf(value.data)];
+    if (/^(Picture|Video|PDF|Music) in post /.test(name)) return ["ScriptFiles/lm/" + name, await bytesOf(await openMediaRecord(value))];
     const raw = await LainDB.get(name, g.store).catch(() => undefined);
     if (raw === undefined || raw === null) return null;
     if (typeof raw === "string") {
       const isPost = g.store === "scripts" && loadEntries().some((e) => e.ls === name);
       return [(isPost ? "posts/" : "ScriptFiles/" + g.store + "/") + name, enc.encode(raw)];
     }
-    return ["ScriptFiles/" + g.store + "/" + name, await bytesOf(raw.data)];
+    return ["ScriptFiles/" + g.store + "/" + name, await bytesOf(await openMediaRecord(raw))];
   }
   // The files of one group, newest first. The media groups also list the pictures, videos, PDFs and music of the posts,
   // and LainCodes the code blocks of the posts.
@@ -2683,7 +2710,7 @@
     rows = rows.filter(([name]) => !hiddenFiles.has(name));
     rows = await Promise.all(rows.map(async ([name, value]) => [name, typeof value === "string" ? await openText(value) : value]));
     // LainMedia files are kept as Blobs; their rows show a Blob address instead
-    rows = rows.map(([name, value]) => [name, value && value.data instanceof Blob ? { mime: value.mime, data: lmAddress(name, value.data) } : value]);
+    rows = await Promise.all(rows.map(async ([name, value]) => [name, value && typeof value === "object" && value.data instanceof Blob ? { mime: value.mime, data: await lmAddressOf(name, value) } : value]));
     rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
     const want = g.fromPosts;
     if (!want) return rows;
@@ -2988,7 +3015,7 @@
     try {
       const name = lsNameNow(kind.ext);
       if (!kind.text) {
-        await LainDB.put(name, { mime: kind.mime, data: new Blob([file], { type: kind.mime }) }, "lm");
+        await LainDB.put(name, await sealedMedia(new Blob([file], { type: kind.mime })), "lm");
       } else {
         await LainDB.put(name, await file.text(), "scripts");
       }
@@ -3888,15 +3915,19 @@
   // Media saved as data text (before the Blob change) is saved again as a Blob, once. The rows are changed in place.
   async function moveMediaToBlobs(rows) {
     for (const row of rows) {
-      if (typeof row[1] !== "string" || !row[1].startsWith("data:")) continue;
-      row[1] = dataUrlToBlob(row[1]);
-      await LainDB.put(row[0], row[1]).catch(() => { /* the media is still shown this time */ });
+      if (typeof row[1] === "string" && row[1].startsWith("data:")) row[1] = dataUrlToBlob(row[1]);
+      else if (!(row[1] instanceof Blob)) continue; // already sealed
+      await LainDB.put(row[0], await sealedMedia(row[1])).catch(() => { /* the media is still shown this time */ });
     }
     let lm = [];
     try { lm = await LainDB.all("lm"); } catch { lm = []; }
     for (const [name, value] of lm) {
-      if (!value || typeof value.data !== "string" || !value.data.startsWith("data:")) continue;
-      await LainDB.put(name, { mime: value.mime, data: dataUrlToBlob(value.data) }, "lm").catch(() => { /* kept as it is */ });
+      if (!value || value.enc) continue;
+      let blob = null;
+      if (typeof value.data === "string" && value.data.startsWith("data:")) blob = dataUrlToBlob(value.data);
+      else if (value.data instanceof Blob) blob = value.data;
+      if (!blob) continue;
+      await LainDB.put(name, await sealedMedia(blob, value.mime || blob.type), "lm").catch(() => { /* kept as it is */ });
     }
   }
   // The posts are shown once LainDB has loaded the media
@@ -3905,7 +3936,8 @@
       mediaOk = true;
       await moveMediaToBlobs(rows);
       for (const [key, value] of rows) {
-        if (value instanceof Blob) addMedia(key, value);
+        const blob = await openMediaRecord(value).catch(() => null);
+        if (blob instanceof Blob) addMedia(key, blob);
       }
     }
     try {
