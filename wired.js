@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.265";
+  const APP_VERSION = "0.1.266";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2939,6 +2939,7 @@
       const known = new Set(existing.map((e) => e.ls).filter(Boolean));
       const dec = new TextDecoder();
       const textFiles = []; // [name, text] for the scripts store
+      const plannedFiles = new Set(); // names of the text files this backup will write
       const textPosts = []; // text-only posts, named by their save time
       const mixed = new Map(); // post_NNNN -> entry with media
       const archiveRows = []; // [name, store, value]
@@ -2958,6 +2959,9 @@
           // The ending follows the content: a mail, a web card or a text (older backups have .lt for all of them)
           const file = name.slice(6).replace(/\.(ltext|lt|lmail|lweb|lblog)$/, "") + textEndingOf(plain);
           if (known.has(file)) continue;
+          // A file of the same name that is already in LainDB, or listed twice in this backup, is never replaced
+          if (plannedFiles.has(file) || (await LainDB.get(file, "scripts").catch(() => undefined)) !== undefined) { skipped += 1; continue; }
+          plannedFiles.add(file);
           textFiles.push([file, text]);
           textPosts.push({ time: now(when), text: plain, emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: file });
         } else if ((m = /^posts\/(post_\d{4})\.(ltext|lt)$/.exec(name))) {
