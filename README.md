@@ -6,7 +6,7 @@
 
 Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.252**
+Current version: **Layer:01 0.1.253**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -68,7 +68,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
 - **Send to another device:** settings page items Send to another device and Receive from another device move posts and files between devices by QR codes, with no server. The encrypted backup is split into codes; the receiving device reads them with its camera and asks for the password.
 - **Monthly book:** the settings page item Monthly book prints the posts of one month (with a cover page, text and photos) through the print dialog; choose Save as PDF to keep it. Hidden time capsules are left out.
-- **Time capsules:** the plus menu item Time capsule posts text that stays hidden until a date and time you choose (`[capsule YYYY-MM-DD HH:MM]` on the first line). The text is encrypted at rest with a non-exportable key kept in this browser; the date stays readable.
+- **Time capsules:** the plus menu item Time capsule posts text that stays hidden until a date and time you choose (`[capsule YYYY-MM-DD HH:MM]` on the first line). The text is encrypted at rest with a non-exportable key kept in this browser; all other post text is encrypted at rest the same way; the date stays readable.
 - **Backup:** the settings page item Backup saves all your files (posts, their photos, videos, music files and PDFs, and Files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`. Tick *Encrypt this backup with a password* to save an encrypted file named `lainBackup_DDMMYYYYHHMMSS.enc` instead (AES-256-GCM, key from the password with PBKDF2-SHA256). Without a password the backup is not encrypted. A forgotten password cannot be recovered.
 - **Restore backup:** the settings page item Restore backup adds the posts and Files of an earlier backup ZIP to this device. Existing posts stay. Encrypted backups ask for their password first. Restore each backup only once: media posts are added again if the same backup is restored twice.
 - **Files:** the settings page opens a page with ten groups, each with its icon and a QR button at the end of its row to send the group to another device: LainArchive (old versions of edited posts), LainBlog, LainCodes, LainMail, LainMusic, LainPDF, LainPictures, LainTexts, LainVideo and LainWeb.

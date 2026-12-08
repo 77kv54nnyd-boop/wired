@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.252";
+  const APP_VERSION = "0.1.253";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -252,7 +252,9 @@
     const before = list;
     if (mediaOk) list = list.map((e) => mediaRefsOf(e));
     const moved = list.some((e, i) => e !== before[i]);
-    if (fromLocal || moved) {
+    // Posts that are still plain text (from localStorage or an older version) are saved sealed
+    const plain = list.some((e) => e.text && !isDbSealed(e.text) && !isSealed(e.text));
+    if (fromLocal || moved || plain) {
       const written = (await flushMedia()) && (await sealPosts(list).then((sealed) => LainDB.put(POSTS_KEY, sealed, "posts")).then(() => true, () => false));
       if (!written) {
         // Posts still in localStorage stay there; saved posts in LainDB keep their inline media for now
@@ -953,13 +955,39 @@
       return text;
     }
   }
+  // Other post text (not a time capsule) is encrypted in LainDB with the same key. The mark tells a sealed text from a plain one.
+  const DB_MARK = "⁣db1:";
+  function isDbSealed(text) {
+    return typeof text === "string" && text.startsWith(DB_MARK);
+  }
+  async function sealAny(text) {
+    if (typeof text !== "string" || isDbSealed(text)) return text;
+    const key = await capsuleKey();
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode("post"), tagLength: 128 }, key, new TextEncoder().encode(text)));
+    const payload = new Uint8Array(12 + cipher.length);
+    payload.set(iv, 0);
+    payload.set(cipher, 12);
+    return DB_MARK + bytesToB64(payload);
+  }
+  async function openAny(text) {
+    if (!isDbSealed(text)) return text;
+    try {
+      const key = await capsuleKey();
+      const payload = b64ToBytes(text.slice(DB_MARK.length));
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: payload.subarray(0, 12), additionalData: new TextEncoder().encode("post"), tagLength: 128 }, key, payload.subarray(12));
+      return new TextDecoder().decode(plain);
+    } catch {
+      return text;
+    }
+  }
   // Posts as they are kept in LainDB (sealed) and as the page uses them (readable)
   async function openPosts(list) {
-    return Promise.all(list.map(async (e) => (e.text ? Object.assign({}, e, { text: await openText(e.text) }) : e)));
+    return Promise.all(list.map(async (e) => (e.text ? Object.assign({}, e, { text: await openAny(await openText(e.text)) }) : e)));
   }
   async function sealPosts(list) {
     try {
-      return await Promise.all(list.map(async (e) => (e.text && capsuleOf(e.text) ? Object.assign({}, e, { text: await sealText(e.text) }) : e)));
+      return await Promise.all(list.map(async (e) => (e.text ? Object.assign({}, e, { text: capsuleOf(e.text) ? await sealText(e.text) : await sealAny(e.text) }) : e)));
     } catch {
       throw new Error("seal");
     }
@@ -2054,7 +2082,7 @@
       }
     }
     // The posts are saved first, then the old copies are removed
-    if (changed) await LainDB.put(POSTS_KEY, list, "posts");
+    if (changed) await LainDB.put(POSTS_KEY, await sealPosts(list), "posts");
     for (const [k, store] of toDelete) await LainDB.del(k, store).catch(() => { /* the copy stays */ });
   }
   // Uploaded media files saved as .lm get the ending of their type (.lpdf, .lpic, .lvideo or .lmusic)
