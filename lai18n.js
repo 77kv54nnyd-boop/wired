@@ -1011,7 +1011,8 @@ catch (e) {
 return null;
 } })();
 const browser = ((navigator.language || "en").slice(0, 2)).toLowerCase();
-const lang = T[saved] ? saved : (T[browser] ? browser : "en");
+const normalizeLang = (value, fallback = "en") => (typeof value === "string" && Object.prototype.hasOwnProperty.call(LANGS, value) ? value : fallback);
+const lang = normalizeLang(saved, normalizeLang(browser));
 window.wiredLang = lang;
 window.t = (key) => (T[lang] && T[lang][key]) || T.en[key] || key;
 document.documentElement.lang = lang;
@@ -1031,10 +1032,11 @@ if (select) {
 Object.keys(LANGS).forEach((code) => { const o = document.createElement("option"); o.value = code; o.textContent = LANGS[code]; select.appendChild(o); });
 select.value = lang;
 select.addEventListener("change", () => {
-if (select.value === lang)
+const chosen = normalizeLang(select.value);
+if (chosen === lang)
 return;
 try {
-localStorage.setItem("wired_lang", select.value);
+localStorage.setItem("wired_lang", chosen);
 sessionStorage.setItem("wired_open_settings", "1");
 }
 catch (e) { }
