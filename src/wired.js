@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.261";
+  const APP_VERSION = "0.1.262";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -942,14 +942,21 @@
         const mode = await keysRead("mode");
         if (mode && mode !== "off") return dataKeyReady;
         if (stored) return stored;
-        const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-        await new Promise((resolve, reject) => {
+        const fresh = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+        // Check and write in one readwrite transaction: two tabs cannot both store a key, and each tab uses the stored one
+        return new Promise((resolve, reject) => {
           const tx = db.transaction("keys", "readwrite");
-          tx.objectStore("keys").put(key, "capsule");
-          tx.oncomplete = () => resolve();
+          const store = tx.objectStore("keys");
+          let key = fresh;
+          const req = store.get("capsule");
+          req.onsuccess = () => {
+            if (req.result) key = req.result;
+            else store.put(fresh, "capsule");
+          };
+          tx.oncomplete = () => resolve(key);
           tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error("aborted"));
         });
-        return key;
       })().catch((err) => { capsuleKeyPromise = null; throw err; });
     }
     return capsuleKeyPromise;
