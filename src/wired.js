@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.267";
+  const APP_VERSION = "0.1.268";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1861,10 +1861,17 @@
 
   function renderLainScript(parent, source) {
     const lines = source.split("\n");
+    // The line of the next "}}" after each line (-1 when there is none), found in one pass, so many "{{" lines cost little
+    const nextClose = new Array(lines.length);
+    let closeAt = -1;
+    for (let j = lines.length - 1; j >= 0; j--) {
+      nextClose[j] = closeAt;
+      if (lines[j].trim() === "}}") closeAt = j;
+    }
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (line.trim() === "{{") {
-        const end = lines.findIndex((l, j) => j > i && l.trim() === "}}");
+        const end = nextClose[i];
         if (end > i) {
           const block = document.createElement("pre");
           block.className = "md-code language-arm";
