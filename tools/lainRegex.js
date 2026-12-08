@@ -9,7 +9,7 @@
 // lainRegex.js: the text parsers of Wired that use regular expressions.
 // A plain browser script: it is loaded before wired.js, and its top-level names are global.
 // Each function reads a text (a post, a file name or a file) and returns a result or null. No page or storage is used here.
-// The root copy of this file is minified with: node tools/miniLain.js tools/lainRegex.js lainRegex.js
+// The root copy of this file (lainRegex.js) is the same readable file, copied as it is.
 
 // A mail in a post: a line of dashes, the lines "to:" and "subject:", a second line of dashes, then the text of the mail
 function mailOf(text) {
