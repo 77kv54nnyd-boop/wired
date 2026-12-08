@@ -27,8 +27,8 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small, offline micro-posting app. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: offline micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.257">
-<script src="lainTheme.js?v=0.1.257"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.258">
+<script src="lainTheme.js?v=0.1.258"></script>
 </head>
 <body>
 <h1 class="srOnly">Wired</h1>
@@ -179,6 +179,7 @@
       <button class="scriptGroup" id="scriptsBtn" data-i18n="files" role="menuitem">Files</button>
       <button class="scriptGroup" id="backupBtn" data-i18n="backup" role="menuitem">Backup</button>
       <button class="scriptGroup" id="protectBtn" data-i18n="protectItem" role="menuitem">Protect with passkey</button>
+      <button class="scriptGroup" id="protectOffBtn" data-i18n="protectOffItem" role="menuitem" hidden>Turn off passkey protection</button>
       <button class="scriptGroup" id="restoreBtn" data-i18n="restoreBackup" role="menuitem">Restore backup</button>
       <button class="scriptGroup" id="bookBtn" data-i18n="monthlyBook" role="menuitem">Monthly book</button>
     </section>
@@ -275,32 +276,33 @@
   <div id="scriptsList"></div>
 </div>
 
-<div class="searchOverlay lockOverlay" id="lockOverlay" hidden role="dialog" aria-modal="true">
-  <div class="lockBox">
-    <h2 data-i18n="lockTitle">Wired is locked</h2>
-    <p id="lockText" data-i18n="lockText">Unlock with Face ID or your passcode to open your posts.</p>
-    <button class="lockBtn" id="lockFace" data-i18n="unlockFace">Unlock with Face ID</button>
-    <details id="lockRecoveryBox">
-      <summary data-i18n="useRecovery">Use the recovery key</summary>
-      <input id="lockRecoveryInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" data-i18n-attr="placeholder:recoveryPlaceholder" placeholder="Recovery key">
-      <button class="lockBtn" id="lockRecoveryBtn" data-i18n="recoveryUnlock">Unlock</button>
+<div class="lockOverlay" id="lockOverlay" hidden role="dialog" aria-modal="true">
+  <div class="dialogBox lockBox">
+    <h2 class="dialogTitle" id="lockTitle" data-i18n="lockTitle">Wired is locked</h2>
+    <p class="dialogText" id="lockText" data-i18n="lockText">Unlock with Face ID or your passcode to open your posts.</p>
+    <button class="dialogBtn primary lockBtn" id="lockFace" data-i18n="unlockFace">Unlock with Face ID</button>
+    <details class="lockRecovery" id="lockRecoveryBox">
+      <summary class="dialogText" data-i18n="useRecovery">Use the recovery key</summary>
+      <input class="lockInput" id="lockRecoveryInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" data-i18n-attr="placeholder:recoveryPlaceholder" placeholder="Recovery key">
+      <button class="dialogBtn primary lockBtn" id="lockRecoveryBtn" data-i18n="recoveryUnlock">Unlock</button>
     </details>
-    <button class="lockBtn" id="protectStart" data-i18n="protectStart" hidden>Set up protection</button>
-    <button class="lockBtn" id="protectCancel" data-i18n="cancel" hidden>Cancel</button>
+    <button class="dialogBtn primary lockBtn" id="protectStart" data-i18n="protectStart" hidden>Set up protection</button>
+    <button class="dialogBtn primary lockBtn" id="protectOffStart" data-i18n="protectOffStart" hidden>Turn off protection</button>
+    <button class="dialogBtn lockBtn" id="protectCancel" data-i18n="cancel" hidden>Cancel</button>
     <p class="lockError" id="lockError" role="alert"></p>
   </div>
 </div>
-<div class="searchOverlay lockOverlay" id="recoveryOverlay" hidden role="dialog" aria-modal="true">
-  <div class="lockBox">
-    <h2 data-i18n="recoveryTitle">Your recovery key</h2>
-    <p data-i18n="recoveryText">Write this key down and keep it safe.</p>
+<div class="dialogWrap" id="recoveryOverlay" hidden role="dialog" aria-modal="true">
+  <div class="dialogBox lockBox">
+    <h2 class="dialogTitle" data-i18n="recoveryTitle">Your recovery key</h2>
+    <p class="dialogText" data-i18n="recoveryText">Write this key down and keep it safe.</p>
     <pre class="recoveryKey" id="recoveryText"></pre>
-    <button class="lockBtn" id="recoverySaved" data-i18n="recoverySaved">I have saved it</button>
-    <button class="lockBtn" id="recoveryCancel" data-i18n="cancel">Cancel</button>
+    <button class="dialogBtn primary lockBtn" id="recoverySaved" data-i18n="recoverySaved">I have saved it</button>
+    <button class="dialogBtn lockBtn" id="recoveryCancel" data-i18n="cancel">Cancel</button>
   </div>
 </div>
-<script src="lai18n.js?v=0.1.257"></script>
-<script src="lain.js?v=0.1.257"></script>
-<script src="lainRegex.js?v=0.1.257"></script> <script src="wired.js?v=0.1.257" defer></script>
+<script src="lai18n.js?v=0.1.258"></script>
+<script src="lain.js?v=0.1.258"></script>
+<script src="lainRegex.js?v=0.1.258"></script> <script src="wired.js?v=0.1.258" defer></script>
 </body>
 </html>

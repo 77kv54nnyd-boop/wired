@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.257";
+  const APP_VERSION = "0.1.258";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -909,7 +909,10 @@
   let capsuleKeyPromise = null;
   // Resolved with the data key after Face ID (or the recovery key) when protection is on
   let unlockResolve = null;
-  const dataKeyReady = new Promise((resolve) => { unlockResolve = resolve; });
+  let dataKeyReady = null;
+  // Makes the data key wait again (when the data is locked)
+  function waitForUnlock() { dataKeyReady = new Promise((resolve) => { unlockResolve = resolve; }); }
+  waitForUnlock();
   let openKeyCandidates = null; // while the data moves to a new key: [new key, old key]
   function openKeyDb() {
     return new Promise((resolve, reject) => {
@@ -929,7 +932,7 @@
           req.onerror = () => reject(req.error);
         });
         const mode = await keysRead("mode");
-        if (mode === "pending" || mode === "on") return dataKeyReady;
+        if (mode && mode !== "off") return dataKeyReady;
         if (stored) return stored;
         const key = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
         await new Promise((resolve, reject) => {
@@ -1030,7 +1033,8 @@
   }
   // ---- Passkey protection (opt-in, in Settings) ----
   // The data key is wrapped by the passkey and by a recovery key. Only the wrapped forms are stored.
-  // Mode in the keys store: missing or "off" (default), "pending" (data is moving to the new key), "on" (locked by the passkey).
+  // Mode in the keys store: missing or "off" (default), "pending" (turning on: data moves to the passkey key),
+  // "on" (locked by the passkey), "pendingOff" (turning off: data moves back to the standard key).
   const PRF_SALT = new TextEncoder().encode("wired-data-key-v1");
   const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   const lockOverlay = document.getElementById("lockOverlay");
@@ -1060,7 +1064,7 @@
       tx.onerror = () => { db.close(); reject(tx.error); };
     });
   }
-  // Tries each candidate key; during a move the new key and the old key are both accepted
+  // Tries each candidate key; during a move the new key and the old keys are all accepted
   async function decryptFirst(params, data) {
     const keys = openKeyCandidates || [await capsuleKey()];
     let err = null;
@@ -1121,11 +1125,9 @@
   async function unwrapRaw(wrapKey, rec) {
     return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: rec.iv }, wrapKey, rec.data));
   }
-  // Moves every stored record to the new key. The old key is kept until everything is moved.
-  async function moveData(rawNew) {
-    const newKey = await crypto.subtle.importKey("raw", rawNew, "AES-GCM", false, ["encrypt", "decrypt"]);
-    const oldKey = await keysRead("capsule");
-    openKeyCandidates = oldKey ? [newKey, oldKey] : [newKey];
+  // Moves every stored record to newKey. The old keys are also accepted while moving, so an interrupted move can be finished.
+  async function moveData(newKey, oldKeys) {
+    openKeyCandidates = [newKey, ...oldKeys];
     capsuleKeyPromise = Promise.resolve(newKey);
     try {
       const list = await LainDB.get(POSTS_KEY, "posts");
@@ -1149,66 +1151,106 @@
         }
       }
     } catch (e) {
+      // Stays locked: the next unlock finishes the move
+      waitForUnlock();
       capsuleKeyPromise = null;
       throw e;
     } finally {
       openKeyCandidates = null;
     }
   }
-  // Moves the data, then marks protection on and removes the old key
+  // Turning on: moves the data to a key made from the passkey, then marks protection on and removes the old key
   async function finishMove(rawD) {
-    await moveData(rawD);
+    const newKey = await crypto.subtle.importKey("raw", rawD, "AES-GCM", false, ["encrypt", "decrypt"]);
+    const oldKey = await keysRead("capsule");
+    await moveData(newKey, oldKey ? [oldKey] : []);
     await keysWrite("mode", "on");
     await keysDelete("capsule");
+    return newKey;
   }
-  // Lock screen
-  function showLock(text) {
+  // Turning off: moves the data back to the standard key, then removes the passkey records. Returns the standard key.
+  async function finishOff(rawD) {
+    const oldKey = await crypto.subtle.importKey("raw", rawD, "AES-GCM", false, ["encrypt", "decrypt"]);
+    const newKey = await keysRead("capsule");
+    await moveData(newKey, [oldKey]);
+    await keysWrite("mode", "off");
+    await keysDelete("wrapped");
+    await keysDelete("recovery");
+    await keysDelete("credential");
+    return newKey;
+  }
+  // Lock screen. view: "unlock" (Face ID and recovery key), "setup" or "turnoff" (one confirm button), "none" (busy)
+  function lockView(view) {
+    document.getElementById("lockFace").hidden = view !== "unlock";
+    document.getElementById("lockRecoveryBox").hidden = view !== "unlock";
+    document.getElementById("protectStart").hidden = view !== "setup";
+    document.getElementById("protectOffStart").hidden = view !== "turnoff";
+    document.getElementById("protectCancel").hidden = view !== "setup" && view !== "turnoff";
+  }
+  function showLock(text, view) {
+    document.getElementById("lockTitle").textContent = t(view === "setup" ? "protectItem" : view === "turnoff" ? "protectOffItem" : "lockTitle");
     document.getElementById("lockText").textContent = text;
     document.getElementById("lockError").textContent = "";
+    lockView(view || "unlock");
     lockOverlay.hidden = false;
     setLockBusy(false);
   }
   function hideLock() { lockOverlay.hidden = true; }
   function setLockBusy(busy) {
-    for (const id of ["lockFace", "lockRecoveryBtn"]) document.getElementById(id).disabled = busy;
+    for (const id of ["lockFace", "lockRecoveryBtn", "protectStart", "protectOffStart"]) document.getElementById(id).disabled = busy;
   }
   function lockFailed(message) {
     document.getElementById("lockError").textContent = message;
     setLockBusy(false);
   }
+  // Settings items match the mode: "Protect" when off, "Turn off" when on
+  async function updateSettingsItems() {
+    let mode = null;
+    try { mode = await keysRead("mode"); } catch { return; }
+    document.getElementById("protectBtn").hidden = !!mode && mode !== "off";
+    document.getElementById("protectOffBtn").hidden = mode !== "on";
+  }
+  // Unlocks the app with the data key. A move that was stopped is finished first. Returns true on success.
   async function finishUnlock(rawD) {
-    if ((await keysRead("mode")) === "pending") await finishMove(rawD);
-    const key = await crypto.subtle.importKey("raw", rawD, "AES-GCM", false, ["encrypt", "decrypt"]);
-    unlockResolve(key);
+    const mode = await keysRead("mode");
+    let final;
+    try {
+      if (mode === "pending") final = await finishMove(rawD);
+      else if (mode === "pendingOff") final = await finishOff(rawD);
+      else final = await crypto.subtle.importKey("raw", rawD, "AES-GCM", false, ["encrypt", "decrypt"]);
+    } catch (e) {
+      lockFailed(t(mode === "pendingOff" ? "protectOffFailed" : "protectFailed"));
+      return false;
+    }
+    unlockResolve(final);
     hideLock();
+    updateSettingsItems();
+    return true;
   }
   document.getElementById("lockFace").addEventListener("click", async () => {
     setLockBusy(true);
+    let rawD;
     try {
-      const credentialId = new Uint8Array(await keysRead("credential"));
-      const W = await passkeyWrapKey(credentialId);
-      const rawD = await unwrapRaw(W, await keysRead("wrapped"));
-      await finishUnlock(rawD);
+      const W = await passkeyWrapKey(new Uint8Array(await keysRead("credential")));
+      rawD = await unwrapRaw(W, await keysRead("wrapped"));
     } catch (e) {
       lockFailed(t("unlockFailed"));
+      return;
     }
+    await finishUnlock(rawD);
   });
   document.getElementById("lockRecoveryBtn").addEventListener("click", async () => {
     setLockBusy(true);
     const R = recoveryBytes(document.getElementById("lockRecoveryInput").value);
-    if (R.length !== 16) { lockFailed(t("wrongRecovery")); return; }
     let rawD;
     try {
+      if (R.length !== 16) throw new Error("length");
       rawD = await unwrapRaw(await recoveryWrapKey(R), await keysRead("recovery"));
     } catch (e) {
       lockFailed(t("wrongRecovery"));
       return;
     }
-    try {
-      await finishUnlock(rawD);
-    } catch (e) {
-      lockFailed(t("protectFailed"));
-    }
+    await finishUnlock(rawD);
   });
   // Shows the recovery key. Resolves true when the user confirms it is saved.
   function showRecovery(text) {
@@ -1223,30 +1265,20 @@
       cancel.onclick = () => done(false);
     });
   }
-  // Settings → Protect with passkey: asks once, then sets up the passkey within the tap
+  // Settings → Protect with passkey: the intro is shown first, so the passkey prompt follows a tap
   document.getElementById("protectBtn").addEventListener("click", async () => {
     closeSettings();
     if (!(await passkeyUsable())) { alert(t("noPasskey")); return; }
     const mode = await keysRead("mode");
-    if (mode === "on" || mode === "pending") { alert(t("protectDone")); return; }
-    document.getElementById("lockText").textContent = t("protectText");
-    document.getElementById("lockError").textContent = "";
-    document.getElementById("lockFace").hidden = true;
-    document.getElementById("lockRecoveryBox").hidden = true;
-    document.getElementById("protectStart").hidden = false;
-    document.getElementById("protectCancel").hidden = false;
-    lockOverlay.hidden = false;
+    if (mode && mode !== "off") { alert(t("protectDone")); return; }
+    showLock(t("protectText"), "setup");
   });
   document.getElementById("protectCancel").addEventListener("click", () => {
-    document.getElementById("protectStart").hidden = true;
-    document.getElementById("protectCancel").hidden = true;
-    document.getElementById("lockFace").hidden = false;
-    document.getElementById("lockRecoveryBox").hidden = false;
+    lockView("unlock");
     hideLock();
   });
   document.getElementById("protectStart").addEventListener("click", () => {
     setLockBusy(true);
-    let rawD = null;
     navigator.credentials.create({
       publicKey: {
         challenge: crypto.getRandomValues(new Uint8Array(32)),
@@ -1260,40 +1292,85 @@
     }).then((created) => {
       const credentialId = new Uint8Array(created.rawId);
       return passkeyWrapKey(credentialId).then(async (W) => {
-        rawD = crypto.getRandomValues(new Uint8Array(32));
+        const rawD = crypto.getRandomValues(new Uint8Array(32));
         const R = crypto.getRandomValues(new Uint8Array(16));
-        const wrappedW = await wrapRaw(W, rawD);
-        const wrappedR = await wrapRaw(await recoveryWrapKey(R), rawD);
-        return { credentialId: credentialId, wrappedW: wrappedW, wrappedR: wrappedR, recovery: recoveryText(R) };
+        return {
+          credentialId: credentialId,
+          rawD: rawD,
+          wrappedW: await wrapRaw(W, rawD),
+          wrappedR: await wrapRaw(await recoveryWrapKey(R), rawD),
+          recovery: recoveryText(R)
+        };
       });
     }).then(async (setup) => {
+      hideLock();
       const saved = await showRecovery(setup.recovery);
-      if (!saved) { showLock(t("protectText")); return; }
+      if (!saved) { showLock(t("protectText"), "setup"); return; }
+      // The records are written only now, after the recovery key is confirmed
       await keysWrite("credential", setup.credentialId);
       await keysWrite("wrapped", setup.wrappedW);
       await keysWrite("recovery", setup.wrappedR);
       await keysWrite("mode", "pending");
-      showLock(t("protectWorking"));
-      document.getElementById("protectStart").hidden = true;
-      document.getElementById("protectCancel").hidden = true;
-      await finishMove(rawD);
-      document.getElementById("lockFace").hidden = false;
-      document.getElementById("lockRecoveryBox").hidden = false;
+      showLock(t("protectWorking"), "none");
+      try {
+        await finishMove(setup.rawD);
+      } catch (e) {
+        showLock(t("lockPending"), "unlock");
+        lockFailed(t("protectFailed"));
+        return;
+      }
       hideLock();
+      updateSettingsItems();
       alert(t("protectDone"));
     }).catch((e) => {
-      document.getElementById("protectStart").hidden = false;
-      document.getElementById("protectCancel").hidden = false;
+      // Before the records are written nothing has changed
+      showLock(t("protectText"), "setup");
       lockFailed(t(e && e.message === "no-prf" ? "noPasskey" : "protectFailed"));
-      setLockBusy(false);
     });
+  });
+  // Settings → Turn off passkey protection
+  document.getElementById("protectOffBtn").addEventListener("click", () => {
+    closeSettings();
+    showLock(t("protectOffText"), "turnoff");
+  });
+  document.getElementById("protectOffStart").addEventListener("click", async () => {
+    setLockBusy(true);
+    let rawD;
+    try {
+      const W = await passkeyWrapKey(new Uint8Array(await keysRead("credential")));
+      rawD = await unwrapRaw(W, await keysRead("wrapped"));
+    } catch (e) {
+      lockFailed(t("unlockFailed"));
+      return;
+    }
+    try {
+      // The standard key is made here and stored before the data moves; the mode says a move is under way
+      await keysWrite("capsule", await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]));
+      await keysWrite("mode", "pendingOff");
+    } catch (e) {
+      lockFailed(t("protectOffFailed"));
+      return;
+    }
+    document.getElementById("lockText").textContent = t("protectWorking");
+    try {
+      await finishOff(rawD);
+    } catch (e) {
+      showLock(t("lockPendingOff"), "unlock");
+      lockFailed(t("protectOffFailed"));
+      return;
+    }
+    hideLock();
+    updateSettingsItems();
+    alert(t("protectOffDone"));
   });
   // On start: a protected store waits for Face ID (or the recovery key)
   (async () => {
     let mode = null;
     try { mode = await keysRead("mode"); } catch { return; }
-    if (mode === "pending") showLock(t("lockPending"));
-    else if (mode === "on") showLock(t("lockText"));
+    updateSettingsItems();
+    if (mode === "pending") showLock(t("lockPending"), "unlock");
+    else if (mode === "pendingOff") showLock(t("lockPendingOff"), "unlock");
+    else if (mode === "on") showLock(t("lockText"), "unlock");
   })();
   // Posts as they are kept in LainDB (sealed) and as the page uses them (readable)
   async function openPosts(list) {

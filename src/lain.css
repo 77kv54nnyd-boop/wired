@@ -423,14 +423,17 @@ a.scriptGroup { text-decoration: none; display: block; }
 .card > .foldHead { margin-bottom: 0; }
 .card.open > .foldHead { margin-bottom: 12px; }
 
-/* Passkey lock screen */
-.lockOverlay { display: flex; align-items: center; justify-content: center; z-index: 1000; }
+/* Passkey lock screen and recovery key (same look as the dialogs) */
+.lockOverlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 70; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; }
 .lockOverlay[hidden] { display: none; }
-.lockBox { max-width: 360px; width: calc(100% - 32px); padding: 20px; border-radius: 14px; background: #fff; color: #111; box-sizing: border-box; }
-.lockBox h2 { margin: 0 0 8px; font-size: 19px; color: #C21E56; }
-.lockBox input { width: 100%; box-sizing: border-box; padding: 10px; font: inherit; margin: 8px 0; }
-.lockBtn { display: block; width: 100%; margin: 8px 0; padding: 12px; font: inherit; border-radius: 10px; border: 1px solid #888; background: #f3f3f3; color: #111; }
+.lockBox { display: flex; flex-direction: column; gap: 10px; }
+.lockBtn { width: 100%; margin: 0; box-sizing: border-box; }
 .lockBtn[hidden] { display: none; }
 .lockBtn:disabled { opacity: 0.5; }
-.lockError { color: #C21E56; min-height: 1em; margin: 6px 0 0; }
-.recoveryKey { font-size: 18px; white-space: pre-wrap; word-break: break-all; padding: 12px; border-radius: 8px; background: #f3f3f3; color: #111; }
+.lockRecovery { display: flex; flex-direction: column; gap: 8px; }
+.lockRecovery[hidden] { display: none; }
+.lockRecovery summary { cursor: pointer; }
+.lockInput { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); font-family: ui-monospace, Menlo, monospace; font-size: 16px; }
+.lockError { margin: 0; color: #C21E56; font-size: 14px; }
+.lockError:empty { display: none; }
+.recoveryKey { margin: 0; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-family: ui-monospace, Menlo, monospace; font-size: 18px; white-space: pre-wrap; word-break: break-all; text-align: center; }
