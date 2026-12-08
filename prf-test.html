@@ -17,6 +17,8 @@
 <button id="create">2. Create passkey</button>
 <button id="derive">3. Derive key (run twice)</button>
 <button id="reset">Forget passkey in this browser</button>
+<button id="wrap">4. Wrap test: store a key locked by the passkey</button>
+<button id="unwrap">5. Unwrap test: open it with Face ID</button>
 <pre id="log">Press 1 to start.</pre>
 <script>
 (function () {
@@ -101,6 +103,100 @@
   document.getElementById("reset").onclick = function () {
     localStorage.removeItem(KEY_ID); localStorage.removeItem("prfTestFingerprint");
     clear(); say("Forgotten in this browser. The passkey itself may still exist in iCloud Keychain.");
+  };
+
+  // Wrap test: a data key is wrapped with the passkey-derived key and stored in IndexedDB.
+  function openWrapDb() {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open("prfWrapTest", 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore("kv"); };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  function kvPut(key, value) {
+    return openWrapDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction("kv", "readwrite");
+        tx.objectStore("kv").put(value, key);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+  function kvGet(key) {
+    return openWrapDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var req = db.transaction("kv").objectStore("kv").get(key);
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { reject(req.error); };
+      });
+    });
+  }
+  // Asks for Face ID and returns the PRF output as an AES-GCM key (used only to wrap or unwrap)
+  function passkeyWrapKey() {
+    var stored = localStorage.getItem(KEY_ID);
+    if (!stored) return Promise.reject(new Error("No passkey yet. Press 2 first."));
+    return navigator.credentials.get({
+      publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rpId: location.hostname,
+        allowCredentials: [{ type: "public-key", id: unb64(stored) }],
+        userVerification: "required",
+        timeout: 60000,
+        extensions: { prf: { eval: { first: SALT } } }
+      }
+    }).then(function (cred) {
+      var ext = cred.getClientExtensionResults();
+      var first = ext.prf && ext.prf.results && ext.prf.results.first;
+      if (!first) throw new Error("PRF output missing");
+      return crypto.subtle.importKey("raw", first, "AES-GCM", false, ["encrypt", "decrypt"]);
+    });
+  }
+  document.getElementById("wrap").onclick = function () {
+    clear();
+    var sample = new TextEncoder().encode("secret 1234");
+    var dataKey;
+    passkeyWrapKey().then(function (wrapKey) {
+      return crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]).then(function (k) {
+        dataKey = k;
+        return crypto.subtle.exportKey("raw", k);
+      }).then(function (raw) {
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, wrapKey, raw).then(function (wrapped) {
+          return { iv: iv, wrapped: new Uint8Array(wrapped) };
+        });
+      });
+    }).then(function (w) {
+      return kvPut("wrapped", w).then(function () { return dataKey; });
+    }).then(function (k) {
+      var iv = crypto.getRandomValues(new Uint8Array(12));
+      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, k, sample).then(function (c) {
+        return kvPut("sample", { iv: iv, data: new Uint8Array(c) });
+      });
+    }).then(function () {
+      say("Data key wrapped and stored in IndexedDB.");
+      say("Sample text encrypted with it.");
+      say("Now close Safari completely, open this page again, and press 5.");
+    }).catch(function (e) { say("Wrap failed: " + e.name + " " + e.message); });
+  };
+  document.getElementById("unwrap").onclick = function () {
+    clear();
+    Promise.all([kvGet("wrapped"), kvGet("sample")]).then(function (rows) {
+      var w = rows[0], sm = rows[1];
+      if (!w || !sm) throw new Error("Nothing stored yet. Press 4 first.");
+      return passkeyWrapKey().then(function (wrapKey) {
+        return crypto.subtle.decrypt({ name: "AES-GCM", iv: w.iv }, wrapKey, w.wrapped);
+      }).then(function (raw) {
+        return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+      }).then(function (k) {
+        return crypto.subtle.decrypt({ name: "AES-GCM", iv: sm.iv }, k, sm.data).then(function (plain) {
+          say("Unlocked with Face ID.");
+          say("Decrypted text: " + new TextDecoder().decode(plain));
+          say("Key extractable: false (cannot be exported)");
+        });
+      });
+    }).catch(function (e) { say("Unwrap failed: " + e.name + " " + e.message); });
   };
 })();
 </script>
