@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.266";
+  const APP_VERSION = "0.1.267";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3990,6 +3990,8 @@
         alert(t("codesNotRead"));
         return;
       }
+      // The sender always encrypts a transfer, so a plain ZIP in a code is refused and nothing is imported without the password
+      if (!isEncryptedBackup(bytes)) { alert(t("transferNotEncrypted")); return; }
       await restoreBackup(new File([bytes], "transfer.enc", { type: "application/octet-stream" }));
     };
     // A code holds the header WIRED2|session|index|count| (or WIRED3 with the speed of the other device) as text, then raw bytes of the backup
