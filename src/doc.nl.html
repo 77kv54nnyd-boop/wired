@@ -90,12 +90,32 @@
       <tr><td><code>~~tekst~~</code></td><td><s>tekst</s></td></tr>
       <tr><td><code>{{tekst}}</code></td><td>code in de regel</td></tr>
       <tr><td><code>[tekst](https://example.com)</code></td><td>een link die in de browser opent</td></tr>
-      <tr><td><code># Titel</code></td><td>een kop (aan het begin van een regel)</td></tr>
-      <tr><td><code>- item</code></td><td>een lijstitem met een punt</td></tr>
+      <tr><td><code># Titel</code></td><td>een kop (aan het begin van een regel); <code>## </code>, <code>### </code> en <code>#### </code> geven kleinere koppen</td></tr>
+      <tr><td><code>- item</code>, <code>* item</code> of <code>+ item</code></td><td>een lijstitem met een punt (de drie tekens werken hetzelfde)</td></tr>
+      <tr><td><code>  - item</code> (twee spaties of een tab ervoor)</td><td>een ingesprongen lijstitem; meer spaties, meer inspringing (tot vier stappen)</td></tr>
+      <tr><td>een regel die begint met spaties maar geen teken heeft</td><td>een ingesprongen regel</td></tr>
       <tr><td><code>&gt; citaat</code></td><td>een citaat (aan het begin van een regel)</td></tr>
+      <tr><td><code>&gt;&gt; citaat</code></td><td>een citaat in een citaat (één <code>&gt;</code> meer per niveau)</td></tr>
+      <tr><td><code>---</code>, <code>***</code> of <code>___</code> op een eigen regel</td><td>een horizontale lijn (drie of meer, spaties zijn toegestaan)</td></tr>
       <tr><td><code>||tekst||</code></td><td>een spoiler: verborgen onder een zwarte balk; tik om de tekst te zien, tik nog eens om hem te verbergen</td></tr>
     </table>
     <p>Alleen webadressen die met http of https beginnen worden links. Alles wat als HTML is getypt, verschijnt als gewone tekst, zodat een bericht het uiterlijk of het gedrag van de pagina niet kan veranderen.</p>
+    <p><strong>Mail:</strong> een bericht dat begint met een regel streepjes, daarna de regels <code>to:</code> en <code>subject:</code>, dan een tweede regel streepjes en de tekst van de mail. Een verzendknop (een envelop) verschijnt in de kop van het bericht, naast de knoppen kopiëren, delen en volledig scherm. Tik erop, en de standaard mailapp opent met het adres, het onderwerp en de tekst ingevuld. Om de mail te herschrijven, tik je op het bewerken van het bericht, dat op volledig scherm opent.</p>
+    <pre><code>---
+to: example.user@icloud.com
+subject: Hello World
+---
+This is a Hello World 🌎</code></pre>
+    <ul>
+      <li><strong>Lengte:</strong> de mailapp neemt de hele mail als één link, en de link heeft een limiet van 2000 tekens. Emoji, accenten en regelafbrekingen nemen meer ruimte in de link in dan in de tekst, dus de limiet wordt eerder bereikt. Een langere mail krijgt geen verzendknop; een kleine rode regel onder de tekst zegt dat verzenden niet kan. Kopieer hem met de kopieerknop in de kop van het bericht en plak hem in je mailapp.</li>
+    </ul>
+    <p><strong>Blogartikel:</strong> een bericht dat begint met een regel streepjes, daarna de regels <code>author:</code> (een @naam), <code>title:</code> en <code>date:</code> (JJJJ-MM-DD), dan een afsluitende regel streepjes en de tekst. De kop is hetzelfde als in een Jekyll-bericht, zodat je hem kunt kopiëren. De titel en de auteur staan bovenaan het bericht; de auteur is een link die de berichten van die auteur opent. Er staat een blogknop in de kop van het bericht. Die heeft nog geen functie.</p>
+    <pre><code>---
+author: @rnk4k5
+title: Hello World
+date: 2026-12-04
+---
+Hello World 🌎</code></pre>
   </section>
 
   <section class="card">
@@ -119,6 +139,7 @@
       <li><strong>Foto's</strong> worden automatisch verkleind tot maximaal 900 px voordat ze worden opgeslagen.</li>
       <li><strong>Video's</strong> mogen maximaal 1,5 MB zijn. Een videobericht toont het eerste beeld als foto, en de knop Afspelen speelt de video af. Tikken op de video zelf opent het bericht niet om te bewerken.</li>
       <li><strong>Muziekbestanden</strong> zijn mp3, m4a, aac, wav of ogg, tot 8 MB. Het bericht toont de hoes uit de ID3-tags van het bestand, daaronder de titel, dan de artiest, het album en het jaar op één regel, en daarna de lengte. De ronde knop Afspelen rechtsonder op de hoes speelt het nummer af; terwijl het speelt, toont de knop een pauzeknop. Er speelt maar één nummer tegelijk. Een bestand zonder hoes toont een &#9834;-teken, en de titel komt uit de bestandsnaam als er geen titeltag is. Tikken op een ander deel van het bericht opent het om te bewerken.</li>
+      <li><strong>Links</strong> in de tekst van een bericht tonen een linkkaart: een zwarte afbeelding met het Wired-logo en een wereldbol in de rechterbovenhoek. Tik op de afbeelding of op het domein eronder om de link in een nieuw tabblad te openen. De kaart toont alleen het domein van de link, niet de titel van de pagina.</li>
       <li><strong>Pdf's</strong> mogen maximaal 1 MB zijn. Een pdf-bericht toont de eerste pagina als afbeelding. Tik op <em>PDF openen</em> om het hele bestand te lezen. Opgeslagen pdf's nemen opslagruimte van de browser in beslag, dus een paar grote kunnen die vullen; dan mislukt opslaan met een melding.</li>
     </ul>
   </section>
@@ -128,9 +149,15 @@
     <p>Instellingen → <em>Naar ander apparaat sturen</em> toont je berichten en bestanden als een reeks QR-codes. Kies eerst een wachtwoord van minstens 12 tekens; het andere apparaat heeft het nodig.</p>
     <ol>
       <li>Open Wired op het andere apparaat en kies <em>Van ander apparaat ontvangen</em>. Sta de camera toe.</li>
-      <li>Richt de camera daarvan op de code op dit apparaat. De codes wisselen ongeveer elke 0,7 seconde. Het schermpje van het verzenden toont hoe lang de hele overdracht duurt en hoeveel tijd er nog is, en het schermpje van het ontvangen schat de nog benodigde tijd.</li>
+      <li>Richt de camera daarvan op de code op dit apparaat. De codes wisselen met de snelheid die je met de schuif instelt. Het schermpje van het verzenden toont hoe lang de hele overdracht duurt en hoeveel tijd er nog is, en het schermpje van het ontvangen schat de nog benodigde tijd.</li>
       <li>Als alle codes zijn ontvangen, vraagt Wired om het wachtwoord en voegt de berichten en bestanden toe. Bestaande berichten blijven staan.</li>
     </ol>
+    <p><strong>Snelheid:</strong> onder de code toont de regel <em>Frame 1/278 · ~1.4 KB/s · volledige ronde ~9 min 13 sec</em> de huidige code, de datasnelheid en hoe lang één volledige ronde duurt. De schuif stelt de snelheid in van 2 tot 20 codes per seconde; hij begint op 2. Vorige, Pauze en Volgende bewegen met de hand door de codes.</p>
+    <ul>
+      <li><strong>Snelheidstest:</strong> <em>Snelheidstest</em> stuurt één volledige ronde bij elke snelheid van 2 tot 20 codes per seconde, de een na de ander. Het andere apparaat markeert elke ronde met zijn snelheid. Tik op <em>Test stoppen</em> om hem vroegtijdig te beëindigen.</li>
+      <li><strong>GIF downloaden</strong> en <strong>Video downloaden</strong> verschijnen zodra één volledige ronde is getoond. De GIF is een animatie van alle codes in de snelheid die je hebt ingesteld. De video wordt in echte tijd opgenomen, dus hij duurt net zo lang als één ronde. Wired slaat een MP4 op waar de browser er een kan opnemen; de videoknop is verborgen waar geen video kan worden opgenomen.</li>
+      <li><strong>Snelheid ontvangen:</strong> de ontvangstweergave toont elke volledige ronde met zijn snelheid, de gelezen codes, de gemiste codes en de codes per seconde. Vink <em>Alleen de snelheid meten, niet terugzetten</em> aan om te meten zonder de berichten toe te voegen.</li>
+    </ul>
     <ul>
       <li>Elke code draagt een deel van de versleutelde back-up, dus een grotere back-up heeft meer codes nodig. Er is geen limiet voor de grootte; een grote back-up heeft veel codes nodig en duurt lang, en Wired vraagt om bevestiging voordat het een overdracht van meer dan 400 codes start. Tekstberichten hebben weinig codes nodig; foto's, video's en muziekbestanden veel meer. Houd het scherm stil en helder.</li>
       <li>Wired leest één set codes tegelijk. Als er een andere set op het scherm verschijnt, sluit je het ontvangstscherm en open je het opnieuw.</li>
@@ -169,11 +196,12 @@
   <section class="card">
     <h2>12. Instellingen</h2>
     <p>De bovenbalk heeft een themaknop: een zon in de lichte modus en een maan in de donkere modus. Druk erop om tussen beide te wisselen. Je keuze wordt in deze browser bewaard. Zonder keuze wordt de instelling van je apparaat gebruikt.</p>
-    <p>De instellingenknop opent direct de instellingenpagina, met de items gegroepeerd per taak:</p>
+    <p>De instellingenknop opent direct de instellingenpagina, en die blijft open na een herladen. De knop Terug op de pagina's Documentatie, FAQ en Delen keert terug naar de instellingenpagina, met de items gegroepeerd per taak:</p>
     <ul>
       <li><strong>Je bestanden:</strong> Bestanden (hoofdstuk 13), Back-up, Back-up herstellen en Maandboek (hoofdstuk 9).</li>
       <li><strong>Ander apparaat:</strong> Naar ander apparaat sturen en Van ander apparaat ontvangen (hoofdstuk 8).</li>
-      <li><strong>Hulp:</strong> Documentatie (deze pagina), FAQ en GitHub, dat de projectpagina in een nieuw tabblad opent.</li>
+      <li><strong>Hulp:</strong> Documentatie (deze pagina), FAQ, Downloaden, dat het hele project als zip-bestand van GitHub opslaat, en GitHub, dat de projectpagina in een nieuw tabblad opent.</li>
+      <li><strong>Sociaal:</strong> RSS, dat de feed van de laatste 20 wijzigingen aan het project opent, en Delen, dat een pagina opent met knoppen om de link naar Wired te delen en een knop om hem te kopiëren.</li>
     </ul>
     <p>De bovenbalk toont de naam Wired met de versie, bijvoorbeeld <em>Layer:01 0.1.168</em>. Layer:01 betekent werk in uitvoering; het laatste getal gaat omhoog bij elke nieuwe versie. De regel onderaan de startpagina toont dezelfde versie.</p>
   </section>
@@ -181,19 +209,26 @@
   <section class="card">
     <h2>13. Bestanden en back-up</h2>
     <p>Open de instellingenpagina en tik op <em>Bestanden</em>. Elk bestand toont de eerste woorden; de naam staat eronder. De bestanden zijn gesorteerd op datum, het nieuwste eerst: een jaarkop verschijnt wanneer het jaar verandert, en een dagaanduiding (bijvoorbeeld <em>2 dec</em>) wanneer de dag verandert.</p>
-    <p>De pagina toont vier groepen:</p>
+    <p>De pagina toont tien groepen, in alfabetische volgorde:</p>
     <ul>
-      <li><strong>LainTexts</strong> (<code>.lt</code>-bestanden): je tekstberichten.</li>
-      <li><strong>LainCodes</strong>: de codeblokken van de berichten, het nieuwste eerst, daarna de <code>.lc</code>-bestanden.</li>
       <li><strong>LainArchive</strong>: de oude versies van bewerkte tekstberichten.</li>
-      <li><strong>LainMedia</strong>: de foto's, video's, muziekbestanden en pdf's van de berichten, het nieuwste eerst, daarna de geüploade mediabestanden. Elk heeft een klein voorbeeld: een foto, het eerste beeld van een video, de hoes van een muziekbestand (een muziekbestand zonder hoes toont het woord Sound), of de eerste pagina van een pdf.</li>
+      <li><strong>LainBlog</strong> (<code>.lblog</code>-bestanden): je blogartikelen (een bericht dat begint met de regels voor auteur, titel en datum).</li>
+      <li><strong>LainCodes</strong>: de codeblokken van de berichten, het nieuwste eerst, daarna de <code>.lcode</code>-bestanden.</li>
+      <li><strong>LainMail</strong> (<code>.lmail</code>-bestanden): je mailberichten (de tekst met de streepjes en de regels <em>to:</em> en <em>subject:</em>). Een tekstbericht dat een mail is, wordt hier opgeslagen in plaats van in LainTexts, en een bewerkte mail krijgt een nieuw bestand, met de oude versie in LainArchive.</li>
+      <li><strong>LainMusic</strong> (<code>.lmusic</code>): de muziekbestanden van de berichten, het nieuwste eerst. Elk heeft een klein voorbeeld: de hoes van het muziekbestand, of het woord Sound als er geen hoes is.</li>
+      <li><strong>LainPDF</strong> (<code>.lpdf</code>): de pdf's van de berichten, het nieuwste eerst, daarna de geüploade pdf's. Elk heeft de eerste pagina als voorbeeld.</li>
+      <li><strong>LainPictures</strong> (<code>.lpic</code>): de foto's van de berichten, het nieuwste eerst, daarna de geüploade foto's.</li>
+      <li><strong>LainTexts</strong> (<code>.ltext</code>-bestanden): je tekstberichten.</li>
+      <li><strong>LainVideo</strong> (<code>.lvideo</code>): de video's van de berichten, het nieuwste eerst, daarna de geüploade video's. Elk heeft het eerste beeld als voorbeeld.</li>
+      <li><strong>LainWeb</strong> (<code>.lweb</code>): de webkaarten, dat zijn berichten die alleen een webadres zijn. De kaart toont de standaardafbeelding en het domein.</li>
     </ul>
-    <p>Tik op een groep om de bestanden te zien, en tik op een bestandsnaam om het op volledig scherm te lezen. Niets in het bestand wordt uitgevoerd.</p>
+    <p>Elke groep heeft zijn icoon vóór de naam. Tik op een groep om de bestanden te zien, en tik op een bestandsnaam om het op volledig scherm te lezen. Elk bestand heeft zijn icoon na de naam. Niets in het bestand wordt uitgevoerd.</p>
     <ul>
-      <li><strong>Tekstberichten</strong> worden opgeslagen als LainText-bestanden (<code>.lt</code>). Een bewerkt bericht krijgt een nieuw bestand, en de oude versie blijft in het archief. Een bericht verwijderen verwijdert zijn bestand.</li>
-      <li><strong>Uploaden:</strong> tik op de pagina Bestanden zelf (niet binnen een van de subpagina's) bovenaan op de uploadknop en kies een bestand. Tekstbestanden (<code>.txt</code>, <code>.md</code>) worden opgeslagen als <code>.lt</code>. Codebestanden (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) worden opgeslagen als LainCode (<code>.lc</code>) en getoond als een codevak.</li>
-      <li><strong>Media:</strong> video's, pdf's en foto's worden opgeslagen als LainMedia (<code>.lm</code>): video's en foto's tot 1,5 MB, pdf's tot 1 MB. Andere bestandstypen kunnen niet worden geüpload.</li>
-      <li><strong>Namen</strong> zijn de datum en tijd van opslaan, bijvoorbeeld <code>30112026101907.lt</code>. De oorspronkelijke bestandsnaam wordt niet bewaard.</li>
+      <li><strong>Tekstberichten</strong> worden opgeslagen als LainText-bestanden (<code>.ltext</code>). Een bewerkt bericht krijgt een nieuw bestand, en de oude versie blijft in het archief. Een bericht verwijderen verwijdert zijn bestand.</li>
+      <li><strong>Uploaden:</strong> tik op de pagina Bestanden zelf (niet binnen een van de subpagina's) bovenaan op de uploadknop en kies een bestand. Tekstbestanden (<code>.txt</code>, <code>.md</code>) worden opgeslagen als <code>.ltext</code>. Codebestanden (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) worden opgeslagen als LainCode (<code>.lcode</code>) en getoond als een codevak.</li>
+      <li><strong>Media:</strong> geüploade video's, pdf's en foto's worden opgeslagen met de extensie van hun type: <code>.lvideo</code>, <code>.lpdf</code> of <code>.lpic</code>. Foto's en video's tot 1,5 MB, pdf's tot 1 MB. Andere bestandstypen kunnen niet worden geüpload.</li>
+      <li><strong>Namen</strong> zijn de datum en tijd van opslaan, bijvoorbeeld <code>30112026101907.ltext</code>. De oorspronkelijke bestandsnaam wordt niet bewaard.</li>
+      <li><strong>Naar ander apparaat sturen:</strong> de QR-knop aan het eind van de rij van een groep stuurt elk bestand van die groep als een reeks QR-codes (zie hoofdstuk 8). Tik erop, kies een wachtwoord en laat de codes aan het andere apparaat zien. Het andere apparaat herstelt de bestanden op dezelfde manier als een back-up, en een tekstbericht wordt weer een bericht.</li>
       <li><strong>Downloaden:</strong> elk bestand heeft een downloadknop. Die opent het deelmenu, waar je het bestand in Bestanden kunt opslaan of versturen.</li>
     </ul>
     <p><strong>Back-up:</strong> de instellingenpagina heeft een item Back-up. Een venster vraagt of je de back-up wilt versleutelen. Het vakje staat standaard niet aan: dan is de back-up een gewoon ZIP-bestand zonder wachtwoord, en het venster zegt dat. Vink <em>Deze back-up versleutelen met een wachtwoord</em> aan en voer het wachtwoord twee keer in (minstens 12 tekens). Het versleutelde bestand heet <code>lainBackup_DDMMYYYYHHMMSS.enc</code>. Wired bewaart het wachtwoord niet, en zonder wachtwoord kan de back-up niet worden geopend; bewaar het dus goed. De back-up slaat alle bestanden op die je hebt gemaakt, je tekstberichten, de foto's, video's, muziekbestanden en pdf's van je berichten, en je Bestanden, in één ZIP-bestand met de naam <code>lainBackup_DDMMYYYYHHMMSS.zip</code>, bijvoorbeeld <code>lainBackup_02122026214800.zip</code>. Het bestand opent in het deelmenu, zodat je het in Bestanden kunt opslaan of versturen; waar geen deelmenu is, wordt het gedownload. Als een video, foto, muziekbestand of pdf niet in de database van de browser wordt gevonden, wordt de back-up toch gemaakt en laat Wired je weten hoeveel bestanden ontbreken.</p>

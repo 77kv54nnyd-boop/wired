@@ -90,12 +90,32 @@
       <tr><td><code>~~texte~~</code></td><td><s>texte</s></td></tr>
       <tr><td><code>{{texte}}</code></td><td>code en ligne</td></tr>
       <tr><td><code>[texte](https://example.com)</code></td><td>un lien qui s’ouvre dans le navigateur</td></tr>
-      <tr><td><code># Titre</code></td><td>un titre (en début de ligne)</td></tr>
-      <tr><td><code>- élément</code></td><td>un élément de liste avec un point</td></tr>
+      <tr><td><code># Titre</code></td><td>un titre (en début de ligne) ; <code>## </code>, <code>### </code> et <code>#### </code> donnent des titres plus petits</td></tr>
+      <tr><td><code>- élément</code>, <code>* élément</code> ou <code>+ élément</code></td><td>un élément de liste avec un point (les trois signes fonctionnent de la même façon)</td></tr>
+      <tr><td><code>  - élément</code> (deux espaces ou une tabulation devant)</td><td>un élément de liste en retrait ; plus d’espaces, plus de retrait (jusqu’à quatre niveaux)</td></tr>
+      <tr><td>une ligne qui commence par des espaces mais sans signe</td><td>une ligne en retrait</td></tr>
       <tr><td><code>&gt; citation</code></td><td>une citation (en début de ligne)</td></tr>
+      <tr><td><code>&gt;&gt; citation</code></td><td>une citation dans une citation (un <code>&gt;</code> de plus pour chaque niveau)</td></tr>
+      <tr><td><code>---</code>, <code>***</code> ou <code>___</code> seuls sur une ligne</td><td>une ligne horizontale (trois ou plus, espaces autorisés)</td></tr>
       <tr><td><code>||texte||</code></td><td>un spoiler : caché sous une barre noire, touchez-le pour afficher le texte, touchez-le à nouveau pour le masquer</td></tr>
     </table>
     <p>Seules les adresses web commençant par http ou https deviennent des liens. Tout ce qui est saisi comme HTML s’affiche en texte simple, si bien qu’une publication ne peut pas modifier l’apparence ni le comportement de la page.</p>
+    <p><strong>Courriel :</strong> une publication qui commence par une ligne de tirets, puis par les lignes <code>to:</code> et <code>subject:</code>, puis une seconde ligne de tirets et le texte du courriel. Un bouton d’envoi (une enveloppe) apparaît dans l’en-tête de la publication, à côté des boutons copier, partager et plein écran. Touchez-le : l’application de messagerie par défaut s’ouvre avec l’adresse, l’objet et le texte déjà remplis. Pour réécrire le courriel, touchez la modification de la publication, qui s’ouvre en plein écran.</p>
+    <pre><code>---
+to: example.user@icloud.com
+subject: Hello World
+---
+This is a Hello World 🌎</code></pre>
+    <ul>
+      <li><strong>Longueur :</strong> l’application de messagerie prend le courriel entier comme un seul lien, et ce lien est limité à 2000 caractères. Les emojis, les accents et les sauts de ligne occupent plus de place dans le lien que dans le texte, si bien que la limite est atteinte plus tôt. Un courriel plus long n’a pas de bouton d’envoi ; une petite ligne rouge sous le texte indique que l’envoi est impossible. Copiez-le avec le bouton de copie de l’en-tête de la publication et collez-le dans votre application de messagerie.</li>
+    </ul>
+    <p><strong>Article de blog :</strong> une publication qui commence par une ligne de tirets, puis par les lignes <code>author:</code> (un @nom), <code>title:</code> et <code>date:</code> (AAAA-MM-JJ), puis par une ligne de tirets de fermeture et le texte. L’en-tête est le même que celui d’un article Jekyll, vous pouvez donc le copier. Le titre et l’auteur s’affichent en haut de la publication ; l’auteur est un lien qui ouvre les publications de cet auteur. Un bouton blog se trouve dans l’en-tête de la publication. Il n’a pas encore de fonction.</p>
+    <pre><code>---
+author: @rnk4k5
+title: Hello World
+date: 2026-12-04
+---
+Hello World 🌎</code></pre>
   </section>
 
   <section class="card">
@@ -119,6 +139,7 @@
       <li><strong>Les photos</strong> sont réduites automatiquement, à 900 px au maximum, avant d’être enregistrées.</li>
       <li><strong>Les vidéos</strong> peuvent faire jusqu’à 1,5 Mo. Une publication vidéo affiche sa première image comme photo, et le bouton Lecture lance la vidéo. Toucher la vidéo elle-même n’ouvre pas la publication pour la modifier.</li>
       <li><strong>Les fichiers musicaux</strong> sont au format mp3, m4a, aac, wav ou ogg, jusqu’à 8 Mo. La publication affiche la pochette tirée des balises ID3 du fichier, avec le titre dessous, puis l’artiste, l’album et l’année sur une ligne, puis la durée. Le bouton rond Lecture dans le coin inférieur droit de la pochette lance la piste ; pendant la lecture, le bouton affiche une icône pause. Une seule piste joue à la fois. Un fichier sans pochette affiche un signe &#9834;, et son titre est pris du nom du fichier s’il n’a pas de balise de titre. Toucher n’importe quel autre endroit de la publication l’ouvre pour la modifier.</li>
+      <li><strong>Les liens</strong> dans le texte d’une publication affichent une carte de lien : une image noire avec le logo de Wired et un globe dans le coin supérieur droit. Touchez l’image ou le domaine en dessous pour ouvrir le lien dans un nouvel onglet. La carte n’affiche que le domaine du lien, pas le titre de la page.</li>
       <li><strong>Les PDF</strong> peuvent faire jusqu’à 1 Mo. Une publication PDF affiche sa première page comme image. Touchez <em>Ouvrir le PDF</em> pour lire le fichier entier. Les PDF enregistrés occupent l’espace de stockage du navigateur ; quelques gros fichiers peuvent le remplir, et l’enregistrement échoue alors avec un message.</li>
     </ul>
   </section>
@@ -128,9 +149,15 @@
     <p>Réglages → <em>Envoyer vers un autre appareil</em> affiche vos publications et vos fichiers sous forme d’une série de codes QR. Choisissez d’abord un mot de passe d’au moins 12 caractères ; l’autre appareil en aura besoin.</p>
     <ol>
       <li>Sur l’autre appareil, ouvrez Wired et choisissez <em>Recevoir depuis un autre appareil</em>. Autorisez l’accès à la caméra.</li>
-      <li>Pointez sa caméra vers le code de cet appareil. Les codes changent environ toutes les 0,7 seconde. L’écran d’envoi indique la durée totale du transfert et le temps restant, et l’écran de réception estime le temps encore nécessaire.</li>
+      <li>Pointez sa caméra vers le code de cet appareil. Les codes changent à la vitesse réglée avec le curseur. L’écran d’envoi indique la durée totale du transfert et le temps restant, et l’écran de réception estime le temps encore nécessaire.</li>
       <li>Quand tous les codes sont reçus, Wired demande le mot de passe et ajoute les publications et les fichiers. Les publications existantes sont conservées.</li>
     </ol>
+    <p><strong>Vitesse :</strong> sous le code, la ligne <em>Image 1/278 · ~1,4 Ko/s · passage complet ~9 min 13 s</em> indique le code actuel, la vitesse des données et la durée d’un passage complet. Le curseur règle la vitesse de 2 à 20 codes par seconde ; il démarre à 2. Précédent, Pause et Suivant font défiler les codes à la main.</p>
+    <ul>
+      <li><strong>Test de vitesse :</strong> <em>Test de vitesse</em> envoie un passage complet à chaque vitesse de 2 à 20 codes par seconde, l’une après l’autre. L’autre appareil indique la vitesse de chaque passage. Touchez <em>Arrêter le test</em> pour l’interrompre plus tôt.</li>
+      <li><strong>Télécharger le GIF</strong> et <strong>Télécharger la vidéo</strong> apparaissent une fois qu’un passage complet a été affiché. Le GIF est une animation de tous les codes à la vitesse réglée. La vidéo est enregistrée en temps réel, elle dure donc autant qu’un passage. Wired enregistre une vidéo MP4 lorsque le navigateur peut en enregistrer une ; le bouton vidéo est masqué là où aucune vidéo ne peut être enregistrée.</li>
+      <li><strong>Vitesse à la réception :</strong> la vue de réception liste chaque passage complet avec sa vitesse, les codes lus, les codes manqués et les codes par seconde. Cochez <em>Seulement mesurer la vitesse, sans restaurer</em> pour mesurer sans ajouter les publications.</li>
+    </ul>
     <ul>
       <li>Chaque code porte une partie de la sauvegarde chiffrée, donc une sauvegarde plus grande demande plus de codes. Il n’y a pas de limite de taille ; une grande sauvegarde demande beaucoup de codes et prend beaucoup de temps, et Wired demande confirmation avant de lancer un transfert de plus de 400 codes. Les publications de texte demandent peu de codes ; les photos, les vidéos et les fichiers musicaux en demandent beaucoup plus. Gardez l’écran stable et bien éclairé.</li>
       <li>Wired lit un jeu de codes à la fois. Si un autre jeu apparaît à l’écran, fermez la vue de réception et ouvrez-la à nouveau.</li>
@@ -169,11 +196,12 @@
   <section class="card">
     <h2>12. Réglages</h2>
     <p>L’en-tête comporte un bouton de thème : un soleil en mode clair et une lune en mode sombre. Appuyez dessus pour basculer entre les deux. Votre choix est enregistré dans ce navigateur. Sans choix, le réglage de votre appareil est utilisé.</p>
-    <p>Le bouton des réglages ouvre directement la page des réglages, avec les éléments regroupés par tâche :</p>
+    <p>Le bouton des réglages ouvre directement la page des réglages, qui reste ouverte après un rechargement. Le bouton Retour des pages Documentation, FAQ et Partager revient à la page des réglages. Les éléments sont regroupés par tâche :</p>
     <ul>
       <li><strong>Vos fichiers :</strong> Fichiers (section 13), Sauvegarde, Restaurer une sauvegarde et Livre mensuel (section 9).</li>
       <li><strong>Un autre appareil :</strong> Envoyer vers un autre appareil et Recevoir depuis un autre appareil (section 8).</li>
-      <li><strong>Aide :</strong> Documentation (cette page), FAQ et GitHub, qui ouvre la page du projet dans un nouvel onglet.</li>
+      <li><strong>Aide :</strong> Documentation (cette page), FAQ, Télécharger, qui enregistre le projet entier sous forme de fichier ZIP depuis GitHub, et GitHub, qui ouvre la page du projet dans un nouvel onglet.</li>
+      <li><strong>Social :</strong> RSS, qui ouvre le flux des 20 dernières modifications du projet, et Partager, qui ouvre une page avec des boutons pour partager le lien vers Wired et un bouton pour le copier.</li>
     </ul>
     <p>La barre supérieure affiche le nom Wired avec la version, par exemple <em>Layer:01 0.1.168</em>. Layer:01 signifie travail en cours ; le dernier numéro augmente à chaque nouvelle version. La ligne en bas de la page d’accueil affiche la même version.</p>
   </section>
@@ -181,19 +209,26 @@
   <section class="card">
     <h2>13. Fichiers et sauvegarde</h2>
     <p>Ouvrez la page des réglages et touchez <em>Fichiers</em>. Chaque fichier affiche ses premiers mots ; son nom est en dessous. Les fichiers sont triés par date, du plus récent au plus ancien : un titre d’année apparaît quand l’année change, et une étiquette de jour (par exemple <em>2 déc.</em>) apparaît quand le jour change.</p>
-    <p>La page présente quatre groupes :</p>
+    <p>La page affiche dix groupes, par ordre alphabétique :</p>
     <ul>
-      <li><strong>LainTexts</strong> (fichiers <code>.lt</code>) : vos publications de texte.</li>
-      <li><strong>LainCodes</strong> : les blocs de code des publications, du plus récent au plus ancien, puis les fichiers <code>.lc</code>.</li>
       <li><strong>LainArchive</strong> : les anciennes versions des publications de texte modifiées.</li>
-      <li><strong>LainMedia</strong> : les photos, vidéos, fichiers musicaux et PDF des publications, du plus récent au plus ancien, puis les fichiers multimédias importés. Chacun a une petite miniature : une photo, la première image d’une vidéo, la pochette d’un fichier musical (un fichier sans pochette affiche le mot Sound), ou la première page d’un PDF.</li>
+      <li><strong>LainBlog</strong> (fichiers <code>.lblog</code>) : vos articles de blog (une publication qui commence par les lignes d’auteur, de titre et de date).</li>
+      <li><strong>LainCodes</strong> : les blocs de code des publications, du plus récent au plus ancien, puis les fichiers <code>.lcode</code>.</li>
+      <li><strong>LainMail</strong> (fichiers <code>.lmail</code>) : vos publications de courriel (le texte avec les tirets et les lignes <em>to:</em> et <em>subject:</em>). Une publication de texte qui est un courriel est enregistrée ici au lieu de LainTexts, et un courriel modifié reçoit un nouveau fichier, avec l’ancienne version dans LainArchive.</li>
+      <li><strong>LainMusic</strong> (<code>.lmusic</code>) : les fichiers musicaux des publications, du plus récent au plus ancien. Chacun a une petite miniature : la pochette du fichier musical, ou le mot Sound quand il n’a pas de pochette.</li>
+      <li><strong>LainPDF</strong> (<code>.lpdf</code>) : les PDF des publications, du plus récent au plus ancien, puis les PDF importés. Chacun a sa première page comme miniature.</li>
+      <li><strong>LainPictures</strong> (<code>.lpic</code>) : les photos des publications, de la plus récente à la plus ancienne, puis les photos importées.</li>
+      <li><strong>LainTexts</strong> (fichiers <code>.ltext</code>) : vos publications de texte.</li>
+      <li><strong>LainVideo</strong> (<code>.lvideo</code>) : les vidéos des publications, de la plus récente à la plus ancienne, puis les vidéos importées. Chacune a sa première image comme miniature.</li>
+      <li><strong>LainWeb</strong> (<code>.lweb</code>) : les cartes web, c’est-à-dire les publications qui ne sont qu’une adresse web. La carte affiche l’image par défaut et le domaine.</li>
     </ul>
-    <p>Touchez un groupe pour voir ses fichiers, et touchez le nom d’un fichier pour le lire en plein écran. Rien dans le fichier n’est exécuté.</p>
+    <p>Chaque groupe a son icône devant son nom. Touchez un groupe pour voir ses fichiers, et touchez le nom d’un fichier pour le lire en plein écran. Chaque fichier a son icône après son nom. Rien dans le fichier n’est exécuté.</p>
     <ul>
-      <li><strong>Les publications de texte</strong> sont enregistrées sous forme de fichiers LainText (<code>.lt</code>). Une publication modifiée reçoit un nouveau fichier, et l’ancienne version est conservée dans l’archive. Supprimer une publication supprime son fichier.</li>
-      <li><strong>Importer :</strong> sur la page Fichiers elle-même (pas dans un de ses sous-groupes), touchez le bouton d’importation en haut et choisissez un fichier. Les fichiers texte (<code>.txt</code>, <code>.md</code>) sont enregistrés en <code>.lt</code>. Les fichiers de code (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) sont enregistrés en LainCode (<code>.lc</code>) et affichés dans un cadre de code.</li>
-      <li><strong>Médias :</strong> les vidéos, les PDF et les photos sont enregistrés en LainMedia (<code>.lm</code>) : vidéos et photos jusqu’à 1,5 Mo, PDF jusqu’à 1 Mo. Les autres types de fichiers ne peuvent pas être importés.</li>
-      <li><strong>Noms :</strong> ce sont la date et l’heure d’enregistrement, par exemple <code>30112026101907.lt</code>. Le nom d’origine du fichier n’est pas conservé.</li>
+      <li><strong>Les publications de texte</strong> sont enregistrées sous forme de fichiers LainText (<code>.ltext</code>). Une publication modifiée reçoit un nouveau fichier, et l’ancienne version est conservée dans l’archive. Supprimer une publication supprime son fichier.</li>
+      <li><strong>Importer :</strong> sur la page Fichiers elle-même (pas dans un de ses sous-groupes), touchez le bouton d’importation en haut et choisissez un fichier. Les fichiers texte (<code>.txt</code>, <code>.md</code>) sont enregistrés en <code>.ltext</code>. Les fichiers de code (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) sont enregistrés en LainCode (<code>.lcode</code>) et affichés dans un cadre de code.</li>
+      <li><strong>Médias :</strong> les vidéos, les PDF et les photos importés sont enregistrés avec l’extension de leur type : <code>.lvideo</code>, <code>.lpdf</code> ou <code>.lpic</code>. Photos et vidéos jusqu’à 1,5 Mo, PDF jusqu’à 1 Mo. Les autres types de fichiers ne peuvent pas être importés.</li>
+      <li><strong>Noms :</strong> ce sont la date et l’heure d’enregistrement, par exemple <code>30112026101907.ltext</code>. Le nom d’origine du fichier n’est pas conservé.</li>
+      <li><strong>Envoyer vers un autre appareil :</strong> le bouton QR à la fin de la ligne d’un groupe envoie tous les fichiers de ce groupe sous forme de flux de codes QR (voir section 8). Touchez-le, choisissez un mot de passe et présentez les codes à l’autre appareil. L’autre appareil restaure les fichiers comme une sauvegarde, et une publication de texte redevient une publication.</li>
       <li><strong>Télécharger :</strong> chaque fichier a un bouton de téléchargement. Il ouvre la feuille de partage, où vous pouvez enregistrer le fichier dans Fichiers ou l’envoyer.</li>
     </ul>
     <p><strong>Sauvegarde :</strong> la page des réglages comporte un élément Sauvegarde. Une boîte de dialogue demande si vous voulez chiffrer la sauvegarde. La case n’est pas cochée par défaut : la sauvegarde est alors un fichier ZIP simple, sans mot de passe, et la boîte de dialogue l’indique. Cochez <em>Chiffrer cette sauvegarde avec un mot de passe</em> et saisissez le mot de passe deux fois (au moins 12 caractères). Le fichier chiffré se nomme <code>lainBackup_DDMMYYYYHHMMSS.enc</code>. Wired ne conserve pas le mot de passe, et sans lui la sauvegarde ne peut pas être ouverte ; gardez-le donc en lieu sûr. Elle enregistre tous les fichiers que vous avez créés, vos publications de texte, les photos, vidéos, fichiers musicaux et PDF de vos publications, ainsi que vos Fichiers, dans un seul fichier ZIP nommé <code>lainBackup_DDMMYYYYHHMMSS.zip</code>, par exemple <code>lainBackup_02122026214800.zip</code>. Le fichier s’ouvre dans la feuille de partage, pour que vous puissiez l’enregistrer dans Fichiers ou l’envoyer ; s’il n’y a pas de feuille de partage, il est téléchargé. Si une vidéo, une photo, un fichier musical ou un PDF est introuvable dans la base de données du navigateur, la sauvegarde se fait quand même, et Wired indique combien de fichiers manquent.</p>

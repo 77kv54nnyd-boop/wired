@@ -90,12 +90,32 @@
       <tr><td><code>~~texto~~</code></td><td><s>texto</s></td></tr>
       <tr><td><code>{{texto}}</code></td><td>código em linha</td></tr>
       <tr><td><code>[texto](https://example.com)</code></td><td>uma ligação que abre no navegador</td></tr>
-      <tr><td><code># Título</code></td><td>um título (no início de uma linha)</td></tr>
-      <tr><td><code>- item</code></td><td>um item de lista com um ponto</td></tr>
+      <tr><td><code># Título</code></td><td>um título (no início de uma linha); <code>## </code>, <code>### </code> e <code>#### </code> dão títulos mais pequenos</td></tr>
+      <tr><td><code>- item</code>, <code>* item</code> ou <code>+ item</code></td><td>um item de lista com um ponto (os três sinais funcionam da mesma forma)</td></tr>
+      <tr><td><code>  - item</code> (dois espaços ou um tabulador à frente)</td><td>um item de lista indentado; mais espaços, mais recuo (até quatro níveis)</td></tr>
+      <tr><td>uma linha que começa por espaços mas não tem sinal</td><td>uma linha indentada</td></tr>
       <tr><td><code>&gt; citação</code></td><td>uma citação (no início de uma linha)</td></tr>
+      <tr><td><code>&gt;&gt; citação</code></td><td>uma citação dentro de uma citação (mais um <code>&gt;</code> por cada nível)</td></tr>
+      <tr><td><code>---</code>, <code>***</code> ou <code>___</code> numa linha só</td><td>uma linha horizontal (três ou mais, espaços permitidos)</td></tr>
       <tr><td><code>||texto||</code></td><td>um spoiler: escondido por baixo de uma barra preta; toque para ver o texto, volte a tocar para o esconder</td></tr>
     </table>
     <p>Apenas os endereços web que começam por http ou https se tornam ligações. Tudo o que for escrito como HTML aparece como texto simples, por isso uma publicação não pode alterar o aspeto nem o comportamento da página.</p>
+    <p><strong>Correio:</strong> uma publicação que começa por uma linha de traços, depois as linhas <code>to:</code> e <code>subject:</code>, depois uma segunda linha de traços e o texto do e-mail. Um botão de envio (um envelope) aparece no cabeçalho da publicação, ao lado dos botões de copiar, partilhar e ecrã inteiro. Toque nele, e a aplicação de e-mail predefinida abre com o endereço, o assunto e o texto preenchidos. Para reescrever o e-mail, toque em editar na publicação, o que abre o ecrã inteiro.</p>
+    <pre><code>---
+to: example.user@icloud.com
+subject: Hello World
+---
+This is a Hello World 🌎</code></pre>
+    <ul>
+      <li><strong>Tamanho:</strong> a aplicação de e-mail recebe o e-mail completo como uma única ligação, e a ligação tem um limite de 2000 caracteres. Emojis, acentos e quebras de linha ocupam mais espaço na ligação do que no texto, por isso o limite é atingido mais cedo. Um e-mail mais longo não tem botão de envio; uma pequena linha vermelha por baixo do texto indica que o envio não é possível. Copie-o com o botão de copiar no cabeçalho da publicação e cole-o na sua aplicação de e-mail.</li>
+    </ul>
+    <p><strong>Artigo de blogue:</strong> uma publicação que começa por uma linha de traços, depois as linhas <code>author:</code> (um @nome), <code>title:</code> e <code>date:</code> (AAAA-MM-DD), depois uma linha de traços de fecho e o texto. O cabeçalho é igual ao de uma publicação Jekyll, por isso pode copiá-lo. O título e o autor aparecem no topo da publicação; o autor é uma ligação que abre as publicações desse autor. Há um botão de blogue no cabeçalho da publicação. Ainda não tem função.</p>
+    <pre><code>---
+author: @rnk4k5
+title: Hello World
+date: 2026-12-04
+---
+Hello World 🌎</code></pre>
   </section>
 
   <section class="card">
@@ -119,6 +139,7 @@
       <li><strong>As fotos</strong> são reduzidas automaticamente, até um máximo de 900 px, antes de serem guardadas.</li>
       <li><strong>Os vídeos</strong> podem ter até 1,5 MB. Uma publicação com vídeo mostra o primeiro fotograma como imagem, e o botão Reproduzir passa o vídeo. Tocar no próprio vídeo não abre a publicação para edição.</li>
       <li><strong>Os ficheiros de música</strong> são mp3, m4a, aac, wav ou ogg, até 8 MB. A publicação mostra a capa das etiquetas ID3 do ficheiro, com o título por baixo, depois o artista, o álbum e o ano numa linha, e a duração. O botão redondo Reproduzir no canto inferior direito da capa reproduz a faixa; enquanto toca, o botão mostra um botão de pausa. Só toca uma faixa de cada vez. Um ficheiro sem capa mostra o sinal &#9834;, e o título é tirado do nome do ficheiro se não tiver etiqueta de título. Tocar noutro ponto da publicação abre-a para edição.</li>
+      <li><strong>As ligações</strong> no texto de uma publicação mostram um cartão de ligação: uma imagem preta com o logótipo do Wired e um globo no canto superior direito. Toque na imagem ou no domínio por baixo dela para abrir a ligação num novo separador. O cartão mostra apenas o domínio da ligação, não o título da página.</li>
       <li><strong>Os PDF</strong> podem ter até 1 MB. Uma publicação com PDF mostra a primeira página como imagem. Toque em <em>Abrir PDF</em> para ler o ficheiro completo. Os PDF guardados ocupam espaço de armazenamento do navegador, por isso alguns grandes podem enchê-lo; nesse caso, guardar falha com uma mensagem.</li>
     </ul>
   </section>
@@ -128,9 +149,15 @@
     <p>Definições → <em>Enviar para outro dispositivo</em> mostra as suas publicações e ficheiros como uma série de códigos QR. Escolha primeiro uma palavra-passe com pelo menos 12 caracteres; o outro dispositivo precisa dela.</p>
     <ol>
       <li>No outro dispositivo, abra o Wired e escolha <em>Receber de outro dispositivo</em>. Permita o acesso à câmara.</li>
-      <li>Aponte a câmara dele para o código deste dispositivo. Os códigos mudam aproximadamente a cada 0,7 segundos. O ecrã de envio mostra quanto tempo dura a transferência completa e quanto falta, e o ecrã de receção estima o tempo que ainda é preciso.</li>
+      <li>Aponte a câmara dele para o código deste dispositivo. Os códigos mudam à velocidade definida com o cursor. O ecrã de envio mostra quanto tempo dura a transferência completa e quanto falta, e o ecrã de receção estima o tempo que ainda é preciso.</li>
       <li>Quando todos os códigos forem recebidos, o Wired pede a palavra-passe e acrescenta as publicações e os ficheiros. As publicações existentes mantêm-se.</li>
     </ol>
+    <p><strong>Velocidade:</strong> por baixo do código, a linha <em>Quadro 1/278 · ~1,4 KB/s · passagem completa ~9 min 13 s</em> mostra o código atual, a velocidade dos dados e quanto tempo demora uma passagem completa. O cursor define a velocidade entre 2 e 20 códigos por segundo; começa em 2. Anterior, Pausa e Seguinte movem-se pelos códigos manualmente.</p>
+    <ul>
+      <li><strong>Teste de velocidade:</strong> <em>Teste de velocidade</em> envia uma passagem completa a cada velocidade de 2 a 20 códigos por segundo, uma após a outra. O outro dispositivo marca cada passagem com a sua velocidade. Toque em <em>Parar teste</em> para o terminar mais cedo.</li>
+      <li><strong>Transferir GIF</strong> e <strong>Transferir vídeo</strong> aparecem depois de ter sido mostrada uma passagem completa. O GIF é uma animação de todos os códigos à velocidade que definiu. O vídeo é gravado em tempo real, por isso demora o mesmo que uma passagem. O Wired guarda um MP4 sempre que o navegador consegue gravar um; o botão de vídeo fica oculto onde não for possível gravar vídeo.</li>
+      <li><strong>Receção da velocidade:</strong> a vista de receção lista cada passagem completa com a sua velocidade, os códigos lidos, os códigos em falta e os códigos por segundo. Marque <em>Apenas medir a velocidade, sem restaurar</em> para medir sem acrescentar as publicações.</li>
+    </ul>
     <ul>
       <li>Cada código transporta uma parte da cópia de segurança cifrada, por isso uma cópia maior precisa de mais códigos. Não há limite de tamanho; uma cópia grande precisa de muitos códigos e demora muito, e o Wired pede confirmação antes de iniciar uma transferência de mais de 400 códigos. As publicações de texto precisam de poucos códigos; as fotos, os vídeos e os ficheiros de música precisam de muitos mais. Mantenha o ecrã firme e bem iluminado.</li>
       <li>O Wired lê um conjunto de códigos de cada vez. Se outro conjunto aparecer no ecrã, feche a vista de receção e abra-a de novo.</li>
@@ -169,31 +196,39 @@
   <section class="card">
     <h2>12. Definições</h2>
     <p>O cabeçalho tem um botão de tema: um sol no modo claro e uma lua no modo escuro. Carregue nele para alternar entre os dois. A sua escolha fica guardada neste navegador. Sem escolha, usa-se a definição do seu dispositivo.</p>
-    <p>O botão de definições abre diretamente a página de definições, com os itens agrupados por tarefa:</p>
+    <p>O botão de definições abre diretamente a página de definições, e continua aberta depois de recarregar a página. O botão Voltar nas páginas Documentação, FAQ e Partilhar regressa à página de definições, com os itens agrupados por tarefa:</p>
     <ul>
       <li><strong>Os seus ficheiros:</strong> Ficheiros (secção 13), Cópia de segurança, Restaurar cópia de segurança e Livro mensal (secção 9).</li>
       <li><strong>Outro dispositivo:</strong> Enviar para outro dispositivo e Receber de outro dispositivo (secção 8).</li>
-      <li><strong>Ajuda:</strong> Documentação (esta página), FAQ e GitHub, que abre a página do projeto num novo separador.</li>
+      <li><strong>Ajuda:</strong> Documentação (esta página), FAQ, Transferir, que guarda o projeto completo como um ficheiro zip a partir do GitHub, e GitHub, que abre a página do projeto num novo separador.</li>
+      <li><strong>Social:</strong> RSS, que abre o feed das últimas 20 alterações ao projeto, e Partilhar, que abre uma página com botões para partilhar a ligação para o Wired e um botão para a copiar.</li>
     </ul>
     <p>A barra superior mostra o nome Wired com a versão, por exemplo <em>Layer:01 0.1.168</em>. Layer:01 significa trabalho em curso; o último número sobe com cada nova versão. A linha no fundo da página inicial mostra a mesma versão.</p>
   </section>
 
   <section class="card">
     <h2>13. Ficheiros e cópia de segurança</h2>
-    <p>Abra a página de definições e toque em <em>Ficheiros</em>. Cada ficheiro mostra as suas primeiras palavras; o nome está por baixo. Os ficheiros são ordenados por data, do mais recente para o mais antigo: aparece um cabeçalho com o ano quando o ano muda, e uma etiqueta com o dia (por exemplo <em>2 dez.</em>) quando o dia muda.</p>
-    <p>A página mostra quatro grupos:</p>
+    <p>Abra a página de definições e toque em <em>Ficheiros</em>. Cada ficheiro mostra as suas primeiras palavras; o nome está por baixo delas. Os ficheiros são ordenados por data, do mais recente para o mais antigo: aparece um cabeçalho com o ano quando o ano muda, e uma etiqueta com o dia (por exemplo <em>2 dez.</em>) quando o dia muda.</p>
+    <p>A página lista dez grupos, por ordem alfabética:</p>
     <ul>
-      <li><strong>LainTexts</strong> (ficheiros <code>.lt</code>): as suas publicações de texto.</li>
-      <li><strong>LainCodes</strong>: os blocos de código das publicações, do mais recente para o mais antigo, depois os ficheiros <code>.lc</code>.</li>
       <li><strong>LainArchive</strong>: as versões antigas das publicações de texto editadas.</li>
-      <li><strong>LainMedia</strong>: as fotos, os vídeos, os ficheiros de música e os PDF das publicações, do mais recente para o mais antigo, depois os ficheiros multimédia carregados. Cada um tem uma miniatura pequena: uma foto, o primeiro fotograma de um vídeo, a capa de um ficheiro de música (um ficheiro sem capa mostra a palavra Sound), ou a primeira página de um PDF.</li>
+      <li><strong>LainBlog</strong> (ficheiros <code>.lblog</code>): os seus artigos de blogue (uma publicação que começa com as linhas de autor, título e data).</li>
+      <li><strong>LainCodes</strong>: os blocos de código das publicações, do mais recente para o mais antigo, depois os ficheiros <code>.lcode</code>.</li>
+      <li><strong>LainMail</strong> (ficheiros <code>.lmail</code>): as suas publicações de correio (o texto com os traços e as linhas <em>to:</em> e <em>subject:</em>). Uma publicação de texto que seja um e-mail é guardada aqui em vez de em LainTexts, e um e-mail editado recebe um ficheiro novo, com a versão antiga em LainArchive.</li>
+      <li><strong>LainMusic</strong> (<code>.lmusic</code>): os ficheiros de música das publicações, do mais recente para o mais antigo. Cada um tem uma miniatura pequena: a capa do ficheiro de música, ou a palavra Sound quando não tem capa.</li>
+      <li><strong>LainPDF</strong> (<code>.lpdf</code>): os PDF das publicações, do mais recente para o mais antigo, depois os PDF carregados. Cada um tem a primeira página como miniatura.</li>
+      <li><strong>LainPictures</strong> (<code>.lpic</code>): as fotos das publicações, do mais recente para o mais antigo, depois as fotos carregadas.</li>
+      <li><strong>LainTexts</strong> (ficheiros <code>.ltext</code>): as suas publicações de texto.</li>
+      <li><strong>LainVideo</strong> (<code>.lvideo</code>): os vídeos das publicações, do mais recente para o mais antigo, depois os vídeos carregados. Cada um tem o primeiro fotograma como miniatura.</li>
+      <li><strong>LainWeb</strong> (<code>.lweb</code>): os cartões web, isto é, publicações que são apenas um endereço web. O cartão mostra a imagem predefinida e o domínio.</li>
     </ul>
-    <p>Toque num grupo para ver os seus ficheiros, e toque no nome de um ficheiro para o ler em ecrã inteiro. Nada no ficheiro é executado.</p>
+    <p>Cada grupo tem o seu ícone antes do nome. Toque num grupo para ver os seus ficheiros, e toque no nome de um ficheiro para o ler em ecrã inteiro. Cada ficheiro tem o seu ícone depois do nome. Nada no ficheiro é executado.</p>
     <ul>
-      <li><strong>As publicações de texto</strong> são guardadas como ficheiros LainText (<code>.lt</code>). Uma publicação editada recebe um ficheiro novo, e a versão antiga fica no arquivo. Apagar uma publicação apaga o seu ficheiro.</li>
-      <li><strong>Carregar:</strong> na própria página Ficheiros (não dentro de um dos subgrupos), toque no botão de carregar no topo e escolha um ficheiro. Os ficheiros de texto (<code>.txt</code>, <code>.md</code>) são guardados como <code>.lt</code>. Os ficheiros de código (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) são guardados como LainCode (<code>.lc</code>) e mostrados como uma caixa de código.</li>
-      <li><strong>Multimédia:</strong> os vídeos, os PDF e as fotos são guardados como LainMedia (<code>.lm</code>): vídeos e fotos até 1,5 MB, PDF até 1 MB. Outros tipos de ficheiro não podem ser carregados.</li>
-      <li><strong>Nomes:</strong> são a data e a hora em que foram guardados, por exemplo <code>30112026101907.lt</code>. O nome original do ficheiro não é guardado.</li>
+      <li><strong>As publicações de texto</strong> são guardadas como ficheiros LainText (<code>.ltext</code>). Uma publicação editada recebe um ficheiro novo, e a versão antiga fica no arquivo. Apagar uma publicação apaga o seu ficheiro.</li>
+      <li><strong>Carregar:</strong> na própria página Ficheiros (não dentro de um dos subgrupos), toque no botão de carregar no topo e escolha um ficheiro. Os ficheiros de texto (<code>.txt</code>, <code>.md</code>) são guardados como <code>.ltext</code>. Os ficheiros de código (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) são guardados como LainCode (<code>.lcode</code>) e mostrados como uma caixa de código.</li>
+      <li><strong>Multimédia:</strong> os vídeos, os PDF e as fotos carregados são guardados com a terminação do seu tipo: <code>.lvideo</code>, <code>.lpdf</code> ou <code>.lpic</code>. Fotos e vídeos até 1,5 MB, PDF até 1 MB. Outros tipos de ficheiro não podem ser carregados.</li>
+      <li><strong>Nomes:</strong> são a data e a hora em que foram guardados, por exemplo <code>30112026101907.ltext</code>. O nome original do ficheiro não é guardado.</li>
+      <li><strong>Enviar para outro dispositivo:</strong> o botão QR no fim da linha de um grupo envia todos os ficheiros desse grupo como uma série de códigos QR (ver secção 8). Toque nele, escolha uma palavra-passe e mostre os códigos ao outro dispositivo. O outro dispositivo restaura os ficheiros da mesma forma que numa cópia de segurança, e uma publicação de texto volta a ser uma publicação.</li>
       <li><strong>Transferir:</strong> cada ficheiro tem um botão de transferência. Abre a folha de partilha, onde pode guardar o ficheiro em Ficheiros ou enviá-lo.</li>
     </ul>
     <p><strong>Cópia de segurança:</strong> a página de definições tem um item Cópia de segurança. Uma janela pergunta se quer cifrar a cópia. A caixa não vem marcada por predefinição: nesse caso, a cópia é um ficheiro ZIP simples, sem palavra-passe, e a janela indica isso. Marque <em>Cifrar esta cópia de segurança com uma palavra-passe</em> e introduza a palavra-passe duas vezes (pelo menos 12 caracteres). O ficheiro cifrado chama-se <code>lainBackup_DDMMYYYYHHMMSS.enc</code>. O Wired não guarda a palavra-passe, e sem ela a cópia não pode ser aberta; guarde-a em segurança. Guarda todos os ficheiros que criou, as suas publicações de texto, as fotos, os vídeos, os ficheiros de música e os PDF das suas publicações, e os seus Ficheiros, num único ficheiro ZIP chamado <code>lainBackup_DDMMYYYYHHMMSS.zip</code>, por exemplo <code>lainBackup_02122026214800.zip</code>. O ficheiro abre na folha de partilha, para o poder guardar em Ficheiros ou enviar; onde não houver folha de partilha, é transferido. Se um vídeo, uma foto, um ficheiro de música ou um PDF não for encontrado na base de dados do navegador, a cópia é feita na mesma e o Wired indica quantos ficheiros faltam.</p>

@@ -42,7 +42,7 @@
     <ul>
       <li>Schreibe in das Textfeld unten. Der Pfeil-Knopf (&uarr;) veröffentlicht den Text.</li>
       <li>Der Plus-Knopf (+) hängt ein Foto, ein Video, ein PDF oder eine Musikdatei an.</li>
-      <li>Der Sonnen- oder Mond-Knopf wechselt zwischen hellem und dunklem Modus. Die Lupe öffnet die Suche. Der Zahnrad-Knopf öffnet die Einstellungen.</li>
+      <li>Der Sonnen- oder Mond-Knopf wechselt zwischen hellem und dunklem Modus. Die Lupe öffnet die Suche. Der Zahnrad-Knopf öffnet die Einstellungsseite.</li>
     </ul>
   </section>
 
@@ -85,17 +85,37 @@
     <p>Schreibe diese Zeichen in deinen Beitrag. Das Textfeld speichert, was du tippst; die Liste zeigt das formatierte Ergebnis. Die Zeichen werden nur als Formatierung dargestellt, wenn sie genau so eingegeben werden wie unten gezeigt.</p>
     <table>
       <tr><th>Du tippst</th><th>Du erhältst</th></tr>
-      <tr><td><code>**fett**</code></td><td><strong>fett</strong></td></tr>
-      <tr><td><code>*kursiv*</code></td><td><em>kursiv</em></td></tr>
-      <tr><td><code>~~text~~</code></td><td><s>text</s></td></tr>
+      <tr><td><code>**bold**</code></td><td><strong>fett</strong></td></tr>
+      <tr><td><code>*italic*</code></td><td><em>kursiv</em></td></tr>
+      <tr><td><code>~~text~~</code></td><td><s>durchgestrichen</s></td></tr>
       <tr><td><code>{{text}}</code></td><td>Code im Text</td></tr>
       <tr><td><code>[text](https://example.com)</code></td><td>ein Link, der im Browser geöffnet wird</td></tr>
-      <tr><td><code># Überschrift</code></td><td>eine Überschrift (am Zeilenanfang)</td></tr>
-      <tr><td><code>- Eintrag</code></td><td>ein Listeneintrag mit Punkt</td></tr>
-      <tr><td><code>&gt; Zitat</code></td><td>ein Zitat (am Zeilenanfang)</td></tr>
+      <tr><td><code># Title</code></td><td>eine Überschrift (am Zeilenanfang); <code>## </code>, <code>### </code> und <code>#### </code> ergeben kleinere Überschriften</td></tr>
+      <tr><td><code>- item</code>, <code>* item</code> oder <code>+ item</code></td><td>ein Listeneintrag mit Punkt (die drei Zeichen funktionieren gleich)</td></tr>
+      <tr><td><code>  - item</code> (zwei Leerzeichen oder ein Tabulator davor)</td><td>ein eingerückter Listeneintrag; mehr Leerzeichen, mehr Einrückung (bis zu vier Stufen)</td></tr>
+      <tr><td>eine Zeile, die mit Leerzeichen beginnt, aber kein Zeichen hat</td><td>eine eingerückte Zeile</td></tr>
+      <tr><td><code>&gt; quote</code></td><td>ein Zitat (am Zeilenanfang)</td></tr>
+      <tr><td><code>&gt;&gt; quote</code></td><td>ein Zitat im Zitat (ein <code>&gt;</code> mehr für jede Ebene)</td></tr>
+      <tr><td><code>---</code>, <code>***</code> oder <code>___</code> allein in einer Zeile</td><td>eine waagerechte Linie (drei oder mehr, Leerzeichen erlaubt)</td></tr>
       <tr><td><code>||text||</code></td><td>ein Spoiler: verborgen unter einem schwarzen Balken; antippen zeigt den Text, erneutes Antippen verbirgt ihn</td></tr>
     </table>
     <p>Nur Webadressen, die mit http oder https beginnen, werden zu Links. Alles, was als HTML eingegeben wird, erscheint als reiner Text, sodass ein Beitrag das Aussehen oder das Verhalten der Seite nicht verändern kann.</p>
+    <p><strong>Mail:</strong> Ein Beitrag, der mit einer Zeile aus Strichen beginnt, danach die Zeilen <code>to:</code> und <code>subject:</code>, dann eine zweite Zeile aus Strichen und der Text der Mail. Ein Sende-Knopf (ein Briefumschlag) erscheint im Kopf des Beitrags, neben den Knöpfen Kopieren, Teilen und Vollbild. Tippe darauf, dann öffnet sich das Standard-Mailprogramm mit der Adresse, dem Betreff und dem Text. Um die Mail umzuschreiben, tippe auf das Bearbeiten des Beitrags, das sich im Vollbild öffnet.</p>
+    <pre><code>---
+to: example.user@icloud.com
+subject: Hello World
+---
+This is a Hello World 🌎</code></pre>
+    <ul>
+      <li><strong>Länge:</strong> Die Mail-App übernimmt die ganze Mail als einen einzigen Link, und dieser Link hat eine Grenze von 2000 Zeichen. Emojis, Akzente und Zeilenumbrüche brauchen im Link mehr Platz als im Text, daher wird die Grenze früher erreicht. Eine längere Mail bekommt keinen Sende-Knopf; eine kleine rote Zeile unter dem Text sagt, dass das Senden nicht möglich ist. Kopiere sie mit dem Kopieren-Knopf im Kopf des Beitrags und füge sie in deine Mail-App ein.</li>
+    </ul>
+    <p><strong>Blog-Artikel:</strong> Ein Beitrag, der mit einer Zeile aus Strichen beginnt, danach die Zeilen <code>author:</code> (ein @Name), <code>title:</code> und <code>date:</code> (JJJJ-MM-TT), dann eine abschließende Zeile aus Strichen und der Text. Der Kopf ist derselbe wie bei einem Jekyll-Beitrag, daher kannst du ihn kopieren. Titel und Autor werden oben im Beitrag angezeigt; der Autor ist ein Link, der die Beiträge dieses Autors öffnet. Im Kopf des Beitrags gibt es einen Blog-Knopf. Er hat noch keine Funktion.</p>
+    <pre><code>---
+author: @rnk4k5
+title: Hello World
+date: 2026-12-04
+---
+Hello World 🌎</code></pre>
   </section>
 
   <section class="card">
@@ -117,8 +137,9 @@
     <p>Ein Beitrag kann einen Anhang haben: ein Foto, ein Video, ein PDF oder eine Musikdatei. Wähle ihn mit dem Plus-Knopf: <em>Fotos und Videos</em> für ein Bild, ein Video oder ein PDF, und <em>Musik</em> für eine Musikdatei.</p>
     <ul>
       <li><strong>Fotos</strong> werden vor dem Speichern automatisch auf höchstens 900 px verkleinert.</li>
-      <li><strong>Videos</strong> können bis zu 1,5 MB groß sein. Ein Video-Beitrag zeigt sein erstes Bild als Foto, und der Knopf Abspielen spielt das Video ab. Ein Tippen auf das Video selbst öffnet den Beitrag nicht zum Bearbeiten.</li>
-      <li><strong>Musikdateien</strong> sind mp3, m4a, aac, wav oder ogg, bis zu 8 MB. Der Beitrag zeigt das Cover aus den ID3-Tags der Datei, darunter den Titel, dann Interpret, Album und Jahr in einer Zeile und danach die Länge. Der runde Knopf Abspielen unten rechts auf dem Cover spielt den Titel ab; während er läuft, zeigt der Knopf einen Pause-Knopf. Es spielt immer nur ein Titel. Eine Datei ohne Cover zeigt ein &#9834;-Zeichen, und ihr Titel wird aus dem Dateinamen übernommen, wenn kein Titel-Tag vorhanden ist. Ein Tippen auf eine andere Stelle des Beitrags öffnet ihn zum Bearbeiten.</li>
+      <li><strong>Videos</strong> können bis zu 1,5 MB groß sein. Ein Video-Beitrag zeigt sein erstes Bild als Foto, und der Abspielen-Knopf spielt das Video ab. Ein Tippen auf das Video selbst öffnet den Beitrag nicht zum Bearbeiten.</li>
+      <li><strong>Musikdateien</strong> sind mp3, m4a, aac, wav oder ogg, bis zu 8 MB. Der Beitrag zeigt das Cover aus den ID3-Tags der Datei, darunter den Titel, dann Interpret, Album und Jahr in einer Zeile und danach die Länge. Der runde Abspielen-Knopf unten rechts auf dem Cover spielt den Titel ab; während er läuft, zeigt der Knopf einen Pause-Knopf. Es spielt immer nur ein Titel. Eine Datei ohne Cover zeigt ein &#9834;-Zeichen, und ihr Titel wird aus dem Dateinamen übernommen, wenn kein Titel-Tag vorhanden ist. Ein Tippen auf eine andere Stelle des Beitrags öffnet ihn zum Bearbeiten.</li>
+      <li><strong>Links</strong> im Text eines Beitrags zeigen eine Link-Karte: ein schwarzes Bild mit dem Wired-Logo und einer Weltkugel oben rechts. Tippe auf das Bild oder auf die Domain darunter, um den Link in einem neuen Tab zu öffnen. Die Karte zeigt nur die Domain des Links, nicht den Titel der Seite.</li>
       <li><strong>PDFs</strong> können bis zu 1 MB groß sein. Ein PDF-Beitrag zeigt seine erste Seite als Bild. Tippe auf <em>PDF öffnen</em>, um die ganze Datei zu lesen. Gespeicherte PDFs belegen Speicherplatz im Browser, daher können einige große den Speicher füllen; dann schlägt das Speichern mit einer Meldung fehl.</li>
     </ul>
   </section>
@@ -128,9 +149,15 @@
     <p>Einstellungen → <em>An anderes Gerät senden</em> zeigt deine Beiträge und Dateien als eine Reihe von QR-Codes. Wähle zuerst ein Passwort mit mindestens 12 Zeichen; das andere Gerät braucht es.</p>
     <ol>
       <li>Öffne auf dem anderen Gerät Wired und wähle <em>Von anderem Gerät empfangen</em>. Erlaube den Zugriff auf die Kamera.</li>
-      <li>Richte dessen Kamera auf den Code auf diesem Gerät. Die Codes wechseln etwa alle 0,7 Sekunden. Der Sendebildschirm zeigt, wie lange die gesamte Übertragung dauert und wie viel Zeit noch bleibt, und der Empfangsbildschirm schätzt die verbleibende Zeit.</li>
+      <li>Richte dessen Kamera auf den Code auf diesem Gerät. Die Codes wechseln mit der Geschwindigkeit, die mit dem Schieber eingestellt wird. Der Sendebildschirm zeigt, wie lange die gesamte Übertragung dauert und wie viel Zeit noch bleibt, und der Empfangsbildschirm schätzt die verbleibende Zeit.</li>
       <li>Wenn alle Codes empfangen wurden, fragt Wired nach dem Passwort und fügt die Beiträge und Dateien hinzu. Vorhandene Beiträge bleiben erhalten.</li>
     </ol>
+    <p><strong>Geschwindigkeit:</strong> Unter dem Code zeigt die Zeile <em>Frame 1/278 · ~1,4 KB/s · ganzer Durchlauf ~9 Min. 13 Sek.</em> den aktuellen Code, die Datengeschwindigkeit und wie lange ein vollständiger Durchlauf dauert. Der Schieber stellt die Geschwindigkeit von 2 bis 20 Codes pro Sekunde ein; er beginnt bei 2. Zurück, Pause und Weiter bewegen sich von Hand durch die Codes.</p>
+    <ul>
+      <li><strong>Geschwindigkeitstest:</strong> <em>Geschwindigkeitstest</em> sendet nacheinander einen ganzen Durchlauf bei jeder Geschwindigkeit von 2 bis 20 Codes pro Sekunde. Das andere Gerät kennzeichnet jeden Durchlauf mit seiner Geschwindigkeit. Tippe auf <em>Test beenden</em>, um ihn vorzeitig zu beenden.</li>
+      <li><strong>GIF herunterladen</strong> und <strong>Video herunterladen</strong> erscheinen, sobald ein ganzer Durchlauf angezeigt wurde. Das GIF ist eine Animation aller Codes mit der eingestellten Geschwindigkeit. Das Video wird in Echtzeit aufgenommen, dauert also so lange wie ein Durchlauf. Wired speichert ein MP4, wo der Browser aufnehmen kann; der Video-Knopf ist dort ausgeblendet, wo kein Video aufgenommen werden kann.</li>
+      <li><strong>Empfang der Geschwindigkeit:</strong> Die Empfangsansicht listet jeden Durchlauf mit seiner Geschwindigkeit, die gelesenen Codes, die fehlenden Codes und die Codes pro Sekunde auf. Hake <em>Nur Geschwindigkeit messen, nicht wiederherstellen</em> an, um zu messen, ohne die Beiträge hinzuzufügen.</li>
+    </ul>
     <ul>
       <li>Jeder Code trägt einen Teil der verschlüsselten Sicherung, daher braucht eine größere Sicherung mehr Codes. Es gibt keine Größenbegrenzung; eine große Sicherung braucht viele Codes und dauert lange, und Wired fragt, bevor eine Übertragung mit mehr als 400 Codes beginnt. Textbeiträge brauchen wenige Codes; Fotos, Videos und Musikdateien brauchen deutlich mehr. Halte den Bildschirm ruhig und hell.</li>
       <li>Wired liest jeweils einen Satz Codes. Wenn ein anderer Satz auf dem Bildschirm erscheint, schließe die Empfangsansicht und öffne sie erneut.</li>
@@ -152,7 +179,7 @@
     <p>Eine Zeitkapsel ist ein Beitrag, der bis zu einem Datum und einer Uhrzeit verborgen bleibt, die du wählst. Tippe auf den Plus-Knopf und wähle <em>Zeitkapsel</em>, wähle Datum und Uhrzeit und schreibe deinen Text. Bis zu diesem Zeitpunkt zeigt der Beitrag nur <em>Zeitkapsel · öffnet am ...</em>, danach öffnet er sich von selbst, auch wenn die Seite geöffnet ist.</p>
     <ul>
       <li>Datum und Uhrzeit stehen in der ersten Zeile des Beitrags, zum Beispiel <code>[capsule 2027-01-01 00:00]</code>. Du kannst auch <code>[capsule 2027-01-01]</code> für Mitternacht schreiben. Tippe beim Bearbeiten erneut auf <em>Zeitkapsel</em>, um sie zu ändern oder zu entfernen.</li>
-      <li>Ein verborgener Beitrag kann nicht kopiert, geteilt oder im Vollbild geöffnet werden und erscheint erst dann in der Suche, auf den Erwähnungs- oder Hashtag-Seiten, wenn er sich öffnet.</li>
+      <li>Ein verborgener Beitrag kann nicht kopiert, geteilt oder im Vollbild geöffnet werden, und er erscheint nicht in der Suche, auf den Erwähnungsseiten oder auf den Hashtag-Seiten, bis er sich öffnet.</li>
       <li>Der Text einer Zeitkapsel wird vor dem Speichern verschlüsselt (AES-256-GCM). Der Schlüssel wird einmal in diesem Browser erstellt und kann nicht exportiert werden. Eine Sicherung enthält nur den verschlüsselten Text, und eine auf einem anderen Gerät wiederhergestellte Sicherung kann ihn nicht öffnen. Das Datum bleibt lesbar.</li>
     </ul>
   </section>
@@ -162,18 +189,19 @@
     <ul>
       <li><strong>@Name:</strong> Schreibe @ und einen Namen in einen Beitrag, zum Beispiel <code>@Anna</code>. Der Name wird zu einem Link. Tippe darauf, um alle Beiträge zu sehen, die ihn erwähnen, vom neuesten zum ältesten.</li>
       <li><strong>#Wort:</strong> Schreibe # und ein Wort, zum Beispiel <code>#navi</code>. Tippe darauf, um alle Beiträge mit diesem Hashtag zu sehen. Groß- und Kleinschreibung spielen keine Rolle: <code>#Navi</code> und <code>#navi</code> sind dasselbe.</li>
-      <li>Eine Adresse wie <code>anna@example.com</code>, ein # innerhalb einer Webadresse oder ein Wort, das an ein anderes angehängt ist (<code>a#navi</code>), bleiben reiner Text.</li>
+      <li>Eine Adresse wie <code>anna@example.com</code>, ein # innerhalb einer Webadresse oder ein Wort, das an ein anderes angehängt ist (<code>a#navi</code>), bleibt reiner Text.</li>
     </ul>
   </section>
 
   <section class="card">
     <h2>12. Einstellungen</h2>
     <p>Die Kopfzeile hat einen Designknopf: eine Sonne im hellen und einen Mond im dunklen Modus. Drücke ihn, um zwischen beiden zu wechseln. Deine Wahl wird in diesem Browser gespeichert. Ohne Wahl wird die Einstellung deines Geräts verwendet.</p>
-    <p>Der Einstellungsknopf öffnet direkt die Einstellungsseite, die Einträge sind nach Aufgaben gruppiert:</p>
+    <p>Der Einstellungsknopf öffnet direkt die Einstellungsseite, und sie bleibt nach einem Neuladen geöffnet. Der Zurück-Knopf auf den Seiten Dokumentation, FAQ und Teilen führt zurück zur Einstellungsseite. Die Einträge sind nach Aufgaben gruppiert:</p>
     <ul>
       <li><strong>Deine Dateien:</strong> Dateien (Abschnitt 13), Sicherung, Sicherung wiederherstellen und Monatsbuch (Abschnitt 9).</li>
       <li><strong>Anderes Gerät:</strong> An anderes Gerät senden und Von anderem Gerät empfangen (Abschnitt 8).</li>
-      <li><strong>Hilfe:</strong> Dokumentation (diese Seite), FAQ und GitHub, das die Projektseite in einem neuen Tab öffnet.</li>
+      <li><strong>Hilfe:</strong> Dokumentation (diese Seite), FAQ, Herunterladen, das das ganze Projekt als ZIP-Datei von GitHub speichert, und GitHub, das die Projektseite in einem neuen Tab öffnet.</li>
+      <li><strong>Social:</strong> RSS, das den Feed der letzten 20 Änderungen am Projekt öffnet, und Teilen, das eine Seite mit Knöpfen zum Teilen des Links zu Wired und einem Knopf zum Kopieren des Links öffnet.</li>
     </ul>
     <p>Die obere Leiste zeigt den Namen Wired mit der Version, zum Beispiel <em>Layer:01 0.1.168</em>. Layer:01 bedeutet Arbeit in Bearbeitung; die letzte Zahl steigt mit jeder neuen Version. Die Zeile unten auf der Startseite zeigt dieselbe Version.</p>
   </section>
@@ -181,22 +209,29 @@
   <section class="card">
     <h2>13. Dateien und Sicherung</h2>
     <p>Öffne die Einstellungsseite und tippe auf <em>Dateien</em>. Jede Datei zeigt ihre ersten Wörter; ihr Name steht darunter. Die Dateien sind nach Datum sortiert, die neuesten zuerst: Eine Jahresüberschrift erscheint, wenn sich das Jahr ändert, und eine Tagesmarke (zum Beispiel <em>2. Dez.</em>), wenn sich der Tag ändert.</p>
-    <p>Die Seite zeigt vier Gruppen:</p>
+    <p>Die Seite zeigt zehn Gruppen:</p>
     <ul>
-      <li><strong>LainTexts</strong> (<code>.lt</code>-Dateien): deine Textbeiträge.</li>
-      <li><strong>LainCodes</strong>: die Codeblöcke der Beiträge, die neuesten zuerst, danach die <code>.lc</code>-Dateien.</li>
       <li><strong>LainArchive</strong>: die alten Versionen bearbeiteter Textbeiträge.</li>
-      <li><strong>LainMedia</strong>: die Fotos, Videos, Musikdateien und PDFs der Beiträge, die neuesten zuerst, danach die hochgeladenen Mediendateien. Jede hat eine kleine Vorschau: ein Foto, das erste Bild eines Videos, das Cover einer Musikdatei (eine Musikdatei ohne Cover zeigt das Wort Sound) oder die erste Seite eines PDFs.</li>
+      <li><strong>LainBlog</strong> (<code>.lblog</code>-Dateien): deine Blog-Artikel (ein Beitrag, der mit den Zeilen für Autor, Titel und Datum beginnt).</li>
+      <li><strong>LainCodes</strong>: die Codeblöcke der Beiträge, die neuesten zuerst, danach die <code>.lcode</code>-Dateien.</li>
+      <li><strong>LainMail</strong> (<code>.lmail</code>-Dateien): deine Mail-Beiträge (der Text mit den Strichen sowie den Zeilen <em>to:</em> und <em>subject:</em>). Ein Textbeitrag, der eine Mail ist, wird hier statt in LainTexts gespeichert, und eine bearbeitete Mail bekommt eine neue Datei; die alte Version liegt in LainArchive.</li>
+      <li><strong>LainMusic</strong> (<code>.lmusic</code>): die Musikdateien der Beiträge, die neuesten zuerst. Jede hat eine kleine Vorschau: das Cover der Musikdatei oder das Wort Sound, wenn sie kein Cover hat.</li>
+      <li><strong>LainPDF</strong> (<code>.lpdf</code>): die PDFs der Beiträge, die neuesten zuerst, danach die hochgeladenen PDFs. Jedes hat seine erste Seite als Vorschau.</li>
+      <li><strong>LainPictures</strong> (<code>.lpic</code>): die Fotos der Beiträge, die neuesten zuerst, danach die hochgeladenen Fotos.</li>
+      <li><strong>LainTexts</strong> (<code>.ltext</code>-Dateien): deine Textbeiträge.</li>
+      <li><strong>LainVideo</strong> (<code>.lvideo</code>): die Videos der Beiträge, die neuesten zuerst, danach die hochgeladenen Videos. Jedes hat sein erstes Bild als Vorschau.</li>
+      <li><strong>LainWeb</strong> (<code>.lweb</code>): die Web-Karten, also Beiträge, die nur aus einer Webadresse bestehen. Die Karte zeigt das Standardbild und die Domain.</li>
     </ul>
-    <p>Tippe auf eine Gruppe, um ihre Dateien zu sehen, und auf einen Dateinamen, um ihn im Vollbild zu lesen. Nichts in der Datei wird ausgeführt.</p>
+    <p>Jede Gruppe hat ihr Symbol vor ihrem Namen. Tippe auf eine Gruppe, um ihre Dateien zu sehen, und auf einen Dateinamen, um ihn im Vollbild zu lesen. Jede Datei hat ihr Symbol nach ihrem Namen. Nichts in der Datei wird ausgeführt.</p>
     <ul>
-      <li><strong>Textbeiträge</strong> werden als LainText-Dateien (<code>.lt</code>) gespeichert. Ein bearbeiteter Beitrag bekommt eine neue Datei, und die alte Version bleibt im Archiv. Das Löschen eines Beitrags löscht seine Datei.</li>
-      <li><strong>Hochladen:</strong> Tippe auf der Seite Dateien selbst (nicht in einer ihrer Untergruppen) oben auf den Hochladen-Knopf und wähle eine Datei. Textdateien (<code>.txt</code>, <code>.md</code>) werden als <code>.lt</code> gespeichert. Codedateien (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) werden als LainCode (<code>.lc</code>) gespeichert und als Codekasten angezeigt.</li>
-      <li><strong>Medien:</strong> Videos, PDFs und Fotos werden als LainMedia (<code>.lm</code>) gespeichert: Videos und Fotos bis 1,5 MB, PDFs bis 1 MB. Andere Dateitypen können nicht hochgeladen werden.</li>
-      <li><strong>Namen</strong> sind Datum und Uhrzeit der Speicherung, zum Beispiel <code>30112026101907.lt</code>. Der ursprüngliche Dateiname wird nicht aufbewahrt.</li>
+      <li><strong>Textbeiträge</strong> werden als LainText-Dateien (<code>.ltext</code>) gespeichert. Ein bearbeiteter Beitrag bekommt eine neue Datei, und die alte Version bleibt im Archiv. Das Löschen eines Beitrags löscht seine Datei.</li>
+      <li><strong>Hochladen:</strong> Tippe auf der Seite Dateien selbst (nicht in einer ihrer Untergruppen) oben auf den Hochladen-Knopf und wähle eine Datei. Textdateien (<code>.txt</code>, <code>.md</code>) werden als <code>.ltext</code> gespeichert. Codedateien (<code>.json</code>, <code>.css</code>, <code>.html</code>, <code>.xml</code>, <code>.js</code>) werden als LainCode (<code>.lcode</code>) gespeichert und als Codekasten angezeigt.</li>
+      <li><strong>Medien:</strong> Hochgeladene Videos, PDFs und Fotos werden mit der Endung ihres Typs gespeichert: <code>.lvideo</code>, <code>.lpdf</code> oder <code>.lpic</code>. Fotos und Videos bis 1,5 MB, PDFs bis 1 MB. Andere Dateitypen können nicht hochgeladen werden.</li>
+      <li><strong>Namen</strong> sind Datum und Uhrzeit der Speicherung, zum Beispiel <code>30112026101907.ltext</code>. Der ursprüngliche Dateiname wird nicht aufbewahrt.</li>
+      <li><strong>An anderes Gerät senden:</strong> Der QR-Knopf am Ende der Zeile einer Gruppe sendet jede Datei dieser Gruppe als Strom aus QR-Codes (siehe Abschnitt 8). Tippe darauf, wähle ein Passwort und zeige dem anderen Gerät die Codes. Das andere Gerät stellt die Dateien genauso wieder her wie bei einer Sicherung, und ein Textbeitrag wird wieder zu einem Beitrag.</li>
       <li><strong>Herunterladen:</strong> Jede Datei hat einen Herunterladen-Knopf. Er öffnet das Teilen-Menü, dort kannst du die Datei in Dateien speichern oder senden.</li>
     </ul>
-    <p><strong>Sicherung:</strong> Die Einstellungsseite hat einen Eintrag Sicherung. Ein Dialog fragt, ob du die Sicherung verschlüsseln möchtest. Das Kästchen ist standardmäßig nicht angehakt: Dann ist die Sicherung eine einfache ZIP-Datei ohne Passwort, und der Dialog sagt das ausdrücklich. Hake <em>Diese Sicherung mit einem Passwort verschlüsseln</em> an und gib das Passwort zweimal ein (mindestens 12 Zeichen). Die verschlüsselte Datei heißt <code>lainBackup_DDMMYYYYHHMMSS.enc</code>. Wired speichert das Passwort nicht, und ohne es lässt sich die Sicherung nicht öffnen; bewahre es daher sicher auf. Die Sicherung enthält alle Dateien, die du erstellt hast, deine Textbeiträge, die Fotos, Videos, Musikdateien und PDFs deiner Beiträge sowie deine Dateien, in einer einzigen ZIP-Datei mit dem Namen <code>lainBackup_DDMMYYYYHHMMSS.zip</code>, zum Beispiel <code>lainBackup_02122026214800.zip</code>. Die Datei öffnet sich im Teilen-Menü, damit du sie in Dateien speichern oder senden kannst; wo es kein Teilen-Menü gibt, wird sie heruntergeladen. Wenn ein Video, Foto, eine Musikdatei oder ein PDF in der Datenbank des Browsers nicht gefunden wird, wird die Sicherung trotzdem erstellt, und Wired sagt dir, wie viele Dateien fehlen.</p>
+    <p><strong>Sicherung:</strong> Die Einstellungsseite hat einen Eintrag Sicherung. Ein Dialog fragt, ob du die Sicherung verschlüsseln möchtest. Das Kästchen ist standardmäßig nicht angehakt: Dann ist die Sicherung eine einfache ZIP-Datei ohne Passwort, und der Dialog sagt das ausdrücklich. Hake <em>Diese Sicherung mit einem Passwort verschlüsseln</em> an und gib das Passwort zweimal ein (mindestens 12 Zeichen). Die verschlüsselte Datei heißt <code>lainBackup_DDMMYYYYHHMMSS.enc</code>. Wired speichert das Passwort nicht, und ohne es lässt sich die Sicherung nicht öffnen; bewahre es daher sicher auf. Die Sicherung enthält alle Dateien, die du erstellt hast, deine Textbeiträge, die Fotos, Videos, Musikdateien und PDFs deiner Beiträge sowie deine Dateien, in einer einzigen ZIP-Datei mit dem Namen <code>lainBackup_DDMMYYYYHHMMSS.zip</code>, zum Beispiel <code>lainBackup_02122026214800.zip</code>. Die Datei öffnet sich im Teilen-Menü, damit du sie in Dateien speichern oder senden kannst; wo es kein Teilen-Menü gibt, wird sie heruntergeladen. Wenn ein Video, Foto, eine Musikdatei oder ein PDF in der Datenbank des Browsers nicht gefunden wird, wird die Sicherung trotzdem erstellt, und Wired sagt dir, wie viele Dateien darin fehlen.</p>
     <p><strong>Sicherung wiederherstellen:</strong> Die Einstellungsseite hat einen Eintrag Sicherung wiederherstellen. Wähle eine Datei <code>lainBackup_....zip</code>, und Wired fügt ihre Beiträge und Dateien diesem Gerät hinzu. Deine vorhandenen Beiträge bleiben erhalten. Textbeiträge behalten Datum und Uhrzeit aus dem Dateinamen, und ein Textbeitrag, der bereits vorhanden ist, wird nicht doppelt hinzugefügt. Fotos, Videos, Musikdateien und PDFs kommen als Anhänge ihrer Beiträge zurück; ein PDF wird als <em>PDF from backup</em> angezeigt, weil sein ursprünglicher Name nicht in der Sicherung steht. Beiträge mit Medien haben keine gespeicherte Zeit und bekommen deshalb die Zeit der Wiederherstellung. Wenn du dieselbe Sicherung erneut wiederherstellst, werden ihre Medienbeiträge ein zweites Mal hinzugefügt; stelle daher jede Sicherung nur einmal wieder her. Eine verschlüsselte Sicherung fragt zuerst nach ihrem Passwort; ein falsches Passwort oder eine veränderte Datei wird abgelehnt, und es wird nichts hinzugefügt. Wired zeigt an, wie viele Beiträge und Dateien wiederhergestellt wurden.</p>
   </section>
 
@@ -224,7 +259,6 @@
       <li><a href="disclaimer.html">Haftungsausschluss</a></li>
     </ul>
   </section>
-
 </main>
 <script src="lainFold.js"></script>
 </body>
