@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.303";
+  const APP_VERSION = "0.1.304";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -4479,8 +4479,13 @@
   LainDB.ready.then(async (rows) => {
     if (rows) {
       mediaOk = true;
-      await moveMediaToBlobs(rows);
-      await sealTextFiles();
+      // These are clean-up steps. If one of them fails, the posts must still load, so the error is ignored here.
+      try {
+        await moveMediaToBlobs(rows);
+        await sealTextFiles();
+      } catch {
+        /* the posts still load; the clean-up runs again next time */
+      }
       for (const [key, value] of rows) {
         const blob = await openMediaRecord(value).catch(() => null);
         if (blob instanceof Blob) addMedia(key, blob);
