@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.295";
+  const APP_VERSION = "0.1.296";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1487,7 +1487,7 @@
     const capsule = capsuleOf(text);
     return capsule ? capsule.body : (text || "");
   }
-  // A page with every user post that uses @name or #word, newest first. Lain's replies are not user posts.
+  // Every saved text: a page with every post that uses @name or #word, newest first.
   function openTagPage(sign, name) {
     const key = name.toLowerCase();
     document.querySelectorAll(".codeFull").forEach((part) => part.remove()); // replaces an open page
@@ -2670,7 +2670,6 @@
     return "." + sub.replace("jpeg", "jpg").replace("quicktime", "mov").replace("mpeg", "mp3");
   }
   // Every file the user made: the text posts, the photos, videos and PDFs of the posts, and the Files.
-  // Lain's replies are not the user's files and are left out.
   // The backup entries of one post (its text, picture, video, sound and PDF), and how many of its media cannot be found.
   // n is the number of the post, which makes its file names unique.
   async function postEntriesOf(entry, count) {
