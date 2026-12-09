@@ -168,9 +168,6 @@ html.doc-page, html.doc-page body { height: auto; }
   .md-indent-2 { padding-left: 32px; }
   .md-indent-3 { padding-left: 48px; }
   .md-indent-4 { padding-left: 64px; }
-  /* Share buttons (share.html) */
-  .shareRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
-  .shareBtn { font: inherit; font-size: 14px; color: inherit; background: none; border: 1px solid currentColor; border-radius: 8px; padding: 6px 12px; text-decoration: none; cursor: pointer; }
   /* Link card: the default picture of a link (opens the link) and the domain under it */
   .linkPreview { margin: 8px 0; }
   .linkPreviewPic { display: block; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
