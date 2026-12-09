@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.302";
+  const APP_VERSION = "0.1.303";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3830,6 +3830,7 @@
     const testBtn = document.getElementById("transferTest");
     const gifBtn = document.getElementById("transferGif");
     const videoBtn = document.getElementById("transferVideo");
+    const shareVideoBtn = document.getElementById("transferShareVideo");
     const fpsInput = document.getElementById("transferFps");
     const fpsValue = document.getElementById("transferFpsValue");
     const estimate = document.getElementById("transferEstimate");
@@ -3984,7 +3985,20 @@
         recorder.stop();
         await stopped;
         const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
-        saveFile(new Blob(chunks, { type: mime.split(";")[0] }), "wired-" + sealed.session + "." + ext);
+        const videoBlob = new Blob(chunks, { type: mime.split(";")[0] });
+        const videoName = "wired-" + sealed.session + "." + ext;
+        saveFile(videoBlob, videoName);
+        // Share the finished video straight away, without saving first: the share sheet lists apps such as TikTok, Instagram and YouTube.
+        // iOS only opens the share sheet from a tap, and the recording has already taken several seconds, so the button sends the file on tap.
+        const videoFile = new File([videoBlob], videoName, { type: videoBlob.type || mime });
+        shareVideoBtn.hidden = !(navigator.canShare && navigator.canShare({ files: [videoFile] }));
+        shareVideoBtn.onclick = async () => {
+          try {
+            await navigator.share({ files: [videoFile], title: "Wired video" });
+          } catch (err) {
+            if (!err || err.name !== "AbortError") await showNotice("failure", t("shareFailed")); // the share sheet was closed: nothing to report
+          }
+        };
       } catch (err) {
         await showNotice("failure", t("couldNotMakeVideo") + (err && err.message ? err.message : err));
       } finally {
@@ -4021,6 +4035,7 @@
     view.hidden = false;
     gifBtn.hidden = true;
     videoBtn.hidden = true;
+    shareVideoBtn.hidden = true;
     testInfo.hidden = true;
     /** @type {HTMLInputElement} */ (fpsInput).min = String(TRANSFER_MIN_FPS);
     /** @type {HTMLInputElement} */ (fpsInput).max = String(TRANSFER_MAX_FPS);
