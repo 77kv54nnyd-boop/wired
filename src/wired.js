@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.279";
+  const APP_VERSION = "0.1.280";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -283,7 +283,7 @@
         // Posts still in localStorage stay there; saved posts in LainDB keep their inline media for now
         if (fromLocal) throw new Error("media");
         list = before;
-        errorMsg.textContent = t("errMediaUpdate");
+        setNotice(errorMsg, "failure", t("errMediaUpdate"));
       } else if (fromLocal) {
         const check = await LainDB.get(POSTS_KEY, "posts");
         if (Array.isArray(check) && check.length === list.length && localStorage.getItem(KEY) !== null) {
@@ -305,7 +305,7 @@
       return resolveMedia(readLocalPosts());
     } catch {
       storageUnreadable = true;
-      errorMsg.textContent = t("savedUnreadable");
+      setNotice(errorMsg, "failure", t("savedUnreadable"));
       return [];
     }
   }
@@ -322,7 +322,7 @@
   function saveEntries(entries, onFail, onDone) {
     if (storageUnreadable) return false;
     if (postsBackend === "none") {
-      errorMsg.textContent = t("stillLoading");
+      setNotice(errorMsg, "error", t("stillLoading"));
       return false;
     }
     const stored = entries.map((e) => (mediaOk ? mediaRefsOf(e) : e));
@@ -346,13 +346,13 @@
         if (rolledBack && onFail) onFail();
         if (err.message === "conflict") {
           // Another tab saved first: show its posts instead of overwriting them
-          errorMsg.textContent = t("errConflict");
+          setNotice(errorMsg, "failure", t("errConflict"));
           reloadPostsFromDb().catch(() => { /* the screen keeps the rolled back posts */ });
           return;
         }
-        errorMsg.textContent = err.message === "media" ? t("errMedia")
+        setNotice(errorMsg, "failure", err.message === "media" ? t("errMedia")
           : err.message === "seal" ? t("errSeal")
-          : t("errStorage");
+          : t("errStorage"));
       });
     } else {
       // Without LainDB a time capsule cannot be encrypted, so a new capsule is refused here (see the FAQ)
@@ -360,13 +360,13 @@
       try { known = readLocalPosts(); } catch { known = null; }
       const newCapsule = entries.some((e) => e.text && capsuleOf(e.text) && !(known && known.some((x) => x.text === e.text)));
       if (newCapsule) {
-        errorMsg.textContent = t("errCapsuleLocal");
+        setNotice(errorMsg, "failure", t("errCapsuleLocal"));
         return false;
       }
       try {
         localStorage.setItem(KEY, JSON.stringify(stored));
       } catch {
-        errorMsg.textContent = t("errStorage");
+        setNotice(errorMsg, "failure", t("errStorage"));
         return false;
       }
       if (onDone) onDone();
@@ -582,15 +582,15 @@
   function openPdfData(src) {
     try {
       if (mediaInfo.has(src)) {
-        if (!window.open(src, "_blank")) errorMsg.textContent = t("allowPopups");
+        if (!window.open(src, "_blank")) setNotice(errorMsg, "failure", t("allowPopups"));
         return;
       }
       const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
-      if (!window.open(url, "_blank")) errorMsg.textContent = t("allowPopups");
+      if (!window.open(url, "_blank")) setNotice(errorMsg, "failure", t("allowPopups"));
       setTimeout(() => URL.revokeObjectURL(url), 300000);
     } catch {
-      errorMsg.textContent = t("couldNotOpenPdf");
+      setNotice(errorMsg, "failure", t("couldNotOpenPdf"));
     }
   }
   // Safari does not open a PDF from a data: link, so the stored data is turned into a Blob when the link is tapped
@@ -706,7 +706,7 @@
   // A music file is attached like a video: its tags are read now, and the file is kept in LainDB when the post is saved
   async function attachSound(file) {
     if (file.size > MAX_AUDIO_BYTES) {
-      errorMsg.textContent = t("musicTooLarge");
+      setNotice(errorMsg, "failure", t("musicTooLarge"));
       return;
     }
     try {
@@ -731,7 +731,7 @@
     } catch {
       currentAudio = null;
       currentAudioMeta = null;
-      errorMsg.textContent = t("couldNotLoadMusic");
+      setNotice(errorMsg, "failure", t("couldNotLoadMusic"));
     }
     updateState();
   }
@@ -1232,6 +1232,27 @@
     document.getElementById("protectOffStart").hidden = view !== "turnoff";
     document.getElementById("protectCancel").hidden = view !== "setup" && view !== "turnoff";
   }
+  // In-app messages get a small icon before the text. Alerts stay browser alerts, which cannot show icons.
+  const NOTICE_SVG = "http://www.w3.org/2000/svg";
+  const NOTICE_ICON = {
+    error: [["polygon", { points: "7.9 2 16.1 2 22 7.9 22 16.1 16.1 22 7.9 22 2 16.1 2 7.9" }], ["line", { x1: "9", y1: "9", x2: "15", y2: "15" }], ["line", { x1: "15", y1: "9", x2: "9", y2: "15" }]],
+    failure: [["path", { d: "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" }], ["line", { x1: "12", y1: "9", x2: "12", y2: "13" }], ["line", { x1: "12", y1: "17", x2: "12", y2: "17.1" }]]
+  };
+  function setNotice(el, kind, text) {
+    el.textContent = "";
+    if (!text) return;
+    const svg = document.createElementNS(NOTICE_SVG, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "noticeIcon " + kind);
+    svg.setAttribute("aria-hidden", "true");
+    NOTICE_ICON[kind].forEach(([tag, attrs]) => {
+      const node = document.createElementNS(NOTICE_SVG, tag);
+      for (const k in attrs) node.setAttribute(k, attrs[k]);
+      svg.appendChild(node);
+    });
+    el.appendChild(svg);
+    el.appendChild(document.createTextNode(text));
+  }
   function showLock(text, view) {
     document.getElementById("lockTitle").textContent = t(view === "setup" ? "protectItem" : view === "turnoff" ? "protectOffItem" : "lockTitle");
     document.getElementById("lockText").textContent = text;
@@ -1245,7 +1266,7 @@
     for (const id of ["lockFace", "lockRecoveryBtn", "protectStart", "protectOffStart"]) document.getElementById(id).disabled = busy;
   }
   function lockFailed(message) {
-    document.getElementById("lockError").textContent = message;
+    setNotice(document.getElementById("lockError"), "failure", message);
     setLockBusy(false);
   }
   // Settings items match the mode: "Protect" when off, "Turn off" when on
@@ -1679,7 +1700,7 @@
       }
       await shareOrDownload(new File([text], name, { type: "text/plain" }));
     } catch {
-      errorMsg.textContent = t("couldNotDownload");
+      setNotice(errorMsg, "failure", t("couldNotDownload"));
     }
   }
 
@@ -1704,7 +1725,7 @@
   // The share button of a post: its text and its picture, video, PDF or music file go to the share sheet
   function sharePost(e) {
     if (!navigator.share) {
-      errorMsg.textContent = t("sharingNotSupported");
+      setNotice(errorMsg, "failure", t("sharingNotSupported"));
       return;
     }
     const data = {};
@@ -1714,13 +1735,13 @@
       let file = null;
       try { file = fileOfMedia(mediaFile.src, mediaFile.name); } catch { file = null; }
       if (file && navigator.canShare && navigator.canShare({ files: [file] })) data.files = [file];
-      else errorMsg.textContent = t("cannotShareFile");
+      else setNotice(errorMsg, "failure", t("cannotShareFile"));
     }
     if (!data.text && !data.files) return;
     try {
       navigator.share(data).catch(() => {}); // share sheet closed or cancelled
     } catch {
-      errorMsg.textContent = t("sharingNotSupported");
+      setNotice(errorMsg, "failure", t("sharingNotSupported"));
     }
   }
   // Saves a picture, video, PDF or music file of a post through the share sheet, or as a download where there is none
@@ -1729,10 +1750,10 @@
     try {
       file = fileOfMedia(src, name);
     } catch {
-      errorMsg.textContent = t("couldNotSaveFile");
+      setNotice(errorMsg, "failure", t("couldNotSaveFile"));
       return;
     }
-    shareOrDownload(file).catch(() => { errorMsg.textContent = t("couldNotSaveFile"); });
+    shareOrDownload(file).catch(() => { setNotice(errorMsg, "failure", t("couldNotSaveFile")); });
   }
   function userPostHeader(e) {
     const frag = document.createDocumentFragment();
@@ -4140,7 +4161,7 @@
     soundInput.value = "";
     if (!file) return;
     if (currentPhoto || currentVideo || currentPdf || currentAudio) {
-      errorMsg.textContent = t("onlyOneAttachment");
+      setNotice(errorMsg, "error", t("onlyOneAttachment"));
       return;
     }
     await attachSound(file);
@@ -4153,13 +4174,13 @@
 
     // Only one attachment per post: a picture or a video
     if (currentPhoto || currentVideo || currentPdf || currentAudio) {
-      errorMsg.textContent = t("onlyOneAttachment");
+      setNotice(errorMsg, "error", t("onlyOneAttachment"));
       return;
     }
 
     if (file.type === "application/pdf") {
       if (file.size > MAX_PDF_BYTES) {
-        errorMsg.textContent = t("pdfTooLarge");
+        setNotice(errorMsg, "error", t("pdfTooLarge"));
         return;
       }
       try {
@@ -4169,7 +4190,7 @@
         previewPdfBox.style.display = "block";
         errorMsg.textContent = "";
       } catch {
-        errorMsg.textContent = t("couldNotLoadPdf");
+        setNotice(errorMsg, "failure", t("couldNotLoadPdf"));
       }
       updateState();
       return;
@@ -4182,7 +4203,7 @@
 
     if (file.type.startsWith("video/")) {
       if (file.size > MAX_VIDEO_BYTES) {
-        errorMsg.textContent = t("videoTooLarge");
+        setNotice(errorMsg, "error", t("videoTooLarge"));
         return;
       }
       try {
@@ -4208,7 +4229,7 @@
       } catch {
         currentVideo = null;
         currentVideoThumb = null;
-        errorMsg.textContent = t("couldNotLoadVideo");
+        setNotice(errorMsg, "failure", t("couldNotLoadVideo"));
       }
     } else {
       try {
@@ -4217,7 +4238,7 @@
         preview.style.display = "block";
         errorMsg.textContent = "";
       } catch {
-        errorMsg.textContent = t("couldNotLoadPhoto");
+        setNotice(errorMsg, "failure", t("couldNotLoadPhoto"));
       }
     }
     updateState();
@@ -4266,7 +4287,7 @@
 
     const entries = loadEntries();
     if (editIndex !== null && !entries[editIndex]) {
-      errorMsg.textContent = t("postGone");
+      setNotice(errorMsg, "error", t("postGone"));
       return false;
     }
     const draft = composerDraft();
