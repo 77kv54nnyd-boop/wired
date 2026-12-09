@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.278";
+  const APP_VERSION = "0.1.279";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2825,6 +2825,9 @@
     closeSettings();
     const choice = await askBackupChoice();
     if (!choice) return;
+    // Security note (CWE-312): a backup without a password holds the posts as plain text, so the user confirms it first.
+    // An encrypted backup is not asked about. The alert about the older line is outdated.
+    if (!choice.encrypt && !confirm(t("plainBackupText"))) return;
     try {
       const { files, missing } = await backupFiles();
       if (files.length === 0) { alert(t("noFilesBackup")); return; }
