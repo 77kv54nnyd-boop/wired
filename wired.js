@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.291";
+  const APP_VERSION = "0.1.292";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2864,7 +2864,7 @@
     try {
       const { files, missing } = await backupFiles();
       if (files.length === 0) { await showNotice("error", t("noFilesBackup")); return; }
-      if (missing) await showNotice("explain", t(missing === 1 ? "missingOne" : "missingMany").replace("{n}", missing));
+      if (missing) await showNotice("explain", t(missing === 1 ? "missingOne" : "missingMany").replace("{n}", String(missing)));
       const date = new Date();
       const p2 = (item) => String(item).padStart(2, "0");
       const stamp = p2(date.getDate()) + p2(date.getMonth() + 1) + date.getFullYear() + p2(date.getHours()) + p2(date.getMinutes()) + p2(date.getSeconds());
@@ -3497,7 +3497,7 @@
       return;
     }
     if (file.size > kind.max) {
-      scriptsMsg.textContent = t("fileTooLarge").replace("{mb}", Math.round(kind.max / (1024 * 1024) * 10) / 10);
+      scriptsMsg.textContent = t("fileTooLarge").replace("{mb}", String(Math.round(kind.max / (1024 * 1024) * 10) / 10));
       return;
     }
     // The content must match the ending: a text file has no binary bytes, a media file starts with its type's signature
@@ -3737,8 +3737,8 @@
     const seconds2 = Math.max(0, Math.round(seconds));
     const match = Math.floor(seconds2 / 60);
     const rest = seconds2 % 60;
-    if (match === 0) return t("secOnly").replace("{s}", rest);
-    return t("minSec").replace("{m}", match).replace("{s}", rest);
+    if (match === 0) return t("secOnly").replace("{s}", String(rest));
+    return t("minSec").replace("{m}", String(match)).replace("{s}", String(rest));
   }
   // typeNumber is the size of the code (1 to 40). 0 lets the library choose the smallest that fits.
   function makeQr(bytes, typeNumber = 0) {
@@ -3805,7 +3805,7 @@
     const made = await makeTransferCodes(choice.password, pick);
     if (!made) return;
     const { sealed, codes } = made;
-    if (codes.length > 400 && !(await showNotice("confirm", t("confirmTransfer").replace("{n}", codes.length).replace("{t}", durationText(codes.length / TRANSFER_START_FPS))))) return;
+    if (codes.length > 400 && !(await showNotice("confirm", t("confirmTransfer").replace("{n}", String(codes.length)).replace("{t}", durationText(codes.length / TRANSFER_START_FPS))))) return;
     scriptsOverlay.hidden = true; // the Files list is above the transfer screen, so it closes first
     const view = document.getElementById("transferView");
     const img = document.getElementById("transferImg");
@@ -3830,10 +3830,10 @@
       return images.get(index);
     };
     const render = () => {
-      count.textContent = t("frameLine").replace("{i}", index + 1).replace("{n}", current.length).replace("{kb}", (fps * avgKb).toFixed(1)).replace("{t}", clockText(current.length / fps));
+      count.textContent = t("frameLine").replace("{i}", String(index + 1)).replace("{n}", String(current.length)).replace("{kb}", (fps * avgKb).toFixed(1)).replace("{t}", clockText(current.length / fps));
       fpsValue.textContent = fps + " fps";
-      estimate.textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(codes.length / fps)).replace("{n}", codes.length);
-      if (testStep >= 0) testInfo.textContent = t("testStep").replace("{k}", testStep + 1).replace("{n}", TEST_SPEEDS.length).replace("{f}", fps);
+      estimate.textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(codes.length / fps)).replace("{n}", String(codes.length));
+      if (testStep >= 0) testInfo.textContent = t("testStep").replace("{k}", String(testStep + 1)).replace("{n}", String(TEST_SPEEDS.length)).replace("{f}", String(fps));
     };
     const show = (index2) => {
       // The end of a pass during a speed test moves on to the next speed
@@ -4100,8 +4100,8 @@
         li.textContent = t("passStats")
           .replace("{f}", part.fps ? part.fps + " fps" : t("speedNotMarked"))
           .replace("{r}", part.seen.size)
-          .replace("{n}", count)
-          .replace("{m}", count - part.seen.size)
+          .replace("{n}", String(count))
+          .replace("{m}", String(count - part.seen.size))
           .replace("{s}", speed.toFixed(1));
         list.appendChild(li);
       }
@@ -4124,10 +4124,10 @@
     const showLive = () => {
       if (!pass || pass.ended) return;
       document.getElementById("receiveLive").textContent = t("passLive")
-        .replace("{k}", passes.length)
+        .replace("{k}", String(passes.length))
         .replace("{r}", pass.seen.size)
-        .replace("{n}", count)
-        .replace("{m}", pass.lastIndex - pass.seen.size);
+        .replace("{n}", String(count))
+        .replace("{m}", String(pass.lastIndex - pass.seen.size));
     };
     const handle = (raw) => {
       const frame = Uint8Array.from(raw);
@@ -4150,7 +4150,7 @@
       if (parts.size === 1) startedAt = Date.now();
       const elapsed = (Date.now() - startedAt) / 1000;
       const eta = parts.size >= 3 && parts.size < count ? " " + t("aboutLeft").replace("{t}", durationText((count - parts.size) * elapsed / parts.size)) : "";
-      status.textContent = t("receivedText").replace("{k}", parts.size).replace("{n}", count) + eta;
+      status.textContent = t("receivedText").replace("{k}", String(parts.size)).replace("{n}", String(count)) + eta;
       // With "only measure" checked, the backup is not restored, and the view stays open
       if (parts.size === count && !document.getElementById("receiveMeasure").checked) finish();
     };
