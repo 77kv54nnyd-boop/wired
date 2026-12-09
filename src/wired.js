@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.273";
+  const APP_VERSION = "0.1.274";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2971,7 +2971,9 @@
           // The ending follows the content: a mail, a web card or a text (older backups have .lt for all of them)
           const file = name.slice(6).replace(/\.(ltext|lt|lmail|lweb|lblog)$/, "") + textEndingOf(plain);
           if (known.has(file)) continue;
-          // A file of the same name that is already in LainDB, or listed twice in this backup, is never replaced
+          // Security note (CWE-20): a crafted backup must not replace an uploaded text file. A name that is already
+          // in LainDB, or that this backup already lists, is skipped and counted, so the existing contents stay.
+          // Every other write path in restore (archive files, media) checks the same way before it writes.
           if (plannedFiles.has(file) || (await LainDB.get(file, "scripts").catch(() => undefined)) !== undefined) { skipped += 1; continue; }
           plannedFiles.add(file);
           textFiles.push([file, text]);
