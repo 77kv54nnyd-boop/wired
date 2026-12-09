@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.283";
+  const APP_VERSION = "0.1.284";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -4057,6 +4057,9 @@
       // Security note (CWE-345): the sender always encrypts a transfer, and the restore would also accept a plain ZIP.
       // A code that is not encrypted is refused here, before the restore, so no post or file is imported without the password.
       // A plain backup file can still be restored from the file picker, because the user chooses that file.
+      // Security (CWE-345): the camera path only restores data that starts with the encryption header. A plain ZIP
+      // in a code is refused here, so nothing is imported without the password prompt. Real transfers are always
+      // encrypted by the sender. False positive for the current code, which checks the header first.
       if (!isEncryptedBackup(bytes)) { await showNotice("error", t("transferNotEncrypted")); return; }
       await restoreBackup(new File([bytes], "transfer.enc", { type: "application/octet-stream" }));
     };
