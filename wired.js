@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.281";
+  const APP_VERSION = "0.1.282";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -363,6 +363,9 @@
         setNotice(errorMsg, "failure", t("errCapsuleLocal"));
         return false;
       }
+      // Security (CWE-312): this branch writes plain text to localStorage. A new time capsule never reaches it,
+      // because the check above refuses it, so capsule text is not stored unencrypted here. Normal posts are plain
+      // text in this browser by design (documented in the FAQ). False positive for the new capsules, since they are refused.
       try {
         localStorage.setItem(KEY, JSON.stringify(stored));
       } catch {
