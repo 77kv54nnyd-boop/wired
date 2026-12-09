@@ -12,7 +12,6 @@ declare function textEndingOf(text: string): string;
 declare function tagsOf(text: string): any;
 declare function dayOf(time: string): any;
 declare function isSoundFile(name: string): boolean;
-declare const CAPSULE_RE: RegExp;
 
 /** Defined in lainGif.js. */
 declare function encodeGif(width: number, height: number, count: number, delayCs: number, frameOf: (i: number) => any): Promise<Blob>;
