@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.308";
+  const APP_VERSION = "0.1.309";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1525,7 +1525,7 @@
     openFullPanel(page);
   }
 
-  // Block LainScript: one row per line. "#" to "####" heading, ">" quote (">>" nested), "-", "*" or "+" list item,
+  // Block LainScript: one row per line. "#" to "####" heading, ">" quote (">>" nested), "-", "*" or "+" list item, "1." or "1)" numbered item,
   // indented lines, and a horizontal line of three or more "-", "*" or "_". Blocks: {{ ... }} code.
   // A code block is a line with only {{ , the code lines, and a line with only }}
   // Syntax colouring for {{ }} blocks: C and Arm pseudocode (ASL) keywords, strings, numbers, comments. Builds DOM spans only (no innerHTML).
@@ -1953,6 +1953,8 @@
         rest = lead[2];
         // Bullets: "* ", "- " or "+ " start a list item (the marker is shown as a dot)
         if ((match2 = /^[-*+]\s+(.*)$/.exec(rest))) { rest = "\u2022 " + match2[1]; row.classList.add("md-item"); }
+        // Numbered items: "1. " or "1) " keep the number as it was typed (shown as "1. ")
+        else if ((match2 = /^(\d{1,3})[.)]\s+(.*)$/.exec(rest))) { rest = match2[1] + ". " + match2[2]; row.classList.add("md-item"); }
       }
       addInlineLainScript(row, rest);
       parent.appendChild(row);
