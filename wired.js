@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.288";
+  const APP_VERSION = "0.1.289";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2017,7 +2017,7 @@
     head.append(title, meta);
     return head;
   }
-  // The blog button in the post header. It has no function yet.
+  // The blog button in the post header of a blog post. It shows the blog icon and has no click action yet, so tapping it does nothing.
   function blogHeaderButton(text) {
     if (!blogOf(text)) return null;
     const btn = document.createElement("button");
@@ -2447,8 +2447,8 @@
   const themeBtn = document.getElementById("themeBtn");
   function savedTheme() {
     try {
-      const t = localStorage.getItem(THEME_KEY);
-      return t && Object.prototype.hasOwnProperty.call(THEME_LOOK, t) ? t : null;
+      const saved = localStorage.getItem(THEME_KEY);
+      return saved && Object.prototype.hasOwnProperty.call(THEME_LOOK, saved) ? saved : null;
     } catch {
       return null;
     }
@@ -3031,8 +3031,8 @@
         let m;
         if (name.includes("..") || name.startsWith("/")) { skipped += 1; continue; }
         if ((m = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.(ltext|lt|lmail|lweb|lblog)$/.exec(name))) {
-          const d = m[1], t = m[2];
-          const when = new Date(+d.slice(4), +d.slice(2, 4) - 1, +d.slice(0, 2), +t.slice(0, 2), +t.slice(2, 4), +t.slice(4, 6));
+          const datePart = m[1], timePart = m[2];
+          const when = new Date(+datePart.slice(4), +datePart.slice(2, 4) - 1, +datePart.slice(0, 2), +timePart.slice(0, 2), +timePart.slice(2, 4), +timePart.slice(4, 6));
           const text = dec.decode(bytes);
           const plain = await openText(text);
           // The ending follows the content: a mail, a web card or a text (older backups have .lt for all of them)
@@ -4064,7 +4064,7 @@
     let running = true;
     const stop = () => {
       running = false;
-      stream.getTracks().forEach((t) => t.stop());
+      stream.getTracks().forEach((track) => track.stop());
       video.srcObject = null;
       view.hidden = true;
     };
