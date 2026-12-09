@@ -411,6 +411,7 @@ a.scriptGroup { text-decoration: none; display: block; }
 .blogHead { margin: 2px 0 8px; }
 .blogTitle { font-weight: 600; font-size: 17px; line-height: 1.3; }
 .blogMeta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.blogTags { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 13px; margin-top: 4px; }
 .dialogTitle.dialogTitleGrow { margin: 0; flex: 1; }
 .plus-btn[hidden] { display: none; }
 .foldHead { display: flex; align-items: center; gap: 8px; cursor: pointer; }

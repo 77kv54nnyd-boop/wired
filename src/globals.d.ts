@@ -7,7 +7,7 @@ declare function t(key: string, ...rest: any[]): string;
 /** Helpers from tools/lainRegex.js (post text rules). */
 declare function capsuleOf(text: string): any;
 declare function mailOf(text: string): any;
-declare function blogOf(text: string): any;
+declare function blogOf(text: string): any; // returns { author, title, date, body, emoji, hashtags } or null
 declare function textEndingOf(text: string): string;
 declare function tagsOf(text: string): any;
 declare function dayOf(time: string): any;

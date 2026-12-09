@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.307";
+  const APP_VERSION = "0.1.308";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1993,7 +1993,7 @@
     head.className = "blogHead";
     const title = document.createElement("div");
     title.className = "blogTitle";
-    title.textContent = blog.title;
+    title.textContent = blog.emoji ? blog.emoji + " " + blog.title : blog.title;
     const meta = document.createElement("div");
     meta.className = "blogMeta";
     const author = document.createElement("a");
@@ -2009,6 +2009,23 @@
     date.textContent = " \u00B7 " + blog.date;
     meta.append(author, date);
     head.append(title, meta);
+    if (blog.hashtags.length) {
+      const tags = document.createElement("div");
+      tags.className = "blogTags";
+      for (const tag of blog.hashtags) {
+        const link = document.createElement("a");
+        link.href = "#";
+        link.className = "mention";
+        link.textContent = tag;
+        link.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          openTagPage("#", tag.slice(1));
+        });
+        tags.append(link);
+      }
+      head.append(tags);
+    }
     return head;
   }
   // The head of a mail post: the subject as the title, then the address it goes to (the same look as a blog article)
