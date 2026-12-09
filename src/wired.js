@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.292";
+  const APP_VERSION = "0.1.293";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -35,7 +35,7 @@
   window.addEventListener("resize", fitToViewport);
   // When the keyboard opens for a field in a dialog, the field is moved into the middle of the visible area
   document.addEventListener("focusin", (event) => {
-    if (event.target.closest && event.target.closest(".dialogBox")) setTimeout(() => event.target.scrollIntoView({ block: "center" }), 350);
+    if (/** @type {Element} */ (event.target).closest && /** @type {Element} */ (event.target).closest(".dialogBox")) setTimeout(() => /** @type {Element} */ (event.target).scrollIntoView({ block: "center" }), 350);
   });
   // Pictures (photos, PDF previews) finish loading after the list has been scrolled. If the list was at the newest post, it stays there.
   let stickToBottom = true;
@@ -43,20 +43,20 @@
     stickToBottom = postList.scrollHeight - postList.scrollTop - postList.clientHeight < 40;
   }, { passive: true });
   postList.addEventListener("load", (ev) => {
-    if (ev.target.tagName === "IMG" && stickToBottom) postList.scrollTop = postList.scrollHeight;
+    if (/** @type {Element} */ (ev.target).tagName === "IMG" && stickToBottom) postList.scrollTop = postList.scrollHeight;
   }, true);
   // A video gets its size when its metadata has loaded, which can push the newest post up
   postList.addEventListener("loadedmetadata", (ev) => {
-    if (ev.target.tagName === "VIDEO" && stickToBottom) postList.scrollTop = postList.scrollHeight;
+    if (/** @type {Element} */ (ev.target).tagName === "VIDEO" && stickToBottom) postList.scrollTop = postList.scrollHeight;
   }, true);
   // A tapped button in the list (Copy, full screen, Play) gets focus, and the browser then scrolls the list to the top.
   // The list keeps the place it had before the tap.
   let tapScrollKeep = null;
   postList.addEventListener("pointerdown", (ev) => {
-    tapScrollKeep = ev.target.closest && ev.target.closest("button") ? postList.scrollTop : null;
+    tapScrollKeep = /** @type {Element} */ (ev.target).closest && /** @type {Element} */ (ev.target).closest("button") ? postList.scrollTop : null;
   }, true);
   postList.addEventListener("click", (ev) => {
-    if (tapScrollKeep !== null && ev.target.closest && ev.target.closest("button")) postList.scrollTop = tapScrollKeep;
+    if (tapScrollKeep !== null && /** @type {Element} */ (ev.target).closest && /** @type {Element} */ (ev.target).closest("button")) postList.scrollTop = tapScrollKeep;
     tapScrollKeep = null;
   }, true);
   messageBox.addEventListener("focus", () => setTimeout(() => { fitToViewport(); postList.scrollTop = postList.scrollHeight; }, 300));
@@ -547,7 +547,8 @@
   // LainPDF: shows the first page of a PDF post as a picture. The PDF library is loaded only when a PDF post is shown.
   const lainPdfCache = new Map(); // data URL -> rendered picture, kept while the page is open
   async function renderFirstPage(src) {
-    const lib = await import("./lainpdf.mjs");
+    // lainpdf.mjs is a module that the checker cannot resolve; its exports are used as untyped
+  const lib = await import(/** @type {any} */ ("./lainpdf.mjs"));
     lib.GlobalWorkerOptions.workerSrc = "./lainpdf.worker.mjs";
     const bytes = await bytesOf(src);
     const doc = await lib.getDocument({ data: bytes }).promise;
@@ -703,8 +704,8 @@
     previewAudioBox.style.display = meta ? "block" : "none";
     previewAudioCover.hidden = !meta;
     if (!meta) { previewAudioCover.removeAttribute("src"); return; }
-    if (meta.cover) previewAudioCover.src = meta.cover;
-    else audioPlaceholder().then((url) => { if (currentAudioMeta === meta) previewAudioCover.src = url; });
+    if (meta.cover) /** @type {HTMLVideoElement} */ (previewAudioCover).src = meta.cover;
+    else audioPlaceholder().then((url) => { if (currentAudioMeta === meta) /** @type {HTMLVideoElement} */ (previewAudioCover).src = url; });
   }
   // A music file is attached like a video: its tags are read now, and the file is kept in LainDB when the post is saved
   async function attachSound(file) {
@@ -1137,7 +1138,7 @@
         extensions: { prf: { eval: { first: PRF_SALT } } }
       }
     });
-    const ext = cred.getClientExtensionResults();
+    const ext = /** @type {any} */ (cred).getClientExtensionResults();
     const first = ext.prf && ext.prf.results && ext.prf.results.first;
     if (!first) throw new Error("no-prf");
     return crypto.subtle.importKey("raw", first, "AES-GCM", false, ["encrypt", "decrypt"]);
@@ -1276,7 +1277,7 @@
   }
   function hideLock() { lockOverlay.hidden = true; }
   function setLockBusy(busy) {
-    for (const id of ["lockFace", "lockRecoveryBtn", "protectStart", "protectOffStart"]) document.getElementById(id).disabled = busy;
+    for (const id of ["lockFace", "lockRecoveryBtn", "protectStart", "protectOffStart"]) /** @type {HTMLInputElement} */ (document.getElementById(id)).disabled = busy;
   }
   function lockFailed(message) {
     setNotice(document.getElementById("lockError"), "failure", message);
@@ -1320,7 +1321,7 @@
   });
   document.getElementById("lockRecoveryBtn").addEventListener("click", async () => {
     setLockBusy(true);
-    const recovery = recoveryBytes(document.getElementById("lockRecoveryInput").value);
+    const recovery = recoveryBytes(/** @type {HTMLInputElement} */ (document.getElementById("lockRecoveryInput")).value);
     let rawD;
     try {
       if (recovery.length !== 16) throw new Error("length");
@@ -1388,7 +1389,7 @@
         extensions: { prf: {} }
       }
     }).then((created) => {
-      const credentialId = new Uint8Array(created.rawId);
+      const credentialId = new Uint8Array(/** @type {any} */ (created).rawId);
       return passkeyWrapKey(credentialId).then(async (wrapKey) => {
         const rawD = crypto.getRandomValues(new Uint8Array(32));
         const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -1890,7 +1891,7 @@
       const mailHeaderBtn = mailHeaderButton(visibleText(entry.text));
       const blogHeaderBtn = blogHeaderButton(visibleText(entry.text));
       tools.append(shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), ...(blogHeaderBtn ? [blogHeaderBtn] : []), fullBtn);
-      frag.toolsRow = tools; // added to the footer by the caller, after the text
+      /** @type {any} */ (frag).toolsRow = tools; // added to the footer by the caller, after the text
     }
     const rule = document.createElement("div");
     rule.className = "statRule headRule";
@@ -2140,7 +2141,7 @@
         if (mailWarn) div.appendChild(mailWarn);
       }
 
-      div.appendChild(postToolsFooter(head.toolsRow, entry, index));
+      div.appendChild(postToolsFooter(/** @type {any} */ (head).toolsRow, entry, index));
       if (entry.emojis && entry.emojis.length) {
         const em = document.createElement("div");
         em.className = "emojis";
@@ -2161,7 +2162,7 @@
 
   // The full-screen editor: the text of a post, and its photo, video, PDF and music file, can be changed and saved here
   function openEditor(text) {
-    editArea.value = text;
+    /** @type {HTMLInputElement} */ (editArea).value = text;
     editPreviews.append(previewVideoBox, preview, previewPdfBox, previewAudioBox);
     errorMsg.textContent = "";
     updateEditSave();
@@ -2176,11 +2177,11 @@
   }
   // Save is only possible when the post still has text or an attachment
   function updateEditSave() {
-    editSave.disabled = !editArea.value.trim() && !currentPhoto && !currentVideo && !currentPdf && !currentAudio;
+    /** @type {HTMLInputElement} */ (editSave).disabled = !/** @type {HTMLInputElement} */ (editArea).value.trim() && !currentPhoto && !currentVideo && !currentPdf && !currentAudio;
   }
   editArea.addEventListener("input", updateEditSave);
   editSave.addEventListener("click", () => {
-    messageBox.value = editArea.value;
+    /** @type {HTMLInputElement} */ (messageBox).value = /** @type {HTMLInputElement} */ (editArea).value;
     if (!saveText()) return;
     closeEditor();
   });
@@ -2199,7 +2200,7 @@
     currentPhoto = entry.photo || null;
     currentVideo = entry.video || null;
     currentVideoThumb = safeMedia(entry.videoThumb, "image") || null;
-    if (currentVideoThumb) previewVideo.poster = currentVideoThumb;
+    if (currentVideoThumb) /** @type {HTMLVideoElement} */ (previewVideo).poster = currentVideoThumb;
     else previewVideo.removeAttribute("poster");
     currentPdf = safePdf(entry.pdf) || null;
     currentPdfName = entry.pdfName || "";
@@ -2209,18 +2210,18 @@
     currentAudioMeta = currentAudio ? { name: entry.audioName || "", title: entry.audioTitle || "", artist: entry.audioArtist || "", album: entry.audioAlbum || "", year: entry.audioYear || "", duration: entry.audioDuration || 0, cover: safeMedia(entry.audioCover, "image") || null } : null;
     showAudioPreview(currentAudioMeta);
     if (currentVideo) {
-      previewVideo.src = videoSrc(currentVideo);
+      /** @type {HTMLVideoElement} */ (previewVideo).src = videoSrc(currentVideo);
       previewVideoBox.style.display = "block";
     } else {
       previewVideoBox.style.display = "none";
       previewVideo.removeAttribute("src");
     }
     if (currentPhoto) {
-      previewImage.src = currentPhoto;
+      /** @type {HTMLVideoElement} */ (previewImage).src = currentPhoto;
       preview.style.display = "block";
     } else {
       preview.style.display = "none";
-      previewImage.src = "";
+      /** @type {HTMLVideoElement} */ (previewImage).src = "";
     }
     updateState();
     openEditor(editText);
@@ -2249,8 +2250,8 @@
 
   function updateState() {
     autoResizeComposer();
-    const hasContent = messageBox.value.trim().length > 0 || currentPhoto !== null || currentVideo !== null || currentPdf !== null || currentAudio !== null;
-    sendBtn.disabled = !hasContent;
+    const hasContent = /** @type {HTMLInputElement} */ (messageBox).value.trim().length > 0 || currentPhoto !== null || currentVideo !== null || currentPdf !== null || currentAudio !== null;
+    /** @type {HTMLInputElement} */ (sendBtn).disabled = !hasContent;
     messageBox.classList.toggle("hasVideo", currentVideo !== null);
   }
 
@@ -2324,7 +2325,7 @@
 
   function renderSearch() {
     stopAudioTrack();
-    const query = searchField.value.trim().toLowerCase();
+    const query = /** @type {HTMLInputElement} */ (searchField).value.trim().toLowerCase();
     searchList.innerHTML = "";
     if (!query && !searchOnlyEdited) return;
     const hits = loadEntries().map((entry, index) => ({ e: entry, i: index })).filter(({ e: entry }) => {
@@ -2399,7 +2400,7 @@
         const mailWarn = mailWarningFor(shown);
         if (mailWarn) div.appendChild(mailWarn);
       }
-      div.appendChild(postToolsFooter(head.toolsRow, entry, index));
+      div.appendChild(postToolsFooter(/** @type {any} */ (head).toolsRow, entry, index));
       if (entry.emojis && entry.emojis.length) {
         const em = document.createElement("div");
         em.className = "emojis";
@@ -2412,7 +2413,7 @@
   }
 
   searchBtn.addEventListener("click", () => {
-    searchField.value = "";
+    /** @type {HTMLInputElement} */ (searchField).value = "";
     searchList.innerHTML = "";
     searchOverlay.hidden = false;
     // Firefox on iPhone can leave a newly shown full-screen layer unpainted (black) until the next touch.
@@ -2755,7 +2756,7 @@
       return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(28, 40), additionalData: header, tagLength: 128 }, key, bytes.subarray(BACKUP_HEADER)));
     } catch {
       const err = new Error(t("wrongPassword"));
-      err.wrongPassword = true;
+      /** @type {any} */ (err).wrongPassword = true;
       throw err;
     }
   }
@@ -2779,25 +2780,25 @@
     document.getElementById("dialogText").textContent = cfg.text;
     document.getElementById("dialogCheckLabel").textContent = cfg.checkLabel || "";
     checkRow.hidden = !cfg.checkLabel;
-    check.checked = !!cfg.checkDefault;
+    /** @type {HTMLInputElement} */ (check).checked = !!cfg.checkDefault;
     ok.textContent = cfg.okLabel;
     cancel.textContent = t("cancel");
     cancel.hidden = !cfg.cancel;
     // A message has no password fields: OK returns a plain result, Cancel (when shown) returns null
-    const encrypting = () => (cfg.message ? false : cfg.checkLabel ? check.checked : true);
+    const encrypting = () => (cfg.message ? false : cfg.checkLabel ? /** @type {HTMLInputElement} */ (check).checked : true);
     // Without the box ticked there is no password: the fields are cleared and disabled
     const sync = () => {
       const on = encrypting();
-      pass.disabled = !on;
-      pass2.disabled = !on;
+      /** @type {HTMLInputElement} */ (pass).disabled = !on;
+      /** @type {HTMLInputElement} */ (pass2).disabled = !on;
       passWrap.hidden = !on;
       pass2Wrap.hidden = !on || !cfg.passTwice;
-      if (!on) { pass.value = ""; pass2.value = ""; }
+      if (!on) { /** @type {HTMLInputElement} */ (pass).value = ""; /** @type {HTMLInputElement} */ (pass2).value = ""; }
       note.textContent = cfg.checkLabel ? (on ? cfg.noteOn : cfg.noteOff) : "";
       error.textContent = "";
     };
     // Passwords are always hidden when the dialog opens
-    const hideAll = () => eyes.forEach(([eye, field]) => { field.type = "password"; eye.setAttribute("aria-pressed", "false"); eye.setAttribute("aria-label", eye === eyes[0][0] ? t("showPassword") : t("showRepeated")); });
+    const hideAll = () => eyes.forEach(([eye, field]) => { /** @type {HTMLInputElement} */ (field).type = "password"; eye.setAttribute("aria-pressed", "false"); eye.setAttribute("aria-label", eye === eyes[0][0] ? t("showPassword") : t("showRepeated")); });
     hideAll();
     sync();
     error.textContent = cfg.error || "";
@@ -2805,16 +2806,16 @@
       const onCheck = () => sync();
       const onEye = (ev) => {
         const [eye, field] = eyes.find(([btn]) => btn === ev.currentTarget);
-        const shown = field.type === "password";
-        field.type = shown ? "text" : "password";
+        const shown = /** @type {HTMLInputElement} */ (field).type === "password";
+        /** @type {HTMLInputElement} */ (field).type = shown ? "text" : "password";
         eye.setAttribute("aria-pressed", shown ? "true" : "false");
         eye.setAttribute("aria-label", (eye === eyes[0][0] ? t(shown ? "hidePassword" : "showPassword") : t(shown ? "hideRepeated" : "showRepeated")));
       };
       const onOk = () => {
         if (!encrypting()) return finish({ password: "", encrypt: false });
-        if (pass.value.length < cfg.minLength) { error.textContent = cfg.tooShort; return; }
-        if (cfg.passTwice && pass.value !== pass2.value) { error.textContent = t("passwordsDoNotMatch"); return; }
-        finish({ password: pass.value, encrypt: true });
+        if (/** @type {HTMLInputElement} */ (pass).value.length < cfg.minLength) { error.textContent = cfg.tooShort; return; }
+        if (cfg.passTwice && /** @type {HTMLInputElement} */ (pass).value !== /** @type {HTMLInputElement} */ (pass2).value) { error.textContent = t("passwordsDoNotMatch"); return; }
+        finish({ password: /** @type {HTMLInputElement} */ (pass).value, encrypt: true });
       };
       const onCancel = () => finish(null);
       const onKey = (ev) => {
@@ -2828,8 +2829,8 @@
         ok.removeEventListener("click", onOk);
         cancel.removeEventListener("click", onCancel);
         wrap.removeEventListener("keydown", onKey);
-        pass.value = "";
-        pass2.value = "";
+        /** @type {HTMLInputElement} */ (pass).value = "";
+        /** @type {HTMLInputElement} */ (pass2).value = "";
         hideAll();
         resolve(result);
       };
@@ -3098,8 +3099,8 @@
     backupInput.click();
   });
   backupInput.addEventListener("change", () => {
-    const file = backupInput.files && backupInput.files[0];
-    backupInput.value = "";
+    const file = /** @type {HTMLInputElement} */ (backupInput).files && /** @type {HTMLInputElement} */ (backupInput).files[0];
+    /** @type {HTMLInputElement} */ (backupInput).value = "";
     if (file) restoreBackup(file);
   });
 
@@ -3232,7 +3233,7 @@
         items.forEach((it) => {
           if (!it.isIntersecting) return;
           obs.unobserve(it.target);
-          it.target.__run();
+          /** @type {any} */ (it.target).__run();
         });
       }, { root: scriptsList, rootMargin: "200px" })
     : null;
@@ -3273,7 +3274,7 @@
     box.className = "scriptThumb";
     box.setAttribute("aria-hidden", "true");
     const kind = String(value.mime || "").startsWith("video/") ? t("kindVideo") : String(value.mime || "").startsWith("image/") ? t("kindPicture") : String(value.mime || "").startsWith("audio/") ? t("music") : "PDF";
-    box.__run = () => {
+    /** @type {any} */ (box).__run = () => {
       thumbOf(value).then((url) => {
         const img = document.createElement("img");
         img.alt = "";
@@ -3282,7 +3283,7 @@
       }).catch(() => { box.textContent = kind; });
     };
     if (scriptThumbObserver) scriptThumbObserver.observe(box);
-    else box.__run();
+    else /** @type {any} */ (box).__run();
     return box;
   }
   // The first words of a file for the list: markup marks are left out; a media file shows its kind
@@ -3486,8 +3487,8 @@
   const txtInput = document.getElementById("txtInput");
   document.getElementById("scriptsUpload").addEventListener("click", () => { txtInput.click(); });
   txtInput.addEventListener("change", async () => {
-    const file = txtInput.files[0];
-    txtInput.value = "";
+    const file = /** @type {HTMLInputElement} */ (txtInput).files[0];
+    /** @type {HTMLInputElement} */ (txtInput).value = "";
     if (!file) return;
     // Messages about the upload are shown here, at the top of this page
     scriptsMsg.textContent = "";
@@ -3530,13 +3531,13 @@
     closeSettings();
   });
   plusMenu.addEventListener("click", (event) => {
-    if (event.target.closest("button")) {
+    if (/** @type {Element} */ (event.target).closest("button")) {
       plusMenu.hidden = true;
       plusBtn.setAttribute("aria-expanded", "false");
     }
   });
   document.addEventListener("click", (event) => {
-    if (!plusMenu.contains(event.target) && event.target !== plusBtn) {
+    if (!plusMenu.contains(/** @type {Node} */ (event.target)) && event.target !== plusBtn) {
       plusMenu.hidden = true;
       plusBtn.setAttribute("aria-expanded", "false");
     }
@@ -3553,9 +3554,9 @@
     const okBtn = document.getElementById("capsuleOk");
     const removeBtn = document.getElementById("capsuleRemove");
     const cancelBtn = document.getElementById("capsuleCancel");
-    const current = capsuleOf(messageBox.value);
-    date.value = (current ? current.opens : new Date(Date.now() + 86400000)).toLocaleDateString("en-CA");
-    time.value = current && current.hasTime ? current.opens.toTimeString().slice(0, 5) : "00:00";
+    const current = capsuleOf(/** @type {HTMLInputElement} */ (messageBox).value);
+    /** @type {HTMLInputElement} */ (date).value = (current ? current.opens : new Date(Date.now() + 86400000)).toLocaleDateString("en-CA");
+    /** @type {HTMLInputElement} */ (time).value = current && current.hasTime ? current.opens.toTimeString().slice(0, 5) : "00:00";
     removeBtn.hidden = !current;
     error.textContent = "";
     const finish = () => {
@@ -3565,17 +3566,17 @@
       cancelBtn.removeEventListener("click", finish);
     };
     const onOk = () => {
-      const body = visibleText(messageBox.value);
+      const body = visibleText(/** @type {HTMLInputElement} */ (messageBox).value);
       if (!body.trim()) { error.textContent = t("writeThenTime"); return; }
-      const when = new Date(date.value + "T" + (time.value || "00:00"));
-      if (!date.value || isNaN(when.getTime())) { error.textContent = t("chooseDate"); return; }
+      const when = new Date(/** @type {HTMLInputElement} */ (date).value + "T" + (/** @type {HTMLInputElement} */ (time).value || "00:00"));
+      if (!/** @type {HTMLInputElement} */ (date).value || isNaN(when.getTime())) { error.textContent = t("chooseDate"); return; }
       if (when.getTime() <= Date.now()) { error.textContent = t("chooseFuture"); return; }
-      messageBox.value = "[capsule " + date.value + (time.value ? " " + time.value : "") + "]\n" + body;
+      /** @type {HTMLInputElement} */ (messageBox).value = "[capsule " + /** @type {HTMLInputElement} */ (date).value + (/** @type {HTMLInputElement} */ (time).value ? " " + /** @type {HTMLInputElement} */ (time).value : "") + "]\n" + body;
       messageBox.dispatchEvent(new Event("input"));
       finish();
     };
     const onRemove = () => {
-      messageBox.value = visibleText(messageBox.value);
+      /** @type {HTMLInputElement} */ (messageBox).value = visibleText(/** @type {HTMLInputElement} */ (messageBox).value);
       messageBox.dispatchEvent(new Event("input"));
       finish();
     };
@@ -3659,7 +3660,7 @@
     const okBtn = document.getElementById("bookOk");
     const cancelBtn = document.getElementById("bookCancel");
     const date = new Date();
-    month.value = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+    /** @type {HTMLInputElement} */ (month).value = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
     error.textContent = "";
     wrap.hidden = false;
     const close = () => {
@@ -3668,8 +3669,8 @@
       cancelBtn.removeEventListener("click", close);
     };
     const onOk = async () => {
-      if (!month.value) { error.textContent = t("chooseMonth"); return; }
-      if (await printMonthlyBook(month.value)) close();
+      if (!/** @type {HTMLInputElement} */ (month).value) { error.textContent = t("chooseMonth"); return; }
+      if (await printMonthlyBook(/** @type {HTMLInputElement} */ (month).value)) close();
     };
     okBtn.addEventListener("click", onOk);
     cancelBtn.addEventListener("click", close);
@@ -3729,7 +3730,7 @@
     // Every code of a set has the same size: the largest code's size is used for all of them, so the pictures match
     let largest = 0;
     for (const code of codes) largest = Math.max(largest, makeQr(code).getModuleCount());
-    codes.typeNumber = (largest - 17) / 4;
+    /** @type {any} */ (codes).typeNumber = (largest - 17) / 4;
     return codes;
   }
   // A time in the form "9 min 13 sec", from a number of seconds
@@ -3826,7 +3827,7 @@
     let current = codes; // the codes on screen: the normal set, or the set of one speed test step
     let images = new Map(); // the picture of each code, made the first time it is shown
     const frameUrl = (index) => {
-      if (!images.has(index)) images.set(index, codeImage(current[index], current.typeNumber));
+      if (!images.has(index)) images.set(index, codeImage(current[index], /** @type {any} */ (current).typeNumber));
       return images.get(index);
     };
     const render = () => {
@@ -3839,7 +3840,7 @@
       // The end of a pass during a speed test moves on to the next speed
       if (index2 >= current.length && testStep >= 0) { nextStep(); return; }
       index = (index2 + current.length) % current.length;
-      img.src = frameUrl(index);
+      /** @type {HTMLVideoElement} */ (img).src = frameUrl(index);
       if (index === current.length - 1) { gifBtn.hidden = false; videoBtn.hidden = videoTypes().length === 0; } // one full pass is shown
       render();
     };
@@ -3861,7 +3862,7 @@
       testStep++;
       if (testStep >= TEST_SPEEDS.length) { endTest(true); return; }
       fps = TEST_SPEEDS[testStep];
-      fpsInput.value = fps;
+      /** @type {HTMLInputElement} */ (fpsInput).value = String(fps);
       current = buildCodes(sealed, fps);
       images = new Map();
       show(0);
@@ -3872,7 +3873,7 @@
       current = codes;
       images = new Map();
       fps = TRANSFER_START_FPS;
-      fpsInput.value = fps;
+      /** @type {HTMLInputElement} */ (fpsInput).value = String(fps);
       stop();
       testBtn.textContent = t("speedTest");
       show(0);
@@ -3897,17 +3898,17 @@
     };
     // One full pass of the normal codes as an animated GIF, at the speed chosen now
     const saveGif = async () => {
-      gifBtn.disabled = true;
+      /** @type {HTMLInputElement} */ (gifBtn).disabled = true;
       gifBtn.textContent = t("preparingGif");
       try {
         await loadQrLibs();
-        const size = (makeQr(codes[0], codes.typeNumber).getModuleCount() + 8) * TRANSFER_GIF_SCALE;
-        const blob = await encodeGif(size, size, codes.length, Math.max(2, Math.round(100 / fps)), (index) => codePixels(makeQr(codes[index], codes.typeNumber), TRANSFER_GIF_SCALE, size));
+        const size = (makeQr(codes[0], /** @type {any} */ (codes).typeNumber).getModuleCount() + 8) * TRANSFER_GIF_SCALE;
+        const blob = await encodeGif(size, size, codes.length, Math.max(2, Math.round(100 / fps)), (index) => codePixels(makeQr(codes[index], /** @type {any} */ (codes).typeNumber), TRANSFER_GIF_SCALE, size));
         saveFile(blob, "wired-" + sealed.session + ".gif");
       } catch (err) {
         await showNotice("failure", t("couldNotMakeGif") + (err && err.message ? err.message : err));
       } finally {
-        gifBtn.disabled = false;
+        /** @type {HTMLInputElement} */ (gifBtn).disabled = false;
         gifBtn.textContent = t("downloadGif");
       }
     };
@@ -3924,11 +3925,11 @@
         await showNotice("error", t("videoUnsupported"));
         return;
       }
-      videoBtn.disabled = true;
+      /** @type {HTMLInputElement} */ (videoBtn).disabled = true;
       videoBtn.textContent = t("preparingVideo");
       try {
         await loadQrLibs();
-        const size = (makeQr(codes[0], codes.typeNumber).getModuleCount() + 8) * TRANSFER_VIDEO_SCALE;
+        const size = (makeQr(codes[0], /** @type {any} */ (codes).typeNumber).getModuleCount() + 8) * TRANSFER_VIDEO_SCALE;
         const canvas = document.createElement("canvas");
         canvas.width = size;
         canvas.height = size;
@@ -3954,7 +3955,7 @@
         for (let index = 0; index < codes.length; index++) {
           // Each code is drawn at its own time, so every code stays on screen for one frame time
           await new Promise((resolve) => setTimeout(resolve, Math.max(0, t0 + index * interval - performance.now())));
-          const px = codePixels(makeQr(codes[index], codes.typeNumber), TRANSFER_VIDEO_SCALE, size);
+          const px = codePixels(makeQr(codes[index], /** @type {any} */ (codes).typeNumber), TRANSFER_VIDEO_SCALE, size);
           const date = pixels.data;
           for (let part = 0; part < px.length; part++) {
             const value = px[part] ? 0 : 255;
@@ -3973,7 +3974,7 @@
       } catch (err) {
         await showNotice("failure", t("couldNotMakeVideo") + (err && err.message ? err.message : err));
       } finally {
-        videoBtn.disabled = false;
+        /** @type {HTMLInputElement} */ (videoBtn).disabled = false;
         videoBtn.textContent = t("downloadVideo");
       }
     };
@@ -3995,8 +3996,8 @@
     testBtn.onclick = () => (testStep >= 0 ? endTest(false) : startTest());
     fpsInput.oninput = () => {
       // The speed is set by the test while it runs
-      if (testStep >= 0) { fpsInput.value = fps; return; }
-      fps = Number(fpsInput.value);
+      if (testStep >= 0) { /** @type {HTMLInputElement} */ (fpsInput).value = String(fps); return; }
+      fps = Number(/** @type {HTMLInputElement} */ (fpsInput).value);
       render();
       if (timer) start();
     };
@@ -4007,9 +4008,9 @@
     gifBtn.hidden = true;
     videoBtn.hidden = true;
     testInfo.hidden = true;
-    fpsInput.min = TRANSFER_MIN_FPS;
-    fpsInput.max = TRANSFER_MAX_FPS;
-    fpsInput.value = TRANSFER_START_FPS;
+    /** @type {HTMLInputElement} */ (fpsInput).min = String(TRANSFER_MIN_FPS);
+    /** @type {HTMLInputElement} */ (fpsInput).max = String(TRANSFER_MAX_FPS);
+    /** @type {HTMLInputElement} */ (fpsInput).value = String(TRANSFER_START_FPS);
     show(0);
     start();
   }
@@ -4065,7 +4066,7 @@
     const stop = () => {
       running = false;
       stream.getTracks().forEach((track) => track.stop());
-      video.srcObject = null;
+      /** @type {HTMLVideoElement} */ (video).srcObject = null;
       view.hidden = true;
     };
     document.getElementById("receiveClose").onclick = stop;
@@ -4152,22 +4153,22 @@
       const eta = parts.size >= 3 && parts.size < count ? " " + t("aboutLeft").replace("{t}", durationText((count - parts.size) * elapsed / parts.size)) : "";
       status.textContent = t("receivedText").replace("{k}", String(parts.size)).replace("{n}", String(count)) + eta;
       // With "only measure" checked, the backup is not restored, and the view stays open
-      if (parts.size === count && !document.getElementById("receiveMeasure").checked) finish();
+      if (parts.size === count && !/** @type {HTMLInputElement} */ (document.getElementById("receiveMeasure")).checked) finish();
     };
     document.getElementById("receivePasses").replaceChildren();
     document.getElementById("receiveLive").textContent = "";
     view.hidden = false;
     status.textContent = t("lookingForCodes");
-    video.srcObject = stream;
-    try { await video.play(); } catch { /* the preview may start when the page is touched */ }
+    /** @type {HTMLVideoElement} */ (video).srcObject = stream;
+    try { await /** @type {HTMLVideoElement} */ (video).play(); } catch { /* the preview may start when the page is touched */ }
     const scan = () => {
       if (!running) return;
-      if (video.readyState >= 2 && video.videoWidth) {
+      if (/** @type {HTMLVideoElement} */ (video).readyState >= 2 && /** @type {HTMLVideoElement} */ (video).videoWidth) {
         // At most 640 px wide: enough to read a code, and much less work per frame
-        const key = Math.min(1, 640 / video.videoWidth);
-        canvas.width = Math.round(video.videoWidth * key);
-        canvas.height = Math.round(video.videoHeight * key);
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const key = Math.min(1, 640 / /** @type {HTMLVideoElement} */ (video).videoWidth);
+        canvas.width = Math.round(/** @type {HTMLVideoElement} */ (video).videoWidth * key);
+        canvas.height = Math.round(/** @type {HTMLVideoElement} */ (video).videoHeight * key);
+        ctx.drawImage(/** @type {HTMLVideoElement} */ (video), 0, 0, canvas.width, canvas.height);
         const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const code = jsQR(frame.data, frame.width, frame.height);
         if (code && code.binaryData) handle(code.binaryData);
@@ -4184,12 +4185,12 @@
   // Choosing an item leaves the settings page; the item opens its own page or dialog
   settingsView.addEventListener("click", (event) => {
     // The language row stays open so the menu can be used
-    if (event.target.closest(".langRow")) return;
+    if (/** @type {Element} */ (event.target).closest(".langRow")) return;
     // The download opens in a new tab, so the settings page stays open
-    if (event.target.closest("a[download]")) return;
+    if (/** @type {Element} */ (event.target).closest("a[download]")) return;
     // A link to another page of Wired: Settings stays open, so the back button returns to it
-    if (event.target.closest("a[href$='.html']")) return;
-    if (event.target.closest(".scriptGroup")) { settingsView.hidden = true; syncSettingsState(); }
+    if (/** @type {Element} */ (event.target).closest("a[href$='.html']")) return;
+    if (/** @type {Element} */ (event.target).closest(".scriptGroup")) { settingsView.hidden = true; syncSettingsState(); }
   });
   document.getElementById("receiveDeviceBtn").addEventListener("click", openReceiveDevice);
 
@@ -4198,8 +4199,8 @@
   const soundInput = document.getElementById("soundInput");
   soundBtn.addEventListener("click", () => soundInput.click());
   soundInput.addEventListener("change", async () => {
-    const file = soundInput.files && soundInput.files[0];
-    soundInput.value = "";
+    const file = /** @type {HTMLInputElement} */ (soundInput).files && /** @type {HTMLInputElement} */ (soundInput).files[0];
+    /** @type {HTMLInputElement} */ (soundInput).value = "";
     if (!file) return;
     if (currentPhoto || currentVideo || currentPdf || currentAudio) {
       setNotice(errorMsg, "error", t("onlyOneAttachment"));
@@ -4209,9 +4210,9 @@
   });
 
   fileInput.addEventListener("change", async () => {
-    const file = fileInput.files && fileInput.files[0];
+    const file = /** @type {HTMLInputElement} */ (fileInput).files && /** @type {HTMLInputElement} */ (fileInput).files[0];
     if (!file) return;
-    fileInput.value = "";
+    /** @type {HTMLInputElement} */ (fileInput).value = "";
 
     // Only one attachment per post: a picture or a video
     if (currentPhoto || currentVideo || currentPdf || currentAudio) {
@@ -4258,12 +4259,12 @@
         }
         currentVideo = dataUrl;
         currentVideoThumb = thumb;
-        previewVideo.src = videoSrc(dataUrl);
-        if (thumb) previewVideo.poster = thumb;
+        /** @type {HTMLVideoElement} */ (previewVideo).src = videoSrc(dataUrl);
+        if (thumb) /** @type {HTMLVideoElement} */ (previewVideo).poster = thumb;
         else {
           // No picture was made on upload: the first frame is made for the preview
           previewVideo.removeAttribute("poster");
-          posterFor(dataUrl).catch(() => videoPlaceholder()).then((poster) => { if (currentVideo === dataUrl) previewVideo.poster = poster; }).catch(() => { /* the player shows its own */ });
+          posterFor(dataUrl).catch(() => videoPlaceholder()).then((poster) => { if (currentVideo === dataUrl) /** @type {HTMLVideoElement} */ (previewVideo).poster = poster; }).catch(() => { /* the player shows its own */ });
         }
         previewVideoBox.style.display = "block";
         errorMsg.textContent = "";
@@ -4275,7 +4276,7 @@
     } else {
       try {
         currentPhoto = await shrinkPhoto(file);
-        previewImage.src = currentPhoto;
+        /** @type {HTMLVideoElement} */ (previewImage).src = currentPhoto;
         preview.style.display = "block";
         errorMsg.textContent = "";
       } catch {
@@ -4312,7 +4313,7 @@
   removePhotoBtn.addEventListener("click", () => {
     currentPhoto = null;
     preview.style.display = "none";
-    previewImage.src = "";
+    /** @type {HTMLVideoElement} */ (previewImage).src = "";
     updateState();
   });
 
@@ -4322,7 +4323,7 @@
 
   // Saves the text box as a new post (the post button). An edited post is saved from the editor.
   function saveText() {
-    const text = messageBox.value.trim();
+    const text = /** @type {HTMLInputElement} */ (messageBox).value.trim();
     if (!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) return false;
 
 
@@ -4359,12 +4360,12 @@
 
   // What the composer and the editor hold, so a failed save can put it back
   function composerDraft() {
-    return { text: messageBox.value, editIndex: editIndex, photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName, audio: currentAudio, audioMeta: currentAudioMeta };
+    return { text: /** @type {HTMLInputElement} */ (messageBox).value, editIndex: editIndex, photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName, audio: currentAudio, audioMeta: currentAudioMeta };
   }
   // Puts a draft back after a failed save; an edited post goes back into the editor
   function restoreDraft(date) {
     editIndex = date.editIndex;
-    messageBox.value = date.text;
+    /** @type {HTMLInputElement} */ (messageBox).value = date.text;
     currentPhoto = date.photo;
     currentVideo = date.video;
     currentVideoThumb = date.videoThumb;
@@ -4372,24 +4373,24 @@
     currentPdfName = date.pdfName;
     currentAudio = date.audio;
     currentAudioMeta = date.audioMeta;
-    if (currentVideoThumb) previewVideo.poster = currentVideoThumb;
+    if (currentVideoThumb) /** @type {HTMLVideoElement} */ (previewVideo).poster = currentVideoThumb;
     else previewVideo.removeAttribute("poster");
     previewPdfName.textContent = currentPdfName;
     previewPdfBox.style.display = currentPdf ? "block" : "none";
     showAudioPreview(currentAudioMeta);
     if (currentVideo) {
-      previewVideo.src = videoSrc(currentVideo);
+      /** @type {HTMLVideoElement} */ (previewVideo).src = videoSrc(currentVideo);
       previewVideoBox.style.display = "block";
     } else {
       previewVideoBox.style.display = "none";
       previewVideo.removeAttribute("src");
     }
     if (currentPhoto) {
-      previewImage.src = currentPhoto;
+      /** @type {HTMLVideoElement} */ (previewImage).src = currentPhoto;
       preview.style.display = "block";
     } else {
       preview.style.display = "none";
-      previewImage.src = "";
+      /** @type {HTMLVideoElement} */ (previewImage).src = "";
     }
     updateState();
     if (editIndex !== null) openEditor(date.text);
@@ -4398,7 +4399,7 @@
   // Empties the text box and the attachments and leaves the edit mode
   function clearComposer() {
     editIndex = null;
-    messageBox.value = "";
+    /** @type {HTMLInputElement} */ (messageBox).value = "";
     currentPhoto = null;
     currentVideo = null;
     currentVideoThumb = null;
@@ -4411,7 +4412,7 @@
     currentAudioMeta = null;
     showAudioPreview(null);
     preview.style.display = "none";
-    previewImage.src = "";
+    /** @type {HTMLVideoElement} */ (previewImage).src = "";
     previewVideoBox.style.display = "none";
     previewVideo.removeAttribute("src");
     updateState();
