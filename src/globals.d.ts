@@ -45,3 +45,10 @@ declare const SUN_ICON: string;
 declare const MOON_ICON: string;
 declare const ICON_PREV: string;
 declare const ICON_NEXT: string;
+
+/** Values the scripts put on window. */
+interface Window {
+  wiredLang: string;
+  t: (key: string) => string;
+  LainDB: typeof LainDB;
+}

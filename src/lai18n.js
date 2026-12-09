@@ -1247,10 +1247,10 @@
     // The page names come from fixed tables, so nothing read from storage is written into a link
     const DOC_PAGE = { es: "doc.es.html", fr: "doc.fr.html", de: "doc.de.html", pt: "doc.pt.html", nl: "doc.nl.html" };
     const FAQ_PAGE = { es: "faq.es.html", fr: "faq.fr.html", de: "faq.de.html", pt: "faq.pt.html", nl: "faq.nl.html" };
-    document.querySelectorAll('a[href="doc.html"]').forEach((a) => { a.href = DOC_PAGE[lang] || "doc.html"; });
-    document.querySelectorAll('a[href="faq.html"]').forEach((a) => { a.href = FAQ_PAGE[lang] || "faq.html"; });
+    document.querySelectorAll('a[href="doc.html"]').forEach((a) => { /** @type {HTMLAnchorElement} */ (a).href = DOC_PAGE[lang] || "doc.html"; });
+    document.querySelectorAll('a[href="faq.html"]').forEach((a) => { /** @type {HTMLAnchorElement} */ (a).href = FAQ_PAGE[lang] || "faq.html"; });
   }
-  const select = document.getElementById("langSelect");
+  const select = /** @type {HTMLSelectElement | null} */ (document.getElementById("langSelect"));
   if (select) {
     Object.keys(LANGS).forEach((code) => { const o = document.createElement("option"); o.value = code; o.textContent = LANGS[code]; select.appendChild(o); });
     select.value = lang;
