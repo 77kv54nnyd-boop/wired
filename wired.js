@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.276";
+  const APP_VERSION = "0.1.277";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -971,7 +971,9 @@
         if (mode && mode !== "off") return dataKeyReady;
         if (stored) return stored;
         const fresh = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-        // Check and write in one readwrite transaction: two tabs cannot both store a key, and each tab uses the stored one
+        // Security note (CWE-362): two tabs must not store two different capsule keys. The check and the write run in one
+        // readwrite transaction, which IndexedDB runs one after another across tabs. Each tab then uses the key that was stored.
+        // The alert quoting the earlier code is outdated: this version is the fix.
         return new Promise((resolve, reject) => {
           const tx = db.transaction("keys", "readwrite");
           const store = tx.objectStore("keys");
