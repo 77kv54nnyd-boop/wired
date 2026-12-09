@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.277";
+  const APP_VERSION = "0.1.278";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3005,6 +3005,8 @@
       }
       // Files: a file already in LainDB is kept, not overwritten
       let restoredFiles = 0;
+      // Security note (CWE-312): the text of a restored post, time capsules included, is sealed with the same key as the
+      // posts before it is written, so no plaintext copy is left in the scripts store. The alert quoting the older line is outdated.
       for (const [file, text] of textFiles) {
         await LainDB.put(file, await sealStored(text), "scripts");
         restoredFiles += 1;
