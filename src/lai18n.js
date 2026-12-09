@@ -1208,8 +1208,11 @@
   });
   if (lang !== "en") {
     // Docs and FAQ open the page in the chosen language, when it exists
-    document.querySelectorAll('a[href="doc.html"]').forEach((a) => { a.href = "doc." + lang + ".html"; });
-    document.querySelectorAll('a[href="faq.html"]').forEach((a) => { a.href = "faq." + lang + ".html"; });
+    // The page names come from fixed tables, so nothing read from storage is written into a link
+    const DOC_PAGE = { es: "doc.es.html", fr: "doc.fr.html", de: "doc.de.html", pt: "doc.pt.html", nl: "doc.nl.html" };
+    const FAQ_PAGE = { es: "faq.es.html", fr: "faq.fr.html", de: "faq.de.html", pt: "faq.pt.html", nl: "faq.nl.html" };
+    document.querySelectorAll('a[href="doc.html"]').forEach((a) => { a.href = DOC_PAGE[lang] || "doc.html"; });
+    document.querySelectorAll('a[href="faq.html"]').forEach((a) => { a.href = FAQ_PAGE[lang] || "faq.html"; });
   }
   const select = document.getElementById("langSelect");
   if (select) {
