@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.284";
+  const APP_VERSION = "0.1.285";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -4006,6 +4006,25 @@
     start();
   }
   // Reads the codes with the camera. When all of them are here, the backup is restored like a backup file.
+  // Joins the received parts of a transfer, in index order, into one byte array
+  function joinCodeParts(parts) {
+    const pieces = [...parts.keys()].sort((a, b) => a - b).map((i) => parts.get(i));
+    const bytes = new Uint8Array(pieces.reduce((n, p) => n + p.length, 0));
+    let at = 0;
+    for (const p of pieces) { bytes.set(p, at); at += p.length; }
+    return bytes;
+  }
+  // Reads the text header of a code: WIRED2|session|index|count| or WIRED3|session|index|count|fps|.
+  // Returns null when the code is not a transfer code.
+  function parseCodeHeader(frame) {
+    const head = new TextDecoder().decode(frame.subarray(0, 48));
+    const m2 = /^WIRED2\|([a-z0-9]{6})\|(\d+)\|(\d+)\|/.exec(head);
+    const m3 = /^WIRED3\|([a-z0-9]{6})\|(\d+)\|(\d+)\|(\d+)\|/.exec(head);
+    const m = m2 || m3;
+    if (!m) return null;
+    return { header: m[0], session: m[1], index: +m[2], total: +m[3], fps: m3 ? +m[4] : null };
+  }
+
   async function openReceiveDevice() {
     closeSettings();
     const view = document.getElementById("receiveView");
@@ -4046,20 +4065,15 @@
       stop();
       let bytes;
       try {
-        const pieces = [...parts.keys()].sort((a, b) => a - b).map((i) => parts.get(i));
-        bytes = new Uint8Array(pieces.reduce((n, p) => n + p.length, 0));
-        let at = 0;
-        for (const p of pieces) { bytes.set(p, at); at += p.length; }
+        bytes = joinCodeParts(parts);
       } catch {
         await showNotice("error", t("codesNotRead"));
         return;
       }
-      // Security note (CWE-345): the sender always encrypts a transfer, and the restore would also accept a plain ZIP.
-      // A code that is not encrypted is refused here, before the restore, so no post or file is imported without the password.
-      // A plain backup file can still be restored from the file picker, because the user chooses that file.
       // Security (CWE-345): the camera path only restores data that starts with the encryption header. A plain ZIP
-      // in a code is refused here, so nothing is imported without the password prompt. Real transfers are always
-      // encrypted by the sender. False positive for the current code, which checks the header first.
+      // in a code is refused here, so nothing is imported without the password prompt. The sender always encrypts a
+      // transfer. A plain backup file can still be restored from the file picker, because the user chooses that file.
+      // False positive for the current code, which checks the header first.
       if (!isEncryptedBackup(bytes)) { await showNotice("error", t("transferNotEncrypted")); return; }
       await restoreBackup(new File([bytes], "transfer.enc", { type: "application/octet-stream" }));
     };
@@ -4109,19 +4123,14 @@
     };
     const handle = (raw) => {
       const frame = Uint8Array.from(raw);
-      const head = new TextDecoder().decode(frame.subarray(0, 48));
-      const m2 = /^WIRED2\|([a-z0-9]{6})\|(\d+)\|(\d+)\|/.exec(head);
-      const m3 = /^WIRED3\|([a-z0-9]{6})\|(\d+)\|(\d+)\|(\d+)\|/.exec(head);
-      const m = m2 || m3;
-      if (!m) return;
-      const fps = m3 ? +m[4] : null;
-      const index = +m[2];
-      const total = +m[3];
+      const h = parseCodeHeader(frame);
+      if (!h) return;
+      const { fps, index, total } = h;
       // The first set of codes read is kept; another set on screen is ignored until the view is closed and opened again
       if (session === null) {
-        session = m[1];
+        session = h.session;
         count = total;
-      } else if (m[1] !== session) {
+      } else if (h.session !== session) {
         status.textContent = t("anotherSet");
         return;
       }
@@ -4129,7 +4138,7 @@
       note(index, fps);
       showLive();
       if (parts.has(index)) return;
-      parts.set(index, Uint8Array.from(frame.subarray(m[0].length)));
+      parts.set(index, Uint8Array.from(frame.subarray(h.header.length)));
       if (parts.size === 1) startedAt = Date.now();
       const elapsed = (Date.now() - startedAt) / 1000;
       const eta = parts.size >= 3 && parts.size < count ? " " + t("aboutLeft").replace("{t}", durationText((count - parts.size) * elapsed / parts.size)) : "";
