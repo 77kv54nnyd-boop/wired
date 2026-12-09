@@ -310,7 +310,7 @@
 
   async function render() {
     document.getElementById("statsTitle").textContent = S("title");
-    document.getElementById("statsBack").textContent = S("back");
+    document.getElementById("statsBack").onclick = () => { location.href = "wired.html"; };
     const records = await readRecords();
     const tiles = document.getElementById("statsTiles");
     const body = document.getElementById("statsBody");
