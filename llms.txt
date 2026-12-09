@@ -1,6 +1,6 @@
 # Wired
 
-> Wired is a small, offline micro-posting web app. It runs as one web page with no server and no account. Posts are saved only in the browser on the device.
+> Wired is a small micro-posting web app that runs in your browser. It runs as one web page with no server and no account. Posts are saved only in the browser on the device.
 
 ## Pages
 

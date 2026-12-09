@@ -6,9 +6,9 @@
 
 # Wired
 
-Wired is a small, offline micro-posting app. It runs as a single web page, `wired.html`, with no server, no account and no internet connection needed. Posts are saved only in the browser on your device.
+Wired is a small micro-posting app. It runs as a single web page, `wired.html`, with no server and no account. The page is hosted on GitHub Pages, so it needs an internet connection to load. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.270**
+Current version: **Layer:01 0.1.271**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -81,7 +81,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 
 ## Technical notes
 
-- Everything runs offline in the browser. There are no external scripts. The stylesheet is `lain.css` and the database code is `lain.js`, both next to the pages.
+- Everything runs in the browser. There are no external scripts. The stylesheet is `lain.css` and the database code is `lain.js`, both next to the pages.
 - Photos are shrunk to a maximum of 900 px before saving. Videos are limited to 1.5 MB, music files to 8 MB and PDFs to 1 MB, because browser storage is limited. Media is stored as Blobs in LainDB, and each post keeps only a reference to each file.
 - Saved posts are never overwritten if they cannot be read. The app shows an error instead.
 - A failed save puts the list, the composer text and the attachment back as they were, and shows an error.
