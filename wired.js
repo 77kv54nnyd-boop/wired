@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.286";
+  const APP_VERSION = "0.1.287";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3794,23 +3794,28 @@
     return qrLibsReady;
   }
   // collect (optional): returns the files to send as [path, bytes] pairs. Without it, the whole backup is sent.
+  // Seals the chosen files (or every file of the backup) and makes their codes. Returns null after showing why it failed.
+  async function makeTransferCodes(password, pick) {
+    try {
+      await loadQrLibs();
+      const files = pick ? await pick() : (await backupFiles()).files;
+      if (files.length === 0) { await showNotice("error", t("noFilesBackup")); return null; }
+      const sealed = await sealBackup(password, files);
+      return { sealed, codes: buildCodes(sealed, null) };
+    } catch (err) {
+      await showNotice("failure", t("couldNotMakeCodes") + (err && err.message ? err.message : err));
+      return null;
+    }
+  }
+
   async function openSendDevice(collect) {
     const pick = typeof collect === "function" ? collect : null;
     closeSettings();
     const choice = await askDialog({ title: t("sendToDevice"), text: t("sendText"), checkLabel: null, passTwice: true, okLabel: t("showCodes"), minLength: 12, tooShort: t("useAtLeast12") });
     if (!choice) return;
-    let sealed;
-    let codes;
-    try {
-      await loadQrLibs();
-      const files = pick ? await pick() : (await backupFiles()).files;
-      if (files.length === 0) { await showNotice("error", t("noFilesBackup")); return; }
-      sealed = await sealBackup(choice.password, files);
-      codes = buildCodes(sealed, null);
-    } catch (err) {
-      await showNotice("failure", t("couldNotMakeCodes") + (err && err.message ? err.message : err));
-      return;
-    }
+    const made = await makeTransferCodes(choice.password, pick);
+    if (!made) return;
+    const { sealed, codes } = made;
     if (codes.length > 400 && !(await showNotice("confirm", t("confirmTransfer").replace("{n}", codes.length).replace("{t}", durationText(codes.length / TRANSFER_START_FPS))))) return;
     scriptsOverlay.hidden = true; // the Files list is above the transfer screen, so it closes first
     const view = document.getElementById("transferView");
