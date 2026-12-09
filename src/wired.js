@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.282";
+  const APP_VERSION = "0.1.283";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1906,6 +1906,9 @@
   function renderLainScript(parent, source) {
     const lines = source.split("\n");
     // The line of the next "}}" after each line (-1 when there is none), found in one pass, so many "{{" lines cost little
+    // Security (CWE-407): the old code searched the rest of the text for every "{{" line, which is quadratic
+    // with many such lines and no "}}". Now the closing lines are found in one backward pass, so the cost is linear.
+    // False positive for the current code, which no longer scans per line.
     const nextClose = new Array(lines.length);
     let closeAt = -1;
     for (let j = lines.length - 1; j >= 0; j--) {
