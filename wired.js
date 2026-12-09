@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.299";
+  const APP_VERSION = "0.1.300";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3476,10 +3476,13 @@
     scriptsOverlay.hidden = false;
   }
   document.getElementById("scriptsBtn").addEventListener("click", openScripts);
-  // The back button leaves a subpage for the index, and closes the index
+  // The back button leaves a subpage for the index. From the index it returns to the settings page, where Files was opened.
   document.getElementById("scriptsClose").addEventListener("click", () => {
     if (scriptsGroup !== null) { scriptsGroup = null; scriptsMsg.textContent = ""; fillScripts(); return; }
     scriptsOverlay.hidden = true;
+    settingsView.hidden = false;
+    syncSettingsState();
+    navBtn.setAttribute("aria-expanded", "true");
   });
 
   // Upload: a .txt file is saved as a LainFile in LainDB; its text is kept as it is
