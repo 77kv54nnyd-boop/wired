@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.285";
+  const APP_VERSION = "0.1.286";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2974,25 +2974,53 @@
       fr.readAsDataURL(new Blob([bytes], { type: mime }));
     });
   }
+  // Asks for the password of an encrypted backup until it is right. Returns the decrypted bytes, or null when cancelled.
+  async function askPasswordAndDecrypt(bytes) {
+    // A damaged header is reported before the password is asked for
+    const iterations = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(8, false);
+    if (iterations < BACKUP_MIN_ITERATIONS || iterations > BACKUP_MAX_ITERATIONS) throw new Error(t("backupDamaged"));
+    let error = "";
+    for (;;) {
+      const choice = await askDialog({ title: t("encryptedBackupTitle"), text: t("enterPasswordRestore"), checkLabel: null, passTwice: false, okLabel: t("restore"), minLength: 1, tooShort: t("enterPassword"), error: error });
+      if (!choice) return null;
+      try {
+        return await decryptBackup(bytes, choice.password);
+      } catch (err) {
+        if (!err.wrongPassword) throw err;
+        error = err.message;
+      }
+    }
+  }
+  // Builds the posts that have a picture, video, sound or PDF, in id order
+  async function buildMixedPosts(mixed) {
+    const list = [];
+    for (const id of [...mixed.keys()].sort()) {
+      const item = mixed.get(id);
+      const e = { time: now(), text: await openText(item.text), emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "" };
+      const m = item.media;
+      if (m.picture) e.photo = await bytesToDataUrl(m.picture.bytes, backupMime(m.picture.name));
+      if (m.video) e.video = await bytesToDataUrl(m.video.bytes, backupMime(m.video.name));
+      if (m.sound) { e.audio = await bytesToDataUrl(m.sound.bytes, backupMime(m.sound.name)); e.audioName = m.sound.name; }
+      if (m.pdf) { e.pdf = await bytesToDataUrl(m.pdf.bytes, "application/pdf"); e.pdfName = "PDF from backup"; }
+      list.push(e);
+    }
+    return list;
+  }
+  // The one-line summary of a restore: the posts, the files and the skipped items
+  function restoreSummaryText(posts, files, skipped) {
+    const parts = [];
+    parts.push(t(posts === 1 ? "restoredPostOne" : "restoredPostMany").replace("{n}", posts));
+    parts.push(t(files === 1 ? "restoredFileOne" : "restoredFileMany").replace("{n}", files));
+    if (skipped) parts.push(t(skipped === 1 ? "skippedOne" : "skippedMany").replace("{n}", skipped));
+    return parts.join(", ") + ".";
+  }
+
   async function restoreBackup(file) {
     try {
       let bytes = new Uint8Array(await file.arrayBuffer());
       if (isEncryptedBackup(bytes)) {
-        // A damaged header is reported before the password is asked for
-        const iterations = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(8, false);
-        if (iterations < BACKUP_MIN_ITERATIONS || iterations > BACKUP_MAX_ITERATIONS) throw new Error(t("backupDamaged"));
-        let error = "";
-        for (;;) {
-          const choice = await askDialog({ title: t("encryptedBackupTitle"), text: t("enterPasswordRestore"), checkLabel: null, passTwice: false, okLabel: t("restore"), minLength: 1, tooShort: t("enterPassword"), error: error });
-          if (!choice) return;
-          try {
-            bytes = await decryptBackup(bytes, choice.password);
-            break;
-          } catch (err) {
-            if (!err.wrongPassword) throw err;
-            error = err.message;
-          }
-        }
+        bytes = await askPasswordAndDecrypt(bytes);
+        if (!bytes) return;
       }
       const zip = await readZip(bytes);
       const existing = loadEntries();
@@ -3037,17 +3065,7 @@
         }
       }
       // Media and text of the posts that have a picture, video, sound or PDF
-      const mixedPosts = [];
-      for (const id of [...mixed.keys()].sort()) {
-        const item = mixed.get(id);
-        const e = { time: now(), text: await openText(item.text), emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "" };
-        const m = item.media;
-        if (m.picture) e.photo = await bytesToDataUrl(m.picture.bytes, backupMime(m.picture.name));
-        if (m.video) e.video = await bytesToDataUrl(m.video.bytes, backupMime(m.video.name));
-        if (m.sound) { e.audio = await bytesToDataUrl(m.sound.bytes, backupMime(m.sound.name)); e.audioName = m.sound.name; }
-        if (m.pdf) { e.pdf = await bytesToDataUrl(m.pdf.bytes, "application/pdf"); e.pdfName = "PDF from backup"; }
-        mixedPosts.push(e);
-      }
+      const mixedPosts = await buildMixedPosts(mixed);
       // Files: a file already in LainDB is kept, not overwritten
       let restoredFiles = 0;
       // Security note (CWE-312): the text of a restored post, time capsules included, is sealed with the same key as the
@@ -3079,11 +3097,7 @@
         if (!saveEntries(existing.concat(fresh), () => renderList())) return;
         renderList();
       }
-      const parts = [];
-      parts.push(t(fresh.length === 1 ? "restoredPostOne" : "restoredPostMany").replace("{n}", fresh.length));
-      parts.push(t(restoredFiles === 1 ? "restoredFileOne" : "restoredFileMany").replace("{n}", restoredFiles));
-      if (skipped) parts.push(t(skipped === 1 ? "skippedOne" : "skippedMany").replace("{n}", skipped));
-      await showNotice("done", parts.join(", ") + ".");
+      await showNotice("done", restoreSummaryText(fresh.length, restoredFiles, skipped));
     } catch (err) {
       await showNotice("failure", t("restoreFailed") + (err && err.message ? err.message : err));
     }
