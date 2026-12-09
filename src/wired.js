@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.272";
+  const APP_VERSION = "0.1.273";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -475,6 +475,10 @@
         }
       };
       v.onerror = () => finish(reject, new Error("no video"));
+      // Security note (CodeQL "DOM text reinterpreted as HTML"): a false positive.
+      // The address is made here with URL.createObjectURL from a Blob that the app built from its own
+      // stored video. No page text or HTML is written into the page, the address is a blob: address
+      // for this video element only, and it is removed when the picture is taken or given up.
       v.src = url;
     });
   }
