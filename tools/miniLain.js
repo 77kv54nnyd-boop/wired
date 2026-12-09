@@ -80,7 +80,7 @@ function renameLocals(text) {
   const gen = candidates();
   function nextName() {
     for (;;) {
-      const name = gen.next().value;
+      const name = /** @type {string} */ (gen.next().value);
       if (!taken.has(name) && !reserved.has(name)) { taken.add(name); return name; }
     }
   }

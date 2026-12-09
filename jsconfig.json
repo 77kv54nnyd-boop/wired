@@ -15,13 +15,14 @@
   "include": [
     "src/**/*.js",
     "src/globals.d.ts",
-    "tools/lainRegex.js"
+    "tools/lainRegex.js",
+    "tools/lainFeed.js",
+    "tools/miniLain.js",
+    "tools/node.d.ts"
   ],
   "exclude": [
     "node_modules",
     "src/lainQR.js",
-    "src/lainQRCode.js",
-    "tools/miniLain.js",
-    "tools/lainFeed.js"
+    "src/lainQRCode.js"
   ]
 }

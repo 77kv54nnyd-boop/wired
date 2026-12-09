@@ -1,3 +1,4 @@
+// @ts-nocheck: third-party library code, checked by its authors; not edited here
 //---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
