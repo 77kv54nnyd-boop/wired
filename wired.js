@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.271";
+  const APP_VERSION = "0.1.272";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -426,6 +426,10 @@
     videoAddresses.set(dataUrl, address);
     return address;
   }
+  // The Blob behind a saved video: a Blob address the app already made, or the data text decoded
+  function videoBlob(dataUrl) {
+    return mediaInfo.has(dataUrl) ? mediaInfo.get(dataUrl).blob : dataUrlToBlob(dataUrl);
+  }
   // Gives up on a promise after a while, so a file the browser cannot show never blocks attaching
   function withTimeout(promise, ms) {
     return new Promise((resolve, reject) => {
@@ -435,11 +439,10 @@
   }
   // Draws one frame of a video (a blob or data URL) as a small JPEG, used as its picture (poster). The video is in the page while it works, so iPhone Safari decodes the frame.
   // Only blob addresses are played for a picture: videoSrc makes them from the video the app saved
-  function isTrustedVideoSrc(url) {
-    return /^blob:/i.test(String(url)); // the app only makes blob: addresses for videos
-  }
-  function videoFrame(url) {
+  function videoFrame(blob) {
     return new Promise((resolve, reject) => {
+      // The address is made here from the Blob and removed when the picture is taken or given up
+      const url = URL.createObjectURL(blob);
       const v = document.createElement("video");
       v.muted = true;
       v.playsInline = true;
@@ -447,7 +450,7 @@
       v.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
       document.body.appendChild(v);
       let timer = null;
-      const finish = (fn, value) => { clearTimeout(timer); v.remove(); fn(value); };
+      const finish = (fn, value) => { clearTimeout(timer); v.remove(); URL.revokeObjectURL(url); fn(value); };
       // Without an answer in 8 seconds the picture is given up, so the post does not wait forever
       timer = setTimeout(() => finish(reject, new Error("timeout")), 8000);
       // Some browsers report only the length at first, so the frame is taken as soon as the length or the first data is there
@@ -472,13 +475,11 @@
         }
       };
       v.onerror = () => finish(reject, new Error("no video"));
-      if (!isTrustedVideoSrc(url)) { finish(reject, new Error("invalid video src")); return; }
       v.src = url;
     });
   }
   function videoThumbnail(file) {
-    const url = URL.createObjectURL(file);
-    return videoFrame(url).finally(() => URL.revokeObjectURL(url));
+    return videoFrame(file);
   }
   // A blank black picture with the Wired logo in the top right corner, in the given size
   function blankPicture(W, H) {
@@ -512,7 +513,7 @@
   const posterSource = new WeakMap();
   const posterCache = new Map();
   function posterFor(dataUrl) {
-    if (!posterCache.has(dataUrl)) posterCache.set(dataUrl, videoFrame(videoSrc(dataUrl)));
+    if (!posterCache.has(dataUrl)) posterCache.set(dataUrl, Promise.resolve().then(() => videoBlob(dataUrl)).then(videoFrame));
     return posterCache.get(dataUrl);
   }
   function makePoster(vid) {
