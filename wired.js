@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.289";
+  const APP_VERSION = "0.1.290";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -18,11 +18,11 @@
   // The page is therefore sized to the visible area, and the post list stays at the newest post if it was there.
   function fitToViewport() {
     const vv = window.visualViewport;
-    const h = vv ? vv.height : window.innerHeight;
+    const viewportHeight = vv ? vv.height : window.innerHeight;
     const top = vv ? vv.offsetTop : 0;
     const wasAtBottom = postList.scrollHeight - postList.scrollTop - postList.clientHeight < 40;
     const root = document.documentElement.style;
-    if (root.getPropertyValue("--app-h") !== h + "px") root.setProperty("--app-h", h + "px");
+    if (root.getPropertyValue("--app-h") !== viewportHeight + "px") root.setProperty("--app-h", viewportHeight + "px");
     if (root.getPropertyValue("--app-top") !== top + "px") root.setProperty("--app-top", top + "px");
     // iPhone can pan the whole page to show the text box. The page is fixed to the visible area, so any pan is undone here.
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
@@ -34,8 +34,8 @@
   }
   window.addEventListener("resize", fitToViewport);
   // When the keyboard opens for a field in a dialog, the field is moved into the middle of the visible area
-  document.addEventListener("focusin", (e) => {
-    if (e.target.closest && e.target.closest(".dialogBox")) setTimeout(() => e.target.scrollIntoView({ block: "center" }), 350);
+  document.addEventListener("focusin", (event) => {
+    if (event.target.closest && event.target.closest(".dialogBox")) setTimeout(() => event.target.scrollIntoView({ block: "center" }), 350);
   });
   // Pictures (photos, PDF previews) finish loading after the list has been scrolled. If the list was at the newest post, it stays there.
   let stickToBottom = true;
@@ -105,14 +105,14 @@
   // Posts of the first test versions were saved under this key
   const LEGACY_KEY = "kurznachrichten_test";
   // Converts a post saved under the legacy key into the current format
-  function convertLegacyEntry(e) {
+  function convertLegacyEntry(entry) {
     return {
-      time: e.time,
-      text: e.text,
-      emojis: e.emojis || [],
-      photo: e.photo || null,
-      video: e.video || null,
-      edited: !!e.edited
+      time: entry.time,
+      text: entry.text,
+      emojis: entry.emojis || [],
+      photo: entry.photo || null,
+      video: entry.video || null,
+      edited: !!entry.edited
     };
   }
 
@@ -129,14 +129,14 @@
   function mimeOf(src) {
     if (src instanceof Blob) return src.type;
     if (mediaInfo.has(src)) return mediaInfo.get(src).mime;
-    const m = /^data:([^;,]+)/.exec(String(src));
-    return m ? m[1] : "";
+    const match = /^data:([^;,]+)/.exec(String(src));
+    return match ? match[1] : "";
   }
   // A data URL as a Blob
   function dataUrlToBlob(dataUrl) {
     const raw = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
     const bytes = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    for (let index = 0; index < raw.length; index++) bytes[index] = raw.charCodeAt(index);
     return new Blob([bytes], { type: mimeOf(dataUrl) });
   }
   // Media is encrypted in LainDB with the same key as the posts. A stored record is { mime, enc: 1, data: ciphertext Blob }.
@@ -183,11 +183,11 @@
   // LainFiles of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
   const lsNames = new Set(); // every name in use (files and archive)
   function lsNameNow(ext = ".ltext") {
-    const d = new Date();
-    const p2 = (n) => String(n).padStart(2, "0");
-    const base = p2(d.getDate()) + p2(d.getMonth() + 1) + d.getFullYear() + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
+    const date = new Date();
+    const p2 = (count) => String(count).padStart(2, "0");
+    const base = p2(date.getDate()) + p2(date.getMonth() + 1) + date.getFullYear() + p2(date.getHours()) + p2(date.getMinutes()) + p2(date.getSeconds());
     let name = base + ext;
-    for (let n = 2; lsNames.has(name); n++) name = base + "-" + n + ext; // two saves in the same second
+    for (let count2 = 2; lsNames.has(name); count2++) name = base + "-" + count2 + ext; // two saves in the same second
     lsNames.add(name);
     return name;
   }
@@ -199,21 +199,21 @@
   }
   // A reference is replaced by its media address; one that cannot be found stays a reference, so it is kept on save
   function resolveMedia(list) {
-    for (const e of list) {
+    for (const entry of list) {
       for (const field of MEDIA_FIELDS) {
-        if (typeof e[field] === "string" && e[field].startsWith(VIDEO_REF)) {
-          const url = mediaUrls.get(e[field].slice(VIDEO_REF.length));
-          if (url) e[field] = url;
+        if (typeof entry[field] === "string" && entry[field].startsWith(VIDEO_REF)) {
+          const url = mediaUrls.get(entry[field].slice(VIDEO_REF.length));
+          if (url) entry[field] = url;
         }
       }
     }
     return list;
   }
   // The media of a post is kept in LainDB; the post keeps a short reference to each one. Returns the entry with references.
-  function mediaRefsOf(e) {
-    let out = e;
+  function mediaRefsOf(entry) {
+    let out = entry;
     for (const field of MEDIA_FIELDS) {
-      const src = e[field];
+      const src = entry[field];
       if (typeof src !== "string" || !(src.startsWith("data:") || mediaInfo.has(src))) continue;
       out = Object.assign({}, out, { [field]: VIDEO_REF + keyForMedia(src) });
     }
@@ -222,9 +222,9 @@
   // The keys of the media that the posts refer to
   function mediaKeysIn(list) {
     const keys = new Set();
-    for (const e of list) {
+    for (const entry of list) {
       for (const field of MEDIA_FIELDS) {
-        if (typeof e[field] === "string" && e[field].startsWith(VIDEO_REF)) keys.add(e[field].slice(VIDEO_REF.length));
+        if (typeof entry[field] === "string" && entry[field].startsWith(VIDEO_REF)) keys.add(entry[field].slice(VIDEO_REF.length));
       }
     }
     return keys;
@@ -273,10 +273,10 @@
     const fromLocal = !Array.isArray(list);
     if (fromLocal) list = readLocalPosts();
     const before = list;
-    if (mediaOk) list = list.map((e) => mediaRefsOf(e));
-    const moved = list.some((e, i) => e !== before[i]);
+    if (mediaOk) list = list.map((entry) => mediaRefsOf(entry));
+    const moved = list.some((entry, index) => entry !== before[index]);
     // Posts that are still plain text (from localStorage or an older version) are saved sealed
-    const plain = list.some((e) => e.text && !isDbSealed(e.text) && !isSealed(e.text));
+    const plain = list.some((entry) => entry.text && !isDbSealed(entry.text) && !isSealed(entry.text));
     if (fromLocal || moved || plain) {
       const written = (await flushMedia()) && (await sealPosts(list).then((sealed) => LainDB.put(POSTS_KEY, sealed, "posts")).then(() => true, () => false));
       if (!written) {
@@ -299,7 +299,7 @@
     postsBackend = "db";
   }
   function loadEntries() {
-    if (postsBackend === "db") return resolveMedia(postsCache.map((e) => Object.assign({}, e)));
+    if (postsBackend === "db") return resolveMedia(postsCache.map((entry) => Object.assign({}, entry)));
     if (postsBackend === "none") return [];
     try {
       return resolveMedia(readLocalPosts());
@@ -325,7 +325,7 @@
       setNotice(errorMsg, "error", t("stillLoading"));
       return false;
     }
-    const stored = entries.map((e) => (mediaOk ? mediaRefsOf(e) : e));
+    const stored = entries.map((entry) => (mediaOk ? mediaRefsOf(entry) : entry));
     if (postsBackend === "db") {
       const previous = postsCache;
       postsCache = stored;
@@ -358,7 +358,7 @@
       // Without LainDB a time capsule cannot be encrypted, so a new capsule is refused here (see the FAQ)
       let known = null;
       try { known = readLocalPosts(); } catch { known = null; }
-      const newCapsule = entries.some((e) => e.text && capsuleOf(e.text) && !(known && known.some((x) => x.text === e.text)));
+      const newCapsule = entries.some((entry) => entry.text && capsuleOf(entry.text) && !(known && known.some((item) => item.text === entry.text)));
       if (newCapsule) {
         setNotice(errorMsg, "failure", t("errCapsuleLocal"));
         return false;
@@ -424,7 +424,7 @@
     if (videoAddresses.has(dataUrl)) return videoAddresses.get(dataUrl);
     const raw = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
     const bytes = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    for (let index = 0; index < raw.length; index++) bytes[index] = raw.charCodeAt(index);
     const address = URL.createObjectURL(new Blob([bytes], { type: dataUrl.slice(5, dataUrl.indexOf(";")) }));
     videoAddresses.set(dataUrl, address);
     return address;
@@ -446,14 +446,14 @@
     return new Promise((resolve, reject) => {
       // The address is made here from the Blob and removed when the picture is taken or given up
       const url = URL.createObjectURL(blob);
-      const v = document.createElement("video");
-      v.muted = true;
-      v.playsInline = true;
-      v.preload = "auto";
-      v.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
-      document.body.appendChild(v);
+      const video = document.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      video.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+      document.body.appendChild(video);
       let timer = null;
-      const finish = (fn, value) => { clearTimeout(timer); v.remove(); URL.revokeObjectURL(url); fn(value); };
+      const finish = (fn, value) => { clearTimeout(timer); video.remove(); URL.revokeObjectURL(url); fn(value); };
       // Without an answer in 8 seconds the picture is given up, so the post does not wait forever
       timer = setTimeout(() => finish(reject, new Error("timeout")), 8000);
       // Some browsers report only the length at first, so the frame is taken as soon as the length or the first data is there
@@ -461,46 +461,46 @@
       const ready = () => {
         if (seeking) return;
         seeking = true;
-        v.currentTime = 0.1;
+        video.currentTime = 0.1;
       };
-      v.onloadedmetadata = ready;
-      v.onloadeddata = ready;
-      v.onseeked = () => {
+      video.onloadedmetadata = ready;
+      video.onloadeddata = ready;
+      video.onseeked = () => {
         try {
-          const scale = Math.min(1, 480 / Math.max(v.videoWidth, v.videoHeight, 1));
-          const c = document.createElement("canvas");
-          c.width = Math.max(1, Math.round(v.videoWidth * scale));
-          c.height = Math.max(1, Math.round(v.videoHeight * scale));
-          c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
-          finish(resolve, c.toDataURL("image/jpeg", 0.8));
+          const scale = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight, 1));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+          canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+          canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+          finish(resolve, canvas.toDataURL("image/jpeg", 0.8));
         } catch (err) {
           finish(reject, err);
         }
       };
-      v.onerror = () => finish(reject, new Error("no video"));
+      video.onerror = () => finish(reject, new Error("no video"));
       // Security note (CodeQL "DOM text reinterpreted as HTML"): a false positive.
       // The address is made here with URL.createObjectURL from a Blob that the app built from its own
       // stored video. No page text or HTML is written into the page, the address is a blob: address
       // for this video element only, and it is removed when the picture is taken or given up.
-      v.src = url;
+      video.src = url;
     });
   }
   function videoThumbnail(file) {
     return videoFrame(file);
   }
   // A blank black picture with the Wired logo in the top right corner, in the given size
-  function blankPicture(W, H) {
+  function blankPicture(wrapKey, height2) {
     return new Promise((resolve) => {
-      const c = document.createElement("canvas");
-      c.width = W;
-      c.height = H;
-      const ctx = c.getContext("2d");
+      const canvas = document.createElement("canvas");
+      canvas.width = wrapKey;
+      canvas.height = height2;
+      const ctx = canvas.getContext("2d");
       ctx.fillStyle = "#000000";
-      ctx.fillRect(0, 0, W, H);
-      const S = Math.round(H * 0.156), M = Math.round(H * 0.044); // logo size and margin
+      ctx.fillRect(0, 0, wrapKey, height2);
+      const logoSize = Math.round(height2 * 0.156), margin = Math.round(height2 * 0.044); // logo size and margin
       const logo = new Image();
-      logo.onload = () => { ctx.drawImage(logo, W - S - M, M, S, S); resolve(c.toDataURL("image/jpeg", 0.85)); };
-      logo.onerror = () => resolve(c.toDataURL("image/jpeg", 0.85)); // without the logo the blank picture is still shown
+      logo.onload = () => { ctx.drawImage(logo, wrapKey - logoSize - margin, margin, logoSize, logoSize); resolve(canvas.toDataURL("image/jpeg", 0.85)); };
+      logo.onerror = () => resolve(canvas.toDataURL("image/jpeg", 0.85)); // without the logo the blank picture is still shown
       logo.src = "icon-180.png";
     });
   }
@@ -563,8 +563,8 @@
   }
 
   // Picture of the first PDF page, shown above the "Open PDF" link. Hidden if the PDF cannot be drawn.
-  function pdfPreviewFor(e) {
-    const src = safePdf(e.pdf);
+  function pdfPreviewFor(entry) {
+    const src = safePdf(entry.pdf);
     const img = document.createElement("img");
     img.alt = t("firstPdfPage");
     img.className = "postImage";
@@ -588,7 +588,7 @@
         if (!window.open(src, "_blank")) setNotice(errorMsg, "failure", t("allowPopups"));
         return;
       }
-      const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+      const bytes = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (char) => char.charCodeAt(0));
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
       if (!window.open(url, "_blank")) setNotice(errorMsg, "failure", t("allowPopups"));
       setTimeout(() => URL.revokeObjectURL(url), 300000);
@@ -597,18 +597,18 @@
     }
   }
   // Safari does not open a PDF from a data: link, so the stored data is turned into a Blob when the link is tapped
-  function pdfLinkFor(e) {
-    const src = safePdf(e.pdf);
+  function pdfLinkFor(entry) {
+    const src = safePdf(entry.pdf);
     if (!src) return null;
-    const a = document.createElement("a");
-    a.href = "#";
-    a.textContent = t("openPdf") + (e.pdfName ? ": " + e.pdfName : "");
-    a.className = "postLink";
-    a.addEventListener("click", (ev) => {
+    const link = document.createElement("a");
+    link.href = "#";
+    link.textContent = t("openPdf") + (entry.pdfName ? ": " + entry.pdfName : "");
+    link.className = "postLink";
+    link.addEventListener("click", (ev) => {
       ev.preventDefault();
       openPdfData(src);
     });
-    return a;
+    return link;
   }
 
   // ---- Music files (mp3 and similar): the ID3 tags give the title, artist, album, year and cover picture ----
@@ -617,9 +617,9 @@
   const AUDIO_ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   // Bytes as a data URL of the given type
   function bytesToDataUrl(bytes, mime) {
-    let s = "";
-    for (let k = 0; k < bytes.length; k += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(k, k + 0x8000));
-    return "data:" + mime + ";base64," + btoa(s);
+    let text = "";
+    for (let key = 0; key < bytes.length; key += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(key, key + 0x8000));
+    return "data:" + mime + ";base64," + btoa(text);
   }
   // The text of an ID3 frame; its first byte is the encoding (0 Latin-1, 1 and 2 UTF-16, 3 UTF-8)
   function id3Text(bytes) {
@@ -630,40 +630,40 @@
   // The cover picture of an APIC frame: encoding, MIME type, picture type, description, then the image
   function id3Picture(bytes) {
     const enc = bytes[0];
-    const i = bytes.indexOf(0, 1); // the MIME type ends with a zero byte
-    if (i < 0) return null;
-    let j = i + 2; // after the picture type byte
+    const index = bytes.indexOf(0, 1); // the MIME type ends with a zero byte
+    if (index < 0) return null;
+    let position = index + 2; // after the picture type byte
     if (enc === 1 || enc === 2) {
-      while (j + 1 < bytes.length && (bytes[j] !== 0 || bytes[j + 1] !== 0)) j += 2;
-      j += 2;
+      while (position + 1 < bytes.length && (bytes[position] !== 0 || bytes[position + 1] !== 0)) position += 2;
+      position += 2;
     } else {
-      while (j < bytes.length && bytes[j] !== 0) j++;
-      j += 1;
+      while (position < bytes.length && bytes[position] !== 0) position++;
+      position += 1;
     }
-    const image = bytes.subarray(j);
+    const image = bytes.subarray(position);
     const mime = image[0] === 0xFF && image[1] === 0xD8 ? "image/jpeg" : image[0] === 0x89 && image[1] === 0x50 ? "image/png" : "";
     return mime ? { mime: mime, bytes: image } : null;
   }
   // Reads the ID3 tags (versions 2.3 and 2.4) at the start of a file. Missing tags are left out.
   function readId3(buf) {
-    const b = new Uint8Array(buf);
+    const bytes = new Uint8Array(buf);
     const tags = {};
-    if (b.length < 10 || b[0] !== 0x49 || b[1] !== 0x44 || b[2] !== 0x33) return tags; // "ID3"
-    const major = b[3];
+    if (bytes.length < 10 || bytes[0] !== 0x49 || bytes[1] !== 0x44 || bytes[2] !== 0x33) return tags; // "ID3"
+    const major = bytes[3];
     if (major !== 3 && major !== 4) return tags;
-    const syncsafe = (i) => (b[i] << 21) | (b[i + 1] << 14) | (b[i + 2] << 7) | b[i + 3];
-    const plain = (i) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+    const syncsafe = (index) => (bytes[index] << 21) | (bytes[index + 1] << 14) | (bytes[index + 2] << 7) | bytes[index + 3];
+    const plain = (index) => ((bytes[index] << 24) >>> 0) + (bytes[index + 1] << 16) + (bytes[index + 2] << 8) + bytes[index + 3];
     const sizeOf = major === 4 ? syncsafe : plain;
-    const end = Math.min(b.length, 10 + syncsafe(6));
+    const end = Math.min(bytes.length, 10 + syncsafe(6));
     let pos = 10;
-    if (b[5] & 0x40) pos += major === 4 ? syncsafe(10) : 4 + plain(10); // extended header
-    while (pos + 10 <= end && b[pos] !== 0) {
-      const id = String.fromCharCode(b[pos], b[pos + 1], b[pos + 2], b[pos + 3]);
+    if (bytes[5] & 0x40) pos += major === 4 ? syncsafe(10) : 4 + plain(10); // extended header
+    while (pos + 10 <= end && bytes[pos] !== 0) {
+      const id = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
       const size = sizeOf(pos + 4);
-      const flags = b[pos + 9];
+      const flags = bytes[pos + 9];
       const packed = major === 4 ? flags & 0x0C : flags & 0xC0; // compressed or encrypted frames are skipped
       const dataStart = pos + 10;
-      const data = b.subarray(dataStart, Math.min(end, dataStart + size));
+      const data = bytes.subarray(dataStart, Math.min(end, dataStart + size));
       if (!packed && data.length) {
         if (id === "TIT2") tags.title = id3Text(data);
         else if (id === "TPE1") tags.artist = id3Text(data);
@@ -679,13 +679,13 @@
   function audioLength(file) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file);
-      const a = new Audio();
+      const audio = new Audio();
       const done = (seconds) => { URL.revokeObjectURL(url); resolve(seconds); };
-      a.preload = "metadata";
-      a.onloadedmetadata = () => done(isFinite(a.duration) ? a.duration : 0);
-      a.onerror = () => done(0);
+      audio.preload = "metadata";
+      audio.onloadedmetadata = () => done(isFinite(audio.duration) ? audio.duration : 0);
+      audio.onerror = () => done(0);
       setTimeout(() => done(0), 5000);
-      a.src = url;
+      audio.src = url;
     });
   }
   function durationText(seconds) {
@@ -739,22 +739,22 @@
     updateState();
   }
   // The music file of a post: its cover with a play button in the bottom right corner, and the tags under the cover
-  function audioCardFor(e) {
-    const src = safeMedia(e.audio, "audio");
+  function audioCardFor(entry) {
+    const src = safeMedia(entry.audio, "audio");
     if (!src) return null;
     const card = document.createElement("div");
     card.className = "audioCard";
     const cover = document.createElement("div");
     cover.className = "audioCover";
-    const picture = safeMedia(e.audioCover, "image");
+    const picture = safeMedia(entry.audioCover, "image");
     if (picture) {
       const img = document.createElement("img");
-      img.alt = t("coverOf") + (e.audioTitle || t("thisTrack"));
+      img.alt = t("coverOf") + (entry.audioTitle || t("thisTrack"));
       img.src = picture;
       cover.appendChild(img);
     } else {
       const img = document.createElement("img");
-      img.alt = t("coverOf") + (e.audioTitle || t("thisTrack"));
+      img.alt = t("coverOf") + (entry.audioTitle || t("thisTrack"));
       audioPlaceholder().then((url) => { img.src = url; });
       cover.appendChild(img);
     }
@@ -770,8 +770,8 @@
     const meta = document.createElement("div");
     meta.className = "audioMeta";
     // The title, then the artist, album and year in one row (the artist's size), then the length
-    const artistRow = [e.audioArtist, e.audioAlbum, e.audioYear].filter(Boolean).join(", ");
-    [[e.audioTitle || e.audioName || t("music"), "audioTitle"], [artistRow, "audioArtist"], [durationText(e.audioDuration), "audioInfo"]].forEach(([text, cls]) => {
+    const artistRow = [entry.audioArtist, entry.audioAlbum, entry.audioYear].filter(Boolean).join(", ");
+    [[entry.audioTitle || entry.audioName || t("music"), "audioTitle"], [artistRow, "audioArtist"], [durationText(entry.audioDuration), "audioInfo"]].forEach(([text, cls]) => {
       if (!text) return;
       const line = document.createElement("div");
       line.className = cls;
@@ -825,10 +825,10 @@
     wrapper.appendChild(card);
 
     let open = false, startX = 0, startY = 0, basePos = 0, moved = false, current = 0, tracking = false;
-    const setPosition = (x, animiert) => {
+    const setPosition = (position, animiert) => {
       card.style.transition = animiert ? "transform 0.2s ease" : "none";
-      card.style.transform = "translateX(" + x + "px)";
-      current = x;
+      card.style.transform = "translateX(" + position + "px)";
+      current = position;
     };
     // Only a horizontal swipe takes over the touch; vertical movement stays a normal scroll of the list
     card.addEventListener("pointerdown", (ev) => {
@@ -868,40 +868,40 @@
   // The normalized address when it parses as an http or https address, otherwise an empty text
   function safeWebUrl(text) {
     try {
-      const u = new URL(text);
-      return u.protocol === "https:" || u.protocol === "http:" ? u.href : "";
+      const url = new URL(text);
+      return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
     } catch (err) {
       return "";
     }
   }
   // LainScript for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
-  function addInlineLainScript(parent, s) {
+  function addInlineLainScript(parent, source) {
     // Security note (CWE-1333): the link label and the address are both limited in length, so a line of many "[" or
     // "[a](https://" without a closing bracket or space cannot make the scan quadratic. Longer links show as plain text.
     const pattern = /(\|\|[^|\n]+\|\||\*\*[^*\n]+\*\*|~~[^~\n]+~~|\{\{[^{}\n]+\}\}|\*[^*\s][^*\n]*\*|\[[^\]\n]{1,200}\]\(https?:\/\/[^)\s]{1,2000}\)|@[\p{L}\p{N}_]{1,32}|#[\p{L}\p{N}_]{1,32})/gu;
     let last = 0;
-    let m;
-    while ((m = pattern.exec(s))) {
-      const t = m[0];
+    let match2;
+    while ((match2 = pattern.exec(source))) {
+      const time = match2[0];
       // An @ inside an address such as name@host is plain text, not a mention
-      if (/^[@#]/.test(t) && /[\p{L}\p{N}_.&\/]/u.test(m.index > 0 ? s.charAt(m.index - 1) : "")) continue;
-      if (m.index > last) parent.appendChild(document.createTextNode(s.slice(last, m.index)));
+      if (/^[@#]/.test(time) && /[\p{L}\p{N}_.&\/]/u.test(match2.index > 0 ? source.charAt(match2.index - 1) : "")) continue;
+      if (match2.index > last) parent.appendChild(document.createTextNode(source.slice(last, match2.index)));
       let el;
-      if (t.startsWith("||")) {
+      if (time.startsWith("||")) {
         // A spoiler: hidden until it is tapped, tapped again hides it
         el = document.createElement("span");
         el.className = "spoiler";
-        el.textContent = t.slice(2, -2);
+        el.textContent = time.slice(2, -2);
         el.addEventListener("click", (ev) => {
           ev.stopPropagation(); // the post is not opened for editing
           el.classList.toggle("revealed");
         });
       }
-      else if (t.startsWith("**")) { el = document.createElement("strong"); el.textContent = t.slice(2, -2); }
-      else if (t.startsWith("~~")) { el = document.createElement("s"); el.textContent = t.slice(2, -2); }
-      else if (t.startsWith("{{")) { el = document.createElement("code"); el.textContent = t.slice(2, -2); }
-      else if (t.startsWith("[")) {
-        const parts = t.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+      else if (time.startsWith("**")) { el = document.createElement("strong"); el.textContent = time.slice(2, -2); }
+      else if (time.startsWith("~~")) { el = document.createElement("s"); el.textContent = time.slice(2, -2); }
+      else if (time.startsWith("{{")) { el = document.createElement("code"); el.textContent = time.slice(2, -2); }
+      else if (time.startsWith("[")) {
+        const parts = time.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
         const safe = parts ? safeWebUrl(parts[2]) : "";
         if (safe) {
           el = document.createElement("a");
@@ -913,34 +913,34 @@
         } else {
           // A malformed or other address is not a link: the text stays as plain text
           el = document.createElement("span");
-          el.textContent = t;
+          el.textContent = time;
         }
       }
-      else if (t.startsWith("@") || t.startsWith("#")) {
+      else if (time.startsWith("@") || time.startsWith("#")) {
         // A mention (@name) or a hashtag (#word): tapping it opens every post that uses it
         el = document.createElement("a");
         el.href = "#";
-        el.className = t.startsWith("@") ? "mention" : "hashtag";
-        el.textContent = t;
+        el.className = time.startsWith("@") ? "mention" : "hashtag";
+        el.textContent = time;
         el.addEventListener("click", (ev) => {
           ev.preventDefault();
           ev.stopPropagation(); // the post is not opened for editing
-          openTagPage(t[0], t.slice(1));
+          openTagPage(time[0], time.slice(1));
         });
       }
-      else { el = document.createElement("em"); el.textContent = t.slice(1, -1); }
+      else { el = document.createElement("em"); el.textContent = time.slice(1, -1); }
       parent.appendChild(el);
-      last = m.index + t.length;
+      last = match2.index + time.length;
     }
-    if (last < s.length) parent.appendChild(document.createTextNode(s.slice(last)));
+    if (last < source.length) parent.appendChild(document.createTextNode(source.slice(last)));
   }
 
   // Time capsule: a post whose first line is [capsule YYYY-MM-DD] or [capsule YYYY-MM-DD HH:MM] stays hidden until then
   let nextCapsuleAt = 0; // when the first hidden post opens (0 when none is hidden)
   // A hidden post: its time has not come, or its text could not be read on this device
   function capsuleLocked(text) {
-    const c = capsuleOf(text);
-    return !!c && (Date.now() < c.opens.getTime() || isSealed(text));
+    const capsule = capsuleOf(text);
+    return !!capsule && (Date.now() < capsule.opens.getTime() || isSealed(text));
   }
   // Time capsule text is encrypted at rest (AES-256-GCM). The key is made once in this browser and cannot be exported,
   // so a backup holds only ciphertext. The first line (the date) stays readable and is bound to the ciphertext.
@@ -995,25 +995,25 @@
     return capsuleKeyPromise;
   }
   function bytesToB64(bytes) {
-    let s = "";
-    for (const b of bytes) s += String.fromCharCode(b);
-    return btoa(s);
+    let text = "";
+    for (const byte of bytes) text += String.fromCharCode(byte);
+    return btoa(text);
   }
-  function b64ToBytes(s) {
-    return Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+  function b64ToBytes(text) {
+    return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
   }
   // A sealed text: the capsule line, a newline, the mark, then iv (12 bytes) and ciphertext in base64
   function isSealed(text) {
-    const c = CAPSULE_RE.exec(text || "");
-    return !!c && c[0].endsWith("\n") && text.slice(c[0].length).startsWith(SEAL_MARK);
+    const match = CAPSULE_RE.exec(text || "");
+    return !!match && match[0].endsWith("\n") && text.slice(match[0].length).startsWith(SEAL_MARK);
   }
   async function sealText(text) {
-    const c = CAPSULE_RE.exec(text || "");
-    if (!c || !c[0].endsWith("\n") || isSealed(text)) return text;
-    const head = c[0].slice(0, -1);
+    const match = CAPSULE_RE.exec(text || "");
+    if (!match || !match[0].endsWith("\n") || isSealed(text)) return text;
+    const head = match[0].slice(0, -1);
     const key = await capsuleKey();
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode(head), tagLength: 128 }, key, new TextEncoder().encode(text.slice(c[0].length))));
+    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode(head), tagLength: 128 }, key, new TextEncoder().encode(text.slice(match[0].length))));
     const payload = new Uint8Array(12 + cipher.length);
     payload.set(iv, 0);
     payload.set(cipher, 12);
@@ -1022,10 +1022,10 @@
   // Returns the readable text, or the sealed text itself when it cannot be opened on this device
   async function openText(text) {
     if (!isSealed(text)) return text;
-    const c = CAPSULE_RE.exec(text);
-    const head = c[0].slice(0, -1);
+    const match = CAPSULE_RE.exec(text);
+    const head = match[0].slice(0, -1);
     try {
-      const payload = b64ToBytes(text.slice(c[0].length + SEAL_MARK.length));
+      const payload = b64ToBytes(text.slice(match[0].length + SEAL_MARK.length));
       const plain = await decryptFirst({ name: "AES-GCM", iv: payload.subarray(0, 12), additionalData: new TextEncoder().encode(head), tagLength: 128 }, payload.subarray(12));
       return head + "\n" + new TextDecoder().decode(plain);
     } catch {
@@ -1116,8 +1116,8 @@
   async function decryptFirst(params, data) {
     const keys = openKeyCandidates || [await capsuleKey()];
     let err = null;
-    for (const k of keys) {
-      try { return await crypto.subtle.decrypt(params, k, data); } catch (e) { err = e; }
+    for (const key of keys) {
+      try { return await crypto.subtle.decrypt(params, key, data); } catch (entry) { err = entry; }
     }
     throw err;
   }
@@ -1145,18 +1145,18 @@
   // A 16-byte recovery key, written as 26 letters and digits in groups of four
   function recoveryText(bytes) {
     let bits = 0, value = 0, out = "";
-    for (const b of bytes) {
-      value = (value << 8) | b; bits += 8;
+    for (const byte of bytes) {
+      value = (value << 8) | byte; bits += 8;
       while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
     }
     if (bits > 0) out += B32[(value << (5 - bits)) & 31];
     return out.match(/.{1,4}/g).join("-");
   }
   function recoveryBytes(text) {
-    const s = String(text).toUpperCase().replace(/[^A-Z2-7]/g, "");
+    const text2 = String(text).toUpperCase().replace(/[^A-Z2-7]/g, "");
     const out = [];
     let bits = 0, value = 0;
-    for (const ch of s) {
+    for (const ch of text2) {
       value = (value << 5) | B32.indexOf(ch); bits += 5;
       if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
     }
@@ -1181,7 +1181,7 @@
       const list = await LainDB.get(POSTS_KEY, "posts");
       if (Array.isArray(list)) {
         const plain = await openPosts(list);
-        if (plain.some((e) => e.text && (isSealed(e.text) || isDbSealed(e.text)))) throw new Error("cannot-read");
+        if (plain.some((entry) => entry.text && (isSealed(entry.text) || isDbSealed(entry.text)))) throw new Error("cannot-read");
         await LainDB.put(POSTS_KEY, await sealPosts(plain), "posts");
       }
       for (const store of ["files", "lm"]) {
@@ -1198,11 +1198,11 @@
           await LainDB.put(name, await sealStored(plain), store);
         }
       }
-    } catch (e) {
+    } catch (entry2) {
       // Stays locked: the next unlock finishes the move
       waitForUnlock();
       capsuleKeyPromise = null;
-      throw e;
+      throw entry2;
     } finally {
       openKeyCandidates = null;
     }
@@ -1260,7 +1260,7 @@
     svg.setAttribute("aria-hidden", "true");
     NOTICE_ICON[kind].forEach(([tag, attrs]) => {
       const node = document.createElementNS(NOTICE_SVG, tag);
-      for (const k in attrs) node.setAttribute(k, attrs[k]);
+      for (const key in attrs) node.setAttribute(key, attrs[key]);
       svg.appendChild(node);
     });
     el.appendChild(svg);
@@ -1297,7 +1297,7 @@
       if (mode === "pending") final = await finishMove(rawD);
       else if (mode === "pendingOff") final = await finishOff(rawD);
       else final = await crypto.subtle.importKey("raw", rawD, "AES-GCM", false, ["encrypt", "decrypt"]);
-    } catch (e) {
+    } catch (entry) {
       lockFailed(t(mode === "pendingOff" ? "protectOffFailed" : "protectFailed"));
       return false;
     }
@@ -1310,9 +1310,9 @@
     setLockBusy(true);
     let rawD;
     try {
-      const W = await passkeyWrapKey(new Uint8Array(await keysRead("credential")));
-      rawD = await unwrapRaw(W, await keysRead("wrapped"));
-    } catch (e) {
+      const bytes = await passkeyWrapKey(new Uint8Array(await keysRead("credential")));
+      rawD = await unwrapRaw(bytes, await keysRead("wrapped"));
+    } catch (entry) {
       lockFailed(t("unlockFailed"));
       return;
     }
@@ -1320,12 +1320,12 @@
   });
   document.getElementById("lockRecoveryBtn").addEventListener("click", async () => {
     setLockBusy(true);
-    const R = recoveryBytes(document.getElementById("lockRecoveryInput").value);
+    const recovery = recoveryBytes(document.getElementById("lockRecoveryInput").value);
     let rawD;
     try {
-      if (R.length !== 16) throw new Error("length");
-      rawD = await unwrapRaw(await recoveryWrapKey(R), await keysRead("recovery"));
-    } catch (e) {
+      if (recovery.length !== 16) throw new Error("length");
+      rawD = await unwrapRaw(await recoveryWrapKey(recovery), await keysRead("recovery"));
+    } catch (entry) {
       lockFailed(t("wrongRecovery"));
       return;
     }
@@ -1348,9 +1348,9 @@
   }
   // With protection on, a backup is encrypted with the recovery key, so it opens on a new device with that key
   async function recoveryMatches(text) {
-    const R = recoveryBytes(text);
-    if (R.length !== 16) return false;
-    try { await unwrapRaw(await recoveryWrapKey(R), await keysRead("recovery")); return true; } catch { return false; }
+    const recovery = recoveryBytes(text);
+    if (recovery.length !== 16) return false;
+    try { await unwrapRaw(await recoveryWrapKey(recovery), await keysRead("recovery")); return true; } catch { return false; }
   }
   async function askBackupChoice() {
     const mode = await keysRead("mode").catch(() => null);
@@ -1389,15 +1389,15 @@
       }
     }).then((created) => {
       const credentialId = new Uint8Array(created.rawId);
-      return passkeyWrapKey(credentialId).then(async (W) => {
+      return passkeyWrapKey(credentialId).then(async (wrapKey) => {
         const rawD = crypto.getRandomValues(new Uint8Array(32));
-        const R = crypto.getRandomValues(new Uint8Array(16));
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
         return {
           credentialId: credentialId,
           rawD: rawD,
-          wrappedW: await wrapRaw(W, rawD),
-          wrappedR: await wrapRaw(await recoveryWrapKey(R), rawD),
-          recovery: recoveryText(R)
+          wrappedW: await wrapRaw(wrapKey, rawD),
+          wrappedR: await wrapRaw(await recoveryWrapKey(bytes), rawD),
+          recovery: recoveryText(bytes)
         };
       });
     }).then(async (setup) => {
@@ -1412,7 +1412,7 @@
       showLock(t("protectWorking"), "none");
       try {
         await finishMove(setup.rawD);
-      } catch (e) {
+      } catch (entry) {
         showLock(t("lockPending"), "unlock");
         lockFailed(t("protectFailed"));
         return;
@@ -1420,10 +1420,10 @@
       hideLock();
       updateSettingsItems();
       await showNotice("done", t("protectDone"));
-    }).catch((e) => {
+    }).catch((entry) => {
       // Before the records are written nothing has changed
       showLock(t("protectText"), "setup");
-      lockFailed(t(e && e.message === "no-prf" ? "noPasskey" : "protectFailed"));
+      lockFailed(t(entry && entry.message === "no-prf" ? "noPasskey" : "protectFailed"));
     });
   });
   // Settings → Turn off passkey protection
@@ -1435,9 +1435,9 @@
     setLockBusy(true);
     let rawD;
     try {
-      const W = await passkeyWrapKey(new Uint8Array(await keysRead("credential")));
-      rawD = await unwrapRaw(W, await keysRead("wrapped"));
-    } catch (e) {
+      const bytes = await passkeyWrapKey(new Uint8Array(await keysRead("credential")));
+      rawD = await unwrapRaw(bytes, await keysRead("wrapped"));
+    } catch (entry) {
       lockFailed(t("unlockFailed"));
       return;
     }
@@ -1445,14 +1445,14 @@
       // The standard key is made here and stored before the data moves; the mode says a move is under way
       await keysWrite("capsule", await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]));
       await keysWrite("mode", "pendingOff");
-    } catch (e) {
+    } catch (entry2) {
       lockFailed(t("protectOffFailed"));
       return;
     }
     document.getElementById("lockText").textContent = t("protectWorking");
     try {
       await finishOff(rawD);
-    } catch (e) {
+    } catch (entry3) {
       showLock(t("lockPendingOff"), "unlock");
       lockFailed(t("protectOffFailed"));
       return;
@@ -1472,25 +1472,25 @@
   })();
   // Posts as they are kept in LainDB (sealed) and as the page uses them (readable)
   async function openPosts(list) {
-    return Promise.all(list.map(async (e) => (e.text ? Object.assign({}, e, { text: await openAny(await openText(e.text)) }) : e)));
+    return Promise.all(list.map(async (entry) => (entry.text ? Object.assign({}, entry, { text: await openAny(await openText(entry.text)) }) : entry)));
   }
   async function sealPosts(list) {
     try {
-      return await Promise.all(list.map(async (e) => (e.text ? Object.assign({}, e, { text: capsuleOf(e.text) ? await sealText(e.text) : await sealAny(e.text) }) : e)));
+      return await Promise.all(list.map(async (entry) => (entry.text ? Object.assign({}, entry, { text: capsuleOf(entry.text) ? await sealText(entry.text) : await sealAny(entry.text) }) : entry)));
     } catch {
       throw new Error("seal");
     }
   }
   // The text a post shows: without its capsule line
   function visibleText(text) {
-    const c = capsuleOf(text);
-    return c ? c.body : (text || "");
+    const capsule = capsuleOf(text);
+    return capsule ? capsule.body : (text || "");
   }
   // A page with every user post that uses @name or #word, newest first. Lain's replies are not user posts.
   function openTagPage(sign, name) {
     const key = name.toLowerCase();
-    document.querySelectorAll(".codeFull").forEach((p) => p.remove()); // replaces an open page
-    const posts = loadEntries().filter((e) => e.text && !capsuleLocked(e.text) && tagsOf(visibleText(e.text), sign).includes(key)).reverse();
+    document.querySelectorAll(".codeFull").forEach((part) => part.remove()); // replaces an open page
+    const posts = loadEntries().filter((entry) => entry.text && !capsuleLocked(entry.text) && tagsOf(visibleText(entry.text), sign).includes(key)).reverse();
     const page = document.createElement("div");
     page.className = "mentionPage";
     const title = document.createElement("div");
@@ -1503,15 +1503,15 @@
       none.textContent = t("noPostsWith").replace("{x}", sign + name);
       page.appendChild(none);
     }
-    for (const e of posts) {
+    for (const entry2 of posts) {
       const item = document.createElement("div");
       item.className = "mentionPost";
       const when = document.createElement("div");
       when.className = "time";
-      when.textContent = timeOnScreen(e.time) + (e.edited ? " \u00B7 " + t("editedMark") : "");
+      when.textContent = timeOnScreen(entry2.time) + (entry2.edited ? " \u00B7 " + t("editedMark") : "");
       const body = document.createElement("div");
       body.className = "text";
-      renderLainScript(body, visibleText(e.text));
+      renderLainScript(body, visibleText(entry2.text));
       item.append(when, body);
       page.appendChild(item);
     }
@@ -1532,9 +1532,9 @@
   }
   function highlightCode(target, text) {
     CODE_TOKEN.lastIndex = 0;
-    let m;
-    while ((m = CODE_TOKEN.exec(text)) !== null) {
-      const tok = m[0];
+    let match2;
+    while ((match2 = CODE_TOKEN.exec(text)) !== null) {
+      const tok = match2[0];
       const next = text.slice(CODE_TOKEN.lastIndex).match(/^[ \t]*(.)/);
       if (tok.startsWith("//") || tok.startsWith("/*")) {
         addSpan(target, "token comment", tok);
@@ -1651,11 +1651,11 @@
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
-        const c = document.createElement("canvas");
-        c.width = img.naturalWidth;
-        c.height = img.naturalHeight;
-        c.getContext("2d").drawImage(img, 0, 0);
-        c.toBlob((b) => (b ? resolve(b) : reject(new Error("no image"))), "image/png");
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        canvas.toBlob((byte) => (byte ? resolve(byte) : reject(new Error("no image"))), "image/png");
       };
       img.onerror = reject;
       img.src = src;
@@ -1681,12 +1681,12 @@
       }
     }
     const url = URL.createObjectURL(file);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = file.name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file.name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   // Downloads a text post as its LainFile from LainDB. A post without a file gets one now.
@@ -1702,9 +1702,9 @@
         text = entry.text;
         await LainDB.put(name, await sealStored(text), "scripts");
         const entries = loadEntries();
-        const i = entries.findIndex((x) => x.time === entry.time && x.text === entry.text && !x.photo && !x.video && !x.pdf);
-        if (i >= 0) {
-          entries[i].ls = name;
+        const index = entries.findIndex((item) => item.time === entry.time && item.text === entry.text && !item.photo && !item.video && !item.pdf);
+        if (index >= 0) {
+          entries[index].ls = name;
           saveEntries(entries);
         }
       }
@@ -1716,15 +1716,15 @@
 
   // Post header: date and time on the left; Copy and full-screen buttons on the right; a line under it
   // The file a post's download button saves: its picture, video, PDF or music file (the first one in this order)
-  function postMediaFile(e) {
-    const photo = safeMedia(e.photo, "image");
+  function postMediaFile(entry) {
+    const photo = safeMedia(entry.photo, "image");
     if (photo) return { src: photo, name: "picture" + extOf(photo, ".jpg"), label: "picture" };
-    const video = safeMedia(e.video, "video");
+    const video = safeMedia(entry.video, "video");
     if (video) return { src: video, name: "video" + extOf(video, ".mp4"), label: "video" };
-    const pdf = safePdf(e.pdf);
-    if (pdf) return { src: pdf, name: e.pdfName || "document.pdf", label: "PDF" };
-    const audio = safeMedia(e.audio, "audio");
-    if (audio) return { src: audio, name: e.audioName || "music" + extOf(audio, ".mp3"), label: "music" };
+    const pdf = safePdf(entry.pdf);
+    if (pdf) return { src: pdf, name: entry.pdfName || "document.pdf", label: "PDF" };
+    const audio = safeMedia(entry.audio, "audio");
+    if (audio) return { src: audio, name: entry.audioName || "music" + extOf(audio, ".mp3"), label: "music" };
     return null;
   }
   // A picture, video, PDF or music file of a post as a File, from its Blob or data URL
@@ -1733,14 +1733,14 @@
     return new File([blob], name, { type: mimeOf(src) });
   }
   // The share button of a post: its text and its picture, video, PDF or music file go to the share sheet
-  function sharePost(e) {
+  function sharePost(entry) {
     if (!navigator.share) {
       setNotice(errorMsg, "failure", t("sharingNotSupported"));
       return;
     }
     const data = {};
-    if (e.text) data.text = e.text;
-    const mediaFile = postMediaFile(e);
+    if (entry.text) data.text = entry.text;
+    const mediaFile = postMediaFile(entry);
     if (mediaFile) {
       let file = null;
       try { file = fileOfMedia(mediaFile.src, mediaFile.name); } catch { file = null; }
@@ -1765,25 +1765,25 @@
     }
     shareOrDownload(file).catch(() => { setNotice(errorMsg, "failure", t("couldNotSaveFile")); });
   }
-  function userPostHeader(e) {
+  function userPostHeader(entry) {
     const frag = document.createDocumentFragment();
-    const photoSrc = safeMedia(e.photo, "image");
-    const videoFile = safeMedia(e.video, "video");
-    const pdfFile = safePdf(e.pdf);
-    const audioFile = safeMedia(e.audio, "audio");
+    const photoSrc = safeMedia(entry.photo, "image");
+    const videoFile = safeMedia(entry.video, "video");
+    const pdfFile = safePdf(entry.pdf);
+    const audioFile = safeMedia(entry.audio, "audio");
     const header = document.createElement("div");
     header.className = "userPostHeader";
-    const stamp = timeOnScreen(e.time) + (e.edited ? " \u00B7 " + t("editedMark") : "");
+    const stamp = timeOnScreen(entry.time) + (entry.edited ? " \u00B7 " + t("editedMark") : "");
     const time = document.createElement("span");
     time.className = "time";
     time.textContent = stamp;
     header.appendChild(time);
-    if (e.text || photoSrc || videoFile || pdfFile || audioFile) {
+    if (entry.text || photoSrc || videoFile || pdfFile || audioFile) {
       const tools = document.createElement("span");
       tools.className = "md-codeTools";
       const copyBtn = document.createElement("button");
       copyBtn.type = "button";
-      copyBtn.setAttribute("aria-label", e.text ? t("copyPost") : photoSrc ? t("copyPicture") : videoFile ? t("shareVideo") : audioFile ? t("shareMusic") : t("sharePdf"));
+      copyBtn.setAttribute("aria-label", entry.text ? t("copyPost") : photoSrc ? t("copyPicture") : videoFile ? t("shareVideo") : audioFile ? t("shareMusic") : t("sharePdf"));
       copyBtn.innerHTML = CODE_ICON_COPY;
       const fullBtn = document.createElement("button");
       fullBtn.type = "button";
@@ -1796,12 +1796,12 @@
       shareHeaderBtn.innerHTML = CODE_ICON_SHARE;
       shareHeaderBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        sharePost(e);
+        sharePost(entry);
       });
       // A post with a picture, video, PDF or music file downloads that file; a text-only post downloads its LainFile
       let dlBtn = null;
-      const mediaFile = postMediaFile(e);
-      if (mediaFile || e.text) {
+      const mediaFile = postMediaFile(entry);
+      if (mediaFile || entry.text) {
         dlBtn = document.createElement("button");
         dlBtn.type = "button";
         dlBtn.setAttribute("aria-label", mediaFile ? t("downloadWord") + mediaFile.label : t("downloadText"));
@@ -1809,7 +1809,7 @@
         dlBtn.addEventListener("click", (ev) => {
           ev.stopPropagation();
           if (mediaFile) downloadMediaFile(mediaFile.src, mediaFile.name);
-          else downloadTextFile(e);
+          else downloadTextFile(entry);
         });
       }
       // The buttons do not open the post for editing
@@ -1820,8 +1820,8 @@
       copyBtn.addEventListener("click", async (ev) => {
         ev.stopPropagation();
         try {
-          if (e.text) {
-            await navigator.clipboard.writeText(e.text);
+          if (entry.text) {
+            await navigator.clipboard.writeText(entry.text);
             flash();
           } else if (photoSrc) {
             await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlobOf(photoSrc) })]);
@@ -1831,10 +1831,10 @@
           } else if (pdfFile) {
             // The PDF goes to the share sheet (Save to Files, etc.), or is downloaded
             const blob = await (await fetch(pdfFile)).blob();
-            await shareOrDownload(new File([blob], e.pdfName || "document.pdf", { type: "application/pdf" }));
+            await shareOrDownload(new File([blob], entry.pdfName || "document.pdf", { type: "application/pdf" }));
           } else if (audioFile) {
             const blob = await (await fetch(audioFile)).blob();
-            await shareOrDownload(new File([blob], e.audioName || "sound.mp3", { type: blob.type || "audio/mpeg" }));
+            await shareOrDownload(new File([blob], entry.audioName || "sound.mp3", { type: blob.type || "audio/mpeg" }));
           }
         } catch { /* clipboard or share blocked: nothing is copied */ }
       });
@@ -1843,11 +1843,11 @@
         if (audioFile) {
           const stack = document.createElement("div");
           stack.className = "codeFullStack";
-          stack.appendChild(audioCardFor(e));
-          if (e.text) {
+          stack.appendChild(audioCardFor(entry));
+          if (entry.text) {
             const body = document.createElement("div");
             body.className = "text";
-            renderLainScript(body, visibleText(e.text));
+            renderLainScript(body, visibleText(entry.text));
             stack.appendChild(body);
           }
           openFullPanel(stack);
@@ -1871,24 +1871,24 @@
             img.src = photoSrc;
             stack.appendChild(img);
           }
-          if (e.text) {
+          if (entry.text) {
             const body = document.createElement("div");
             body.className = "text";
-            renderLainScript(body, visibleText(e.text));
+            renderLainScript(body, visibleText(entry.text));
             stack.appendChild(body);
           }
           openFullPanel(stack);
-        } else if (e.text) {
+        } else if (entry.text) {
           const body = document.createElement("div");
           body.className = "text";
-          renderLainScript(body, visibleText(e.text));
+          renderLainScript(body, visibleText(entry.text));
           openFullPanel(body);
         } else if (pdfFile) {
           openPdfData(pdfFile);
         }
       });
-      const mailHeaderBtn = mailHeaderButton(visibleText(e.text));
-      const blogHeaderBtn = blogHeaderButton(visibleText(e.text));
+      const mailHeaderBtn = mailHeaderButton(visibleText(entry.text));
+      const blogHeaderBtn = blogHeaderButton(visibleText(entry.text));
       tools.append(shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), ...(blogHeaderBtn ? [blogHeaderBtn] : []), fullBtn);
       frag.toolsRow = tools; // added to the footer by the caller, after the text
     }
@@ -1906,22 +1906,22 @@
     // False positive for the current code, which no longer scans per line.
     const nextClose = new Array(lines.length);
     let closeAt = -1;
-    for (let j = lines.length - 1; j >= 0; j--) {
-      nextClose[j] = closeAt;
-      if (lines[j].trim() === "}}") closeAt = j;
+    for (let position = lines.length - 1; position >= 0; position--) {
+      nextClose[position] = closeAt;
+      if (lines[position].trim() === "}}") closeAt = position;
     }
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
+    for (let index = 0; index < lines.length; index++) {
+      const line = lines[index];
       if (line.trim() === "{{") {
-        const end = nextClose[i];
-        if (end > i) {
+        const end = nextClose[index];
+        if (end > index) {
           const block = document.createElement("pre");
           block.className = "md-code language-arm";
           const code = document.createElement("code");
-          highlightCode(code, lines.slice(i + 1, end).join("\n"));
+          highlightCode(code, lines.slice(index + 1, end).join("\n"));
           block.appendChild(code);
           parent.appendChild(codeBox(block, code));
-          i = end;
+          index = end;
           continue;
         }
       }
@@ -1930,13 +1930,13 @@
       const row = document.createElement("div");
       row.className = "md-line";
       let rest = line;
-      let m;
-      if ((m = /^(#{1,4})\s+(.*)$/.exec(line))) { row.classList.add("md-heading", "md-h" + m[1].length); rest = m[2]; }
-      else if ((m = /^((?:>\s?)+)(.*)$/.exec(line))) {
+      let match2;
+      if ((match2 = /^(#{1,4})\s+(.*)$/.exec(line))) { row.classList.add("md-heading", "md-h" + match2[1].length); rest = match2[2]; }
+      else if ((match2 = /^((?:>\s?)+)(.*)$/.exec(line))) {
         // One ">" per level: ">> text" is a quote inside a quote
-        const level = Math.min(4, (m[1].match(/>/g) || []).length);
+        const level = Math.min(4, (match2[1].match(/>/g) || []).length);
         row.classList.add("md-quote", "md-quote-" + level);
-        rest = m[2];
+        rest = match2[2];
       }
       else {
         // Leading spaces or a tab indent the line (two spaces or one tab per level, up to four levels)
@@ -1945,7 +1945,7 @@
         if (depth > 0) row.classList.add("md-indent-" + depth);
         rest = lead[2];
         // Bullets: "* ", "- " or "+ " start a list item (the marker is shown as a dot)
-        if ((m = /^[-*+]\s+(.*)$/.exec(rest))) { rest = "\u2022 " + m[1]; row.classList.add("md-item"); }
+        if ((match2 = /^[-*+]\s+(.*)$/.exec(rest))) { rest = "\u2022 " + match2[1]; row.classList.add("md-item"); }
       }
       addInlineLainScript(row, rest);
       parent.appendChild(row);
@@ -2030,9 +2030,9 @@
   // The first web address of a post as a card: the default picture (black, Wired logo, globe) and the domain under it.
   // Both open the address in a new tab. No page is fetched: the domain is read from the address.
   function linkPreviewFor(text) {
-    const m = /https:\/\/[^\s<>"']+/.exec(text || "");
-    if (!m) return null;
-    const url = m[0].replace(/[.,;:!?)]+$/, "");
+    const match = /https:\/\/[^\s<>"']+/.exec(text || "");
+    if (!match) return null;
+    const url = match[0].replace(/[.,;:!?)]+$/, "");
     let host = "";
     try { host = new URL(url).hostname; } catch (err) { return null; }
     if (!host) return null;
@@ -2064,7 +2064,7 @@
   function renderList(list) {
     stopAudioTrack();
     const entries = list || loadEntries();
-    nextCapsuleAt = Math.min(...entries.map((e) => { const c = capsuleOf(e.text); return c && Date.now() < c.opens.getTime() ? c.opens.getTime() : Infinity; }));
+    nextCapsuleAt = Math.min(...entries.map((entry) => { const capsule = capsuleOf(entry.text); return capsule && Date.now() < capsule.opens.getTime() ? capsule.opens.getTime() : Infinity; }));
     if (nextCapsuleAt === Infinity) nextCapsuleAt = 0;
     postList.innerHTML = "";
     if (entries.length === 0) {
@@ -2072,58 +2072,58 @@
       return;
     }
     const rows = document.createDocumentFragment();
-    entries.map((e, i) => ({ e, i })).forEach(({ e, i }) => {
+    entries.map((entry, index) => ({ e: entry, i: index })).forEach(({ e: entry, i: index }) => {
       const div = document.createElement("div");
       div.className = "entry";
 
-      const capsule = capsuleOf(e.text);
-      if (capsule && capsuleLocked(e.text)) {
+      const capsule = capsuleOf(entry.text);
+      if (capsule && capsuleLocked(entry.text)) {
         // A hidden post shows only its time and when it opens; its text and media stay out of sight
-        const sealed = isSealed(e.text);
+        const sealed = isSealed(entry.text);
         div.classList.add("locked");
-        div.appendChild(userPostHeader({ time: e.time, edited: e.edited }));
+        div.appendChild(userPostHeader({ time: entry.time, edited: entry.edited }));
         const note = document.createElement("div");
         note.className = "capsuleNote";
         note.textContent = sealed && Date.now() >= capsule.opens.getTime()
           ? t("capsuleLocked")
           : t("capsuleOpens") + dateTextOnScreen(capsule.opens);
         div.appendChild(note);
-        rows.appendChild(makeSwipeable(div, () => deleteEntry(i), () => { if (!sealed) editEntry(i); }));
+        rows.appendChild(makeSwipeable(div, () => deleteEntry(index), () => { if (!sealed) editEntry(index); }));
         return;
       }
-      const head = userPostHeader(Object.assign({}, e, { text: visibleText(e.text) }));
+      const head = userPostHeader(Object.assign({}, entry, { text: visibleText(entry.text) }));
       div.appendChild(head);
-      if (safeMedia(e.photo, "image")) {
+      if (safeMedia(entry.photo, "image")) {
         const img = document.createElement("img");
-        img.src = safeMedia(e.photo, "image");
+        img.src = safeMedia(entry.photo, "image");
         img.alt = t("photoInPost");
         img.className = "postMedia";
         div.classList.add("hasMedia");
         div.appendChild(img);
       }
-      if (safeMedia(e.video, "video")) {
+      if (safeMedia(entry.video, "video")) {
         const vid = document.createElement("video");
-        vid.src = videoSrc(safeMedia(e.video, "video"));
+        vid.src = videoSrc(safeMedia(entry.video, "video"));
         vid.controls = true;
         vid.preload = "metadata"; // only the first frame and length load, so a list of videos does not download them all
-        if (safeMedia(e.videoThumb, "image")) vid.poster = safeMedia(e.videoThumb, "image");
-        else queuePoster(vid, safeMedia(e.video, "video"));
+        if (safeMedia(entry.videoThumb, "image")) vid.poster = safeMedia(entry.videoThumb, "image");
+        else queuePoster(vid, safeMedia(entry.video, "video"));
         vid.playsInline = true;
         vid.className = "postVideo postMedia";
         div.classList.add("hasMedia");
         div.appendChild(vid);
       }
 
-      const pdfA = pdfLinkFor(e);
+      const pdfA = pdfLinkFor(entry);
       if (pdfA) {
-        div.appendChild(pdfPreviewFor(e));
+        div.appendChild(pdfPreviewFor(entry));
         div.appendChild(pdfA);
       }
-      const audioCard = audioCardFor(e);
+      const audioCard = audioCardFor(entry);
       if (audioCard) div.appendChild(audioCard);
-      const shown = visibleText(e.text);
+      const shown = visibleText(entry.text);
       // A post with a link and no picture or video shows the default picture of the link
-      if (!safeMedia(e.photo, "image") && !safeMedia(e.video, "video")) {
+      if (!safeMedia(entry.photo, "image") && !safeMedia(entry.video, "video")) {
         const preview = linkPreviewFor(shown);
         if (preview) div.appendChild(preview);
       }
@@ -2140,15 +2140,15 @@
         if (mailWarn) div.appendChild(mailWarn);
       }
 
-      div.appendChild(postToolsFooter(head.toolsRow, e, i));
-      if (e.emojis && e.emojis.length) {
+      div.appendChild(postToolsFooter(head.toolsRow, entry, index));
+      if (entry.emojis && entry.emojis.length) {
         const em = document.createElement("div");
         em.className = "emojis";
-        em.textContent = e.emojis.join(" ");
+        em.textContent = entry.emojis.join(" ");
         div.appendChild(em);
       }
 
-      rows.appendChild(makeSwipeable(div, () => deleteEntry(i), () => editEntry(i)));
+      rows.appendChild(makeSwipeable(div, () => deleteEntry(index), () => editEntry(index)));
     });
     postList.appendChild(rows);
     // Keep the newest entry in view, at the bottom
@@ -2191,22 +2191,22 @@
 
   // Open an entry in the editor so it can be corrected and saved again
   function editEntry(index) {
-    const e = loadEntries()[index];
-    if (!e) return;
+    const entry = loadEntries()[index];
+    if (!entry) return;
     editIndex = index;
     // Older entries kept their emoji in a separate list, so join them back into the text
-    const editText = [e.text || "", ...(e.emojis || [])].filter(Boolean).join(" ");
-    currentPhoto = e.photo || null;
-    currentVideo = e.video || null;
-    currentVideoThumb = safeMedia(e.videoThumb, "image") || null;
+    const editText = [entry.text || "", ...(entry.emojis || [])].filter(Boolean).join(" ");
+    currentPhoto = entry.photo || null;
+    currentVideo = entry.video || null;
+    currentVideoThumb = safeMedia(entry.videoThumb, "image") || null;
     if (currentVideoThumb) previewVideo.poster = currentVideoThumb;
     else previewVideo.removeAttribute("poster");
-    currentPdf = safePdf(e.pdf) || null;
-    currentPdfName = e.pdfName || "";
+    currentPdf = safePdf(entry.pdf) || null;
+    currentPdfName = entry.pdfName || "";
     previewPdfName.textContent = currentPdfName;
     previewPdfBox.style.display = currentPdf ? "block" : "none";
-    currentAudio = safeMedia(e.audio, "audio") || null;
-    currentAudioMeta = currentAudio ? { name: e.audioName || "", title: e.audioTitle || "", artist: e.audioArtist || "", album: e.audioAlbum || "", year: e.audioYear || "", duration: e.audioDuration || 0, cover: safeMedia(e.audioCover, "image") || null } : null;
+    currentAudio = safeMedia(entry.audio, "audio") || null;
+    currentAudioMeta = currentAudio ? { name: entry.audioName || "", title: entry.audioTitle || "", artist: entry.audioArtist || "", album: entry.audioAlbum || "", year: entry.audioYear || "", duration: entry.audioDuration || 0, cover: safeMedia(entry.audioCover, "image") || null } : null;
     showAudioPreview(currentAudioMeta);
     if (currentVideo) {
       previewVideo.src = videoSrc(currentVideo);
@@ -2255,12 +2255,12 @@
   }
 
   function now(when) {
-    const d = when || new Date();
+    const date = when || new Date();
     // Format like "Fri 13. Nov 2026 @ 07:59 AM"
-    const weekday = d.toLocaleDateString("en-GB", { weekday: "short" });
-    const month = d.toLocaleDateString("en-GB", { month: "short" });
-    const clock = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
-    return weekday + " " + d.getDate() + ". " + month + " " + d.getFullYear() + " @ " + clock;
+    const weekday = date.toLocaleDateString("en-GB", { weekday: "short" });
+    const month = date.toLocaleDateString("en-GB", { month: "short" });
+    const clock = date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+    return weekday + " " + date.getDate() + ". " + month + " " + date.getFullYear() + " @ " + clock;
   }
 
   // The dates on screen follow the chosen language. The stored time text stays in English.
@@ -2270,17 +2270,17 @@
   function dateLocale() { return DATE_LOCALES[window.wiredLang] || "en-GB"; }
   function capitalized(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
   // A date and time as text: the English form as before, or the chosen language
-  function dateTextOnScreen(d) {
-    if (isEnglish()) return now(d);
-    return new Intl.DateTimeFormat(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(d);
+  function dateTextOnScreen(date) {
+    if (isEnglish()) return now(date);
+    return new Intl.DateTimeFormat(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
   }
   // A stored post time such as "Fri 13. Nov 2026 @ 07:59 AM", shown in the chosen language
   function timeOnScreen(text) {
-    const m = /^\w{3} (\d{1,2})\. (\w{3}) (\d{4}) @ (\d{1,2}):(\d{2}) (AM|PM)$/.exec(text || "");
-    const month = m ? MONTHS_EN.indexOf(m[2]) : -1;
-    if (!m || month < 0 || isEnglish()) return text;
-    const hour = (+m[4] % 12) + (m[6] === "PM" ? 12 : 0);
-    return dateTextOnScreen(new Date(+m[3], month, +m[1], hour, +m[5]));
+    const match = /^\w{3} (\d{1,2})\. (\w{3}) (\d{4}) @ (\d{1,2}):(\d{2}) (AM|PM)$/.exec(text || "");
+    const month = match ? MONTHS_EN.indexOf(match[2]) : -1;
+    if (!match || month < 0 || isEnglish()) return text;
+    const hour = (+match[4] % 12) + (match[6] === "PM" ? 12 : 0);
+    return dateTextOnScreen(new Date(+match[3], month, +match[1], hour, +match[5]));
   }
   // The name of a month, starting with a capital letter
   function monthOnScreen(index) {
@@ -2288,9 +2288,9 @@
     return capitalized(new Intl.DateTimeFormat(dateLocale(), { month: "long" }).format(new Date(2026, index, 1)));
   }
   // A day and month, for example "2 Dec", in the chosen language
-  function dayOnScreen(y, m, d) {
-    if (isEnglish()) return d + " " + MONTHS_EN[m - 1];
-    return new Intl.DateTimeFormat(dateLocale(), { day: "numeric", month: "short" }).format(new Date(y, m - 1, d));
+  function dayOnScreen(year, match, date) {
+    if (isEnglish()) return date + " " + MONTHS_EN[match - 1];
+    return new Intl.DateTimeFormat(dateLocale(), { day: "numeric", month: "short" }).format(new Date(year, match - 1, date));
   }
   // Shrink the photo so it fits into storage
   function shrinkPhoto(file) {
@@ -2324,36 +2324,36 @@
 
   function renderSearch() {
     stopAudioTrack();
-    const q = searchField.value.trim().toLowerCase();
+    const query = searchField.value.trim().toLowerCase();
     searchList.innerHTML = "";
-    if (!q && !searchOnlyEdited) return;
-    const hits = loadEntries().map((e, i) => ({ e, i })).filter(({ e }) => {
-      if (searchOnlyEdited && !e.edited) return false;
-      if (capsuleLocked(e.text)) return false;
-      if (!q) return true;
+    if (!query && !searchOnlyEdited) return;
+    const hits = loadEntries().map((entry, index) => ({ e: entry, i: index })).filter(({ e: entry }) => {
+      if (searchOnlyEdited && !entry.edited) return false;
+      if (capsuleLocked(entry.text)) return false;
+      if (!query) return true;
       // A PDF post is found by its file name and by the words "pdf" and "open" (the words of its link)
-      const pdfWords = e.pdf ? " open pdf " + (e.pdfName || "") : "";
-      const audioWords = e.audio ? " " + [e.audioTitle, e.audioArtist, e.audioAlbum].filter(Boolean).join(" ") : "";
-      const content = ((e.time || "") + " " + visibleText(e.text) + " " + (e.emojis || []).join(" ") + pdfWords + audioWords).toLowerCase();
-      return content.includes(q);
+      const pdfWords = entry.pdf ? " open pdf " + (entry.pdfName || "") : "";
+      const audioWords = entry.audio ? " " + [entry.audioTitle, entry.audioArtist, entry.audioAlbum].filter(Boolean).join(" ") : "";
+      const content = ((entry.time || "") + " " + visibleText(entry.text) + " " + (entry.emojis || []).join(" ") + pdfWords + audioWords).toLowerCase();
+      return content.includes(query);
     });
     if (hits.length === 0) {
       searchList.innerHTML = '<div class="empty">No matches</div>';
       return;
     }
-    hits.forEach(({ e, i }) => {
+    hits.forEach(({ e: entry, i: index }) => {
       const div = document.createElement("div");
       div.className = "entry";
 
       // Same header as the posting page
-      const head = userPostHeader(Object.assign({}, e, { text: visibleText(e.text) }));
+      const head = userPostHeader(Object.assign({}, entry, { text: visibleText(entry.text) }));
       div.appendChild(head);
 
-      if (safeMedia(e.photo, "image")) {
+      if (safeMedia(entry.photo, "image")) {
 
         const img = document.createElement("img");
 
-        img.src = safeMedia(e.photo, "image");
+        img.src = safeMedia(entry.photo, "image");
 
         img.alt = t("photoInPost");
 
@@ -2362,28 +2362,28 @@
         div.appendChild(img);
 
       }
-      if (safeMedia(e.video, "video")) {
+      if (safeMedia(entry.video, "video")) {
         const vid = document.createElement("video");
-        vid.src = videoSrc(safeMedia(e.video, "video"));
+        vid.src = videoSrc(safeMedia(entry.video, "video"));
         vid.controls = true;
         vid.preload = "metadata"; // only the first frame and length load, so a list of videos does not download them all
-        if (safeMedia(e.videoThumb, "image")) vid.poster = safeMedia(e.videoThumb, "image");
-        else queuePoster(vid, safeMedia(e.video, "video"));
+        if (safeMedia(entry.videoThumb, "image")) vid.poster = safeMedia(entry.videoThumb, "image");
+        else queuePoster(vid, safeMedia(entry.video, "video"));
         vid.playsInline = true;
         vid.className = "postVideo postMedia";
         div.classList.add("hasMedia");
         div.appendChild(vid);
       }
-      const pdfA = pdfLinkFor(e);
+      const pdfA = pdfLinkFor(entry);
       if (pdfA) {
-        div.appendChild(pdfPreviewFor(e));
+        div.appendChild(pdfPreviewFor(entry));
         div.appendChild(pdfA);
       }
-      const audioCard = audioCardFor(e);
+      const audioCard = audioCardFor(entry);
       if (audioCard) div.appendChild(audioCard);
-      const shown = visibleText(e.text);
+      const shown = visibleText(entry.text);
       // A post with a link and no picture or video shows the default picture of the link
-      if (!safeMedia(e.photo, "image") && !safeMedia(e.video, "video")) {
+      if (!safeMedia(entry.photo, "image") && !safeMedia(entry.video, "video")) {
         const preview = linkPreviewFor(shown);
         if (preview) div.appendChild(preview);
       }
@@ -2399,14 +2399,14 @@
         const mailWarn = mailWarningFor(shown);
         if (mailWarn) div.appendChild(mailWarn);
       }
-      div.appendChild(postToolsFooter(head.toolsRow, e, i));
-      if (e.emojis && e.emojis.length) {
+      div.appendChild(postToolsFooter(head.toolsRow, entry, index));
+      if (entry.emojis && entry.emojis.length) {
         const em = document.createElement("div");
         em.className = "emojis";
-        em.textContent = e.emojis.join(" ");
+        em.textContent = entry.emojis.join(" ");
         div.appendChild(em);
       }
-      searchList.appendChild(makeSwipeable(div, () => { deleteEntry(i); renderSearch(); }, () => { searchOverlay.hidden = true; editEntry(i); }));
+      searchList.appendChild(makeSwipeable(div, () => { deleteEntry(index); renderSearch(); }, () => { searchOverlay.hidden = true; editEntry(index); }));
     });
     searchList.scrollTop = searchList.scrollHeight;
   }
@@ -2479,7 +2479,7 @@
     try {
       if (settingsView.hidden) sessionStorage.removeItem("wired_open_settings");
       else sessionStorage.setItem("wired_open_settings", "1");
-    } catch (e) { /* storage blocked: a reload shows the start page */ }
+    } catch (entry) { /* storage blocked: a reload shows the start page */ }
   }
   function closeSettings() {
     settingsView.hidden = true;
@@ -2492,8 +2492,8 @@
     location.reload();
   });
   // The settings button opens the settings page straight away
-  navBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
+  navBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
     plusMenu.hidden = true;
     plusBtn.setAttribute("aria-expanded", "false");
     settingsView.hidden = false;
@@ -2516,8 +2516,8 @@
   const MEDIA_MIME = { mp4: "video/mp4", m4v: "video/x-m4v", mov: "video/quicktime", webm: "video/webm", pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", heic: "image/heic" };
   // Checks the first bytes of a media upload against its type, so a file renamed to .jpg is not stored as a picture
   function signatureMatches(head, mime) {
-    const hex = (i, arr) => arr.every((v, k) => head[i + k] === v);
-    const text = (i, s) => [...s].every((c, k) => head[i + k] === c.charCodeAt(0));
+    const hex = (offset, arr) => arr.every((value, key) => head[offset + key] === value);
+    const text = (offset, text) => [...text].every((char, key) => head[offset + key] === char.charCodeAt(0));
     if (mime === "image/jpeg") return hex(0, [0xff, 0xd8, 0xff]);
     if (mime === "image/png") return hex(0, [0x89, 0x50, 0x4e, 0x47]);
     if (mime === "image/gif") return text(0, "GIF8");
@@ -2525,7 +2525,7 @@
     if (mime === "image/heic") return text(4, "ftyp");
     if (mime === "application/pdf") return text(0, "%PDF");
     if (mime === "video/webm") return hex(0, [0x1a, 0x45, 0xdf, 0xa3]);
-    if (mime.startsWith("video/")) return ["ftyp", "moov", "mdat", "wide", "free"].some((s) => text(4, s));
+    if (mime.startsWith("video/")) return ["ftyp", "moov", "mdat", "wide", "free"].some((text2) => text(4, text2));
     return false;
   }
   // The ending of a media file by its type: .lpdf, .lpic, .lvideo or .lmusic. Null for any other type.
@@ -2551,29 +2551,29 @@
   async function renameLsFiles(list) {
     let changed = false;
     const moves = new Map(); // old name -> new name, for the files of the posts
-    for (const e of list) {
-      if (typeof e.ls !== "string" || !/\.(ls|lt|ltext)$/.test(e.ls)) continue;
-      const next = e.ls.replace(/\.(ls|lt|ltext)$/, "") + textEndingOf(e.text);
-      if (next === e.ls) continue; // already the current name: nothing to save
-      moves.set(e.ls, next);
-      e.ls = next;
+    for (const entry of list) {
+      if (typeof entry.ls !== "string" || !/\.(ls|lt|ltext)$/.test(entry.ls)) continue;
+      const next = entry.ls.replace(/\.(ls|lt|ltext)$/, "") + textEndingOf(entry.text);
+      if (next === entry.ls) continue; // already the current name: nothing to save
+      moves.set(entry.ls, next);
+      entry.ls = next;
       changed = true;
     }
     const toDelete = [];
     for (const store of ["scripts", "LainArchive"]) {
-      const keys = (await LainDB.keys(store)).filter((k) => /\.(ls|lt|lc)$/.test(k) || (store === "scripts" && moves.has(k)));
-      for (const k of keys) {
-        const next = (store === "scripts" && moves.get(k)) || k.replace(/\.(ls|lt)$/, ".ltext").replace(/\.lc$/, ".lcode");
-        const value = await LainDB.get(k, store);
+      const keys = (await LainDB.keys(store)).filter((key) => /\.(ls|lt|lc)$/.test(key) || (store === "scripts" && moves.has(key)));
+      for (const key2 of keys) {
+        const next = (store === "scripts" && moves.get(key2)) || key2.replace(/\.(ls|lt)$/, ".ltext").replace(/\.lc$/, ".lcode");
+        const value = await LainDB.get(key2, store);
         if (value === undefined) continue;
         await LainDB.put(next, value, store);
-        toDelete.push([k, store]);
+        toDelete.push([key2, store]);
         changed = true;
       }
     }
     // The posts are saved first, then the old copies are removed
     if (changed) await LainDB.put(POSTS_KEY, await sealPosts(list), "posts");
-    for (const [k, store] of toDelete) await LainDB.del(k, store).catch(() => { /* the copy stays */ });
+    for (const [key3, store] of toDelete) await LainDB.del(key3, store).catch(() => { /* the copy stays */ });
   }
   // Uploaded media files saved as .lm get the ending of their type (.lpdf, .lpic, .lvideo or .lmusic)
   async function renameMediaFiles() {
@@ -2593,15 +2593,15 @@
   function makeZip(files) {
     const enc = new TextEncoder();
     const table = new Uint32Array(256);
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
-      table[n] = c >>> 0;
+    for (let entry = 0; entry < 256; entry++) {
+      let crc2 = entry;
+      for (let bit = 0; bit < 8; bit++) crc2 = crc2 & 1 ? 0xEDB88320 ^ (crc2 >>> 1) : crc2 >>> 1;
+      table[entry] = crc2 >>> 0;
     }
     const crc32 = (u8) => {
-      let c = 0xFFFFFFFF;
-      for (let i = 0; i < u8.length; i++) c = table[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
-      return (c ^ 0xFFFFFFFF) >>> 0;
+      let crc = 0xFFFFFFFF;
+      for (let index = 0; index < u8.length; index++) crc = table[(crc ^ u8[index]) & 0xFF] ^ (crc >>> 8);
+      return (crc ^ 0xFFFFFFFF) >>> 0;
     };
     const now = new Date();
     const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
@@ -2609,10 +2609,10 @@
     const parts = [];
     const central = [];
     let offset = 0;
-    for (const f of files) {
-      const name = enc.encode(f.name);
-      const crc = crc32(f.data);
-      const size = f.data.length;
+    for (const file of files) {
+      const name = enc.encode(file.name);
+      const crc = crc32(file.data);
+      const size = file.data.length;
       const local = new DataView(new ArrayBuffer(30));
       local.setUint32(0, 0x04034b50, true);
       local.setUint16(4, 20, true);
@@ -2625,7 +2625,7 @@
       local.setUint32(22, size, true);
       local.setUint16(26, name.length, true);
       local.setUint16(28, 0, true);
-      parts.push(new Uint8Array(local.buffer), name, f.data);
+      parts.push(new Uint8Array(local.buffer), name, file.data);
       const cd = new DataView(new ArrayBuffer(46));
       cd.setUint32(0, 0x02014b50, true);
       cd.setUint16(4, 20, true);
@@ -2647,7 +2647,7 @@
       central.push(new Uint8Array(cd.buffer), name);
       offset += 30 + name.length + size;
     }
-    const cdSize = central.reduce((n, a) => n + a.length, 0);
+    const cdSize = central.reduce((count, first) => count + first.length, 0);
     const end = new DataView(new ArrayBuffer(22));
     end.setUint32(0, 0x06054b50, true);
     end.setUint16(8, files.length, true);
@@ -2672,21 +2672,21 @@
   // Lain's replies are not the user's files and are left out.
   // The backup entries of one post (its text, picture, video, sound and PDF), and how many of its media cannot be found.
   // n is the number of the post, which makes its file names unique.
-  async function postEntriesOf(e, n) {
+  async function postEntriesOf(entry, count) {
     const files = [];
     let missing = 0;
     const text = new TextEncoder();
-    const id = "post_" + String(n).padStart(4, "0");
-    if (e.text) files.push(["posts/" + (e.ls || id + ".ltext"), text.encode(await sealText(e.text))]);
-    if (e.photo && !safeMedia(e.photo, "image")) missing += 1;
-    else if (e.photo) files.push(["posts/" + id + "_picture" + extOf(e.photo, ".jpg"), await bytesOf(e.photo)]);
+    const id = "post_" + String(count).padStart(4, "0");
+    if (entry.text) files.push(["posts/" + (entry.ls || id + ".ltext"), text.encode(await sealText(entry.text))]);
+    if (entry.photo && !safeMedia(entry.photo, "image")) missing += 1;
+    else if (entry.photo) files.push(["posts/" + id + "_picture" + extOf(entry.photo, ".jpg"), await bytesOf(entry.photo)]);
     // A video that cannot be found in LainDB is counted and left out, so the backup itself still runs
-    if (e.video && !safeMedia(e.video, "video")) missing += 1;
-    else if (e.video) files.push(["posts/" + id + "_video" + extOf(e.video, ".mp4"), await bytesOf(e.video)]);
-    if (e.audio && !safeMedia(e.audio, "audio")) missing += 1;
-    else if (e.audio) files.push(["posts/" + id + "_sound" + extOf(e.audio, ".mp3"), await bytesOf(e.audio)]);
-    if (e.pdf && !safePdf(e.pdf)) missing += 1;
-    else if (e.pdf) files.push(["posts/" + id + "_pdf.pdf", await bytesOf(e.pdf)]);
+    if (entry.video && !safeMedia(entry.video, "video")) missing += 1;
+    else if (entry.video) files.push(["posts/" + id + "_video" + extOf(entry.video, ".mp4"), await bytesOf(entry.video)]);
+    if (entry.audio && !safeMedia(entry.audio, "audio")) missing += 1;
+    else if (entry.audio) files.push(["posts/" + id + "_sound" + extOf(entry.audio, ".mp3"), await bytesOf(entry.audio)]);
+    if (entry.pdf && !safePdf(entry.pdf)) missing += 1;
+    else if (entry.pdf) files.push(["posts/" + id + "_pdf.pdf", await bytesOf(entry.pdf)]);
     return { files: files, missing: missing };
   }
   async function backupFiles() {
@@ -2694,14 +2694,14 @@
     const text = new TextEncoder();
     const posts = loadEntries();
     // A text post is also saved as a file; that copy is in posts/, so it is not listed twice
-    const postFiles = new Set(posts.map((e) => e.ls).filter(Boolean));
+    const postFiles = new Set(posts.map((entry) => entry.ls).filter(Boolean));
     let missing = 0;
-    let n = 0;
-    for (const e of posts) {
-      n += 1;
-      const r = await postEntriesOf(e, n);
-      files.push(...r.files);
-      missing += r.missing;
+    let count = 0;
+    for (const entry2 of posts) {
+      count += 1;
+      const row = await postEntriesOf(entry2, count);
+      files.push(...row.files);
+      missing += row.missing;
     }
     for (const store of ["scripts", "LainArchive", "lm"]) {
       let rows = [];
@@ -2865,9 +2865,9 @@
       const { files, missing } = await backupFiles();
       if (files.length === 0) { await showNotice("error", t("noFilesBackup")); return; }
       if (missing) await showNotice("explain", t(missing === 1 ? "missingOne" : "missingMany").replace("{n}", missing));
-      const d = new Date();
-      const p2 = (x) => String(x).padStart(2, "0");
-      const stamp = p2(d.getDate()) + p2(d.getMonth() + 1) + d.getFullYear() + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
+      const date = new Date();
+      const p2 = (item) => String(item).padStart(2, "0");
+      const stamp = p2(date.getDate()) + p2(date.getMonth() + 1) + date.getFullYear() + p2(date.getHours()) + p2(date.getMinutes()) + p2(date.getSeconds());
       const zip = makeZip(files.map(([name, data]) => ({ name, data })));
       let out;
       if (choice.encrypt) {
@@ -2892,8 +2892,8 @@
     const MAX_EXPANDED = 1024 * 1024 * 1024;
     let budget = MAX_EXPANDED;
     let eocd = -1;
-    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65557); i--) {
-      if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    for (let index = bytes.length - 22; index >= Math.max(0, bytes.length - 22 - 65557); index--) {
+      if (view.getUint32(index, true) === 0x06054b50) { eocd = index; break; }
     }
     if (eocd < 0) throw new Error(t("notBackupZip"));
     const count = view.getUint16(eocd + 10, true);
@@ -2902,7 +2902,7 @@
     const out = new Map();
     // A read beyond the end of the file means the ZIP is damaged, so nothing is read past the data
     const need = (at, len) => { if (at < 0 || at + len > bytes.length) throw new Error(t("zipDamaged")); };
-    for (let n = 0; n < count; n++) {
+    for (let count2 = 0; count2 < count; count2++) {
       need(pos, 46);
       if (view.getUint32(pos, true) !== 0x02014b50) throw new Error(t("zipDamaged"));
       const method = view.getUint16(pos + 10, true);
@@ -2987,13 +2987,13 @@
     const list = [];
     for (const id of [...mixed.keys()].sort()) {
       const item = mixed.get(id);
-      const e = { time: now(), text: await openText(item.text), emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "" };
-      const m = item.media;
-      if (m.picture) e.photo = await bytesToDataUrl(m.picture.bytes, backupMime(m.picture.name));
-      if (m.video) e.video = await bytesToDataUrl(m.video.bytes, backupMime(m.video.name));
-      if (m.sound) { e.audio = await bytesToDataUrl(m.sound.bytes, backupMime(m.sound.name)); e.audioName = m.sound.name; }
-      if (m.pdf) { e.pdf = await bytesToDataUrl(m.pdf.bytes, "application/pdf"); e.pdfName = "PDF from backup"; }
-      list.push(e);
+      const entry = { time: now(), text: await openText(item.text), emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "" };
+      const match = item.media;
+      if (match.picture) entry.photo = await bytesToDataUrl(match.picture.bytes, backupMime(match.picture.name));
+      if (match.video) entry.video = await bytesToDataUrl(match.video.bytes, backupMime(match.video.name));
+      if (match.sound) { entry.audio = await bytesToDataUrl(match.sound.bytes, backupMime(match.sound.name)); entry.audioName = match.sound.name; }
+      if (match.pdf) { entry.pdf = await bytesToDataUrl(match.pdf.bytes, "application/pdf"); entry.pdfName = "PDF from backup"; }
+      list.push(entry);
     }
     return list;
   }
@@ -3015,7 +3015,7 @@
       }
       const zip = await readZip(bytes);
       const existing = loadEntries();
-      const known = new Set(existing.map((e) => e.ls).filter(Boolean));
+      const known = new Set(existing.map((entry) => entry.ls).filter(Boolean));
       const dec = new TextDecoder();
       const textFiles = []; // [name, text] for the scripts store
       const plannedFiles = new Set(); // names of the text files this backup will write
@@ -3028,10 +3028,10 @@
         return mixed.get(id);
       };
       for (const [name, bytes] of zip) {
-        let m;
+        let match;
         if (name.includes("..") || name.startsWith("/")) { skipped += 1; continue; }
-        if ((m = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.(ltext|lt|lmail|lweb|lblog)$/.exec(name))) {
-          const datePart = m[1], timePart = m[2];
+        if ((match = /^posts\/(\d{8})(\d{6})(?:-\d+)?\.(ltext|lt|lmail|lweb|lblog)$/.exec(name))) {
+          const datePart = match[1], timePart = match[2];
           const when = new Date(+datePart.slice(4), +datePart.slice(2, 4) - 1, +datePart.slice(0, 2), +timePart.slice(0, 2), +timePart.slice(2, 4), +timePart.slice(4, 6));
           const text = dec.decode(bytes);
           const plain = await openText(text);
@@ -3045,12 +3045,12 @@
           plannedFiles.add(file);
           textFiles.push([file, text]);
           textPosts.push({ time: now(when), text: plain, emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: file });
-        } else if ((m = /^posts\/(post_\d{4})\.(ltext|lt)$/.exec(name))) {
-          mixedOf(m[1]).text = dec.decode(bytes);
-        } else if ((m = /^posts\/(post_\d{4})_(picture|video|sound|pdf)(\.[A-Za-z0-9]+)?$/.exec(name))) {
-          mixedOf(m[1]).media[m[2]] = { bytes: bytes, name: name.slice(name.lastIndexOf("/") + 1) };
-        } else if ((m = /^ScriptFiles\/(scripts|lm|LainArchive)\/(.+)$/.exec(name))) {
-          archiveRows.push([m[2], m[1], bytes]);
+        } else if ((match = /^posts\/(post_\d{4})\.(ltext|lt)$/.exec(name))) {
+          mixedOf(match[1]).text = dec.decode(bytes);
+        } else if ((match = /^posts\/(post_\d{4})_(picture|video|sound|pdf)(\.[A-Za-z0-9]+)?$/.exec(name))) {
+          mixedOf(match[1]).media[match[2]] = { bytes: bytes, name: name.slice(name.lastIndexOf("/") + 1) };
+        } else if ((match = /^ScriptFiles\/(scripts|lm|LainArchive)\/(.+)$/.exec(name))) {
+          archiveRows.push([match[2], match[1], bytes]);
         } else {
           skipped += 1;
         }
@@ -3170,12 +3170,12 @@
   function codeBlocksOf(text) {
     const lines = String(text || "").split("\n");
     const blocks = [];
-    for (let i = 0; i < lines.length; i++) {
-      if (lines[i].trim() !== "{{") continue;
-      const end = lines.findIndex((l, j) => j > i && l.trim() === "}}");
-      if (end > i) {
-        blocks.push(lines.slice(i + 1, end).join("\n"));
-        i = end;
+    for (let index = 0; index < lines.length; index++) {
+      if (lines[index].trim() !== "{{") continue;
+      const end = lines.findIndex((line, position) => position > index && line.trim() === "}}");
+      if (end > index) {
+        blocks.push(lines.slice(index + 1, end).join("\n"));
+        index = end;
       }
     }
     return blocks;
@@ -3183,45 +3183,45 @@
   // One file of the Files page (a row) as an entry of a backup: [path, bytes]. Null when the file is gone.
   // Text posts keep their posts/ path, so the other device makes them posts again. Code blocks and media of posts are kept as their own files.
   async function backupEntryOf(group, name, value) {
-    const g = SCRIPT_GROUPS[group];
+    const group2 = SCRIPT_GROUPS[group];
     const enc = new TextEncoder();
     if (name.startsWith("Code in post ")) return ["ScriptFiles/scripts/" + name, enc.encode(await sealText(String(value)))];
     if (/^(Picture|Video|PDF|Music) in post /.test(name)) return ["ScriptFiles/lm/" + name, await bytesOf(await openMediaRecord(value))];
-    const raw = await LainDB.get(name, g.store).catch(() => undefined);
+    const raw = await LainDB.get(name, group2.store).catch(() => undefined);
     if (raw === undefined || raw === null) return null;
     if (typeof raw === "string") {
-      const isPost = g.store === "scripts" && loadEntries().some((e) => e.ls === name);
-      return [(isPost ? "posts/" : "ScriptFiles/" + g.store + "/") + name, enc.encode(await exportTextOf(raw))];
+      const isPost = group2.store === "scripts" && loadEntries().some((entry) => entry.ls === name);
+      return [(isPost ? "posts/" : "ScriptFiles/" + group2.store + "/") + name, enc.encode(await exportTextOf(raw))];
     }
-    return ["ScriptFiles/" + g.store + "/" + name, await bytesOf(await openMediaRecord(raw))];
+    return ["ScriptFiles/" + group2.store + "/" + name, await bytesOf(await openMediaRecord(raw))];
   }
   // The files of one group, newest first. The media groups also list the pictures, videos, PDFs and music of the posts,
   // and LainCodes the code blocks of the posts.
   async function groupRows(key) {
-    const g = SCRIPT_GROUPS[key];
+    const group = SCRIPT_GROUPS[key];
     let rows = [];
-    try { rows = await LainDB.all(g.store); } catch { rows = []; }
-    if (g.ending) rows = rows.filter(([name]) => name.endsWith(g.ending));
-    const hiddenFiles = new Set(loadEntries().filter((e) => e.ls && capsuleLocked(e.text)).map((e) => e.ls));
+    try { rows = await LainDB.all(group.store); } catch { rows = []; }
+    if (group.ending) rows = rows.filter(([name]) => name.endsWith(group.ending));
+    const hiddenFiles = new Set(loadEntries().filter((entry) => entry.ls && capsuleLocked(entry.text)).map((entry) => entry.ls));
     rows = rows.filter(([name]) => !hiddenFiles.has(name));
     rows = await Promise.all(rows.map(async ([name, value]) => [name, typeof value === "string" ? await openStored(value) : value]));
     // LainMedia files are kept as Blobs; their rows show a Blob address instead
     rows = await Promise.all(rows.map(async ([name, value]) => [name, value && typeof value === "object" && value.data instanceof Blob ? { mime: value.mime, data: await lmAddressOf(name, value) } : value]));
-    rows.sort((a, b) => (lsSortKey(a[0]) < lsSortKey(b[0]) ? 1 : -1));
-    const want = g.fromPosts;
+    rows.sort((first, byte) => (lsSortKey(first[0]) < lsSortKey(byte[0]) ? 1 : -1));
+    const want = group.fromPosts;
     if (!want) return rows;
     const fromPosts = [];
-    for (const e of loadEntries().reverse()) {
-      if (capsuleLocked(e.text)) continue;
-      const when = e.time || "";
+    for (const entry2 of loadEntries().reverse()) {
+      if (capsuleLocked(entry2.text)) continue;
+      const when = entry2.time || "";
       if (want === "code") {
-        codeBlocksOf(e.text).forEach((code) => fromPosts.push(["Code in post " + when + ".lcode", code]));
+        codeBlocksOf(entry2.text).forEach((code) => fromPosts.push(["Code in post " + when + ".lcode", code]));
         continue;
       }
-      if (want === "picture" && safeMedia(e.photo, "image")) fromPosts.push(["Picture in post " + when + ".lpic", mediaValue(e.photo, "image/jpeg")]);
-      if (want === "video" && safeMedia(e.video, "video")) fromPosts.push(["Video in post " + when + ".lvideo", Object.assign(mediaValue(e.video, "video/mp4"), { thumb: e.videoThumb || null })]);
-      if (want === "pdf" && safePdf(e.pdf)) fromPosts.push(["PDF in post " + when + ".lpdf", mediaValue(e.pdf, "application/pdf")]);
-      if (want === "music" && safeMedia(e.audio, "audio")) fromPosts.push(["Music in post " + when + ".lmusic", Object.assign(mediaValue(e.audio, "audio/mpeg"), { thumb: e.audioCover || null })]);
+      if (want === "picture" && safeMedia(entry2.photo, "image")) fromPosts.push(["Picture in post " + when + ".lpic", mediaValue(entry2.photo, "image/jpeg")]);
+      if (want === "video" && safeMedia(entry2.video, "video")) fromPosts.push(["Video in post " + when + ".lvideo", Object.assign(mediaValue(entry2.video, "video/mp4"), { thumb: entry2.videoThumb || null })]);
+      if (want === "pdf" && safePdf(entry2.pdf)) fromPosts.push(["PDF in post " + when + ".lpdf", mediaValue(entry2.pdf, "application/pdf")]);
+      if (want === "music" && safeMedia(entry2.audio, "audio")) fromPosts.push(["Music in post " + when + ".lmusic", Object.assign(mediaValue(entry2.audio, "audio/mpeg"), { thumb: entry2.audioCover || null })]);
     }
     return [...fromPosts, ...rows];
   }
@@ -3241,12 +3241,12 @@
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.onload = () => {
-        const k = Math.min(1, max / Math.max(img.width, img.height));
-        const c = document.createElement("canvas");
-        c.width = Math.max(1, Math.round(img.width * k));
-        c.height = Math.max(1, Math.round(img.height * k));
-        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-        resolve(c.toDataURL("image/jpeg", 0.8));
+        const key = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * key));
+        canvas.height = Math.max(1, Math.round(img.height * key));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.8));
       };
       img.onerror = () => reject(new Error("no picture"));
       img.src = dataUrl;
@@ -3291,7 +3291,7 @@
       const kind = String(value.mime || "");
       return kind.startsWith("video/") ? t("kindVideo") : kind.startsWith("image/") ? t("kindPicture") : kind.startsWith("audio/") ? t("music") : "PDF";
     }
-    const first = String(value).split("\n").map((l) => l.trim()).filter((l) => l && l !== "{{" && l !== "}}").join(" ")
+    const first = String(value).split("\n").map((line) => line.trim()).filter((line) => line && line !== "{{" && line !== "}}").join(" ")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
       .replace(/\*\*|~~|\|\||\{\{|\}\}|\*/g, "")
       .replace(/^[#>-]\s*/, "")
@@ -3522,21 +3522,21 @@
   });
 
   // "+" menu: opens Files
-  plusBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
+  plusBtn.addEventListener("click", (event) => {
+    event.stopPropagation();
     const open = plusMenu.hidden;
     plusMenu.hidden = !open;
     plusBtn.setAttribute("aria-expanded", String(open));
     closeSettings();
   });
-  plusMenu.addEventListener("click", (e) => {
-    if (e.target.closest("button")) {
+  plusMenu.addEventListener("click", (event) => {
+    if (event.target.closest("button")) {
       plusMenu.hidden = true;
       plusBtn.setAttribute("aria-expanded", "false");
     }
   });
-  document.addEventListener("click", (e) => {
-    if (!plusMenu.contains(e.target) && e.target !== plusBtn) {
+  document.addEventListener("click", (event) => {
+    if (!plusMenu.contains(event.target) && event.target !== plusBtn) {
       plusMenu.hidden = true;
       plusBtn.setAttribute("aria-expanded", "false");
     }
@@ -3591,10 +3591,10 @@
   const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   // The month and year of a post, read from its time text such as "Sat 5. Dec 2026 @ 10:00 AM"
   function monthOfTime(time) {
-    const m = /^\w+ (\d{1,2})\. (\w+) (\d{4}) @/.exec(time || "");
-    if (!m) return null;
-    const month = MONTH_NAMES.findIndex((name) => name.slice(0, 3) === m[2].slice(0, 3));
-    return month < 0 ? null : { year: +m[3], month: month };
+    const match = /^\w+ (\d{1,2})\. (\w+) (\d{4}) @/.exec(time || "");
+    if (!match) return null;
+    const month = MONTH_NAMES.findIndex((name) => name.slice(0, 3) === match[2].slice(0, 3));
+    return month < 0 ? null : { year: +match[3], month: month };
   }
   function bookEl(tag, cls, text) {
     const node = document.createElement(tag);
@@ -3604,9 +3604,9 @@
   }
   async function printMonthlyBook(value) {
     const [year, month] = value.split("-").map(Number);
-    const posts = loadEntries().filter((e) => {
-      const d = monthOfTime(e.time);
-      return d && d.year === year && d.month === month - 1 && !capsuleLocked(e.text);
+    const posts = loadEntries().filter((entry) => {
+      const date = monthOfTime(entry.time);
+      return date && date.year === year && date.month === month - 1 && !capsuleLocked(entry.text);
     });
     const error = document.getElementById("bookError");
     if (!posts.length) { error.textContent = t("noPostsIn").replace("{m}", monthOnScreen(month - 1)).replace("{y}", year); return false; }
@@ -3618,12 +3618,12 @@
     cover.appendChild(bookEl("p", "", posts.length + (posts.length === 1 ? t("postOne") : t("postMany"))));
     view.appendChild(cover);
     const images = [];
-    for (const e of posts) {
+    for (const entry2 of posts) {
       const box = bookEl("div", "bookPost");
-      box.appendChild(bookEl("div", "bookDate", timeOnScreen(e.time)));
-      const text = visibleText(e.text);
+      box.appendChild(bookEl("div", "bookDate", timeOnScreen(entry2.time)));
+      const text = visibleText(entry2.text);
       if (text) box.appendChild(bookEl("div", "bookText", text));
-      const photo = safeMedia(e.photo, "image");
+      const photo = safeMedia(entry2.photo, "image");
       if (photo) {
         const img = document.createElement("img");
         img.src = photo;
@@ -3632,9 +3632,9 @@
         box.appendChild(img);
       }
       const notes = [];
-      if (safeMedia(e.video, "video")) notes.push(t("videoNotPrinted"));
-      if (safeMedia(e.audio, "audio")) notes.push(t("musicNotPrinted"));
-      if (safePdf(e.pdf)) notes.push(t("pdfNotPrinted"));
+      if (safeMedia(entry2.video, "video")) notes.push(t("videoNotPrinted"));
+      if (safeMedia(entry2.audio, "audio")) notes.push(t("musicNotPrinted"));
+      if (safePdf(entry2.pdf)) notes.push(t("pdfNotPrinted"));
       if (notes.length) box.appendChild(bookEl("div", "bookNote", notes.join(" \u00B7 ")));
       view.appendChild(box);
     }
@@ -3658,8 +3658,8 @@
     const error = document.getElementById("bookError");
     const okBtn = document.getElementById("bookOk");
     const cancelBtn = document.getElementById("bookCancel");
-    const d = new Date();
-    month.value = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+    const date = new Date();
+    month.value = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
     error.textContent = "";
     wrap.hidden = false;
     const close = () => {
@@ -3693,20 +3693,20 @@
   const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
   // A time in words, for example "about 2 hours 5 minutes", from a number of seconds
   function durationText(seconds) {
-    const s = Math.max(0, Math.round(seconds));
-    if (s < 60) return t("lessThanMinute");
-    const h = Math.floor(s / 3600);
-    const m = Math.round((s % 3600) / 60);
-    const pick = (n, one, many) => (n === 1 ? t(one) : t(many)).replace("{n}", n);
-    if (h === 0) return pick(m, "aboutMinuteOne", "aboutMinuteMany");
-    const hm = m === 60 ? [h + 1, 0] : [h, m];
+    const seconds2 = Math.max(0, Math.round(seconds));
+    if (seconds2 < 60) return t("lessThanMinute");
+    const height = Math.floor(seconds2 / 3600);
+    const match = Math.round((seconds2 % 3600) / 60);
+    const pick = (count, one, many) => (count === 1 ? t(one) : t(many)).replace("{n}", count);
+    if (height === 0) return pick(match, "aboutMinuteOne", "aboutMinuteMany");
+    const hm = match === 60 ? [height + 1, 0] : [height, match];
     return pick(hm[0], "aboutHourOne", "aboutHourMany") + (hm[1] ? " " + pick(hm[1], "minuteOne", "minuteMany") : "");
   }
   // The backup of this device, zipped and encrypted with the password, with a random session name of six characters
   async function sealBackup(password, files) {
     const zip = makeZip(files.map(([name, data]) => ({ name, data })));
     const bytes = await encryptBackup(new Uint8Array(await zip.arrayBuffer()), password);
-    const session = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => "0123456789abcdefghijklmnopqrstuvwxyz"[b % 36]).join("");
+    const session = Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => "0123456789abcdefghijklmnopqrstuvwxyz"[byte % 36]).join("");
     return { bytes, session };
   }
   // The codes of a sealed backup, each a QR code in byte mode. A normal code starts with WIRED2|session|index|count|.
@@ -3715,12 +3715,12 @@
     const { bytes, session } = sealed;
     const count = Math.max(1, Math.ceil(bytes.length / TRANSFER_CHUNK));
     const codes = [];
-    for (let i = 0; i < count; i++) {
+    for (let index = 0; index < count; index++) {
       const text = fps === null
-        ? "WIRED2|" + session + "|" + (i + 1) + "|" + count + "|"
-        : "WIRED3|" + session + "|" + (i + 1) + "|" + count + "|" + fps + "|";
+        ? "WIRED2|" + session + "|" + (index + 1) + "|" + count + "|"
+        : "WIRED3|" + session + "|" + (index + 1) + "|" + count + "|" + fps + "|";
       const head = new TextEncoder().encode(text);
-      const part = bytes.subarray(i * TRANSFER_CHUNK, (i + 1) * TRANSFER_CHUNK);
+      const part = bytes.subarray(index * TRANSFER_CHUNK, (index + 1) * TRANSFER_CHUNK);
       const frame = new Uint8Array(head.length + part.length);
       frame.set(head, 0);
       frame.set(part, head.length);
@@ -3728,22 +3728,22 @@
     }
     // Every code of a set has the same size: the largest code's size is used for all of them, so the pictures match
     let largest = 0;
-    for (const c of codes) largest = Math.max(largest, makeQr(c).getModuleCount());
+    for (const code of codes) largest = Math.max(largest, makeQr(code).getModuleCount());
     codes.typeNumber = (largest - 17) / 4;
     return codes;
   }
   // A time in the form "9 min 13 sec", from a number of seconds
   function clockText(seconds) {
-    const s = Math.max(0, Math.round(seconds));
-    const m = Math.floor(s / 60);
-    const rest = s % 60;
-    if (m === 0) return t("secOnly").replace("{s}", rest);
-    return t("minSec").replace("{m}", m).replace("{s}", rest);
+    const seconds2 = Math.max(0, Math.round(seconds));
+    const match = Math.floor(seconds2 / 60);
+    const rest = seconds2 % 60;
+    if (match === 0) return t("secOnly").replace("{s}", rest);
+    return t("minSec").replace("{m}", match).replace("{s}", rest);
   }
   // typeNumber is the size of the code (1 to 40). 0 lets the library choose the smallest that fits.
   function makeQr(bytes, typeNumber = 0) {
     let text = "";
-    for (const b of bytes) text += String.fromCharCode(b);
+    for (const byte of bytes) text += String.fromCharCode(byte);
     const qr = qrcode(typeNumber, "L");
     qr.addData(text, "Byte");
     qr.make();
@@ -3754,14 +3754,14 @@
   }
   // The pixels of one code for the GIF: 1 is a black module, 0 is white. The code is centred in a square of size pixels.
   function codePixels(qr, scale, size) {
-    const n = qr.getModuleCount();
+    const moduleCount = qr.getModuleCount();
     const px = new Uint8Array(size * size);
-    const start = Math.floor((size - n * scale) / 2);
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        if (!qr.isDark(r, c)) continue;
-        for (let y = 0; y < scale; y++) {
-          const row = (start + r * scale + y) * size + start + c * scale;
+    const start = Math.floor((size - moduleCount * scale) / 2);
+    for (let row2 = 0; row2 < moduleCount; row2++) {
+      for (let char = 0; char < moduleCount; char++) {
+        if (!qr.isDark(row2, char)) continue;
+        for (let year = 0; year < scale; year++) {
+          const row = (start + row2 * scale + year) * size + start + char * scale;
           px.fill(1, row, row + scale);
         }
       }
@@ -3773,11 +3773,11 @@
   function loadQrLibs() {
     if (!qrLibsReady) {
       qrLibsReady = Promise.all(["lainQR.js", "lainQRCode.js", "lainGif.js"].map((src) => new Promise((resolve, reject) => {
-        const s = document.createElement("script");
-        s.src = src;
-        s.onload = resolve;
-        s.onerror = () => reject(new Error("Could not load " + src));
-        document.head.appendChild(s);
+        const script = document.createElement("script");
+        script.src = src;
+        script.onload = resolve;
+        script.onerror = () => reject(new Error("Could not load " + src));
+        document.head.appendChild(script);
       }))).catch((err) => { qrLibsReady = null; throw err; });
     }
     return qrLibsReady;
@@ -3818,16 +3818,16 @@
     const fpsInput = document.getElementById("transferFps");
     const fpsValue = document.getElementById("transferFpsValue");
     const estimate = document.getElementById("transferEstimate");
-    const avgKb = codes.reduce((sum, c) => sum + c.length, 0) / codes.length / 1000; // the average size of one code in KB
+    const avgKb = codes.reduce((sum, char) => sum + char.length, 0) / codes.length / 1000; // the average size of one code in KB
     let fps = TRANSFER_START_FPS;
     let index = 0;
     let timer = null;
     let testStep = -1; // -1 when no speed test runs, otherwise the step in TEST_SPEEDS
     let current = codes; // the codes on screen: the normal set, or the set of one speed test step
     let images = new Map(); // the picture of each code, made the first time it is shown
-    const frameUrl = (i) => {
-      if (!images.has(i)) images.set(i, codeImage(current[i], current.typeNumber));
-      return images.get(i);
+    const frameUrl = (index) => {
+      if (!images.has(index)) images.set(index, codeImage(current[index], current.typeNumber));
+      return images.get(index);
     };
     const render = () => {
       count.textContent = t("frameLine").replace("{i}", index + 1).replace("{n}", current.length).replace("{kb}", (fps * avgKb).toFixed(1)).replace("{t}", clockText(current.length / fps));
@@ -3835,10 +3835,10 @@
       estimate.textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(codes.length / fps)).replace("{n}", codes.length);
       if (testStep >= 0) testInfo.textContent = t("testStep").replace("{k}", testStep + 1).replace("{n}", TEST_SPEEDS.length).replace("{f}", fps);
     };
-    const show = (i) => {
+    const show = (index2) => {
       // The end of a pass during a speed test moves on to the next speed
-      if (i >= current.length && testStep >= 0) { nextStep(); return; }
-      index = (i + current.length) % current.length;
+      if (index2 >= current.length && testStep >= 0) { nextStep(); return; }
+      index = (index2 + current.length) % current.length;
       img.src = frameUrl(index);
       if (index === current.length - 1) { gifBtn.hidden = false; videoBtn.hidden = videoTypes().length === 0; } // one full pass is shown
       render();
@@ -3902,7 +3902,7 @@
       try {
         await loadQrLibs();
         const size = (makeQr(codes[0], codes.typeNumber).getModuleCount() + 8) * TRANSFER_GIF_SCALE;
-        const blob = await encodeGif(size, size, codes.length, Math.max(2, Math.round(100 / fps)), (i) => codePixels(makeQr(codes[i], codes.typeNumber), TRANSFER_GIF_SCALE, size));
+        const blob = await encodeGif(size, size, codes.length, Math.max(2, Math.round(100 / fps)), (index) => codePixels(makeQr(codes[index], codes.typeNumber), TRANSFER_GIF_SCALE, size));
         saveFile(blob, "wired-" + sealed.session + ".gif");
       } catch (err) {
         await showNotice("failure", t("couldNotMakeGif") + (err && err.message ? err.message : err));
@@ -3915,7 +3915,7 @@
   const VIDEO_TYPES = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
   function videoTypes() {
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) return [];
-    return VIDEO_TYPES.filter((m) => MediaRecorder.isTypeSupported(m));
+    return VIDEO_TYPES.filter((match) => MediaRecorder.isTypeSupported(match));
   }
   // One full pass of the normal codes as a video, recorded in real time at the speed chosen now
     const saveVideo = async () => {
@@ -3937,31 +3937,31 @@
         // Some browsers refuse a format when the recorder starts, so the next format is tried
         let recorder = null;
         let mime = null;
-        for (const m of types) {
+        for (const match of types) {
           try {
-            recorder = new MediaRecorder(canvas.captureStream(fps), { mimeType: m, videoBitsPerSecond: 8000000 });
-            mime = m;
+            recorder = new MediaRecorder(canvas.captureStream(fps), { mimeType: match, videoBitsPerSecond: 8000000 });
+            mime = match;
             break;
           } catch { /* try the next format */ }
         }
         if (!recorder) throw new Error(t("videoUnsupported"));
         const chunks = [];
-        recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+        recorder.ondataavailable = (entry) => { if (entry.data && entry.data.size) chunks.push(entry.data); };
         const stopped = new Promise((resolve) => { recorder.onstop = resolve; });
         recorder.start();
         const interval = 1000 / fps;
         const t0 = performance.now();
-        for (let i = 0; i < codes.length; i++) {
+        for (let index = 0; index < codes.length; index++) {
           // Each code is drawn at its own time, so every code stays on screen for one frame time
-          await new Promise((resolve) => setTimeout(resolve, Math.max(0, t0 + i * interval - performance.now())));
-          const px = codePixels(makeQr(codes[i], codes.typeNumber), TRANSFER_VIDEO_SCALE, size);
-          const d = pixels.data;
-          for (let p = 0; p < px.length; p++) {
-            const v = px[p] ? 0 : 255;
-            d[p * 4] = v;
-            d[p * 4 + 1] = v;
-            d[p * 4 + 2] = v;
-            d[p * 4 + 3] = 255;
+          await new Promise((resolve) => setTimeout(resolve, Math.max(0, t0 + index * interval - performance.now())));
+          const px = codePixels(makeQr(codes[index], codes.typeNumber), TRANSFER_VIDEO_SCALE, size);
+          const date = pixels.data;
+          for (let part = 0; part < px.length; part++) {
+            const value = px[part] ? 0 : 255;
+            date[part * 4] = value;
+            date[part * 4 + 1] = value;
+            date[part * 4 + 2] = value;
+            date[part * 4 + 3] = 255;
           }
           ctx2.putImageData(pixels, 0, 0);
         }
@@ -3979,12 +3979,12 @@
     };
     const saveFile = (blob, name) => {
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 300000);
     };
     document.getElementById("transferPrev").innerHTML = ICON_PREV;
@@ -4016,10 +4016,10 @@
   // Reads the codes with the camera. When all of them are here, the backup is restored like a backup file.
   // Joins the received parts of a transfer, in index order, into one byte array
   function joinCodeParts(parts) {
-    const pieces = [...parts.keys()].sort((a, b) => a - b).map((i) => parts.get(i));
-    const bytes = new Uint8Array(pieces.reduce((n, p) => n + p.length, 0));
+    const pieces = [...parts.keys()].sort((first, byte) => first - byte).map((index) => parts.get(index));
+    const bytes = new Uint8Array(pieces.reduce((count, part) => count + part.length, 0));
     let at = 0;
-    for (const p of pieces) { bytes.set(p, at); at += p.length; }
+    for (const part2 of pieces) { bytes.set(part2, at); at += part2.length; }
     return bytes;
   }
   // Reads the text header of a code: WIRED2|session|index|count| or WIRED3|session|index|count|fps|.
@@ -4028,9 +4028,9 @@
     const head = new TextDecoder().decode(frame.subarray(0, 48));
     const m2 = /^WIRED2\|([a-z0-9]{6})\|(\d+)\|(\d+)\|/.exec(head);
     const m3 = /^WIRED3\|([a-z0-9]{6})\|(\d+)\|(\d+)\|(\d+)\|/.exec(head);
-    const m = m2 || m3;
-    if (!m) return null;
-    return { header: m[0], session: m[1], index: +m[2], total: +m[3], fps: m3 ? +m[4] : null };
+    const match = m2 || m3;
+    if (!match) return null;
+    return { header: match[0], session: match[1], index: +match[2], total: +match[3], fps: m3 ? +match[4] : null };
   }
 
   async function openReceiveDevice() {
@@ -4092,16 +4092,16 @@
     const renderPasses = () => {
       const list = document.getElementById("receivePasses");
       list.replaceChildren();
-      for (const p of passes) {
-        if (!p.ended || p.firstIndex !== 1) continue;
-        const seconds = Math.max(0.001, (p.last - p.first) / 1000);
-        const speed = p.seen.size > 1 ? (p.seen.size - 1) / seconds : 0;
+      for (const part of passes) {
+        if (!part.ended || part.firstIndex !== 1) continue;
+        const seconds = Math.max(0.001, (part.last - part.first) / 1000);
+        const speed = part.seen.size > 1 ? (part.seen.size - 1) / seconds : 0;
         const li = document.createElement("li");
         li.textContent = t("passStats")
-          .replace("{f}", p.fps ? p.fps + " fps" : t("speedNotMarked"))
-          .replace("{r}", p.seen.size)
+          .replace("{f}", part.fps ? part.fps + " fps" : t("speedNotMarked"))
+          .replace("{r}", part.seen.size)
           .replace("{n}", count)
-          .replace("{m}", count - p.seen.size)
+          .replace("{m}", count - part.seen.size)
           .replace("{s}", speed.toFixed(1));
         list.appendChild(li);
       }
@@ -4131,14 +4131,14 @@
     };
     const handle = (raw) => {
       const frame = Uint8Array.from(raw);
-      const h = parseCodeHeader(frame);
-      if (!h) return;
-      const { fps, index, total } = h;
+      const codeHeader = parseCodeHeader(frame);
+      if (!codeHeader) return;
+      const { fps, index, total } = codeHeader;
       // The first set of codes read is kept; another set on screen is ignored until the view is closed and opened again
       if (session === null) {
-        session = h.session;
+        session = codeHeader.session;
         count = total;
-      } else if (h.session !== session) {
+      } else if (codeHeader.session !== session) {
         status.textContent = t("anotherSet");
         return;
       }
@@ -4146,7 +4146,7 @@
       note(index, fps);
       showLive();
       if (parts.has(index)) return;
-      parts.set(index, Uint8Array.from(frame.subarray(h.header.length)));
+      parts.set(index, Uint8Array.from(frame.subarray(codeHeader.header.length)));
       if (parts.size === 1) startedAt = Date.now();
       const elapsed = (Date.now() - startedAt) / 1000;
       const eta = parts.size >= 3 && parts.size < count ? " " + t("aboutLeft").replace("{t}", durationText((count - parts.size) * elapsed / parts.size)) : "";
@@ -4164,9 +4164,9 @@
       if (!running) return;
       if (video.readyState >= 2 && video.videoWidth) {
         // At most 640 px wide: enough to read a code, and much less work per frame
-        const k = Math.min(1, 640 / video.videoWidth);
-        canvas.width = Math.round(video.videoWidth * k);
-        canvas.height = Math.round(video.videoHeight * k);
+        const key = Math.min(1, 640 / video.videoWidth);
+        canvas.width = Math.round(video.videoWidth * key);
+        canvas.height = Math.round(video.videoHeight * key);
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
         const code = jsQR(frame.data, frame.width, frame.height);
@@ -4182,14 +4182,14 @@
   // Settings page: the items grouped by task
   document.getElementById("settingsClose").addEventListener("click", () => { settingsView.hidden = true; syncSettingsState(); });
   // Choosing an item leaves the settings page; the item opens its own page or dialog
-  settingsView.addEventListener("click", (e) => {
+  settingsView.addEventListener("click", (event) => {
     // The language row stays open so the menu can be used
-    if (e.target.closest(".langRow")) return;
+    if (event.target.closest(".langRow")) return;
     // The download opens in a new tab, so the settings page stays open
-    if (e.target.closest("a[download]")) return;
+    if (event.target.closest("a[download]")) return;
     // A link to another page of Wired: Settings stays open, so the back button returns to it
-    if (e.target.closest("a[href$='.html']")) return;
-    if (e.target.closest(".scriptGroup")) { settingsView.hidden = true; syncSettingsState(); }
+    if (event.target.closest("a[href$='.html']")) return;
+    if (event.target.closest(".scriptGroup")) { settingsView.hidden = true; syncSettingsState(); }
   });
   document.getElementById("receiveDeviceBtn").addEventListener("click", openReceiveDevice);
 
@@ -4362,16 +4362,16 @@
     return { text: messageBox.value, editIndex: editIndex, photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName, audio: currentAudio, audioMeta: currentAudioMeta };
   }
   // Puts a draft back after a failed save; an edited post goes back into the editor
-  function restoreDraft(d) {
-    editIndex = d.editIndex;
-    messageBox.value = d.text;
-    currentPhoto = d.photo;
-    currentVideo = d.video;
-    currentVideoThumb = d.videoThumb;
-    currentPdf = d.pdf;
-    currentPdfName = d.pdfName;
-    currentAudio = d.audio;
-    currentAudioMeta = d.audioMeta;
+  function restoreDraft(date) {
+    editIndex = date.editIndex;
+    messageBox.value = date.text;
+    currentPhoto = date.photo;
+    currentVideo = date.video;
+    currentVideoThumb = date.videoThumb;
+    currentPdf = date.pdf;
+    currentPdfName = date.pdfName;
+    currentAudio = date.audio;
+    currentAudioMeta = date.audioMeta;
     if (currentVideoThumb) previewVideo.poster = currentVideoThumb;
     else previewVideo.removeAttribute("poster");
     previewPdfName.textContent = currentPdfName;
@@ -4392,7 +4392,7 @@
       previewImage.src = "";
     }
     updateState();
-    if (editIndex !== null) openEditor(d.text);
+    if (editIndex !== null) openEditor(date.text);
   }
 
   // Empties the text box and the attachments and leaves the edit mode
