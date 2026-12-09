@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.301";
+  const APP_VERSION = "0.1.302";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3814,7 +3814,8 @@
   async function openSendDevice(collect) {
     const pick = typeof collect === "function" ? collect : null;
     closeSettings();
-    const choice = await askDialog({ title: t("sendToDevice"), text: t("sendText"), checkLabel: null, passTwice: true, okLabel: t("showCodes"), minLength: 12, tooShort: t("useAtLeast12") });
+    // Cancel must be offered here: without it the user cannot stop before codes are made (null from askDialog means cancelled)
+    const choice = await askDialog({ title: t("sendToDevice"), text: t("sendText"), checkLabel: null, passTwice: true, okLabel: t("showCodes"), cancel: true, minLength: 12, tooShort: t("useAtLeast12") });
     if (!choice) return;
     const made = await makeTransferCodes(choice.password, pick);
     if (!made) return;
