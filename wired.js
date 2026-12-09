@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.300";
+  const APP_VERSION = "0.1.301";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -45,6 +45,12 @@
   postList.addEventListener("load", (ev) => {
     if (/** @type {Element} */ (ev.target).tagName === "IMG" && stickToBottom) postList.scrollTop = postList.scrollHeight;
   }, true);
+  // Any change of the posts' height (fonts, audio, link previews, a finished picture) keeps the newest post in view, as long as the list was at the bottom
+  const keepNewestInView = () => { if (stickToBottom) postList.scrollTop = postList.scrollHeight; };
+  const rowsSizeWatcher = window.ResizeObserver ? new ResizeObserver(keepNewestInView) : null;
+  // Coming back to the page from the browser's history restores an old scroll position: show the newest post again
+  window.addEventListener("pageshow", () => { stickToBottom = true; keepNewestInView(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(keepNewestInView);
   // A video gets its size when its metadata has loaded, which can push the newest post up
   postList.addEventListener("loadedmetadata", (ev) => {
     if (/** @type {Element} */ (ev.target).tagName === "VIDEO" && stickToBottom) postList.scrollTop = postList.scrollHeight;
@@ -2064,6 +2070,8 @@
 
   function renderList(list) {
     stopAudioTrack();
+    // The rows are drawn again, so stop watching the old ones (they are removed from the page)
+    if (rowsSizeWatcher) rowsSizeWatcher.disconnect();
     const entries = list || loadEntries();
     nextCapsuleAt = Math.min(...entries.map((entry) => { const capsule = capsuleOf(entry.text); return capsule && Date.now() < capsule.opens.getTime() ? capsule.opens.getTime() : Infinity; }));
     if (nextCapsuleAt === Infinity) nextCapsuleAt = 0;
@@ -2149,7 +2157,10 @@
         div.appendChild(em);
       }
 
-      rows.appendChild(makeSwipeable(div, () => deleteEntry(index), () => editEntry(index)));
+      const row = makeSwipeable(div, () => deleteEntry(index), () => editEntry(index));
+      rows.appendChild(row);
+      // Watch each post, so a post that grows later keeps the newest one in view
+      if (rowsSizeWatcher) rowsSizeWatcher.observe(row);
     });
     postList.appendChild(rows);
     // Keep the newest entry in view, at the bottom
