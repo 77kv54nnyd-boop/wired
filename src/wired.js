@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.280";
+  const APP_VERSION = "0.1.281";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1236,8 +1236,18 @@
   const NOTICE_SVG = "http://www.w3.org/2000/svg";
   const NOTICE_ICON = {
     error: [["polygon", { points: "7.9 2 16.1 2 22 7.9 22 16.1 16.1 22 7.9 22 2 16.1 2 7.9" }], ["line", { x1: "9", y1: "9", x2: "15", y2: "15" }], ["line", { x1: "15", y1: "9", x2: "9", y2: "15" }]],
-    failure: [["path", { d: "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" }], ["line", { x1: "12", y1: "9", x2: "12", y2: "13" }], ["line", { x1: "12", y1: "17", x2: "12", y2: "17.1" }]]
+    failure: [["path", { d: "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" }], ["line", { x1: "12", y1: "9", x2: "12", y2: "13" }], ["line", { x1: "12", y1: "17", x2: "12", y2: "17.1" }]],
+    confirm: [["circle", { cx: "12", cy: "12", r: "10" }], ["path", { d: "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4.5" }], ["line", { x1: "12", y1: "17.5", x2: "12", y2: "17.6" }]],
+    explain: [["rect", { x: "3", y: "3", width: "18", height: "18", rx: "4" }], ["line", { x1: "12", y1: "10", x2: "12", y2: "17" }], ["line", { x1: "12", y1: "7", x2: "12", y2: "7.1" }]]
   };
+  // In-app message: the dialog box with an icon in the title. OK returns true; for a confirmation, Cancel returns false.
+  async function showNotice(kind, text) {
+    const titles = { error: "noticeError", failure: "noticeFailure", explain: "noticeInfo", confirm: "noticeConfirm", done: "noticeDone" };
+    const icons = { done: "explain" }; // a success uses the explanation icon with the "Done" title
+    const asks = kind === "confirm";
+    const choice = await askDialog({ kind: icons[kind] || kind, title: t(titles[kind]), text: text, message: true, cancel: asks, okLabel: t("ok") });
+    return asks ? !!choice : true;
+  }
   function setNotice(el, kind, text) {
     el.textContent = "";
     if (!text) return;
@@ -1323,6 +1333,8 @@
     return new Promise((resolve) => {
       const box = document.getElementById("recoveryOverlay");
       document.getElementById("recoveryText").textContent = text;
+      // The explanation icon marks this screen: the key is shown once and must be kept safe
+      setNotice(box.querySelector(".dialogTitle"), "explain", t("recoveryTitle"));
       box.hidden = false;
       const ok = document.getElementById("recoverySaved");
       const cancel = document.getElementById("recoveryCancel");
@@ -1351,9 +1363,9 @@
   // Settings → Protect with passkey: the intro is shown first, so the passkey prompt follows a tap
   document.getElementById("protectBtn").addEventListener("click", async () => {
     closeSettings();
-    if (!(await passkeyUsable())) { alert(t("noPasskey")); return; }
+    if (!(await passkeyUsable())) { await showNotice("error", t("noPasskey")); return; }
     const mode = await keysRead("mode");
-    if (mode && mode !== "off") { alert(t("protectDone")); return; }
+    if (mode && mode !== "off") { await showNotice("done", t("protectDone")); return; }
     showLock(t("protectText"), "setup");
   });
   document.getElementById("protectCancel").addEventListener("click", () => {
@@ -1404,7 +1416,7 @@
       }
       hideLock();
       updateSettingsItems();
-      alert(t("protectDone"));
+      await showNotice("done", t("protectDone"));
     }).catch((e) => {
       // Before the records are written nothing has changed
       showLock(t("protectText"), "setup");
@@ -1444,7 +1456,7 @@
     }
     hideLock();
     updateSettingsItems();
-    alert(t("protectOffDone"));
+    await showNotice("done", t("protectOffDone"));
   });
   // On start: a protected store waits for Face ID (or the recovery key)
   (async () => {
@@ -2765,14 +2777,17 @@
     const error = document.getElementById("dialogError");
     const ok = document.getElementById("dialogOk");
     const cancel = document.getElementById("dialogCancel");
-    document.getElementById("dialogTitle").textContent = cfg.title;
+    const titleEl = document.getElementById("dialogTitle");
+    if (cfg.kind) setNotice(titleEl, cfg.kind, cfg.title); else titleEl.textContent = cfg.title;
     document.getElementById("dialogText").textContent = cfg.text;
     document.getElementById("dialogCheckLabel").textContent = cfg.checkLabel || "";
     checkRow.hidden = !cfg.checkLabel;
     check.checked = !!cfg.checkDefault;
     ok.textContent = cfg.okLabel;
     cancel.textContent = t("cancel");
-    const encrypting = () => (cfg.checkLabel ? check.checked : true);
+    cancel.hidden = !cfg.cancel;
+    // A message has no password fields: OK returns a plain result, Cancel (when shown) returns null
+    const encrypting = () => (cfg.message ? false : cfg.checkLabel ? check.checked : true);
     // Without the box ticked there is no password: the fields are cleared and disabled
     const sync = () => {
       const on = encrypting();
@@ -2848,11 +2863,11 @@
     if (!choice) return;
     // Security note (CWE-312): a backup without a password holds the posts as plain text, so the user confirms it first.
     // An encrypted backup is not asked about. The alert about the older line is outdated.
-    if (!choice.encrypt && !confirm(t("plainBackupText"))) return;
+    if (!choice.encrypt && !(await showNotice("confirm", t("plainBackupText")))) return;
     try {
       const { files, missing } = await backupFiles();
-      if (files.length === 0) { alert(t("noFilesBackup")); return; }
-      if (missing) alert(t(missing === 1 ? "missingOne" : "missingMany").replace("{n}", missing));
+      if (files.length === 0) { await showNotice("error", t("noFilesBackup")); return; }
+      if (missing) await showNotice("explain", t(missing === 1 ? "missingOne" : "missingMany").replace("{n}", missing));
       const d = new Date();
       const p2 = (x) => String(x).padStart(2, "0");
       const stamp = p2(d.getDate()) + p2(d.getMonth() + 1) + d.getFullYear() + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds());
@@ -2866,7 +2881,7 @@
       }
       await shareOrDownload(out);
     } catch (err) {
-      alert(t("backupFailed") + (err && err.message ? err.message : err));
+      await showNotice("failure", t("backupFailed") + (err && err.message ? err.message : err));
     }
   }
   document.getElementById("backupBtn").addEventListener("click", backupAll);
@@ -3062,9 +3077,9 @@
       parts.push(t(fresh.length === 1 ? "restoredPostOne" : "restoredPostMany").replace("{n}", fresh.length));
       parts.push(t(restoredFiles === 1 ? "restoredFileOne" : "restoredFileMany").replace("{n}", restoredFiles));
       if (skipped) parts.push(t(skipped === 1 ? "skippedOne" : "skippedMany").replace("{n}", skipped));
-      alert(parts.join(", ") + ".");
+      await showNotice("done", parts.join(", ") + ".");
     } catch (err) {
-      alert(t("restoreFailed") + (err && err.message ? err.message : err));
+      await showNotice("failure", t("restoreFailed") + (err && err.message ? err.message : err));
     }
   }
   document.getElementById("restoreBtn").addEventListener("click", () => {
@@ -3769,14 +3784,14 @@
     try {
       await loadQrLibs();
       const files = pick ? await pick() : (await backupFiles()).files;
-      if (files.length === 0) { alert(t("noFilesBackup")); return; }
+      if (files.length === 0) { await showNotice("error", t("noFilesBackup")); return; }
       sealed = await sealBackup(choice.password, files);
       codes = buildCodes(sealed, null);
     } catch (err) {
-      alert(t("couldNotMakeCodes") + (err && err.message ? err.message : err));
+      await showNotice("failure", t("couldNotMakeCodes") + (err && err.message ? err.message : err));
       return;
     }
-    if (codes.length > 400 && !confirm(t("confirmTransfer").replace("{n}", codes.length).replace("{t}", durationText(codes.length / TRANSFER_START_FPS)))) return;
+    if (codes.length > 400 && !(await showNotice("confirm", t("confirmTransfer").replace("{n}", codes.length).replace("{t}", durationText(codes.length / TRANSFER_START_FPS))))) return;
     scriptsOverlay.hidden = true; // the Files list is above the transfer screen, so it closes first
     const view = document.getElementById("transferView");
     const img = document.getElementById("transferImg");
@@ -3876,7 +3891,7 @@
         const blob = await encodeGif(size, size, codes.length, Math.max(2, Math.round(100 / fps)), (i) => codePixels(makeQr(codes[i], codes.typeNumber), TRANSFER_GIF_SCALE, size));
         saveFile(blob, "wired-" + sealed.session + ".gif");
       } catch (err) {
-        alert(t("couldNotMakeGif") + (err && err.message ? err.message : err));
+        await showNotice("failure", t("couldNotMakeGif") + (err && err.message ? err.message : err));
       } finally {
         gifBtn.disabled = false;
         gifBtn.textContent = t("downloadGif");
@@ -3892,7 +3907,7 @@
     const saveVideo = async () => {
       const types = videoTypes();
       if (types.length === 0) {
-        alert(t("videoUnsupported"));
+        await showNotice("error", t("videoUnsupported"));
         return;
       }
       videoBtn.disabled = true;
@@ -3942,7 +3957,7 @@
         const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
         saveFile(new Blob(chunks, { type: mime.split(";")[0] }), "wired-" + sealed.session + "." + ext);
       } catch (err) {
-        alert(t("couldNotMakeVideo") + (err && err.message ? err.message : err));
+        await showNotice("failure", t("couldNotMakeVideo") + (err && err.message ? err.message : err));
       } finally {
         videoBtn.disabled = false;
         videoBtn.textContent = t("downloadVideo");
@@ -3991,20 +4006,20 @@
     const video = document.getElementById("receiveVideo");
     const status = document.getElementById("receiveStatus");
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      alert(t("cannotUseCamera"));
+      await showNotice("error", t("cannotUseCamera"));
       return;
     }
     try {
       await loadQrLibs();
     } catch (err) {
-      alert(t("cannotUseCamera"));
+      await showNotice("error", t("cannotUseCamera"));
       return;
     }
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
     } catch {
-      alert(t("cameraAllow"));
+      await showNotice("error", t("cameraAllow"));
       return;
     }
     const canvas = document.createElement("canvas");
@@ -4030,13 +4045,13 @@
         let at = 0;
         for (const p of pieces) { bytes.set(p, at); at += p.length; }
       } catch {
-        alert(t("codesNotRead"));
+        await showNotice("error", t("codesNotRead"));
         return;
       }
       // Security note (CWE-345): the sender always encrypts a transfer, and the restore would also accept a plain ZIP.
       // A code that is not encrypted is refused here, before the restore, so no post or file is imported without the password.
       // A plain backup file can still be restored from the file picker, because the user chooses that file.
-      if (!isEncryptedBackup(bytes)) { alert(t("transferNotEncrypted")); return; }
+      if (!isEncryptedBackup(bytes)) { await showNotice("error", t("transferNotEncrypted")); return; }
       await restoreBackup(new File([bytes], "transfer.enc", { type: "application/octet-stream" }));
     };
     // A code holds the header WIRED2|session|index|count| (or WIRED3 with the speed of the other device) as text, then raw bytes of the backup

@@ -442,3 +442,5 @@ a.scriptGroup { text-decoration: none; display: block; }
 .noticeIcon { width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-right: 0.4em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .noticeIcon.error { stroke: var(--bold); }
 .noticeIcon.failure { stroke: var(--text); }
+.noticeIcon.confirm { stroke: var(--text); }
+.noticeIcon.explain { stroke: var(--send); }
