@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.351";
+  const APP_VERSION = "0.1.353";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2082,16 +2082,6 @@
     meta.textContent = mail.to;
     head.append(title, meta);
     return head;
-  }
-  // The blog button in the post header of a blog post. It shows the blog icon and has no click action yet, so tapping it does nothing.
-  function blogHeaderButton(text) {
-    if (!blogOf(text)) return null;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "blogHeaderBtn";
-    btn.setAttribute("aria-label", t("blogPost"));
-    btn.innerHTML = BLOG_ICON;
-    return btn;
   }
   // The first web address of a post as a card: the default picture (black, Wired logo, globe) and the domain under it.
   // Both open the address in a new tab. No page is fetched: the domain is read from the address.
