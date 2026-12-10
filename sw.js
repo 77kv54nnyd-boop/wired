@@ -1,8 +1,9 @@
+// @ts-nocheck: this is a service worker; its global names are not in the page's type declarations
 // Service worker: lets Wired open without internet after the first visit.
 // Security note: it answers only requests to this same site and stores only the app's own files.
 // Posts are never stored here; they stay in LainDB (IndexedDB) on this device.
 // Files are fetched from the network first, so a new version is used as soon as the device is online.
-const CACHE = "wired-0.1.315";
+const CACHE = "wired-0.1.316";
 const FILES = [
   "wired.html", "wired.js", "lainSw.js", "lain.js", "lain.css", "lai18n.js", "lainRegex.js", "lainIcons.js",
   "lainFrame.js", "lainTheme.js", "lainGif.js", "lainFold.js", "lainFeedPage.js", "lainQR.js", "lainQRCode.js",

@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.315";
+  const APP_VERSION = "0.1.316";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1785,7 +1785,10 @@
     }
     shareOrDownload(file).catch(() => { setNotice(errorMsg, "failure", t("couldNotSaveFile")); });
   }
-  function userPostHeader(entry) {
+  // Pin icons for the post header: outline when the post is not pinned, filled when it is
+  const PIN_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3H7l3-3-1-6z"/></svg>';
+  const PIN_ICON_ON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3H7l3-3-1-6z"/></svg>';
+  function userPostHeader(entry, index) {
     const frag = document.createDocumentFragment();
     const photoSrc = safeMedia(entry.photo, "image");
     const videoFile = safeMedia(entry.video, "video");
@@ -1810,6 +1813,16 @@
       fullBtn.setAttribute("aria-label", t("showPostFull"));
       fullBtn.innerHTML = CODE_ICON_FULL;
       // The share button: the text and the attachment of the post go to the share sheet
+      // The pin button needs the post's position in the list, so it is shown only where that position is known
+      let pinBtn = null;
+      if (typeof index === "number") {
+        pinBtn = document.createElement("button");
+        pinBtn.type = "button";
+        pinBtn.setAttribute("aria-label", entry.pinned ? t("unpinPost") : t("pinPost"));
+        pinBtn.setAttribute("aria-pressed", entry.pinned ? "true" : "false");
+        pinBtn.innerHTML = entry.pinned ? PIN_ICON_ON : PIN_ICON;
+        pinBtn.addEventListener("click", () => pinEntry(index));
+      }
       const shareHeaderBtn = document.createElement("button");
       shareHeaderBtn.type = "button";
       shareHeaderBtn.setAttribute("aria-label", t("sharePost"));
@@ -1909,7 +1922,7 @@
       });
       const mailHeaderBtn = mailHeaderButton(visibleText(entry.text));
       const blogHeaderBtn = blogHeaderButton(visibleText(entry.text));
-      tools.append(shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), ...(blogHeaderBtn ? [blogHeaderBtn] : []), fullBtn);
+      tools.append(...(pinBtn ? [pinBtn] : []), shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), ...(blogHeaderBtn ? [blogHeaderBtn] : []), fullBtn);
       /** @type {any} */ (frag).toolsRow = tools; // added to the footer by the caller, after the text
     }
     const rule = document.createElement("div");
@@ -2113,7 +2126,8 @@
       return;
     }
     const rows = document.createDocumentFragment();
-    entries.map((entry, index) => ({ e: entry, i: index })).forEach(({ e: entry, i: index }) => {
+    // The pinned post is drawn first; the other posts keep their order
+    entries.map((entry, index) => ({ e: entry, i: index })).sort((a, b) => (b.e.pinned ? 1 : 0) - (a.e.pinned ? 1 : 0)).forEach(({ e: entry, i: index }) => {
       const div = document.createElement("div");
       div.className = "entry";
 
@@ -2132,7 +2146,7 @@
         rows.appendChild(makeSwipeable(div, () => deleteEntry(index), () => { if (!sealed) editEntry(index); }));
         return;
       }
-      const head = userPostHeader(Object.assign({}, entry, { text: visibleText(entry.text) }));
+      const head = userPostHeader(Object.assign({}, entry, { text: visibleText(entry.text) }), index);
       div.appendChild(head);
       if (safeMedia(entry.photo, "image")) {
         const img = document.createElement("img");
@@ -2270,6 +2284,16 @@
     openEditor(editText);
   }
 
+  // Pins one post to the top of the list, or unpins it. Only one post can be pinned. The pin is saved with the posts.
+  function pinEntry(index) {
+    const entries = loadEntries();
+    if (!entries[index]) return;
+    const pin = !entries[index].pinned;
+    entries.forEach((entry) => { delete entry.pinned; });
+    if (pin) entries[index].pinned = true;
+    saveEntries(entries, () => renderList());
+    renderList(entries);
+  }
   function deleteEntry(index) {
     const entries = loadEntries();
     const removed = entries[index];
@@ -2390,7 +2414,7 @@
       div.className = "entry";
 
       // Same header as the posting page
-      const head = userPostHeader(Object.assign({}, entry, { text: visibleText(entry.text) }));
+      const head = userPostHeader(Object.assign({}, entry, { text: visibleText(entry.text) }), index);
       div.appendChild(head);
 
       if (safeMedia(entry.photo, "image")) {
@@ -4432,6 +4456,7 @@
       if (changed) {
         // A changed entry gets the date and time of the save and is marked as edited
         entry.edited = true;
+        if (previousEntry && previousEntry.pinned) entry.pinned = true;
         entries[editIndex] = entry;
         replaced = previousEntry;
       }
