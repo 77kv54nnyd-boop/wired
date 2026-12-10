@@ -1,4 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 02:53:02 GMT</lastBuildDate><item><title>Wired: ✨ Remind to back up after 30 days</title><link>https://github.com/77kv54nnyd-boop/wired/commit/75ca6eb01469f5b8618863d4185f19f462fe380c</link><guid isPermaLink="false">75ca6eb01469f5b8618863d4185f19f462fe380c</guid><pubDate>Thu, 10 Dec 2026 02:53:02 GMT</pubDate><description>The start page shows a reminder when there are posts and the last
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 02:55:12 GMT</lastBuildDate><item><title>Wired: ✨ Keep unsaved post text on reload</title><link>https://github.com/77kv54nnyd-boop/wired/commit/fb7dadf3eebb3974c896d3c1794d701392a154a5</link><guid isPermaLink="false">fb7dadf3eebb3974c896d3c1794d701392a154a5</guid><pubDate>Thu, 10 Dec 2026 02:55:12 GMT</pubDate><description>The text of a new post is kept in this browser tab (sessionStorage),
+so a reload does not lose it. It is removed when the post is saved or
+the tab closes. Time capsule text is never kept this way, because the
+copy is plain text and capsules are sealed in LainDB (CWE-312).
+Docs and FAQ question 24 are in all six languages.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/660e288cf753a8aa6eec5ab7536d0ed5bc09760f</link><guid isPermaLink="false">660e288cf753a8aa6eec5ab7536d0ed5bc09760f</guid><pubDate>Thu, 10 Dec 2026 02:53:12 GMT</pubDate><description></description></item><item><title>Wired: ✨ Remind to back up after 30 days</title><link>https://github.com/77kv54nnyd-boop/wired/commit/75ca6eb01469f5b8618863d4185f19f462fe380c</link><guid isPermaLink="false">75ca6eb01469f5b8618863d4185f19f462fe380c</guid><pubDate>Thu, 10 Dec 2026 02:53:02 GMT</pubDate><description>The start page shows a reminder when there are posts and the last
 backup is more than 30 days old, or none is known. The time of the
 last backup is kept in this browser only (localStorage) and is not
 part of the posts. It is saved only when the backup was shared or
@@ -50,12 +56,4 @@ be saved. The root page now loads lainRegex.js from its own folder.
 Tested under a /wired/ path: all 16 pages load with no failed requests
 and no page errors, and a post can be saved.
 
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/82f07f9b9dc6c3bfc197236c08713b8c02bbf2c1</link><guid isPermaLink="false">82f07f9b9dc6c3bfc197236c08713b8c02bbf2c1</guid><pubDate>Wed, 09 Dec 2026 19:54:40 GMT</pubDate><description></description></item><item><title>Wired: 🐞 Load posts even if clean-up fails</title><link>https://github.com/77kv54nnyd-boop/wired/commit/37811117ccdf6658cb60b8370180983fa81eca0a</link><guid isPermaLink="false">37811117ccdf6658cb60b8370180983fa81eca0a</guid><pubDate>Wed, 09 Dec 2026 19:54:30 GMT</pubDate><description>On start, the clean-up steps (moving media, sealing text files) ran
-before the posts were loaded, outside any error handling. If one of
-them threw, the posts never loaded: the list stayed empty and every
-save said &quot;still loading&quot;. The clean-up now has its own error
-handling, so the posts always load. Tested: with encryption failing
-during start-up, the three saved posts still show, and posting works
-after a normal reload.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/16a681d2fe24cdb3296d77f4ffbc55c0f602dd35</link><guid isPermaLink="false">16a681d2fe24cdb3296d77f4ffbc55c0f602dd35</guid><pubDate>Wed, 09 Dec 2026 19:45:07 GMT</pubDate><description></description></item></channel></rss>
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/82f07f9b9dc6c3bfc197236c08713b8c02bbf2c1</link><guid isPermaLink="false">82f07f9b9dc6c3bfc197236c08713b8c02bbf2c1</guid><pubDate>Wed, 09 Dec 2026 19:54:40 GMT</pubDate><description></description></item></channel></rss>
