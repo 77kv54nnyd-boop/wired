@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.342";
+  const APP_VERSION = "0.1.343";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -868,7 +868,8 @@
       if (open) { ev.stopPropagation(); open = false; setPosition(0, true); return; }
       // Taps on a video (play, pause, its controls) play the video; they do not open the post for editing
       if (ev.target.closest && ev.target.closest("video")) return;
-      onTap();
+      // A tap on the post opens nothing unless the caller gives an action. Lists pass none: the pen button opens the editor.
+      if (onTap) onTap();
     });
     return wrapper;
   }
@@ -2156,7 +2157,7 @@
           ? t("capsuleLocked")
           : t("capsuleOpens") + dateTextOnScreen(capsule.opens);
         div.appendChild(note);
-        rows.appendChild(makeSwipeable(div, () => deleteEntry(index), () => { if (!sealed) editEntry(index); }));
+        rows.appendChild(makeSwipeable(div, () => deleteEntry(index), null));
         return;
       }
       const head = userPostHeader(Object.assign({}, entry, { text: visibleText(entry.text) }), index);
@@ -2216,7 +2217,7 @@
         div.appendChild(em);
       }
 
-      const row = makeSwipeable(div, () => deleteEntry(index), () => editEntry(index));
+      const row = makeSwipeable(div, () => deleteEntry(index), null);
       rows.appendChild(row);
       // Watch each post, so a post that grows later keeps the newest one in view
       if (rowsSizeWatcher) rowsSizeWatcher.observe(row);
