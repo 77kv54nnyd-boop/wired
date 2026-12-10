@@ -1,4 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 02:45:05 GMT</lastBuildDate><item><title>Wired: 🛠 Fix doubled words in text and a comment</title><link>https://github.com/77kv54nnyd-boop/wired/commit/e662c521188a3c7964bed6365bb9493b63bda71b</link><guid isPermaLink="false">e662c521188a3c7964bed6365bb9493b63bda71b</guid><pubDate>Thu, 10 Dec 2026 02:45:05 GMT</pubDate><description>Removes three doubled words: &quot;is is&quot; in a code comment, &quot;das das&quot; in
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 02:48:13 GMT</lastBuildDate><item><title>Wired: 🛠 Use LainDB wording and fix translations</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c0e7efbdacae89318cd7f2e907f8bb3dbbcabea0</link><guid isPermaLink="false">c0e7efbdacae89318cd7f2e907f8bb3dbbcabea0</guid><pubDate>Thu, 10 Dec 2026 02:48:13 GMT</pubDate><description>Time capsule error now says LainDB in all six languages, as the app
+rule requires. Proofread French, Portuguese and Dutch: fixed the
+French &quot;réessayez&quot; and typographic apostrophes, a Portuguese recovery
+sentence subject and Brazilian &quot;Post de blog&quot;, and the informal
+Dutch confirm text. Root prf-test.html says LainDB too.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/dfcdf93e6bedc5586bed5ec6f9846b1814679007</link><guid isPermaLink="false">dfcdf93e6bedc5586bed5ec6f9846b1814679007</guid><pubDate>Thu, 10 Dec 2026 02:45:16 GMT</pubDate><description></description></item><item><title>Wired: 🛠 Fix doubled words in text and a comment</title><link>https://github.com/77kv54nnyd-boop/wired/commit/e662c521188a3c7964bed6365bb9493b63bda71b</link><guid isPermaLink="false">e662c521188a3c7964bed6365bb9493b63bda71b</guid><pubDate>Thu, 10 Dec 2026 02:45:05 GMT</pubDate><description>Removes three doubled words: &quot;is is&quot; in a code comment, &quot;das das&quot; in
 the German docs (Help line) and &quot;die die&quot; in the Dutch FAQ. Checked
 with a script: no unsafe HTML writes from user text, no plain http
 links, every new-tab link has noopener, and the type check reports
@@ -52,9 +58,4 @@ iOS only opens the share sheet from a tap, so the file waits for the tap.
 Tested: the button appears after the video, shares a video/mp4 file,
 and the download still works with no page errors.
 
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/8571273f13846d119e9a7fb922c6f3b63a9417f3</link><guid isPermaLink="false">8571273f13846d119e9a7fb922c6f3b63a9417f3</guid><pubDate>Wed, 09 Dec 2026 19:38:26 GMT</pubDate><description></description></item><item><title>Wired: 🐞 Add Cancel to send-to-device popup</title><link>https://github.com/77kv54nnyd-boop/wired/commit/b6e8025259e4326917d52c12002228ff53c352f4</link><guid isPermaLink="false">b6e8025259e4326917d52c12002228ff53c352f4</guid><pubDate>Wed, 09 Dec 2026 19:38:15 GMT</pubDate><description>The &quot;Send to another device&quot; popup did not pass cancel, so its Cancel
-button was hidden and the user could not stop before codes were made.
-askDialog returns null on Cancel, and the send flow already returns
-early for null. Tested: Cancel is visible and closes the popup.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/54691e8279c5bd2973fc142c6828466b82ddf004</link><guid isPermaLink="false">54691e8279c5bd2973fc142c6828466b82ddf004</guid><pubDate>Wed, 09 Dec 2026 19:34:22 GMT</pubDate><description></description></item></channel></rss>
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/8571273f13846d119e9a7fb922c6f3b63a9417f3</link><guid isPermaLink="false">8571273f13846d119e9a7fb922c6f3b63a9417f3</guid><pubDate>Wed, 09 Dec 2026 19:38:26 GMT</pubDate><description></description></item></channel></rss>
