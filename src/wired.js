@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.337";
+  const APP_VERSION = "0.1.338";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -883,6 +883,10 @@
     }
   }
   // LainScript for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
+  // Plain text only: (c), (r) and (tm) show as the copyright, registered and trademark signs
+  function symbolsText(text) {
+    return text.replace(/\((c|r|tm)\)/gi, (match, name) => ({ c: "\u00A9", r: "\u00AE", tm: "\u2122" })[name.toLowerCase()]);
+  }
   function addInlineLainScript(parent, source) {
     // Security note (CWE-1333): the link label and the address are both limited in length, so a line of many "[" or
     // "[a](https://" without a closing bracket or space cannot make the scan quadratic. Longer links show as plain text.
@@ -893,7 +897,7 @@
       const time = match2[0];
       // An @ inside an address such as name@host is plain text, not a mention
       if (/^[@#]/.test(time) && /[\p{L}\p{N}_.&\/]/u.test(match2.index > 0 ? source.charAt(match2.index - 1) : "")) continue;
-      if (match2.index > last) parent.appendChild(document.createTextNode(source.slice(last, match2.index)));
+      if (match2.index > last) parent.appendChild(document.createTextNode(symbolsText(source.slice(last, match2.index))));
       let el;
       if (time.startsWith("||")) {
         // A spoiler: hidden until it is tapped, tapped again hides it
@@ -940,7 +944,7 @@
       parent.appendChild(el);
       last = match2.index + time.length;
     }
-    if (last < source.length) parent.appendChild(document.createTextNode(source.slice(last)));
+    if (last < source.length) parent.appendChild(document.createTextNode(symbolsText(source.slice(last))));
   }
 
   // Time capsule: a post whose first line is [capsule YYYY-MM-DD] or [capsule YYYY-MM-DD HH:MM] stays hidden until then
