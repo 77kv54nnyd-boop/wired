@@ -1,4 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 02:48:13 GMT</lastBuildDate><item><title>Wired: 🛠 Use LainDB wording and fix translations</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c0e7efbdacae89318cd7f2e907f8bb3dbbcabea0</link><guid isPermaLink="false">c0e7efbdacae89318cd7f2e907f8bb3dbbcabea0</guid><pubDate>Thu, 10 Dec 2026 02:48:13 GMT</pubDate><description>Time capsule error now says LainDB in all six languages, as the app
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 02:53:02 GMT</lastBuildDate><item><title>Wired: ✨ Remind to back up after 30 days</title><link>https://github.com/77kv54nnyd-boop/wired/commit/75ca6eb01469f5b8618863d4185f19f462fe380c</link><guid isPermaLink="false">75ca6eb01469f5b8618863d4185f19f462fe380c</guid><pubDate>Thu, 10 Dec 2026 02:53:02 GMT</pubDate><description>The start page shows a reminder when there are posts and the last
+backup is more than 30 days old, or none is known. The time of the
+last backup is kept in this browser only (localStorage) and is not
+part of the posts. It is saved only when the backup was shared or
+downloaded, not when the share sheet is closed. Reminder text and
+the docs and FAQ (question 23) are in all six languages.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/ff3a455dde854040c83a296afca20a93f04322c5</link><guid isPermaLink="false">ff3a455dde854040c83a296afca20a93f04322c5</guid><pubDate>Thu, 10 Dec 2026 02:48:25 GMT</pubDate><description></description></item><item><title>Wired: 🛠 Use LainDB wording and fix translations</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c0e7efbdacae89318cd7f2e907f8bb3dbbcabea0</link><guid isPermaLink="false">c0e7efbdacae89318cd7f2e907f8bb3dbbcabea0</guid><pubDate>Thu, 10 Dec 2026 02:48:13 GMT</pubDate><description>Time capsule error now says LainDB in all six languages, as the app
 rule requires. Proofread French, Portuguese and Dutch: fixed the
 French &quot;réessayez&quot; and typographic apostrophes, a Portuguese recovery
 sentence subject and Brazilian &quot;Post de blog&quot;, and the informal
@@ -51,11 +58,4 @@ handling, so the posts always load. Tested: with encryption failing
 during start-up, the three saved posts still show, and posting works
 after a normal reload.
 
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/16a681d2fe24cdb3296d77f4ffbc55c0f602dd35</link><guid isPermaLink="false">16a681d2fe24cdb3296d77f4ffbc55c0f602dd35</guid><pubDate>Wed, 09 Dec 2026 19:45:07 GMT</pubDate><description></description></item><item><title>Wired: ✨ Share the transfer video directly</title><link>https://github.com/77kv54nnyd-boop/wired/commit/fb3583b7d58953576b025ec658ded5a3714b1cb5</link><guid isPermaLink="false">fb3583b7d58953576b025ec658ded5a3714b1cb5</guid><pubDate>Wed, 09 Dec 2026 19:44:56 GMT</pubDate><description>After the QR transfer video is made, a Share video button opens the
-share sheet with the MP4, so it can go to TikTok, Instagram or YouTube
-without saving it first. Download video still saves the file.
-iOS only opens the share sheet from a tap, so the file waits for the tap.
-Tested: the button appears after the video, shares a video/mp4 file,
-and the download still works with no page errors.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/8571273f13846d119e9a7fb922c6f3b63a9417f3</link><guid isPermaLink="false">8571273f13846d119e9a7fb922c6f3b63a9417f3</guid><pubDate>Wed, 09 Dec 2026 19:38:26 GMT</pubDate><description></description></item></channel></rss>
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/16a681d2fe24cdb3296d77f4ffbc55c0f602dd35</link><guid isPermaLink="false">16a681d2fe24cdb3296d77f4ffbc55c0f602dd35</guid><pubDate>Wed, 09 Dec 2026 19:45:07 GMT</pubDate><description></description></item></channel></rss>
