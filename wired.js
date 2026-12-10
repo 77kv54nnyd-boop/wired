@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.312";
+  const APP_VERSION = "0.1.313";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1682,9 +1682,9 @@
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file], title: file.name });
-        return;
+        return true;
       } catch (err) {
-        if (err && err.name === "AbortError") return; // the share sheet was closed
+        if (err && err.name === "AbortError") return false; // the share sheet was closed
       }
     }
     const url = URL.createObjectURL(file);
@@ -1695,6 +1695,19 @@
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  }
+  // The time of the last backup is kept in this browser only, to show a reminder. It is not part of the posts.
+  // Failure to save it is harmless: the reminder then shows more often.
+  function rememberBackup() {
+    try { localStorage.setItem("lastBackupAt", String(Date.now())); } catch { /* reminder is optional */ }
+  }
+  // True when there are posts and no backup was made in the last 30 days (or none is known).
+  function backupReminderDue() {
+    try {
+      const last = Number(localStorage.getItem("lastBackupAt"));
+      return !last || Date.now() - last > 30 * 24 * 60 * 60 * 1000;
+    } catch { return false; }
   }
   // Downloads a text post as its LainFile from LainDB. A post without a file gets one now.
   async function downloadTextFile(entry) {
@@ -2906,7 +2919,7 @@
       } else {
         out = new File([zip], "lainBackup_" + stamp + ".zip", { type: "application/zip" });
       }
-      await shareOrDownload(out);
+      if (await shareOrDownload(out)) rememberBackup();
     } catch (err) {
       await showNotice("failure", t("backupFailed") + (err && err.message ? err.message : err));
     }
@@ -4516,4 +4529,5 @@
       postsBackend = "local";
     }
     renderList();
+    if (loadEntries().length && backupReminderDue()) setNotice(errorMsg, "explain", t("backupReminder"));
   });
