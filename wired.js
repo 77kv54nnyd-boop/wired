@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.317";
+  const APP_VERSION = "0.1.318";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3077,7 +3077,7 @@
       if (match.picture) entry.photo = await bytesToDataUrl(match.picture.bytes, backupMime(match.picture.name));
       if (match.video) entry.video = await bytesToDataUrl(match.video.bytes, backupMime(match.video.name));
       if (match.sound) { entry.audio = await bytesToDataUrl(match.sound.bytes, backupMime(match.sound.name)); entry.audioName = match.sound.name; }
-      if (match.pdf) { entry.pdf = await bytesToDataUrl(match.pdf.bytes, "application/pdf"); entry.pdfName = "PDF from backup"; }
+      if (match.pdf) { entry.pdf = await bytesToDataUrl(match.pdf.bytes, "application/pdf"); entry.pdfName = t("pdfFromBackup"); }
       list.push(entry);
     }
     return list;
