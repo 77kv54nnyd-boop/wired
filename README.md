@@ -2,13 +2,13 @@
   <img src="wired_promo_picture.png" width="600" alt="Wired promo picture">
 </p>
 
-[![CodeQL](https://github.com/77kv54nnyd-boop/wired/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/77kv54nnyd-boop/wired/actions/workflows/github-code-scanning/codeql)
+[![CodeQL](https://github.com/77kv54nnyd-boop/wired/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/77kv54nnyd-boop/wired/actions/workflows/github-code-scanning/codeql) [![RSS feed](https://github.com/77kv54nnyd-boop/wired/actions/workflows/feed.yml/badge.svg)](https://github.com/77kv54nnyd-boop/wired/actions/workflows/feed.yml)
 
 # Wired
 
 Wired is a small micro-posting app. It runs as a single web page, `wired.html`, with no server and no account. The page is hosted on GitHub Pages. It needs an internet connection the first time it opens; after that it also opens without internet in the same browser. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.343**
+Current version: **Layer:01 0.1.344**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
