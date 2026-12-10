@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.332";
+  const APP_VERSION = "0.1.333";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -4583,7 +4583,25 @@
     }
   }
   // The posts are shown once LainDB has loaded the media
-  LainDB.ready.then(async (rows) => {
+  // If IndexedDB never answers (seen on iPhone), the posts cannot load and saving stays blocked forever.
+  // After a few seconds the page reloads, at most twice per session, and then a message says what to do.
+  // Nothing is written in this state, so no post can be lost or split between two stores.
+  const LAIN_DB_WAIT_MS = 6000;
+  const dbAnswer = Promise.race([LainDB.ready, new Promise((resolve) => setTimeout(() => resolve(undefined), LAIN_DB_WAIT_MS))]);
+  dbAnswer.then(async (rows) => {
+    if (rows === undefined) {
+      let tries = 0;
+      try { tries = Number(sessionStorage.getItem("lainDbTries")) || 0; } catch { /* storage blocked: no automatic reload */ }
+      if (tries < 2) {
+        try { sessionStorage.setItem("lainDbTries", String(tries + 1)); } catch { /* ignored */ }
+        setNotice(errorMsg, "explain", t("storageRetry"));
+        setTimeout(() => location.reload(), 1500);
+      } else {
+        setNotice(errorMsg, "failure", t("storageStuck"));
+      }
+      return;
+    }
+    try { sessionStorage.removeItem("lainDbTries"); } catch { /* ignored */ }
     if (rows) {
       mediaOk = true;
       // These are clean-up steps. If one of them fails, the posts must still load, so the error is ignored here.
