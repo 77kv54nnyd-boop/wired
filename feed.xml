@@ -1,4 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 14:14:54 GMT</lastBuildDate><item><title>Wired: ✨ Make storage bar the settings orange</title><link>https://github.com/77kv54nnyd-boop/wired/commit/6c48cb048a5781081c005c21bd52208f263a7cb4</link><guid isPermaLink="false">6c48cb048a5781081c005c21bd52208f263a7cb4</guid><pubDate>Thu, 10 Dec 2026 14:14:54 GMT</pubDate><description>The storage bar in Settings uses the same orange as the speed slider
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 14:18:55 GMT</lastBuildDate><item><title>Wired: 🐞 Add Cancel to the backup dialog</title><link>https://github.com/77kv54nnyd-boop/wired/commit/9eb95c2eb4833ff5bca00dd913d00c662415b810</link><guid isPermaLink="false">9eb95c2eb4833ff5bca00dd913d00c662415b810</guid><pubDate>Thu, 10 Dec 2026 14:18:55 GMT</pubDate><description>The backup dialog and the recovery-key backup dialog had no Cancel
+button, so the user could not stop before a backup was made. Cancel
+now appears in both; cancelling creates no file. Version bumped to 0.1.325.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/35b1586ce99e5ae5f314da3f92b45cb2f9b12905</link><guid isPermaLink="false">35b1586ce99e5ae5f314da3f92b45cb2f9b12905</guid><pubDate>Thu, 10 Dec 2026 14:15:06 GMT</pubDate><description></description></item><item><title>Wired: ✨ Make storage bar the settings orange</title><link>https://github.com/77kv54nnyd-boop/wired/commit/6c48cb048a5781081c005c21bd52208f263a7cb4</link><guid isPermaLink="false">6c48cb048a5781081c005c21bd52208f263a7cb4</guid><pubDate>Thu, 10 Dec 2026 14:14:54 GMT</pubDate><description>The storage bar in Settings uses the same orange as the speed slider
 (var(--btn-bg), fallback #ea580c) instead of the text colour.
 Version bumped to 0.1.324.
 
@@ -44,11 +48,5 @@ internet. Files are fetched from the network first, so a new version
 is used when the device is online. Old caches are removed. It answers
 only requests to this site and never stores posts; they stay in LainDB.
 The README, docs (six languages) and FAQ question 25 are updated.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/31726ca79e1866ca5738363db484e8da62f81450</link><guid isPermaLink="false">31726ca79e1866ca5738363db484e8da62f81450</guid><pubDate>Thu, 10 Dec 2026 02:55:28 GMT</pubDate><description></description></item><item><title>Wired: ✨ Keep unsaved post text on reload</title><link>https://github.com/77kv54nnyd-boop/wired/commit/fb7dadf3eebb3974c896d3c1794d701392a154a5</link><guid isPermaLink="false">fb7dadf3eebb3974c896d3c1794d701392a154a5</guid><pubDate>Thu, 10 Dec 2026 02:55:12 GMT</pubDate><description>The text of a new post is kept in this browser tab (sessionStorage),
-so a reload does not lose it. It is removed when the post is saved or
-the tab closes. Time capsule text is never kept this way, because the
-copy is plain text and capsules are sealed in LainDB (CWE-312).
-Docs and FAQ question 24 are in all six languages.
 
 🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item></channel></rss>
