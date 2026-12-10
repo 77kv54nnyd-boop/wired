@@ -1,4 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 14:24:11 GMT</lastBuildDate><item><title>Wired: 🐞 Keep the month field inside the book popup</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c8d46dc3e48aa5e39f05d3fbda3df3f69747af82</link><guid isPermaLink="false">c8d46dc3e48aa5e39f05d3fbda3df3f69747af82</guid><pubDate>Thu, 10 Dec 2026 14:24:11 GMT</pubDate><description>The month picker in the monthly book popup could run past the right edge
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 14:26:56 GMT</lastBuildDate><item><title>Wired: 🐞 Draw the storage bar fill in orange</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c54bc529f83b17bb5ecfb9ef01b537ab86a338f7</link><guid isPermaLink="false">c54bc529f83b17bb5ecfb9ef01b537ab86a338f7</guid><pubDate>Thu, 10 Dec 2026 14:26:56 GMT</pubDate><description>The storage bar used a native progress element whose fill ignored the
+orange colour, and at a few percent it was almost invisible. The meter
+is now a styled track with an orange fill (--send, 4 px minimum so it
+is visible), and it still reports its value to assistive technology.
+Version bumped to 0.1.328.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/ea5cae29ecc9baa9e40045202e7fbfcf7d9badad</link><guid isPermaLink="false">ea5cae29ecc9baa9e40045202e7fbfcf7d9badad</guid><pubDate>Thu, 10 Dec 2026 14:24:28 GMT</pubDate><description></description></item><item><title>Wired: 🐞 Keep the month field inside the book popup</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c8d46dc3e48aa5e39f05d3fbda3df3f69747af82</link><guid isPermaLink="false">c8d46dc3e48aa5e39f05d3fbda3df3f69747af82</guid><pubDate>Thu, 10 Dec 2026 14:24:11 GMT</pubDate><description>The month picker in the monthly book popup could run past the right edge
 of the box on iPhone, because the native month input has a fixed width.
 The field now shrinks to the box (max-width and min-width 0, native
 appearance removed). The capsule date field shares this rule. Version bumped to 0.1.327.
@@ -33,10 +39,4 @@ English).
 passkey sentence, and the PDF name from a backup is shown in Spanish
 (it was English).
 
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/4506154dde9e12fa0790c91e5d503a2911c969c2</link><guid isPermaLink="false">4506154dde9e12fa0790c91e5d503a2911c969c2</guid><pubDate>Thu, 10 Dec 2026 03:09:58 GMT</pubDate><description></description></item><item><title>Wired: 📚 Fix FAQ numbering and stale share text</title><link>https://github.com/77kv54nnyd-boop/wired/commit/04275f22c808f353148b371faf0bc462ede85131</link><guid isPermaLink="false">04275f22c808f353148b371faf0bc462ede85131</guid><pubDate>Thu, 10 Dec 2026 03:09:47 GMT</pubDate><description>The FAQ questions are numbered 1 to 27 in all six languages: the Stats
-question takes number 10 (it had no number), and the gap at 19 is
-closed. The FAQ answer about Social no longer mentions the share page,
-which was removed. The PDF name from a backup is translated (it was
-English in every language). German docs and FAQ proofread.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d7bd18091cd137377682af66eb45eb7c94fd372f</link><guid isPermaLink="false">d7bd18091cd137377682af66eb45eb7c94fd372f</guid><pubDate>Thu, 10 Dec 2026 03:03:52 GMT</pubDate><description></description></item></channel></rss>
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/4506154dde9e12fa0790c91e5d503a2911c969c2</link><guid isPermaLink="false">4506154dde9e12fa0790c91e5d503a2911c969c2</guid><pubDate>Thu, 10 Dec 2026 03:09:58 GMT</pubDate><description></description></item></channel></rss>
