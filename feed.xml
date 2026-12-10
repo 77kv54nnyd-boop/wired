@@ -1,4 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 02:55:12 GMT</lastBuildDate><item><title>Wired: ✨ Keep unsaved post text on reload</title><link>https://github.com/77kv54nnyd-boop/wired/commit/fb7dadf3eebb3974c896d3c1794d701392a154a5</link><guid isPermaLink="false">fb7dadf3eebb3974c896d3c1794d701392a154a5</guid><pubDate>Thu, 10 Dec 2026 02:55:12 GMT</pubDate><description>The text of a new post is kept in this browser tab (sessionStorage),
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 02:59:31 GMT</lastBuildDate><item><title>Wired: ✨ Open offline after the first visit</title><link>https://github.com/77kv54nnyd-boop/wired/commit/5641137d4e5ad36c465b4cda073f68aa0472f6b4</link><guid isPermaLink="false">5641137d4e5ad36c465b4cda073f68aa0472f6b4</guid><pubDate>Thu, 10 Dec 2026 02:59:31 GMT</pubDate><description>A service worker (sw.js, registered by lainSw.js) keeps the app&apos;s own
+files in this browser after the first visit, so Wired opens without
+internet. Files are fetched from the network first, so a new version
+is used when the device is online. Old caches are removed. It answers
+only requests to this site and never stores posts; they stay in LainDB.
+The README, docs (six languages) and FAQ question 25 are updated.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/31726ca79e1866ca5738363db484e8da62f81450</link><guid isPermaLink="false">31726ca79e1866ca5738363db484e8da62f81450</guid><pubDate>Thu, 10 Dec 2026 02:55:28 GMT</pubDate><description></description></item><item><title>Wired: ✨ Keep unsaved post text on reload</title><link>https://github.com/77kv54nnyd-boop/wired/commit/fb7dadf3eebb3974c896d3c1794d701392a154a5</link><guid isPermaLink="false">fb7dadf3eebb3974c896d3c1794d701392a154a5</guid><pubDate>Thu, 10 Dec 2026 02:55:12 GMT</pubDate><description>The text of a new post is kept in this browser tab (sessionStorage),
 so a reload does not lose it. It is removed when the post is saved or
 the tab closes. Time capsule text is never kept this way, because the
 copy is plain text and capsules are sealed in LainDB (CWE-312).
@@ -49,11 +56,4 @@ settings, the sitemap and llms.txt entries, the share key in all six
 languages, and the mentions in the docs (all six languages). The
 settings page, RSS and the post Share button are unchanged.
 
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/8ae51541e831677760d5c5c4ac347bd44a963737</link><guid isPermaLink="false">8ae51541e831677760d5c5c4ac347bd44a963737</guid><pubDate>Wed, 09 Dec 2026 19:59:59 GMT</pubDate><description></description></item><item><title>Wired: 🐞 Fix root page loading the regex file</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a76e7ffefa7dcffc764c66ab95ebb30e5ac3e9b2</link><guid isPermaLink="false">a76e7ffefa7dcffc764c66ab95ebb30e5ac3e9b2</guid><pubDate>Wed, 09 Dec 2026 19:59:46 GMT</pubDate><description>The root wired.html loaded ../tools/lainRegex.js, a path that only
-works inside src/. On GitHub Pages it returned 404, so the functions
-from that file were missing: the posts did not show and nothing could
-be saved. The root page now loads lainRegex.js from its own folder.
-Tested under a /wired/ path: all 16 pages load with no failed requests
-and no page errors, and a post can be saved.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/82f07f9b9dc6c3bfc197236c08713b8c02bbf2c1</link><guid isPermaLink="false">82f07f9b9dc6c3bfc197236c08713b8c02bbf2c1</guid><pubDate>Wed, 09 Dec 2026 19:54:40 GMT</pubDate><description></description></item></channel></rss>
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/8ae51541e831677760d5c5c4ac347bd44a963737</link><guid isPermaLink="false">8ae51541e831677760d5c5c4ac347bd44a963737</guid><pubDate>Wed, 09 Dec 2026 19:59:59 GMT</pubDate><description></description></item></channel></rss>
