@@ -1,4 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 03:16:52 GMT</lastBuildDate><item><title>Wired: 📚 Update version example in docs</title><link>https://github.com/77kv54nnyd-boop/wired/commit/8cbf394830c4bb3d0c143f5005e08d745699d2eb</link><guid isPermaLink="false">8cbf394830c4bb3d0c143f5005e08d745699d2eb</guid><pubDate>Thu, 10 Dec 2026 03:16:52 GMT</pubDate><description>The docs example now shows the current Layer version (0.1.323)
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 14:14:54 GMT</lastBuildDate><item><title>Wired: ✨ Make storage bar the settings orange</title><link>https://github.com/77kv54nnyd-boop/wired/commit/6c48cb048a5781081c005c21bd52208f263a7cb4</link><guid isPermaLink="false">6c48cb048a5781081c005c21bd52208f263a7cb4</guid><pubDate>Thu, 10 Dec 2026 14:14:54 GMT</pubDate><description>The storage bar in Settings uses the same orange as the speed slider
+(var(--btn-bg), fallback #ea580c) instead of the text colour.
+Version bumped to 0.1.324.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/e7921060ab59a0b38f8274ac24007607801a4ee5</link><guid isPermaLink="false">e7921060ab59a0b38f8274ac24007607801a4ee5</guid><pubDate>Thu, 10 Dec 2026 03:17:02 GMT</pubDate><description></description></item><item><title>Wired: 📚 Update version example in docs</title><link>https://github.com/77kv54nnyd-boop/wired/commit/8cbf394830c4bb3d0c143f5005e08d745699d2eb</link><guid isPermaLink="false">8cbf394830c4bb3d0c143f5005e08d745699d2eb</guid><pubDate>Thu, 10 Dec 2026 03:16:52 GMT</pubDate><description>The docs example now shows the current Layer version (0.1.323)
 instead of the old 0.1.168, in all six languages. Version bumped to 0.1.323.
 
 🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/e4d27b2423fbfd1e2520b76e0698529a93a96a25</link><guid isPermaLink="false">e4d27b2423fbfd1e2520b76e0698529a93a96a25</guid><pubDate>Thu, 10 Dec 2026 03:13:45 GMT</pubDate><description></description></item><item><title>Wired: 📚 Proofread Dutch docs and FAQ</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a73b948e6c795c05fbdb55b52251b98b5aad241e</link><guid isPermaLink="false">a73b948e6c795c05fbdb55b52251b98b5aad241e</guid><pubDate>Thu, 10 Dec 2026 03:13:35 GMT</pubDate><description>Use a decimal comma in the Dutch speed line, and name the restored PDF
@@ -46,12 +50,5 @@ so a reload does not lose it. It is removed when the post is saved or
 the tab closes. Time capsule text is never kept this way, because the
 copy is plain text and capsules are sealed in LainDB (CWE-312).
 Docs and FAQ question 24 are in all six languages.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/660e288cf753a8aa6eec5ab7536d0ed5bc09760f</link><guid isPermaLink="false">660e288cf753a8aa6eec5ab7536d0ed5bc09760f</guid><pubDate>Thu, 10 Dec 2026 02:53:12 GMT</pubDate><description></description></item><item><title>Wired: ✨ Remind to back up after 30 days</title><link>https://github.com/77kv54nnyd-boop/wired/commit/75ca6eb01469f5b8618863d4185f19f462fe380c</link><guid isPermaLink="false">75ca6eb01469f5b8618863d4185f19f462fe380c</guid><pubDate>Thu, 10 Dec 2026 02:53:02 GMT</pubDate><description>The start page shows a reminder when there are posts and the last
-backup is more than 30 days old, or none is known. The time of the
-last backup is kept in this browser only (localStorage) and is not
-part of the posts. It is saved only when the backup was shared or
-downloaded, not when the share sheet is closed. Reminder text and
-the docs and FAQ (question 23) are in all six languages.
 
 🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item></channel></rss>
