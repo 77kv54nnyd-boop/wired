@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
     paths-ignore: ["feed.xml"]
+# One run at a time: two quick pushes must not both rewrite feed.xml, or the second push fails and the feed stays stale.
+concurrency:
+  group: rss-feed
+  cancel-in-progress: false
 permissions:
   contents: write
 jobs:
