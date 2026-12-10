@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.341";
+  const APP_VERSION = "0.1.342";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1926,8 +1926,16 @@
         }
       });
       const mailHeaderBtn = mailHeaderButton(visibleText(entry.text));
-      const blogHeaderBtn = blogHeaderButton(visibleText(entry.text));
-      tools.append(...(pinBtn ? [pinBtn] : []), shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), ...(blogHeaderBtn ? [blogHeaderBtn] : []), fullBtn);
+      // The editor button (pen) opens the edit page, like a swipe to the right. Sealed time capsules cannot be edited, so they get no button.
+      let editBtn = null;
+      if (typeof index === "number" && !isSealed(entry.text)) {
+        editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.setAttribute("aria-label", t("editPost"));
+        editBtn.innerHTML = BLOG_ICON;
+        editBtn.addEventListener("click", () => editEntry(index));
+      }
+      tools.append(...(pinBtn ? [pinBtn] : []), shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), ...(editBtn ? [editBtn] : []), fullBtn);
       /** @type {any} */ (frag).toolsRow = tools; // added to the footer by the caller, after the text
     }
     const rule = document.createElement("div");
