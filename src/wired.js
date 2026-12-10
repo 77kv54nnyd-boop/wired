@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.345";
+  const APP_VERSION = "0.1.346";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2238,6 +2238,12 @@
     errorMsg.textContent = "";
     updateEditSave();
     editPanel.hidden = false;
+    fitEditArea();
+  }
+  // The text area grows with its text, so the whole edit page scrolls instead of the text box
+  function fitEditArea() {
+    editArea.style.height = "auto";
+    editArea.style.height = editArea.scrollHeight + "px";
   }
   function closeEditor() {
     editPanel.hidden = true;
@@ -2250,7 +2256,7 @@
   function updateEditSave() {
     /** @type {HTMLInputElement} */ (editSave).disabled = !/** @type {HTMLInputElement} */ (editArea).value.trim() && !currentPhoto && !currentVideo && !currentPdf && !currentAudio;
   }
-  editArea.addEventListener("input", updateEditSave);
+  editArea.addEventListener("input", () => { updateEditSave(); fitEditArea(); });
   editSave.addEventListener("click", () => {
     /** @type {HTMLInputElement} */ (messageBox).value = /** @type {HTMLInputElement} */ (editArea).value;
     if (!saveText()) return;
