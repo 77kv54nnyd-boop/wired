@@ -1,4 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 03:03:42 GMT</lastBuildDate><item><title>Wired: ✨ Show storage used in Settings</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a139cdaf07870f32ef9b87279b5f276449a88285</link><guid isPermaLink="false">a139cdaf07870f32ef9b87279b5f276449a88285</guid><pubDate>Thu, 10 Dec 2026 03:03:42 GMT</pubDate><description>Settings has a Storage line with a bar: how much storage this browser
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 03:09:47 GMT</lastBuildDate><item><title>Wired: 📚 Fix FAQ numbering and stale share text</title><link>https://github.com/77kv54nnyd-boop/wired/commit/04275f22c808f353148b371faf0bc462ede85131</link><guid isPermaLink="false">04275f22c808f353148b371faf0bc462ede85131</guid><pubDate>Thu, 10 Dec 2026 03:09:47 GMT</pubDate><description>The FAQ questions are numbered 1 to 27 in all six languages: the Stats
+question takes number 10 (it had no number), and the gap at 19 is
+closed. The FAQ answer about Social no longer mentions the share page,
+which was removed. The PDF name from a backup is translated (it was
+English in every language). German docs and FAQ proofread.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d7bd18091cd137377682af66eb45eb7c94fd372f</link><guid isPermaLink="false">d7bd18091cd137377682af66eb45eb7c94fd372f</guid><pubDate>Thu, 10 Dec 2026 03:03:52 GMT</pubDate><description></description></item><item><title>Wired: ✨ Show storage used in Settings</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a139cdaf07870f32ef9b87279b5f276449a88285</link><guid isPermaLink="false">a139cdaf07870f32ef9b87279b5f276449a88285</guid><pubDate>Thu, 10 Dec 2026 03:03:42 GMT</pubDate><description>Settings has a Storage line with a bar: how much storage this browser
 uses for the site and how much is available. The figure comes from
 the browser&apos;s storage estimate, so it is approximate and covers the
 whole site. Docs and FAQ question 27 are in all six languages.
@@ -57,9 +63,5 @@ author; each opens the posts with that tag). Other values are ignored.
 The docs in all six languages describe the two lines.
 Tested: a blog with an emoji and four hashtags shows the emoji and the
 first three hashtags, and tapping #AI opens the one post with that tag.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/beaa87841c8f107bd4252ae8b1810effccaf2d2c</link><guid isPermaLink="false">beaa87841c8f107bd4252ae8b1810effccaf2d2c</guid><pubDate>Wed, 09 Dec 2026 20:30:21 GMT</pubDate><description></description></item><item><title>Wired: 📚 Add FAQ entry for sharing the video</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a49862e2bbf670f8b5872e54000b358a4b6f43e2</link><guid isPermaLink="false">a49862e2bbf670f8b5872e54000b358a4b6f43e2</guid><pubDate>Wed, 09 Dec 2026 20:30:08 GMT</pubDate><description>New FAQ question 21 in all six languages: how to share the transfer
-video to TikTok, Instagram or YouTube (Download video, then Share
-video). Only the FAQ text changed.
 
 🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item></channel></rss>
