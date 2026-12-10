@@ -1,4 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 03:10:55 GMT</lastBuildDate><item><title>Wired: 📚 Proofread French docs and FAQ</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0dbb2485a5e690308e193d5f05dd5e512aaee9d3</link><guid isPermaLink="false">0dbb2485a5e690308e193d5f05dd5e512aaee9d3</guid><pubDate>Thu, 10 Dec 2026 03:10:55 GMT</pubDate><description>French documentation and FAQ: the form of address is &quot;vous&quot; everywhere
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 03:12:41 GMT</lastBuildDate><item><title>Wired: 📚 Proofread Portuguese docs and FAQ</title><link>https://github.com/77kv54nnyd-boop/wired/commit/2e22d0ff3f17a6660e503ff2dcd00c59053ca290</link><guid isPermaLink="false">2e22d0ff3f17a6660e503ff2dcd00c59053ca290</guid><pubDate>Thu, 10 Dec 2026 03:12:41 GMT</pubDate><description>Use the polite form in the Portuguese docs, the restore note now
+says PDF da cópia de segurança instead of the English PDF from backup,
+and the version is bumped to 0.1.321 on all pages.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c5a40a6479590289ee1935b443631ee6a9613ba5</link><guid isPermaLink="false">c5a40a6479590289ee1935b443631ee6a9613ba5</guid><pubDate>Thu, 10 Dec 2026 03:11:05 GMT</pubDate><description></description></item><item><title>Wired: 📚 Proofread French docs and FAQ</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0dbb2485a5e690308e193d5f05dd5e512aaee9d3</link><guid isPermaLink="false">0dbb2485a5e690308e193d5f05dd5e512aaee9d3</guid><pubDate>Thu, 10 Dec 2026 03:10:55 GMT</pubDate><description>French documentation and FAQ: the form of address is &quot;vous&quot; everywhere
 (two places used &quot;tu&quot; or &quot;te&quot;), the passkey sentence says &quot;clé
 d’accès&quot;, and the PDF name from a backup is shown in French (it was
 English).
@@ -55,9 +59,5 @@ the German docs (Help line) and &quot;die die&quot; in the Dutch FAQ. Checked
 with a script: no unsafe HTML writes from user text, no plain http
 links, every new-tab link has noopener, and the type check reports
 no errors. Only text and comments changed.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f93e9182729f6ef5022ff4e62d9edf879978c463</link><guid isPermaLink="false">f93e9182729f6ef5022ff4e62d9edf879978c463</guid><pubDate>Thu, 10 Dec 2026 02:42:06 GMT</pubDate><description></description></item><item><title>Wired: 📚 Add FAQ entry for numbered lists</title><link>https://github.com/77kv54nnyd-boop/wired/commit/62816f0845aba44e667f0c963a348ee304283f4a</link><guid isPermaLink="false">62816f0845aba44e667f0c963a348ee304283f4a</guid><pubDate>Thu, 10 Dec 2026 02:41:54 GMT</pubDate><description>New FAQ question 22 in all six languages: how to make a numbered list
-in a post (1. or 1) at the start of a line), with a note that bullets
-also work. Only the FAQ text and the version number changed.
 
 🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item></channel></rss>
