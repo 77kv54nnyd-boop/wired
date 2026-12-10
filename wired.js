@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.316";
+  const APP_VERSION = "0.1.317";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2543,7 +2543,25 @@
   }
   setTheme(savedTheme());
   // The open state of Settings is kept for this tab, so a reload opens Settings again
+  // Shows how much storage this browser uses for Wired. The browser reports an estimate for the whole site.
+  async function updateStorageMeter() {
+    const meter = document.getElementById("storageMeter");
+    if (!meter || !navigator.storage || !navigator.storage.estimate) return;
+    try {
+      const { usage, quota } = await navigator.storage.estimate();
+      if (!usage || !quota) return;
+      /** @type {HTMLProgressElement} */ (document.getElementById("storageBar")).value = Math.min(100, (usage / quota) * 100);
+      document.getElementById("storageText").textContent = t("storageUsed").replace("{u}", sizeText(usage)).replace("{q}", sizeText(quota));
+      meter.hidden = false;
+    } catch { /* the meter is optional */ }
+  }
+  function sizeText(bytes) {
+    if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + " GB";
+    if (bytes >= 1e6) return (bytes / 1e6).toFixed(1) + " MB";
+    return Math.max(1, Math.round(bytes / 1e3)) + " KB";
+  }
   function syncSettingsState() {
+    if (!settingsView.hidden) updateStorageMeter();
     try {
       if (settingsView.hidden) sessionStorage.removeItem("wired_open_settings");
       else sessionStorage.setItem("wired_open_settings", "1");
