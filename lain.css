@@ -199,7 +199,8 @@ html.doc-page, html.doc-page body { height: auto; }
   /* Full-screen editor of a post */
   .editPanel { position: fixed; inset: 0; z-index: 60; background: var(--bg); color: var(--text); display: flex; flex-direction: column; gap: 12px; padding: 16px; box-sizing: border-box; font-family: -apple-system, sans-serif; /* The whole edit page scrolls, so the text is never inside a second scrolling box (iPhone Safari often ignores that inner scroll). */ overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   .editPanel[hidden] { display: none; }
-  .editBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 1; background: var(--bg); }
+  .editBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .editBottom { display: flex; justify-content: flex-end; }
   .editTitle { font-size: 17px; font-weight: 600; }
   .editSave { height: 40px; padding: 0 18px; border-radius: 12px; border: none; background: var(--btn-bg); color: var(--btn-text); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
   .editSave:disabled { background: var(--btn-disabled); cursor: default; }
