@@ -1,83 +1,12 @@
-<p align="center">
-  <img src="wired_promo_picture.png" width="600" alt="Wired promo picture">
-</p>
-
 [![CodeQL](https://github.com/77kv54nnyd-boop/wired/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/77kv54nnyd-boop/wired/actions/workflows/github-code-scanning/codeql) [![RSS feed](https://github.com/77kv54nnyd-boop/wired/actions/workflows/feed.yml/badge.svg)](https://github.com/77kv54nnyd-boop/wired/actions/workflows/feed.yml)
 
 # Wired
 
 Wired is a small micro-posting app. It runs as a single web page, `wired.html`, with no server and no account. The page is hosted on GitHub Pages. It needs an internet connection the first time it opens; after that it also opens without internet in the same browser. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.350**
+Current version: **Layer:01 0.1.351**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
-
-## Files
-
-| File | Purpose |
-| --- | --- |
-| `wired.html` | The app. The script is in this file. Its styles are in `lain.css`, and it loads the database code from `lain.js`. Keep both files together. |
-| `lainTheme.js` | The theme script: applies the light or dark choice before the page is drawn. |
-| `wired.js` | The app script: posts, editor, search, settings and backup. Loaded by `wired.html`. |
-| `lain.css` | LainCSS: the colour tokens (light and dark) and the styles of all pages. Every page links to it. |
-| `doc.html` | The user documentation, linked from the settings page in the app. |
-| `llms.txt` | Index of the public pages, for AI tools (the llms.txt convention). |
-| `lain.js` | LainDB, the small database layer that stores the posts, their media (pictures, videos, music files and PDFs) and the Files. Loaded by `wired.html`. |
-| `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |
-| `robots.txt` | Tells search engines which pages may be crawled and where the sitemap is. |
-| `sitemap.xml` | List of the public pages for search engines. |
-| `icon-180.png` | App icon for the Home Screen (180 × 180). |
-| `favicon.ico`, `favicon-32.png` | Browser tab icons, made from the app icon. |
-| `lainpdf.mjs`, `lainpdf.worker.mjs` | LainPDF: the PDF library (pdf.js 6.2.108, Apache-2.0) that draws the first page of a PDF post. Loaded only when a PDF post is shown. |
-| `LICENSE` | The Lain License 1.0. |
-| `faq.html` | Frequently asked questions, linked from the settings page in the app. |
-| `disclaimer.html` | The disclaimer page. |
-| `NOTICE.txt` | Notice for the third-party software used (LainPDF). |
-| `logo.svg` | The Wired logo as a vector image. The app does not use it. |
-
-## Commit titles and emoji
-
-Every commit title starts with `Wired:`, then a topic emoji, then a short title of under 50 characters. The emoji shows what kind of change the commit is:
-
-| Emoji | Topic | Use it for |
-| --- | --- | --- |
-| 🛠️ | Patch | A small fix or repair |
-| 🐞 | Bug | A bug that was found and fixed |
-| ⚡️ | Issue | A problem that needs attention, or a performance problem |
-| 📲 | Update | A new version or a visible change to the app |
-| 🪬 | Security | A security fix or a security check |
-| ✨ | Feature | A new function |
-| 📚 | Docs | Changes to the documentation or FAQ pages |
-| 🧪 | Test | New or changed tests |
-| ♻️ | Refactor | Code is reorganised, but the behaviour stays the same |
-| 🎨 | Design | Colours, layout, fonts and other visual changes to the app or the pages |
-
-Example: `Wired: 🐞 Fixed a bad save bug`
-
-## Running it
-
-1. Open `wired.html` in a modern browser (Safari on iPhone works).
-2. Write a post in the box at the bottom and tap the arrow to send.
-3. Your posts are stored locally in LainDB, the browser database Wired uses.
-
-To use it from the Home Screen, host the files on any web server with HTTPS (for example GitHub Pages), open `wired.html` in Safari, and choose **Share → Add to Home Screen**.
-
-## Features
-
-- **Posts:** text, one photo, one video, one music file or one PDF per post. A music file (mp3, m4a, aac, wav or ogg, up to 8 MB) shows its cover, title, artist, album, year and length, with a play button. A PDF is up to 1 MB. A PDF post shows the first page as a picture, and the "Open PDF" link opens the whole file. A video post shows its first frame as a picture. Each post shows its date and time, and a line with the character count and an estimated token count.
-- **Editing and deleting:** tap a post to open it in the full-screen editor. Save there to change it. Swipe a post to the left to reveal the delete button. The post button in the composer only posts new posts.
-- **Search:** the search button filters posts by text.
-- **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
-- **Send to another device:** settings page items Send to another device and Receive from another device move posts and files between devices by QR codes, with no server. The encrypted backup is split into codes; the receiving device reads them with its camera and asks for the password.
-- **Monthly book:** the settings page item Monthly book prints the posts of one month (with a cover page, text and photos) through the print dialog; choose Save as PDF to keep it. Hidden time capsules are left out.
-- **Time capsules:** the plus menu item Time capsule posts text that stays hidden until a date and time you choose (`[capsule YYYY-MM-DD HH:MM]` on the first line). The text is encrypted at rest with a non-exportable key kept in this browser; the text and media of all other posts and Files are encrypted at rest the same way; where LainDB is not available, posts stay plain text in localStorage, and time capsules cannot be created there; the date stays readable.
-- **Passkey protection:** the settings item Protect with passkey asks for Face ID every time Wired opens, and stores posts, media and files encrypted with a key that only the passkey can open. A recovery key is shown once during setup; it opens your data in this browser if the passkey is lost, and it is the key for backups made while protection is on. Turn it off with Turn off passkey protection; Face ID confirms it.
-- **Backup:** the settings page item Backup saves all your files (posts, their photos, videos, music files and PDFs, and Files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`. Tick *Encrypt this backup with a password* to save an encrypted file named `lainBackup_DDMMYYYYHHMMSS.enc` instead (AES-256-GCM, key from the password with PBKDF2-SHA256). Without a password the backup is not encrypted. A forgotten password cannot be recovered.
-- **Restore backup:** the settings page item Restore backup adds the posts and Files of an earlier backup ZIP to this device. Existing posts stay. Encrypted backups ask for their password first. Restore each backup only once: media posts are added again if the same backup is restored twice.
-- **Files:** the settings page opens a page with ten groups, each with its icon and a QR button at the end of its row to send the group to another device: LainArchive (old versions of edited posts), LainBlog, LainCodes, LainMail, LainMusic, LainPDF, LainPictures, LainTexts, LainVideo and LainWeb.
-- **Theme:** a sun or moon button in the header switches between light and dark mode (it shows the mode on screen).
-- **Settings:** the gear button opens the settings page directly, grouped by task: Your files, Another device and Help. Without a choice, the setting of your device is used. The choice is saved in this browser and is also used on the documentation pages.
-- **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.
 
 ## Ideal customer profile
 
@@ -111,6 +40,54 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - Anyone who needs to publish to a wide audience or reach followers.
 - Anyone who needs posts on several devices automatically, without a transfer or a backup.
 - Anyone who needs a service that keeps posts if the browser data is cleared.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `wired.html` | The app. The script is in this file. Its styles are in `lain.css`, and it loads the database code from `lain.js`. Keep both files together. |
+| `lainTheme.js` | The theme script: applies the light or dark choice before the page is drawn. |
+| `wired.js` | The app script: posts, editor, search, settings and backup. Loaded by `wired.html`. |
+| `lain.css` | LainCSS: the colour tokens (light and dark) and the styles of all pages. Every page links to it. |
+| `doc.html` | The user documentation, linked from the settings page in the app. |
+| `llms.txt` | Index of the public pages, for AI tools (the llms.txt convention). |
+| `lain.js` | LainDB, the small database layer that stores the posts, their media (pictures, videos, music files and PDFs) and the Files. Loaded by `wired.html`. |
+| `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |
+| `robots.txt` | Tells search engines which pages may be crawled and where the sitemap is. |
+| `sitemap.xml` | List of the public pages for search engines. |
+| `icon-180.png` | App icon for the Home Screen (180 × 180). |
+| `favicon.ico`, `favicon-32.png` | Browser tab icons, made from the app icon. |
+| `lainpdf.mjs`, `lainpdf.worker.mjs` | LainPDF: the PDF library (pdf.js 6.2.108, Apache-2.0) that draws the first page of a PDF post. Loaded only when a PDF post is shown. |
+| `LICENSE` | The Lain License 1.0. |
+| `faq.html` | Frequently asked questions, linked from the settings page in the app. |
+| `disclaimer.html` | The disclaimer page. |
+| `NOTICE.txt` | Notice for the third-party software used (LainPDF). |
+| `logo.svg` | The Wired logo as a vector image. The app does not use it. |
+
+## Running it
+
+1. Open `wired.html` in a modern browser (Safari on iPhone works).
+2. Write a post in the box at the bottom and tap the arrow to send.
+3. Your posts are stored locally in LainDB, the browser database Wired uses.
+
+To use it from the Home Screen, host the files on any web server with HTTPS (for example GitHub Pages), open `wired.html` in Safari, and choose **Share → Add to Home Screen**.
+
+## Features
+
+- **Posts:** text, one photo, one video, one music file or one PDF per post. A music file (mp3, m4a, aac, wav or ogg, up to 8 MB) shows its cover, title, artist, album, year and length, with a play button. A PDF is up to 1 MB. A PDF post shows the first page as a picture, and the "Open PDF" link opens the whole file. A video post shows its first frame as a picture. Each post shows its date and time, and a line with the character count and an estimated token count.
+- **Editing and deleting:** tap a post to open it in the full-screen editor. Save there to change it. Swipe a post to the left to reveal the delete button. The post button in the composer only posts new posts.
+- **Search:** the search button filters posts by text.
+- **Mentions and hashtags:** `@name` (including `@lain`) and `#word` are links. Tapping one opens a page with every user post that uses it.
+- **Send to another device:** settings page items Send to another device and Receive from another device move posts and files between devices by QR codes, with no server. The encrypted backup is split into codes; the receiving device reads them with its camera and asks for the password.
+- **Monthly book:** the settings page item Monthly book prints the posts of one month (with a cover page, text and photos) through the print dialog; choose Save as PDF to keep it. Hidden time capsules are left out.
+- **Time capsules:** the plus menu item Time capsule posts text that stays hidden until a date and time you choose (`[capsule YYYY-MM-DD HH:MM]` on the first line). The text is encrypted at rest with a non-exportable key kept in this browser; the text and media of all other posts and Files are encrypted at rest the same way; where LainDB is not available, posts stay plain text in localStorage, and time capsules cannot be created there; the date stays readable.
+- **Passkey protection:** the settings item Protect with passkey asks for Face ID every time Wired opens, and stores posts, media and files encrypted with a key that only the passkey can open. A recovery key is shown once during setup; it opens your data in this browser if the passkey is lost, and it is the key for backups made while protection is on. Turn it off with Turn off passkey protection; Face ID confirms it.
+- **Backup:** the settings page item Backup saves all your files (posts, their photos, videos, music files and PDFs, and Files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`. Tick *Encrypt this backup with a password* to save an encrypted file named `lainBackup_DDMMYYYYHHMMSS.enc` instead (AES-256-GCM, key from the password with PBKDF2-SHA256). Without a password the backup is not encrypted. A forgotten password cannot be recovered.
+- **Restore backup:** the settings page item Restore backup adds the posts and Files of an earlier backup ZIP to this device. Existing posts stay. Encrypted backups ask for their password first. Restore each backup only once: media posts are added again if the same backup is restored twice.
+- **Files:** the settings page opens a page with ten groups, each with its icon and a QR button at the end of its row to send the group to another device: LainArchive (old versions of edited posts), LainBlog, LainCodes, LainMail, LainMusic, LainPDF, LainPictures, LainTexts, LainVideo and LainWeb.
+- **Theme:** a sun or moon button in the header switches between light and dark mode (it shows the mode on screen).
+- **Settings:** the gear button opens the settings page directly, grouped by task: Your files, Another device and Help. Without a choice, the setting of your device is used. The choice is saved in this browser and is also used on the documentation pages.
+- **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.
 
 ## Technical notes
 
