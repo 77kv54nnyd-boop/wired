@@ -1,4 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 19:15:32 GMT</lastBuildDate><item><title>Wired: ✨ Change the brand orange to #f29650</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c11e77f909db11e30064fce3712afcea32c82a3a</link><guid isPermaLink="false">c11e77f909db11e30064fce3712afcea32c82a3a</guid><pubDate>Thu, 10 Dec 2026 19:15:32 GMT</pubDate><description>The default orange is now #f29650 everywhere it was #EA580C or #ff8400
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 19:19:14 GMT</lastBuildDate><item><title>Wired: 🐞 Recover when the database does not open</title><link>https://github.com/77kv54nnyd-boop/wired/commit/2f44a6ef8cba139ae459387c5cb2ecf70f98a35e</link><guid isPermaLink="false">2f44a6ef8cba139ae459387c5cb2ecf70f98a35e</guid><pubDate>Thu, 10 Dec 2026 19:19:14 GMT</pubDate><description>If IndexedDB never answers, the posts cannot load and saving stayed on
+&quot;Still loading&quot; forever, so the list looked empty and no post could be
+written. Startup now waits 6 seconds, reloads the page at most twice per
+session, and then shows a message that nothing was deleted. Nothing is
+written in this state, so no post is lost or split between two stores.
+The message is translated into all six languages. Version bumped to 0.1.333.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c8dba5fd2f2020e26c3882171dabc8dd9515d06e</link><guid isPermaLink="false">c8dba5fd2f2020e26c3882171dabc8dd9515d06e</guid><pubDate>Thu, 10 Dec 2026 19:15:49 GMT</pubDate><description></description></item><item><title>Wired: ✨ Change the brand orange to #f29650</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c11e77f909db11e30064fce3712afcea32c82a3a</link><guid isPermaLink="false">c11e77f909db11e30064fce3712afcea32c82a3a</guid><pubDate>Thu, 10 Dec 2026 19:15:32 GMT</pubDate><description>The default orange is now #f29650 everywhere it was #EA580C or #ff8400
 (send button, headings, links, bold text, error and delete colours).
 Version bumped to 0.1.332.
 
@@ -40,7 +47,4 @@ now appears in both; cancelling creates no file. Version bumped to 0.1.325.
 (var(--btn-bg), fallback #ea580c) instead of the text colour.
 Version bumped to 0.1.324.
 
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/e7921060ab59a0b38f8274ac24007607801a4ee5</link><guid isPermaLink="false">e7921060ab59a0b38f8274ac24007607801a4ee5</guid><pubDate>Thu, 10 Dec 2026 03:17:02 GMT</pubDate><description></description></item><item><title>Wired: 📚 Update version example in docs</title><link>https://github.com/77kv54nnyd-boop/wired/commit/8cbf394830c4bb3d0c143f5005e08d745699d2eb</link><guid isPermaLink="false">8cbf394830c4bb3d0c143f5005e08d745699d2eb</guid><pubDate>Thu, 10 Dec 2026 03:16:52 GMT</pubDate><description>The docs example now shows the current Layer version (0.1.323)
-instead of the old 0.1.168, in all six languages. Version bumped to 0.1.323.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/e4d27b2423fbfd1e2520b76e0698529a93a96a25</link><guid isPermaLink="false">e4d27b2423fbfd1e2520b76e0698529a93a96a25</guid><pubDate>Thu, 10 Dec 2026 03:13:45 GMT</pubDate><description></description></item></channel></rss>
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/e7921060ab59a0b38f8274ac24007607801a4ee5</link><guid isPermaLink="false">e7921060ab59a0b38f8274ac24007607801a4ee5</guid><pubDate>Thu, 10 Dec 2026 03:17:02 GMT</pubDate><description></description></item></channel></rss>
