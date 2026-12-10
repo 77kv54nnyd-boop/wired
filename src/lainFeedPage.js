@@ -19,7 +19,8 @@
   function dateText(pub) {
     var d = new Date(pub);
     if (isNaN(d.getTime())) return "";
-    return d.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+    // Date and time in the reader's own time zone
+    return d.toLocaleString(undefined, { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
   }
 
   fetch("feed.xml", { cache: "no-cache" })
