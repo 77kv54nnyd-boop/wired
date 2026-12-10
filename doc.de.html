@@ -26,7 +26,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.de.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired-Dokumentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.338">
+<link rel="stylesheet" href="lain.css?v=0.1.339">
 <script src="lainTheme.js?v=0.1.239"></script>
 </head>
 <body class="doc">
@@ -113,7 +113,16 @@ This is a Hello World 🌎</code></pre>
     <ul>
       <li><strong>Länge:</strong> Die Mail-App übernimmt die ganze Mail als einen einzigen Link, und dieser Link hat eine Grenze von 2000 Zeichen. Emojis, Akzente und Zeilenumbrüche brauchen im Link mehr Platz als im Text, daher wird die Grenze früher erreicht. Eine längere Mail bekommt keinen Sende-Knopf; eine kleine rote Zeile unter dem Text sagt, dass das Senden nicht möglich ist. Kopiere sie mit dem Kopieren-Knopf im Kopf des Beitrags und füge sie in deine Mail-App ein.</li>
     </ul>
-    <p><strong>Blog-Artikel:</strong> Ein Beitrag, der mit einer Zeile aus Strichen beginnt, danach die Zeilen <code>author:</code> (ein @Name), <code>title:</code> und <code>date:</code> (JJJJ-MM-TT), dann eine abschließende Zeile aus Strichen und der Text. Der Kopf ist derselbe wie bei einem Jekyll-Beitrag, daher kannst du ihn kopieren. Titel und Autor werden oben im Beitrag angezeigt; der Autor ist ein Link, der die Beiträge dieses Autors öffnet. Optional kannst du zwei Zeilen angeben: <code>emoji:</code> mit einem Emoji, das vor dem Titel angezeigt wird, und <code>hashtags:</code> mit bis zu drei Hashtags, zum Beispiel <code>#Claude #AI #RNK4K5</code>, die unter dem Autor angezeigt werden. Jeder Hashtag öffnet die Beiträge mit diesem Tag. Im Kopf des Beitrags gibt es einen Blog-Knopf. Er hat noch keine Funktion.</p>
+    <p><strong>Blog-Artikel:</strong> ein Beitrag, der mit einer Zeile aus mindestens zwei Strichen beginnt, danach die Kopfzeilen, dann eine abschließende Zeile aus Strichen und der Text. Jede Kopfzeile hat die Form <code>Name: Wert</code>. Drei sind Pflicht: <code>author:</code> (ein @Name), <code>title:</code> und <code>date:</code> (JJJJ-MM-TT). Titel und Autor werden oben im Beitrag angezeigt; der Autor ist ein Link, der die Beiträge dieses Autors öffnet. Zwei Zeilen sind optional: <code>emoji:</code> mit einem Emoji, das vor dem Titel steht, und <code>hashtags:</code> mit bis zu drei Hashtags, zum Beispiel <code>#Claude #AI #RNK4K5</code>, die unter dem Autor stehen. Jeder Hashtag öffnet die Beiträge mit diesem Tag. Andere Werte werden ignoriert. Beispiel:</p>
+    <pre><code>----
+author: @ann
+title: Test article
+date: 2026-12-09
+emoji: 🪬
+hashtags: #Claude #AI #RNK4K5
+----
+Text</code></pre>
+    <p>Der Blog-Knopf im Kopf des Beitrags hat noch keine Funktion.</p>
     <pre><code>---
 author: @rnk4k5
 title: Hello World
@@ -211,7 +220,7 @@ Hello World 🌎</code></pre>
       <li><strong>Hilfe:</strong> Dokumentation (diese Seite), FAQ, Herunterladen, das ganze Projekt als ZIP-Datei von GitHub speichert, und GitHub, das die Projektseite in einem neuen Tab öffnet.</li>
       <li><strong>Social:</strong> RSS, das den Feed der letzten 20 Änderungen am Projekt öffnet.</li>
     </ul>
-    <p>Die obere Leiste zeigt den Namen Wired mit der Version, zum Beispiel <em>Layer:01 0.1.338</em>. Layer:01 bedeutet Arbeit in Bearbeitung; die letzte Zahl steigt mit jeder neuen Version. Die Zeile unten auf der Startseite zeigt dieselbe Version.</p>
+    <p>Die obere Leiste zeigt den Namen Wired mit der Version, zum Beispiel <em>Layer:01 0.1.339</em>. Layer:01 bedeutet Arbeit in Bearbeitung; die letzte Zahl steigt mit jeder neuen Version. Die Zeile unten auf der Startseite zeigt dieselbe Version.</p>
   </section>
 
   <section class="card">

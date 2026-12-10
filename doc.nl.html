@@ -26,7 +26,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.nl.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired-documentatie</title>
-<link rel="stylesheet" href="lain.css?v=0.1.338">
+<link rel="stylesheet" href="lain.css?v=0.1.339">
 <script src="lainTheme.js?v=0.1.239"></script>
 </head>
 <body class="doc">
@@ -113,7 +113,16 @@ This is a Hello World 🌎</code></pre>
     <ul>
       <li><strong>Lengte:</strong> de mailapp neemt de hele mail als één link, en de link heeft een limiet van 2000 tekens. Emoji, accenten en regelafbrekingen nemen meer ruimte in de link in dan in de tekst, dus de limiet wordt eerder bereikt. Een langere mail krijgt geen verzendknop; een kleine rode regel onder de tekst zegt dat verzenden niet kan. Kopieer hem met de kopieerknop in de kop van het bericht en plak hem in je mailapp.</li>
     </ul>
-    <p><strong>Blogartikel:</strong> een bericht dat begint met een regel streepjes, daarna de regels <code>author:</code> (een @naam), <code>title:</code> en <code>date:</code> (JJJJ-MM-DD), dan een afsluitende regel streepjes en de tekst. De kop is hetzelfde als in een Jekyll-bericht, zodat je hem kunt kopiëren. De titel en de auteur staan bovenaan het bericht; de auteur is een link die de berichten van die auteur opent. Je kunt optioneel twee regels toevoegen: <code>emoji:</code> met één emoji, die voor de titel wordt getoond, en <code>hashtags:</code> met maximaal drie hashtags, bijvoorbeeld <code>#Claude #AI #RNK4K5</code>, die onder de auteur worden getoond. Elke hashtag opent de berichten met die tag. Er staat een blogknop in de kop van het bericht. Die heeft nog geen functie.</p>
+    <p><strong>Blogartikel:</strong> een bericht dat begint met een regel van minstens twee streepjes, daarna de kopregels, dan een afsluitende regel streepjes en de tekst. Elke kopregel heeft de vorm <code>naam: waarde</code>. Drie zijn verplicht: <code>author:</code> (een @naam), <code>title:</code> en <code>date:</code> (JJJJ-MM-DD). De titel en de auteur staan bovenaan het bericht; de auteur is een link die de berichten van die auteur opent. Twee regels zijn optioneel: <code>emoji:</code> met één emoji, die voor de titel wordt getoond, en <code>hashtags:</code> met maximaal drie hashtags, bijvoorbeeld <code>#Claude #AI #RNK4K5</code>, die onder de auteur worden getoond. Elke hashtag opent de berichten met die tag. Andere waarden worden genegeerd. Voorbeeld:</p>
+    <pre><code>----
+author: @ann
+title: Test article
+date: 2026-12-09
+emoji: 🪬
+hashtags: #Claude #AI #RNK4K5
+----
+Tekst</code></pre>
+    <p>De blogknop in de kop van het bericht heeft nog geen functie.</p>
     <pre><code>---
 author: @rnk4k5
 title: Hello World
@@ -211,7 +220,7 @@ Hello World 🌎</code></pre>
       <li><strong>Hulp:</strong> Documentatie (deze pagina), FAQ, Downloaden, dat het hele project als zip-bestand van GitHub opslaat, en GitHub, dat de projectpagina in een nieuw tabblad opent.</li>
       <li><strong>Sociaal:</strong> RSS, dat de feed van de laatste 20 wijzigingen aan het project opent.</li>
     </ul>
-    <p>De bovenbalk toont de naam Wired met de versie, bijvoorbeeld <em>Layer:01 0.1.338</em>. Layer:01 betekent werk in uitvoering; het laatste getal gaat omhoog bij elke nieuwe versie. De regel onderaan de startpagina toont dezelfde versie.</p>
+    <p>De bovenbalk toont de naam Wired met de versie, bijvoorbeeld <em>Layer:01 0.1.339</em>. Layer:01 betekent werk in uitvoering; het laatste getal gaat omhoog bij elke nieuwe versie. De regel onderaan de startpagina toont dezelfde versie.</p>
   </section>
 
   <section class="card">
