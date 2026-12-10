@@ -445,5 +445,5 @@ a.scriptGroup { text-decoration: none; display: block; }
 .noticeIcon.confirm { stroke: var(--text); }
 .noticeIcon.explain { stroke: var(--send); }
 
-.storageMeter progress { width: 100%; height: 8px; accent-color: currentColor; }
+.storageMeter progress { width: 100%; height: 8px; accent-color: var(--btn-bg, #ea580c); }
 .storageMeter p { margin: 6px 0 0; font-size: 0.9em; opacity: 0.8; }
