@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://77kv54nnyd-boop.github.io/wired/sitemap.xml

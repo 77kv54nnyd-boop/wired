@@ -33,9 +33,8 @@ jobs:
             git fetch -q origin main
             git reset -q --hard origin/main
             node tools/lainFeed.js feed.xml
-            cp feed.xml site/feed.xml
-            if git diff --quiet -- feed.xml site/feed.xml; then echo "feed unchanged"; exit 0; fi
-            git add feed.xml site/feed.xml
+            if git diff --quiet -- feed.xml; then echo "feed unchanged"; exit 0; fi
+            git add feed.xml
             git commit -q -m "Wired: 📲 Updated the RSS feed"
             if git push -q origin HEAD:main; then exit 0; fi
             echo "push attempt $attempt was refused; retrying from the newest history"

@@ -10,9 +10,6 @@ const path = require("path");
 
 const ROOT = path.join(__dirname, "..");
 const SRC = path.join(ROOT, "src");
-const SITE = path.join(ROOT, "site");
-// Files of the repo root that are not published (they are not part of the site)
-const NOT_PUBLISHED = ["README.md", "SECURITY.md", "LICENSE", "NOTICE.txt", "jsconfig.json", "feed.xml"];
 
 // Source file name -> root file name, for every file published from src/ and tools/
 function pairs() {
@@ -37,29 +34,14 @@ for (const [from, name] of pairs()) {
   const want = toRoot(name, fs.readFileSync(from, "utf8"));
   const to = path.join(ROOT, name);
   const have = fs.existsSync(to) ? fs.readFileSync(to, "utf8") : null;
-  const site = path.join(SITE, name);
-  const siteHave = fs.existsSync(site) ? fs.readFileSync(site, "utf8") : null;
-  if (have !== want) {
-    bad += 1;
-    if (check) console.error("out of date: " + name);
-    else { fs.writeFileSync(to, want); console.log("written: " + name); }
-  }
-  if (siteHave !== want) {
-    bad += 1;
-    if (check) console.error("out of date in site/: " + name);
-    else { fs.mkdirSync(SITE, { recursive: true }); fs.writeFileSync(site, want); console.log("written: site/" + name); }
-  }
-}
-// Files that are not made from src/ are copied from the root to site/ unchanged
-for (const f of fs.readdirSync(ROOT)) {
-  const from = path.join(ROOT, f);
-  if (!fs.statSync(from).isFile() || NOT_PUBLISHED.includes(f) || f.startsWith(".") || fs.existsSync(path.join(SRC, f))) continue;
-  const to = path.join(SITE, f);
-  const same = fs.existsSync(to) && fs.readFileSync(to).equals(fs.readFileSync(from));
-  if (same) continue;
+  if (have === want) continue;
   bad += 1;
-  if (check) console.error("out of date in site/: " + f);
-  else { fs.mkdirSync(SITE, { recursive: true }); fs.copyFileSync(from, to); console.log("copied: site/" + f); }
+  if (check) {
+    console.error("out of date: " + name);
+  } else {
+    fs.writeFileSync(to, want);
+    console.log("written: " + name);
+  }
 }
 // A root page must never point at a path outside the repo
 for (const f of fs.readdirSync(ROOT).filter((f) => f.endsWith(".html"))) {
