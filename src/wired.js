@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.335";
+  const APP_VERSION = "0.1.336";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -4587,6 +4587,8 @@
   // If IndexedDB never answers (seen on iPhone), the posts cannot load and saving stays blocked forever.
   // After a few seconds the page reloads, at most twice per session, and then a message says what to do.
   // Nothing is written in this state, so no post can be lost or split between two stores.
+  // Asks iOS to keep this site's data (where the browser supports it). iOS may still clear data of a site not opened for about a week.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { /* not supported: nothing to do */ });
   const LAIN_DB_WAIT_MS = 6000;
   const dbAnswer = Promise.race([LainDB.ready, new Promise((resolve) => setTimeout(() => resolve({ error: "timeout" }), LAIN_DB_WAIT_MS))]);
   dbAnswer.then(async (rows) => {
