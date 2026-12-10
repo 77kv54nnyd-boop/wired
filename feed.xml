@@ -1,4 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 03:10:19 GMT</lastBuildDate><item><title>Wired: 📚 Proofread Spanish docs and FAQ</title><link>https://github.com/77kv54nnyd-boop/wired/commit/50a3409ce554f46359abc1a799f9dad0b9212283</link><guid isPermaLink="false">50a3409ce554f46359abc1a799f9dad0b9212283</guid><pubDate>Thu, 10 Dec 2026 03:10:19 GMT</pubDate><description>Spanish documentation: &quot;llave&quot; replaced by &quot;clave de acceso&quot; in the
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 03:10:55 GMT</lastBuildDate><item><title>Wired: 📚 Proofread French docs and FAQ</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0dbb2485a5e690308e193d5f05dd5e512aaee9d3</link><guid isPermaLink="false">0dbb2485a5e690308e193d5f05dd5e512aaee9d3</guid><pubDate>Thu, 10 Dec 2026 03:10:55 GMT</pubDate><description>French documentation and FAQ: the form of address is &quot;vous&quot; everywhere
+(two places used &quot;tu&quot; or &quot;te&quot;), the passkey sentence says &quot;clé
+d’accès&quot;, and the PDF name from a backup is shown in French (it was
+English).
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/cd09d01e00038c59480a5628034a1f89c6c69087</link><guid isPermaLink="false">cd09d01e00038c59480a5628034a1f89c6c69087</guid><pubDate>Thu, 10 Dec 2026 03:10:28 GMT</pubDate><description></description></item><item><title>Wired: 📚 Proofread Spanish docs and FAQ</title><link>https://github.com/77kv54nnyd-boop/wired/commit/50a3409ce554f46359abc1a799f9dad0b9212283</link><guid isPermaLink="false">50a3409ce554f46359abc1a799f9dad0b9212283</guid><pubDate>Thu, 10 Dec 2026 03:10:19 GMT</pubDate><description>Spanish documentation: &quot;llave&quot; replaced by &quot;clave de acceso&quot; in the
 passkey sentence, and the PDF name from a backup is shown in Spanish
 (it was English).
 
@@ -54,11 +59,5 @@ no errors. Only text and comments changed.
 🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f93e9182729f6ef5022ff4e62d9edf879978c463</link><guid isPermaLink="false">f93e9182729f6ef5022ff4e62d9edf879978c463</guid><pubDate>Thu, 10 Dec 2026 02:42:06 GMT</pubDate><description></description></item><item><title>Wired: 📚 Add FAQ entry for numbered lists</title><link>https://github.com/77kv54nnyd-boop/wired/commit/62816f0845aba44e667f0c963a348ee304283f4a</link><guid isPermaLink="false">62816f0845aba44e667f0c963a348ee304283f4a</guid><pubDate>Thu, 10 Dec 2026 02:41:54 GMT</pubDate><description>New FAQ question 22 in all six languages: how to make a numbered list
 in a post (1. or 1) at the start of a line), with a note that bullets
 also work. Only the FAQ text and the version number changed.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/877a66aa4cfaa8b4eb5c64a1c727060018465872</link><guid isPermaLink="false">877a66aa4cfaa8b4eb5c64a1c727060018465872</guid><pubDate>Wed, 09 Dec 2026 21:04:34 GMT</pubDate><description></description></item><item><title>Wired: ✨ Add numbered list items to LainScript</title><link>https://github.com/77kv54nnyd-boop/wired/commit/6999430573c9663edbb6555934c83504ee6a1485</link><guid isPermaLink="false">6999430573c9663edbb6555934c83504ee6a1485</guid><pubDate>Wed, 09 Dec 2026 21:04:24 GMT</pubDate><description>A line that starts with &quot;1.&quot; or &quot;1)&quot; is a numbered list item, shown
-with the number as typed. Bullets and plain numbers in a sentence are
-unchanged. The docs in all six languages list the new sign.
-Tested: &quot;1.&quot;, &quot;2)&quot; and &quot;10.&quot; show as list items, &quot;- &quot; still shows a
-bullet, and &quot;12 is just a number&quot; stays a plain line.
 
 🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item></channel></rss>
