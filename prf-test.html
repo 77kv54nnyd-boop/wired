@@ -105,7 +105,7 @@
     clear(); say("Forgotten in this browser. The passkey itself may still exist in iCloud Keychain.");
   };
 
-  // Wrap test: a data key is wrapped with the passkey-derived key and stored in IndexedDB.
+  // Wrap test: a data key is wrapped with the passkey-derived key and stored in LainDB.
   function openWrapDb() {
     return new Promise(function (resolve, reject) {
       var req = indexedDB.open("prfWrapTest", 1);
@@ -175,7 +175,7 @@
         return kvPut("sample", { iv: iv, data: new Uint8Array(c) });
       });
     }).then(function () {
-      say("Data key wrapped and stored in IndexedDB.");
+      say("Data key wrapped and stored in LainDB.");
       say("Sample text encrypted with it.");
       say("Now close Safari completely, open this page again, and press 5.");
     }).catch(function (e) { say("Wrap failed: " + e.name + " " + e.message); });
