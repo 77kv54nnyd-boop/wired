@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.310";
+  const APP_VERSION = "0.1.311";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3463,7 +3463,7 @@
     title.className = "scriptFileTitle";
     title.textContent = name;
     body.appendChild(title);
-    // Only data that really is of the kind the file says it is is shown, as in the posts
+    // Only data that really is of the kind the file says it is shown, as in the posts
     const picture = safeMedia(value.data, "image");
     const movie = safeMedia(value.data, "video");
     const sound = safeMedia(value.data, "audio");
