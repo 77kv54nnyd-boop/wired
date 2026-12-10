@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.324";
+  const APP_VERSION = "0.1.325";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1364,7 +1364,7 @@
     if (mode !== "on") return askDialog(BACKUP_DIALOG);
     let error = "";
     for (;;) {
-      const choice = await askDialog({ title: t("backupRecoveryTitle"), text: t("backupRecoveryText"), okLabel: t("backupRecoveryOk"), minLength: 20, tooShort: t("wrongRecovery"), error: error });
+      const choice = await askDialog({ title: t("backupRecoveryTitle"), text: t("backupRecoveryText"), okLabel: t("backupRecoveryOk"), cancel: true, minLength: 20, tooShort: t("wrongRecovery"), error: error });
       if (!choice) return null;
       if (await recoveryMatches(choice.password)) return choice;
       error = t("wrongRecovery");
@@ -2931,6 +2931,7 @@
     title: t("backup"),
     text: t("backupDescription"),
     checkLabel: t("encryptBackupCheck"),
+    cancel: true, // Cancel must be offered: without it the user cannot stop before a backup is made (null means cancelled)
     checkDefault: false,
     passTwice: true,
     okLabel: t("createBackup"),
