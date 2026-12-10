@@ -1,4 +1,11 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 19:19:14 GMT</lastBuildDate><item><title>Wired: 🐞 Recover when the database does not open</title><link>https://github.com/77kv54nnyd-boop/wired/commit/2f44a6ef8cba139ae459387c5cb2ecf70f98a35e</link><guid isPermaLink="false">2f44a6ef8cba139ae459387c5cb2ecf70f98a35e</guid><pubDate>Thu, 10 Dec 2026 19:19:14 GMT</pubDate><description>If IndexedDB never answers, the posts cannot load and saving stayed on
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 19:22:40 GMT</lastBuildDate><item><title>Wired: 🐞 Stop saving posts elsewhere when the database breaks</title><link>https://github.com/77kv54nnyd-boop/wired/commit/eb7c5999e195b8710e9503b713c78eac0f4d50aa</link><guid isPermaLink="false">eb7c5999e195b8710e9503b713c78eac0f4d50aa</guid><pubDate>Thu, 10 Dec 2026 19:22:40 GMT</pubDate><description>A database that exists but fails used to count as &quot;no IndexedDB&quot;, so the
+app kept new posts in localStorage. Later the database list was read
+alone, and those posts looked lost. A broken database now follows the
+same path as a stuck one: two automatic reloads, then a message, and
+nothing is written. Saving shows the same message instead of &quot;Still
+loading&quot;. Browsers without IndexedDB still use localStorage. Version bumped to 0.1.334.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c5ffcbf62a3ffb8387b27d6b2370f3297d23b93e</link><guid isPermaLink="false">c5ffcbf62a3ffb8387b27d6b2370f3297d23b93e</guid><pubDate>Thu, 10 Dec 2026 19:19:26 GMT</pubDate><description></description></item><item><title>Wired: 🐞 Recover when the database does not open</title><link>https://github.com/77kv54nnyd-boop/wired/commit/2f44a6ef8cba139ae459387c5cb2ecf70f98a35e</link><guid isPermaLink="false">2f44a6ef8cba139ae459387c5cb2ecf70f98a35e</guid><pubDate>Thu, 10 Dec 2026 19:19:14 GMT</pubDate><description>If IndexedDB never answers, the posts cannot load and saving stayed on
 &quot;Still loading&quot; forever, so the list looked empty and no post could be
 written. Startup now waits 6 seconds, reloads the page at most twice per
 session, and then shows a message that nothing was deleted. Nothing is
@@ -43,8 +50,4 @@ button. Cancel now appears; cancelling restores nothing. Version bumped to 0.1.3
 button, so the user could not stop before a backup was made. Cancel
 now appears in both; cancelling creates no file. Version bumped to 0.1.325.
 
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/35b1586ce99e5ae5f314da3f92b45cb2f9b12905</link><guid isPermaLink="false">35b1586ce99e5ae5f314da3f92b45cb2f9b12905</guid><pubDate>Thu, 10 Dec 2026 14:15:06 GMT</pubDate><description></description></item><item><title>Wired: ✨ Make storage bar the settings orange</title><link>https://github.com/77kv54nnyd-boop/wired/commit/6c48cb048a5781081c005c21bd52208f263a7cb4</link><guid isPermaLink="false">6c48cb048a5781081c005c21bd52208f263a7cb4</guid><pubDate>Thu, 10 Dec 2026 14:14:54 GMT</pubDate><description>The storage bar in Settings uses the same orange as the speed slider
-(var(--btn-bg), fallback #ea580c) instead of the text colour.
-Version bumped to 0.1.324.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/e7921060ab59a0b38f8274ac24007607801a4ee5</link><guid isPermaLink="false">e7921060ab59a0b38f8274ac24007607801a4ee5</guid><pubDate>Thu, 10 Dec 2026 03:17:02 GMT</pubDate><description></description></item></channel></rss>
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/35b1586ce99e5ae5f314da3f92b45cb2f9b12905</link><guid isPermaLink="false">35b1586ce99e5ae5f314da3f92b45cb2f9b12905</guid><pubDate>Thu, 10 Dec 2026 14:15:06 GMT</pubDate><description></description></item></channel></rss>
