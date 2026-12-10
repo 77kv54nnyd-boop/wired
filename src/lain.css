@@ -232,6 +232,8 @@ html.doc-page, html.doc-page body { height: auto; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Back buttons on the documentation pages */
 .backLink { text-decoration: none; margin-bottom: 12px; }
+/* Back button on the updates, docs and FAQ pages: the same square rounded button as the overlay headers */
+.backLink.plus-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); }
 /* Post outline and lines: the same colour as the buttons (--line) */
 .entry { border: 1px solid var(--line); }
 .statRule { height: 1px; background: var(--line); margin: 8px -16px 6px; }
