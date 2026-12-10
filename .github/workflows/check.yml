@@ -1,0 +1,21 @@
+name: Check the published copies
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['feed.xml']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: The root copies match src/ and no root page uses a ../ path
+        run: node tools/syncRoot.js --check
