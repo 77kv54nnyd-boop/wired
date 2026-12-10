@@ -8,7 +8,7 @@
 
 Wired is a small micro-posting app. It runs as a single web page, `wired.html`, with no server and no account. The page is hosted on GitHub Pages. It needs an internet connection the first time it opens; after that it also opens without internet in the same browser. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.344**
+Current version: **Layer:01 0.1.345**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -78,6 +78,39 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Theme:** a sun or moon button in the header switches between light and dark mode (it shows the mode on screen).
 - **Settings:** the gear button opens the settings page directly, grouped by task: Your files, Another device and Help. Without a choice, the setting of your device is used. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.
+
+## Ideal customer profile
+
+**Who it is for**
+
+- People who want a personal micro-blog or journal that stays on their own device.
+- iPhone users who write short posts, add photos, videos, music or PDFs, and want no account and no server.
+- Writers, musicians and artists who keep work notes or release diaries and want to share them later, for example through a monthly PDF or a QR transfer.
+- People who want to send posts to a second device, or keep a ZIP backup, without a cloud service.
+
+**What they need**
+
+- Privacy by default: posts are saved only on the device, and nothing is sent to Wired.
+- Works offline after the first visit, in Safari on iPhone, without installing an app.
+- Simple tools: text formatting, time capsules, pinned posts, search, a monthly book and backups.
+- Clear, short documentation in six languages (English, German, Spanish, French, Dutch and Portuguese).
+
+**What they do not need**
+
+- Followers, likes, public profiles or an account.
+- A feed of other people's posts, or algorithmic ranking.
+- A server they have to trust, or a subscription.
+
+**Why Wired fits**
+
+- No account and no server: the app runs in the browser, and the posts live in LainDB on the device.
+- Backups and transfers are in the user's hands: a ZIP file, a QR code, or an encrypted backup with a password.
+
+**Not a fit**
+
+- Anyone who needs to publish to a wide audience or reach followers.
+- Anyone who needs posts on several devices automatically, without a transfer or a backup.
+- Anyone who needs a service that keeps posts if the browser data is cleared.
 
 ## Technical notes
 
