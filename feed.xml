@@ -1,4 +1,10 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 14:26:56 GMT</lastBuildDate><item><title>Wired: 🐞 Draw the storage bar fill in orange</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c54bc529f83b17bb5ecfb9ef01b537ab86a338f7</link><guid isPermaLink="false">c54bc529f83b17bb5ecfb9ef01b537ab86a338f7</guid><pubDate>Thu, 10 Dec 2026 14:26:56 GMT</pubDate><description>The storage bar used a native progress element whose fill ignored the
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 14:31:43 GMT</lastBuildDate><item><title>Wired: ✨ Use the brand orange #EA580C everywhere</title><link>https://github.com/77kv54nnyd-boop/wired/commit/3b0c731492830b6443a2d887d1067383159143f2</link><guid isPermaLink="false">3b0c731492830b6443a2d887d1067383159143f2</guid><pubDate>Thu, 10 Dec 2026 14:31:43 GMT</pubDate><description>The Wired brand colour is #EA580C, and it is now the only accent colour.
+Pink, red, purple and other warm accents are replaced by it: docs and
+FAQ headings and links, Settings headings, error and warning text, the
+delete button, bold text, code highlights and the dark-mode send colour.
+Neutral greys and black or white are unchanged. Version bumped to 0.1.329.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/3b1aa4ffc91f9a0feec7b86e52c4d470223e0660</link><guid isPermaLink="false">3b1aa4ffc91f9a0feec7b86e52c4d470223e0660</guid><pubDate>Thu, 10 Dec 2026 14:27:07 GMT</pubDate><description></description></item><item><title>Wired: 🐞 Draw the storage bar fill in orange</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c54bc529f83b17bb5ecfb9ef01b537ab86a338f7</link><guid isPermaLink="false">c54bc529f83b17bb5ecfb9ef01b537ab86a338f7</guid><pubDate>Thu, 10 Dec 2026 14:26:56 GMT</pubDate><description>The storage bar used a native progress element whose fill ignored the
 orange colour, and at a few percent it was almost invisible. The meter
 is now a styled track with an orange fill (--send, 4 px minimum so it
 is visible), and it still reports its value to assistive technology.
@@ -35,8 +41,4 @@ and the version is bumped to 0.1.321 on all pages.
 d’accès&quot;, and the PDF name from a backup is shown in French (it was
 English).
 
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/cd09d01e00038c59480a5628034a1f89c6c69087</link><guid isPermaLink="false">cd09d01e00038c59480a5628034a1f89c6c69087</guid><pubDate>Thu, 10 Dec 2026 03:10:28 GMT</pubDate><description></description></item><item><title>Wired: 📚 Proofread Spanish docs and FAQ</title><link>https://github.com/77kv54nnyd-boop/wired/commit/50a3409ce554f46359abc1a799f9dad0b9212283</link><guid isPermaLink="false">50a3409ce554f46359abc1a799f9dad0b9212283</guid><pubDate>Thu, 10 Dec 2026 03:10:19 GMT</pubDate><description>Spanish documentation: &quot;llave&quot; replaced by &quot;clave de acceso&quot; in the
-passkey sentence, and the PDF name from a backup is shown in Spanish
-(it was English).
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/4506154dde9e12fa0790c91e5d503a2911c969c2</link><guid isPermaLink="false">4506154dde9e12fa0790c91e5d503a2911c969c2</guid><pubDate>Thu, 10 Dec 2026 03:09:58 GMT</pubDate><description></description></item></channel></rss>
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/cd09d01e00038c59480a5628034a1f89c6c69087</link><guid isPermaLink="false">cd09d01e00038c59480a5628034a1f89c6c69087</guid><pubDate>Thu, 10 Dec 2026 03:10:28 GMT</pubDate><description></description></item></channel></rss>
