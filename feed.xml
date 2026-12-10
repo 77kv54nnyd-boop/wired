@@ -1,4 +1,15 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 02:59:31 GMT</lastBuildDate><item><title>Wired: ✨ Open offline after the first visit</title><link>https://github.com/77kv54nnyd-boop/wired/commit/5641137d4e5ad36c465b4cda073f68aa0472f6b4</link><guid isPermaLink="false">5641137d4e5ad36c465b4cda073f68aa0472f6b4</guid><pubDate>Thu, 10 Dec 2026 02:59:31 GMT</pubDate><description>A service worker (sw.js, registered by lainSw.js) keeps the app&apos;s own
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 03:03:42 GMT</lastBuildDate><item><title>Wired: ✨ Show storage used in Settings</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a139cdaf07870f32ef9b87279b5f276449a88285</link><guid isPermaLink="false">a139cdaf07870f32ef9b87279b5f276449a88285</guid><pubDate>Thu, 10 Dec 2026 03:03:42 GMT</pubDate><description>Settings has a Storage line with a bar: how much storage this browser
+uses for the site and how much is available. The figure comes from
+the browser&apos;s storage estimate, so it is approximate and covers the
+whole site. Docs and FAQ question 27 are in all six languages.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: ✨ Pin one post to the top</title><link>https://github.com/77kv54nnyd-boop/wired/commit/cc506cacee65a24f6ba6fc784768a4293b17f488</link><guid isPermaLink="false">cc506cacee65a24f6ba6fc784768a4293b17f488</guid><pubDate>Thu, 10 Dec 2026 03:02:06 GMT</pubDate><description>A pin button in the post header keeps one post at the top of the
+list. Pressing it again unpins the post. The pin is a flag on the post
+itself, so it is saved with the posts and survives a reload. A backup
+does not keep the pin. Docs and FAQ question 26 are in all six
+languages.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0a0fdfd47353738e64456ecb64fdc7d8c04684d1</link><guid isPermaLink="false">0a0fdfd47353738e64456ecb64fdc7d8c04684d1</guid><pubDate>Thu, 10 Dec 2026 02:59:46 GMT</pubDate><description></description></item><item><title>Wired: ✨ Open offline after the first visit</title><link>https://github.com/77kv54nnyd-boop/wired/commit/5641137d4e5ad36c465b4cda073f68aa0472f6b4</link><guid isPermaLink="false">5641137d4e5ad36c465b4cda073f68aa0472f6b4</guid><pubDate>Thu, 10 Dec 2026 02:59:31 GMT</pubDate><description>A service worker (sw.js, registered by lainSw.js) keeps the app&apos;s own
 files in this browser after the first visit, so Wired opens without
 internet. Files are fetched from the network first, so a new version
 is used when the device is online. Old caches are removed. It answers
@@ -51,9 +62,4 @@ first three hashtags, and tapping #AI opens the one post with that tag.
 video to TikTok, Instagram or YouTube (Download video, then Share
 video). Only the FAQ text changed.
 
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/8a5d54a3745f2221606221737bc8c23bc8d4c905</link><guid isPermaLink="false">8a5d54a3745f2221606221737bc8c23bc8d4c905</guid><pubDate>Wed, 09 Dec 2026 20:12:32 GMT</pubDate><description></description></item><item><title>Wired: 🛠 Remove the share page</title><link>https://github.com/77kv54nnyd-boop/wired/commit/e84fa72af77443fa0df6f4f205a5051f6aa9147b</link><guid isPermaLink="false">e84fa72af77443fa0df6f4f205a5051f6aa9147b</guid><pubDate>Wed, 09 Dec 2026 20:12:21 GMT</pubDate><description>Removes share.html and its script and styles, the Share item in the
-settings, the sitemap and llms.txt entries, the share key in all six
-languages, and the mentions in the docs (all six languages). The
-settings page, RSS and the post Share button are unchanged.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/8ae51541e831677760d5c5c4ac347bd44a963737</link><guid isPermaLink="false">8ae51541e831677760d5c5c4ac347bd44a963737</guid><pubDate>Wed, 09 Dec 2026 19:59:59 GMT</pubDate><description></description></item></channel></rss>
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item></channel></rss>
