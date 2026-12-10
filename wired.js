@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.327";
+  const APP_VERSION = "0.1.328";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2550,7 +2550,9 @@
     try {
       const { usage, quota } = await navigator.storage.estimate();
       if (!usage || !quota) return;
-      /** @type {HTMLProgressElement} */ (document.getElementById("storageBar")).value = Math.min(100, (usage / quota) * 100);
+      const percent = Math.min(100, (usage / quota) * 100);
+      document.getElementById("storageBar").setAttribute("aria-valuenow", String(Math.round(percent)));
+      /** @type {HTMLElement} */ (document.getElementById("storageFill")).style.width = percent.toFixed(2) + "%";
       document.getElementById("storageText").textContent = t("storageUsed").replace("{u}", sizeText(usage)).replace("{q}", sizeText(quota));
       meter.hidden = false;
     } catch { /* the meter is optional */ }

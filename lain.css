@@ -445,5 +445,7 @@ a.scriptGroup { text-decoration: none; display: block; }
 .noticeIcon.confirm { stroke: var(--text); }
 .noticeIcon.explain { stroke: var(--send); }
 
-.storageMeter progress { width: 100%; height: 8px; accent-color: var(--btn-bg, #ea580c); }
+/* The storage meter is drawn with plain elements so the fill can be orange (--send) in every browser. */
+.storageTrack { width: 100%; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.storageFill { height: 100%; width: 0; min-width: 4px; background: var(--send); border-radius: 4px; }
 .storageMeter p { margin: 6px 0 0; font-size: 0.9em; opacity: 0.8; }
