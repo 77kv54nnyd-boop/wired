@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.313";
+  const APP_VERSION = "0.1.314";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -4378,8 +4378,36 @@
     updateState();
   });
 
+  // Draft: the new post's text is kept for this browser tab, so a reload does not lose it.
+  // Security note (CWE-312): this copy is plain text, so a time capsule is never kept here (its text is sealed in LainDB).
+  // The draft is removed when the post is saved, and it is gone when the tab is closed (sessionStorage).
+  let draftTimer = null;
+  function saveDraftSoon() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      try {
+        const text = /** @type {HTMLInputElement} */ (messageBox).value;
+        if (text.trim() && editIndex === null && !capsuleOf(text)) sessionStorage.setItem("composerDraft", text);
+        else sessionStorage.removeItem("composerDraft");
+      } catch { /* a draft is optional */ }
+    }, 400);
+  }
+  function restoreDraftText() {
+    try {
+      const text = sessionStorage.getItem("composerDraft");
+      if (text && !/** @type {HTMLInputElement} */ (messageBox).value) {
+        /** @type {HTMLInputElement} */ (messageBox).value = text;
+        updateState();
+      }
+    } catch { /* a draft is optional */ }
+  }
+  function forgetDraft() {
+    clearTimeout(draftTimer);
+    try { sessionStorage.removeItem("composerDraft"); } catch { /* a draft is optional */ }
+  }
   messageBox.addEventListener("input", () => {
     updateState();
+    saveDraftSoon();
   });
 
   // Saves the text box as a new post (the post button). An edited post is saved from the editor.
@@ -4460,6 +4488,7 @@
   // Empties the text box and the attachments and leaves the edit mode
   function clearComposer() {
     editIndex = null;
+    forgetDraft();
     /** @type {HTMLInputElement} */ (messageBox).value = "";
     currentPhoto = null;
     currentVideo = null;
@@ -4529,5 +4558,6 @@
       postsBackend = "local";
     }
     renderList();
+    restoreDraftText();
     if (loadEntries().length && backupReminderDue()) setNotice(errorMsg, "explain", t("backupReminder"));
   });
