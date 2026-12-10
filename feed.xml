@@ -1,4 +1,9 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 14:20:57 GMT</lastBuildDate><item><title>Wired: 🐞 Add Cancel to the restore password dialog</title><link>https://github.com/77kv54nnyd-boop/wired/commit/b06b207f528e57ddd7f3ecd1543028d68400dac7</link><guid isPermaLink="false">b06b207f528e57ddd7f3ecd1543028d68400dac7</guid><pubDate>Thu, 10 Dec 2026 14:20:57 GMT</pubDate><description>The password dialog for restoring an encrypted backup had no Cancel
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 14:24:11 GMT</lastBuildDate><item><title>Wired: 🐞 Keep the month field inside the book popup</title><link>https://github.com/77kv54nnyd-boop/wired/commit/c8d46dc3e48aa5e39f05d3fbda3df3f69747af82</link><guid isPermaLink="false">c8d46dc3e48aa5e39f05d3fbda3df3f69747af82</guid><pubDate>Thu, 10 Dec 2026 14:24:11 GMT</pubDate><description>The month picker in the monthly book popup could run past the right edge
+of the box on iPhone, because the native month input has a fixed width.
+The field now shrinks to the box (max-width and min-width 0, native
+appearance removed). The capsule date field shares this rule. Version bumped to 0.1.327.
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/14c1735bcc4a301dd30ede3bcffaaedfff2a207d</link><guid isPermaLink="false">14c1735bcc4a301dd30ede3bcffaaedfff2a207d</guid><pubDate>Thu, 10 Dec 2026 14:21:07 GMT</pubDate><description></description></item><item><title>Wired: 🐞 Add Cancel to the restore password dialog</title><link>https://github.com/77kv54nnyd-boop/wired/commit/b06b207f528e57ddd7f3ecd1543028d68400dac7</link><guid isPermaLink="false">b06b207f528e57ddd7f3ecd1543028d68400dac7</guid><pubDate>Thu, 10 Dec 2026 14:20:57 GMT</pubDate><description>The password dialog for restoring an encrypted backup had no Cancel
 button. Cancel now appears; cancelling restores nothing. Version bumped to 0.1.326.
 
 🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/4c4894657384156d7cd0ad715bc83395d9cde1c7</link><guid isPermaLink="false">4c4894657384156d7cd0ad715bc83395d9cde1c7</guid><pubDate>Thu, 10 Dec 2026 14:19:06 GMT</pubDate><description></description></item><item><title>Wired: 🐞 Add Cancel to the backup dialog</title><link>https://github.com/77kv54nnyd-boop/wired/commit/9eb95c2eb4833ff5bca00dd913d00c662415b810</link><guid isPermaLink="false">9eb95c2eb4833ff5bca00dd913d00c662415b810</guid><pubDate>Thu, 10 Dec 2026 14:18:55 GMT</pubDate><description>The backup dialog and the recovery-key backup dialog had no Cancel
@@ -34,15 +39,4 @@ closed. The FAQ answer about Social no longer mentions the share page,
 which was removed. The PDF name from a backup is translated (it was
 English in every language). German docs and FAQ proofread.
 
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d7bd18091cd137377682af66eb45eb7c94fd372f</link><guid isPermaLink="false">d7bd18091cd137377682af66eb45eb7c94fd372f</guid><pubDate>Thu, 10 Dec 2026 03:03:52 GMT</pubDate><description></description></item><item><title>Wired: ✨ Show storage used in Settings</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a139cdaf07870f32ef9b87279b5f276449a88285</link><guid isPermaLink="false">a139cdaf07870f32ef9b87279b5f276449a88285</guid><pubDate>Thu, 10 Dec 2026 03:03:42 GMT</pubDate><description>Settings has a Storage line with a bar: how much storage this browser
-uses for the site and how much is available. The figure comes from
-the browser&apos;s storage estimate, so it is approximate and covers the
-whole site. Docs and FAQ question 27 are in all six languages.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: ✨ Pin one post to the top</title><link>https://github.com/77kv54nnyd-boop/wired/commit/cc506cacee65a24f6ba6fc784768a4293b17f488</link><guid isPermaLink="false">cc506cacee65a24f6ba6fc784768a4293b17f488</guid><pubDate>Thu, 10 Dec 2026 03:02:06 GMT</pubDate><description>A pin button in the post header keeps one post at the top of the
-list. Pressing it again unpins the post. The pin is a flag on the post
-itself, so it is saved with the posts and survives a reload. A backup
-does not keep the pin. Docs and FAQ question 26 are in all six
-languages.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item></channel></rss>
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d7bd18091cd137377682af66eb45eb7c94fd372f</link><guid isPermaLink="false">d7bd18091cd137377682af66eb45eb7c94fd372f</guid><pubDate>Thu, 10 Dec 2026 03:03:52 GMT</pubDate><description></description></item></channel></rss>
