@@ -1,4 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 03:09:47 GMT</lastBuildDate><item><title>Wired: 📚 Fix FAQ numbering and stale share text</title><link>https://github.com/77kv54nnyd-boop/wired/commit/04275f22c808f353148b371faf0bc462ede85131</link><guid isPermaLink="false">04275f22c808f353148b371faf0bc462ede85131</guid><pubDate>Thu, 10 Dec 2026 03:09:47 GMT</pubDate><description>The FAQ questions are numbered 1 to 27 in all six languages: the Stats
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Thu, 10 Dec 2026 03:10:19 GMT</lastBuildDate><item><title>Wired: 📚 Proofread Spanish docs and FAQ</title><link>https://github.com/77kv54nnyd-boop/wired/commit/50a3409ce554f46359abc1a799f9dad0b9212283</link><guid isPermaLink="false">50a3409ce554f46359abc1a799f9dad0b9212283</guid><pubDate>Thu, 10 Dec 2026 03:10:19 GMT</pubDate><description>Spanish documentation: &quot;llave&quot; replaced by &quot;clave de acceso&quot; in the
+passkey sentence, and the PDF name from a backup is shown in Spanish
+(it was English).
+
+🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/4506154dde9e12fa0790c91e5d503a2911c969c2</link><guid isPermaLink="false">4506154dde9e12fa0790c91e5d503a2911c969c2</guid><pubDate>Thu, 10 Dec 2026 03:09:58 GMT</pubDate><description></description></item><item><title>Wired: 📚 Fix FAQ numbering and stale share text</title><link>https://github.com/77kv54nnyd-boop/wired/commit/04275f22c808f353148b371faf0bc462ede85131</link><guid isPermaLink="false">04275f22c808f353148b371faf0bc462ede85131</guid><pubDate>Thu, 10 Dec 2026 03:09:47 GMT</pubDate><description>The FAQ questions are numbered 1 to 27 in all six languages: the Stats
 question takes number 10 (it had no number), and the gap at 19 is
 closed. The FAQ answer about Social no longer mentions the share page,
 which was removed. The PDF name from a backup is translated (it was
@@ -56,12 +60,5 @@ with the number as typed. Bullets and plain numbers in a sentence are
 unchanged. The docs in all six languages list the new sign.
 Tested: &quot;1.&quot;, &quot;2)&quot; and &quot;10.&quot; show as list items, &quot;- &quot; still shows a
 bullet, and &quot;12 is just a number&quot; stays a plain line.
-
-🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/21dab1548e46472172e12fe162df76fe9e88e96a</link><guid isPermaLink="false">21dab1548e46472172e12fe162df76fe9e88e96a</guid><pubDate>Wed, 09 Dec 2026 20:40:18 GMT</pubDate><description></description></item><item><title>Wired: ✨ Add emoji and hashtags to blog header</title><link>https://github.com/77kv54nnyd-boop/wired/commit/052a7664bbe7a290f0c9f6cf8d1db754787a3398</link><guid isPermaLink="false">052a7664bbe7a290f0c9f6cf8d1db754787a3398</guid><pubDate>Wed, 09 Dec 2026 20:40:08 GMT</pubDate><description>Blog articles accept two optional header lines: emoji (one emoji,
-shown before the title) and hashtags (up to three, shown under the
-author; each opens the posts with that tag). Other values are ignored.
-The docs in all six languages describe the two lines.
-Tested: a blog with an emoji and four hashtags shows the emoji and the
-first three hashtags, and tapping #AI opens the one post with that tag.
 
 🤖Co-Authored-By: Claude Haiku 5.5 &lt;noreply@anthropic.com&gt;</description></item></channel></rss>
