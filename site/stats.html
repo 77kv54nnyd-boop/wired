@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wired stats</title>
+<link rel="stylesheet" href="lain.css?v=0.1.352">
+<style>
+  .statsWrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  /* The app page is one screen high; the stats page must scroll */
+  html, body { height: auto; min-height: 100%; overflow: auto; }
+  body { position: static; display: block; top: auto; left: auto; right: auto; }
+  .statsHead { margin-bottom: 12px; }
+  .statsHead h1 { text-align: right; margin: 0; }
+  .statsTiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .statsTile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px; min-width: 0; }
+  .statsTile b { display: block; font-size: 1.3rem; overflow-wrap: anywhere; }
+  .statsTile span { color: var(--muted); font-size: 0.85rem; }
+  .statsCard { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 14px; min-width: 0; }
+  .statsCard h2 { font-size: 1rem; margin: 0 0 8px; }
+  .statsCard svg { width: 100%; height: auto; display: block; }
+  .statsCard text { fill: var(--muted); font-size: 9px; }
+  .statsNote { color: var(--muted); font-size: 0.9rem; margin: 6px 0 0; }
+  .statsRow { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .statsRow > * { min-width: 0; }
+  .statsLegend span { display: inline-block; margin-right: 10px; }
+  .statsLegend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="statsWrap">
+  <div class="searchHeader topBar statsHead">
+    <button class="plus-btn" id="statsBack" data-i18n-attr="aria-label:back" aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 5 8 12 15 19"/></svg>
+    </button>
+    <h1 id="statsTitle" class="dialogTitle dialogTitleGrow">Stats</h1>
+  </div>
+  <div id="statsTiles" class="statsTiles"></div>
+  <div id="statsBody"></div>
+</div>
+<script src="lainTheme.js?v=0.1.352"></script>
+<script src="lai18n.js?v=0.1.352"></script>
+<script src="lain.js?v=0.1.352"></script>
+<script src="stats.js?v=0.1.352" defer></script>
+</body>
+</html>

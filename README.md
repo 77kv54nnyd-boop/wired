@@ -4,7 +4,7 @@
 
 Wired is a small micro-posting app. It runs as a single web page, `wired.html`, with no server and no account. The page is hosted on GitHub Pages. It needs an internet connection the first time it opens; after that it also opens without internet in the same browser. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.351**
+Current version: **Layer:01 0.1.352**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -45,6 +45,7 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 
 | File | Purpose |
 | --- | --- |
+| `site/` | The published site: a copy of every page and file that GitHub Pages serves. Made by `tools/syncRoot.js`; do not edit it. |
 | `wired.html` | The app. The script is in this file. Its styles are in `lain.css`, and it loads the database code from `lain.js`. Keep both files together. |
 | `lainTheme.js` | The theme script: applies the light or dark choice before the page is drawn. |
 | `wired.js` | The app script: posts, editor, search, settings and backup. Loaded by `wired.html`. |

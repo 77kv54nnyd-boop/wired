@@ -1,0 +1,340 @@
+// Stats page: charts of the user's posts. It reads the posts in this browser and draws them as SVG.
+// Nothing is sent to a server. Locked posts count for dates and media, but their text is not read.
+(() => {
+  "use strict";
+
+  const LANG = () => window.wiredLang || "en";
+  const TEXT = {
+    en: { title: "Your stats", back: "Back to Wired", posts: "Posts", characters: "Characters", words: "Words", days: "Days posted", streak: "Best streak (days)", locked: "Locked", capsules: "Capsules", byMonth: "Posts per month", heat: "Last 12 months", weekdays: "Posts per weekday", hours: "Posts per hour", length: "Average length per month", tags: "Top tags and mentions", media: "What you post", none: "No posts yet.", lockedNote: "Posts behind your passkey are counted, but not read here. Unlock them in Wired to see their text.", noText: "No text to read yet.", text: "Text only", photos: "Photos", videos: "Videos", sound: "Sound", pdfs: "PDFs", capsuleNote: "Capsules are not counted in the text figures until they open." },
+    es: { title: "Tus estadísticas", back: "Volver a Wired", posts: "Publicaciones", characters: "Caracteres", words: "Palabras", days: "Días publicados", streak: "Mejor racha (días)", locked: "Bloqueadas", capsules: "Cápsulas", byMonth: "Publicaciones por mes", heat: "Últimos 12 meses", weekdays: "Publicaciones por día de la semana", hours: "Publicaciones por hora", length: "Longitud media por mes", tags: "Etiquetas y menciones principales", media: "Lo que publicas", none: "Aún no hay publicaciones.", lockedNote: "Las publicaciones protegidas con tu llave se cuentan, pero no se leen aquí. Desbloquéalas en Wired para ver su texto.", noText: "Aún no hay texto que leer.", text: "Solo texto", photos: "Fotos", videos: "Vídeos", sound: "Sonido", pdfs: "PDF", capsuleNote: "Las cápsulas no cuentan en las cifras de texto hasta que se abren." },
+    fr: { title: "Vos statistiques", back: "Retour à Wired", posts: "Publications", characters: "Caractères", words: "Mots", days: "Jours publiés", streak: "Meilleure série (jours)", locked: "Verrouillées", capsules: "Capsules", byMonth: "Publications par mois", heat: "12 derniers mois", weekdays: "Publications par jour", hours: "Publications par heure", length: "Longueur moyenne par mois", tags: "Principaux tags et mentions", media: "Ce que vous publiez", none: "Aucune publication pour l’instant.", lockedNote: "Les publications protégées par votre clé sont comptées, mais pas lues ici. Déverrouillez-les dans Wired pour voir leur texte.", noText: "Aucun texte à lire pour l’instant.", text: "Texte seul", photos: "Photos", videos: "Vidéos", sound: "Son", pdfs: "PDF", capsuleNote: "Les capsules ne comptent pas dans les chiffres du texte avant leur ouverture." },
+    de: { title: "Deine Statistik", back: "Zurück zu Wired", posts: "Beiträge", characters: "Zeichen", words: "Wörter", days: "Tage mit Beiträgen", streak: "Beste Serie (Tage)", locked: "Gesperrt", capsules: "Kapseln", byMonth: "Beiträge pro Monat", heat: "Letzte 12 Monate", weekdays: "Beiträge pro Wochentag", hours: "Beiträge pro Stunde", length: "Durchschnittliche Länge pro Monat", tags: "Top-Tags und Erwähnungen", media: "Was du postest", none: "Noch keine Beiträge.", lockedNote: "Beiträge hinter deinem Passkey werden gezählt, hier aber nicht gelesen. Entsperre sie in Wired, um ihren Text zu sehen.", noText: "Noch kein Text zum Lesen.", text: "Nur Text", photos: "Fotos", videos: "Videos", sound: "Ton", pdfs: "PDFs", capsuleNote: "Kapseln zählen in den Textzahlen erst, wenn sie sich öffnen." },
+    pt: { title: "As suas estatísticas", back: "Voltar ao Wired", posts: "Publicações", characters: "Caracteres", words: "Palavras", days: "Dias com publicações", streak: "Melhor sequência (dias)", locked: "Bloqueadas", capsules: "Cápsulas", byMonth: "Publicações por mês", heat: "Últimos 12 meses", weekdays: "Publicações por dia da semana", hours: "Publicações por hora", length: "Comprimento médio por mês", tags: "Principais etiquetas e menções", media: "O que publica", none: "Ainda não há publicações.", lockedNote: "As publicações protegidas pela sua chave são contadas, mas não são lidas aqui. Desbloqueie-as no Wired para ver o texto.", noText: "Ainda não há texto para ler.", text: "Só texto", photos: "Fotos", videos: "Vídeos", sound: "Som", pdfs: "PDF", capsuleNote: "As cápsulas não contam nos números de texto até abrirem." },
+    nl: { title: "Jouw statistieken", back: "Terug naar Wired", posts: "Berichten", characters: "Tekens", words: "Woorden", days: "Dagen met berichten", streak: "Beste reeks (dagen)", locked: "Vergrendeld", capsules: "Capsules", byMonth: "Berichten per maand", heat: "Laatste 12 maanden", weekdays: "Berichten per weekdag", hours: "Berichten per uur", length: "Gemiddelde lengte per maand", tags: "Top tags en vermeldingen", media: "Wat je plaatst", none: "Nog geen berichten.", lockedNote: "Berichten achter je passkey worden geteld, maar hier niet gelezen. Ontgrendel ze in Wired om de tekst te zien.", noText: "Nog geen tekst om te lezen.", text: "Alleen tekst", photos: "Foto’s", videos: "Video’s", sound: "Geluid", pdfs: "PDF’s", capsuleNote: "Capsules tellen pas mee in de tekstcijfers als ze openen." },
+  };
+  const S = (key) => (TEXT[LANG()] && TEXT[LANG()][key]) || TEXT.en[key] || key;
+  const DATE_LOCALES = { en: "en-GB", es: "es-ES", fr: "fr-FR", de: "de-DE", pt: "pt-PT", nl: "nl-NL" };
+  const DB_MARK = "⁣db1:"; // the mark of a post text sealed in the database (same as wired.js)
+  const CAPSULE_LINE = /^\[capsule \d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?\]\n?/;
+  const TIME_TEXT = /^\w{3} (\d{1,2})\. (\w{3}) (\d{4}) @ (\d{1,2}):(\d{2}) (AM|PM)$/; // "Fri 13. Nov 2026 @ 07:59 AM"
+  const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  // ---- small helpers ----
+  const pad = (n) => String(n).padStart(2, "0");
+  const dayKey = (date) => date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate());
+  const monthKey = (date) => date.getFullYear() + "-" + pad(date.getMonth() + 1);
+  function addDays(date, count) { const copy = new Date(date); copy.setDate(copy.getDate() + count); return copy; }
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  function svg(tag, attrs) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attrs || {})) node.setAttribute(name, String(value));
+    return node;
+  }
+  function monthLabel(date) {
+    return date.toLocaleDateString(DATE_LOCALES[LANG()] || "en-GB", { month: "short" });
+  }
+
+  // ---- reading the posts ----
+  function parseTime(time) {
+    const match = TIME_TEXT.exec(time || "");
+    if (!match) return null;
+    const month = MONTHS_EN.indexOf(match[2]);
+    if (month < 0) return null;
+    let hour = Number(match[4]) % 12;
+    if (match[6] === "PM") hour += 12;
+    return new Date(Number(match[3]), month, Number(match[1]), hour, Number(match[5]));
+  }
+  async function loadPostList() {
+    let list = null;
+    try { list = await LainDB.get("list", "posts"); } catch { list = null; }
+    if (!Array.isArray(list)) {
+      try { list = JSON.parse(localStorage.getItem("wired_chat") || "[]"); } catch { list = []; }
+    }
+    return Array.isArray(list) ? list : [];
+  }
+  function openKeyStore() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("wiredKeys", 1);
+      request.onupgradeneeded = () => request.result.createObjectStore("keys");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+  async function readKeyStore(name) {
+    const db = await openKeyStore();
+    return new Promise((resolve, reject) => {
+      const request = db.transaction("keys").objectStore("keys").get(name);
+      request.onsuccess = () => { db.close(); resolve(request.result); };
+      request.onerror = () => { db.close(); reject(request.error); };
+    });
+  }
+  // The key of database posts is readable here only while passkey protection is off
+  async function readablePostKey() {
+    try {
+      const mode = await readKeyStore("mode");
+      if (mode && mode !== "off") return null;
+      const key = await readKeyStore("capsule");
+      return key || null;
+    } catch { return null; }
+  }
+  async function decryptPostText(text, key) {
+    if (!key) return null;
+    try {
+      const bytes = Uint8Array.from(atob(text.slice(DB_MARK.length)), (c) => c.charCodeAt(0));
+      const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12), additionalData: new TextEncoder().encode("post"), tagLength: 128 }, key, bytes.subarray(12));
+      return new TextDecoder().decode(plain);
+    } catch { return null; }
+  }
+  // One record per post: its date, its text if it can be read here, and which media it has
+  async function readRecords() {
+    const list = await loadPostList();
+    const key = await readablePostKey();
+    const records = [];
+    for (const entry of list) {
+      const date = parseTime(entry.time);
+      if (!date) continue;
+      let text = null;
+      if (typeof entry.text === "string") {
+        text = entry.text.startsWith(DB_MARK) ? await decryptPostText(entry.text, key) : entry.text;
+      }
+      // A capsule keeps its text out of every figure, and it is counted as a capsule instead of a locked post
+      const isCapsule = text !== null && CAPSULE_LINE.test(text);
+      const hasText = typeof entry.text === "string" && entry.text.length > 0;
+      records.push({
+        date,
+        text: isCapsule ? null : text,
+        capsule: isCapsule,
+        locked: !isCapsule && text === null && hasText,
+        photo: Boolean(entry.photo), video: Boolean(entry.video), audio: Boolean(entry.audio), pdf: Boolean(entry.pdf),
+      });
+    }
+    return records;
+  }
+
+  // ---- figures ----
+  function figures(records) {
+    const readable = records.filter((r) => r.text !== null);
+    const characters = readable.reduce((sum, r) => sum + [...r.text].length, 0);
+    const words = readable.reduce((sum, r) => sum + r.text.split(/\s+/).filter(Boolean).length, 0);
+    const dayKeys = [...new Set(records.map((r) => dayKey(r.date)))].sort();
+    let best = 0; let run = 0; let previous = null;
+    for (const key of dayKeys) {
+      const [y, m, d] = key.split("-").map(Number);
+      const current = new Date(y, m - 1, d);
+      run = previous && dayKey(addDays(previous, 1)) === key ? run + 1 : 1;
+      best = Math.max(best, run);
+      previous = current;
+    }
+    return {
+      posts: records.length, characters, words, days: dayKeys.length, streak: best,
+      locked: records.filter((r) => r.locked).length, capsules: records.filter((r) => r.capsule).length,
+      readable,
+    };
+  }
+  function monthsBack(count) {
+    const months = [];
+    const today = new Date();
+    for (let i = count - 1; i >= 0; i--) months.push(new Date(today.getFullYear(), today.getMonth() - i, 1));
+    return months;
+  }
+  function perMonth(records, months) {
+    const counts = new Map(months.map((m) => [monthKey(m), 0]));
+    for (const r of records) { const k = monthKey(r.date); if (counts.has(k)) counts.set(k, counts.get(k) + 1); }
+    return months.map((m) => ({ label: monthLabel(m), value: counts.get(monthKey(m)) }));
+  }
+  function averageLengthPerMonth(readable, months) {
+    return months.map((m) => {
+      const inMonth = readable.filter((r) => monthKey(r.date) === monthKey(m));
+      const total = inMonth.reduce((sum, r) => sum + [...r.text].length, 0);
+      return { label: monthLabel(m), value: inMonth.length ? Math.round(total / inMonth.length) : 0 };
+    });
+  }
+  function topTags(readable, limit) {
+    const counts = new Map();
+    for (const r of readable) {
+      for (const m of r.text.matchAll(/(?:^|[^\p{L}\p{N}_.&\/])([#@])([\p{L}\p{N}_]{1,32})/gu)) {
+        const name = m[1] + m[2].toLowerCase();
+        counts.set(name, (counts.get(name) || 0) + 1);
+      }
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([label, value]) => ({ label, value }));
+  }
+  function weekdayCounts(records) {
+    const counts = [0, 0, 0, 0, 0, 0, 0];
+    for (const r of records) counts[(r.date.getDay() + 6) % 7]++; // Monday first
+    const monday = new Date(2024, 0, 1); // a Monday, only used for the names
+    return counts.map((value, index) => ({ label: addDays(monday, index).toLocaleDateString(DATE_LOCALES[LANG()] || "en-GB", { weekday: "short" }), value }));
+  }
+  function hourCounts(records) {
+    const counts = new Array(24).fill(0);
+    for (const r of records) counts[r.date.getHours()]++;
+    return counts.map((value, hour) => ({ label: String(hour), value }));
+  }
+  function mediaMix(records) {
+    const mix = { text: 0, photos: 0, videos: 0, sound: 0, pdfs: 0 };
+    for (const r of records) {
+      if (r.photo) mix.photos++;
+      if (r.video) mix.videos++;
+      if (r.audio) mix.sound++;
+      if (r.pdf) mix.pdfs++;
+      if (!r.photo && !r.video && !r.audio && !r.pdf) mix.text++;
+    }
+    return mix;
+  }
+  function heatCounts(records, days) {
+    const counts = new Map();
+    for (const r of records) { const k = dayKey(r.date); counts.set(k, (counts.get(k) || 0) + 1); }
+    const today = new Date();
+    const out = [];
+    for (let i = days - 1; i >= 0; i--) { const d = addDays(today, -i); out.push({ date: d, value: counts.get(dayKey(d)) || 0 }); }
+    return out;
+  }
+
+  // ---- drawing ----
+  function barChart(items, width, height) {
+    const max = Math.max(1, ...items.map((i) => i.value));
+    const gap = 3;
+    const barWidth = (width - gap * (items.length - 1)) / items.length;
+    const chart = svg("svg", { viewBox: "0 0 " + width + " " + (height + 16), role: "img" });
+    items.forEach((item, index) => {
+      const h = Math.round((item.value / max) * height);
+      const x = index * (barWidth + gap);
+      chart.appendChild(svg("rect", { x: x.toFixed(1), y: height - h, width: barWidth.toFixed(1), height: h, rx: 2, style: "fill: var(--send)" }));
+      if (items.length <= 12 || index % 4 === 0) {
+        const label = svg("text", { x: (x + barWidth / 2).toFixed(1), y: height + 12, "text-anchor": "middle" });
+        label.textContent = item.label;
+        chart.appendChild(label);
+      }
+    });
+    return chart;
+  }
+  function horizontalBars(items) {
+    const max = Math.max(1, ...items.map((i) => i.value));
+    const box = el("div");
+    for (const item of items) {
+      const row = el("div", "statsRow");
+      const label = el("span", "", item.label);
+      label.style.minWidth = "7em";
+      const track = el("div");
+      track.style.flex = "1"; track.style.background = "var(--line)"; track.style.borderRadius = "4px"; track.style.height = "10px";
+      const fill = el("div");
+      fill.style.width = Math.round((item.value / max) * 100) + "%"; fill.style.height = "100%"; fill.style.background = "var(--send)"; fill.style.borderRadius = "4px";
+      track.appendChild(fill);
+      const count = el("span", "", String(item.value));
+      row.append(label, track, count);
+      box.appendChild(row);
+    }
+    return box;
+  }
+  function lineChart(items, width, height) {
+    const max = Math.max(1, ...items.map((i) => i.value));
+    const step = width / Math.max(1, items.length - 1);
+    const points = items.map((item, index) => (index * step).toFixed(1) + "," + (height - Math.round((item.value / max) * (height - 8)) - 4));
+    const chart = svg("svg", { viewBox: "0 0 " + width + " " + (height + 16), role: "img" });
+    chart.appendChild(svg("polyline", { points: points.join(" "), fill: "none", "stroke-width": 2, "stroke-linejoin": "round", style: "stroke: var(--send)" }));
+    items.forEach((item, index) => {
+      if (index % 3 === 0 || items.length <= 12) {
+        const label = svg("text", { x: (index * step).toFixed(1), y: height + 12, "text-anchor": "middle" });
+        label.textContent = item.label;
+        chart.appendChild(label);
+      }
+    });
+    return chart;
+  }
+  function heatmap(cells) {
+    const cell = 11; const gap = 2;
+    const first = cells[0].date;
+    const offset = (first.getDay() + 6) % 7; // Monday row
+    const weeks = Math.ceil((cells.length + offset) / 7);
+    const width = weeks * (cell + gap); const height = 7 * (cell + gap);
+    const chart = svg("svg", { viewBox: "0 0 " + width + " " + height, role: "img" });
+    const max = Math.max(1, ...cells.map((c) => c.value));
+    cells.forEach((c, index) => {
+      const position = index + offset;
+      const week = Math.floor(position / 7); const row = position % 7;
+      const level = c.value === 0 ? 0 : Math.min(4, Math.ceil((c.value / max) * 4));
+      const rect = svg("rect", { x: week * (cell + gap), y: row * (cell + gap), width: cell, height: cell, rx: 2 });
+      rect.style.fill = level === 0 ? "var(--line)" : "var(--send)";
+      if (level > 0) rect.setAttribute("fill-opacity", String(0.25 + level * 0.18));
+      const title = svg("title", {}); title.textContent = dayKey(c.date) + ": " + c.value;
+      rect.appendChild(title);
+      chart.appendChild(rect);
+    });
+    return chart;
+  }
+  function donut(mix) {
+    const entries = [[S("text"), mix.text], [S("photos"), mix.photos], [S("videos"), mix.videos], [S("sound"), mix.sound], [S("pdfs"), mix.pdfs]];
+    const total = entries.reduce((sum, e) => sum + e[1], 0) || 1;
+    const size = 120; const radius = 46; const circumference = 2 * Math.PI * radius;
+    const wrap = el("div", "statsRow");
+    const chart = svg("svg", { viewBox: "0 0 " + size + " " + size, width: 120, height: 120 });
+    chart.style.width = "120px"; chart.style.height = "120px"; chart.style.flex = "0 0 auto";
+    let offset = 0;
+    const shades = [0.35, 1, 0.7, 0.5, 0.2];
+    entries.forEach(([, value], index) => {
+      const length = (value / total) * circumference;
+      const seg = svg("circle", { cx: 60, cy: 60, r: radius, fill: "none", "stroke-width": 16, "stroke-dasharray": length + " " + (circumference - length), "stroke-dashoffset": -offset, transform: "rotate(-90 60 60)" });
+      seg.style.stroke = "var(--send)"; seg.setAttribute("stroke-opacity", String(shades[index]));
+      chart.appendChild(seg);
+      offset += length;
+    });
+    const legend = el("div", "statsLegend");
+    entries.forEach(([label, value], index) => {
+      const item = el("span", "");
+      const swatch = el("i");
+      swatch.style.background = "var(--send)"; swatch.style.opacity = String(shades[index]);
+      item.append(swatch, document.createTextNode(label + " " + value));
+      legend.appendChild(item); legend.appendChild(document.createElement("br"));
+    });
+    wrap.append(chart, legend);
+    return wrap;
+  }
+  function card(title, content, note) {
+    const box = el("section", "statsCard");
+    box.appendChild(el("h2", "", title));
+    box.appendChild(content);
+    if (note) box.appendChild(el("p", "statsNote", note));
+    return box;
+  }
+  function tile(value, label) {
+    const box = el("div", "statsTile");
+    box.append(el("b", "", String(value)), el("span", "", label));
+    return box;
+  }
+
+  async function render() {
+    document.getElementById("statsTitle").textContent = S("title");
+    document.getElementById("statsBack").onclick = () => { location.href = "wired.html"; };
+    const records = await readRecords();
+    const tiles = document.getElementById("statsTiles");
+    const body = document.getElementById("statsBody");
+    tiles.replaceChildren(); body.replaceChildren();
+    if (records.length === 0) { body.appendChild(el("p", "statsNote", S("none"))); return; }
+    const f = figures(records);
+    tiles.append(tile(f.posts, S("posts")), tile(f.characters, S("characters")), tile(f.words, S("words")), tile(f.days, S("days")), tile(f.streak, S("streak")), tile(f.locked, S("locked")));
+    const months = monthsBack(12);
+    body.appendChild(card(S("byMonth"), barChart(perMonth(records, months), 320, 110)));
+    body.appendChild(card(S("heat"), heatmap(heatCounts(records, 364))));
+    body.appendChild(card(S("weekdays"), barChart(weekdayCounts(records), 320, 100)));
+    body.appendChild(card(S("hours"), barChart(hourCounts(records), 320, 100)));
+    if (f.readable.length) {
+      body.appendChild(card(S("length"), lineChart(averageLengthPerMonth(f.readable, months), 320, 100)));
+      const tags = topTags(f.readable, 10);
+      body.appendChild(card(S("tags"), tags.length ? horizontalBars(tags) : el("p", "statsNote", S("noText"))));
+    }
+    body.appendChild(card(S("media"), donut(mediaMix(records))));
+    const notes = [];
+    if (f.locked) notes.push(S("lockedNote"));
+    if (f.capsules) notes.push(S("capsuleNote"));
+    if (notes.length) body.appendChild(el("p", "statsNote", notes.join(" ")));
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => render().catch(() => {}));
+  else render().catch(() => {});
+})();

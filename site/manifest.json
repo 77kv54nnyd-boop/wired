@@ -1,0 +1,17 @@
+{
+  "copyright": "Copyright (c) 2026 rnk4k5. All rights reserved.",
+  "license": "Lain License 1.0 (see LICENSE)",
+  "name": "Wired",
+  "short_name": "Wired",
+  "start_url": "./wired.html",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
