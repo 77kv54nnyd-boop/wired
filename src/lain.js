@@ -14,7 +14,8 @@
  *   LainArchive old versions of scripts, kept for later
  *   posts       the saved post list (one record, key "list")
  *   lm          LainMedia files (.lm): { mime, data } records (videos, PDFs, pictures)
- * window.LainDB.ready resolves to the video records as [key, value] pairs, or to null when IndexedDB is not available.
+ * window.LainDB.ready resolves to the video records as [key, value] pairs, to null when IndexedDB does not exist,
+ *   or to "error" when IndexedDB exists but cannot be used.
  */
 (function () {
   "use strict";
@@ -82,7 +83,8 @@
   }
 
   const LainDB = {
-    ready: open().then(() => all("files")).catch(() => null),
+    // Errors are not hidden as "no IndexedDB": a broken database returns "error", so posts are never kept in another place
+    ready: open().then(() => all("files")).catch(() => (typeof indexedDB === "undefined" ? null : "error")),
     put: (key, value, store = "files") => run("readwrite", store, (s) => s.put(value, key)),
     // Writes value only when the record's version is still expected; the check and the write are one transaction.
     // Resolves with the new version, or null when another tab changed the record first.

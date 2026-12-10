@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.333";
+  const APP_VERSION = "0.1.334";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -253,6 +253,7 @@
   // so reading and saving stay simple. Without IndexedDB the posts stay in localStorage, as before.
   const POSTS_KEY = "list";
   let postsBackend = "none"; // "none" while loading, then "db" or "local"
+  let storageStuck = false; // true when the database never opened after the automatic reloads
   let postsCache = [];
   // The version of the posts record this tab last read or wrote; a save from an older version is refused
   let postsVersion = 0;
@@ -328,7 +329,7 @@
   function saveEntries(entries, onFail, onDone) {
     if (storageUnreadable) return false;
     if (postsBackend === "none") {
-      setNotice(errorMsg, "error", t("stillLoading"));
+      setNotice(errorMsg, "error", storageStuck ? t("storageStuck") : t("stillLoading"));
       return false;
     }
     const stored = entries.map((entry) => (mediaOk ? mediaRefsOf(entry) : entry));
@@ -4589,7 +4590,7 @@
   const LAIN_DB_WAIT_MS = 6000;
   const dbAnswer = Promise.race([LainDB.ready, new Promise((resolve) => setTimeout(() => resolve(undefined), LAIN_DB_WAIT_MS))]);
   dbAnswer.then(async (rows) => {
-    if (rows === undefined) {
+    if (rows === undefined || rows === "error") {
       let tries = 0;
       try { tries = Number(sessionStorage.getItem("lainDbTries")) || 0; } catch { /* storage blocked: no automatic reload */ }
       if (tries < 2) {
@@ -4597,6 +4598,7 @@
         setNotice(errorMsg, "explain", t("storageRetry"));
         setTimeout(() => location.reload(), 1500);
       } else {
+        storageStuck = true;
         setNotice(errorMsg, "failure", t("storageStuck"));
       }
       return;
