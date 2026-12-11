@@ -207,6 +207,7 @@ html.doc-page, html.doc-page body { height: auto; }
   .editPreviewBody { padding: 12px 14px 14px; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; min-height: 44px; }
   .editBox #editArea { border: none; background: transparent; padding: 12px 14px; border-radius: 0; font-size: 17px; line-height: 22px; }
   .editBoxFooter { min-height: 44px; padding: 8px 14px; box-sizing: border-box; border-top: 1px solid var(--line); }
+  .editBar .editTitle { flex: 1; min-width: 0; text-align: left; }
   .editBar .plus-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
   .editBottom { display: flex; justify-content: flex-end; }
   .editTitle { font-size: 17px; font-weight: 600; }
