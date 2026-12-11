@@ -206,7 +206,7 @@ html.doc-page, html.doc-page body { height: auto; }
   .editPreviewBox { margin-bottom: 0; padding: 0; flex: none; }
   .editPreviewBody { padding: 12px 14px 14px; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; min-height: 44px; }
   .editBox #editArea { border: none; background: transparent; padding: 12px 14px; border-radius: 0; font-size: 17px; line-height: 22px; }
-  .editBoxFooter { min-height: 44px; padding: 8px 14px; box-sizing: border-box; border-top: 1px solid var(--line); }
+  .editBoxFooter { min-height: 44px; padding: 8px 14px; box-sizing: border-box; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
   .editMenuWrap { position: relative; flex: none; }
   .editMenu { position: absolute; right: 0; top: 52px; z-index: 30; min-width: 200px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); display: flex; flex-direction: column; }
   .editMenuItem { display: block; width: 100%; padding: 11px 12px; border: none; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
