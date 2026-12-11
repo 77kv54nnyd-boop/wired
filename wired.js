@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.372";
+  const APP_VERSION = "0.1.373";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2354,6 +2354,32 @@
     }
     closeEditMenu();
   }
+  // Print: the article is built as a print view (title, author and date, then the rendered text), the
+  // print style hides the rest of the app, and window.print() opens the iOS print sheet. The view is removed after printing.
+  // window.print() is called from the tap, so Safari allows it.
+  document.getElementById("editPrint").addEventListener("click", () => {
+    document.querySelectorAll(".printArticle").forEach((old) => old.remove());
+    const text = /** @type {HTMLInputElement} */ (editArea).value;
+    const blog = blogOf(text);
+    const article = document.createElement("article");
+    article.className = "printArticle";
+    if (blog) {
+      const title = document.createElement("h1");
+      title.textContent = blog.title;
+      const meta = document.createElement("p");
+      meta.className = "printMeta";
+      meta.textContent = blog.author + " \u00B7 " + blog.date;
+      article.append(title, meta);
+    }
+    const body = document.createElement("div");
+    renderLainScript(body, blog ? blog.body : text);
+    article.appendChild(body);
+    document.body.appendChild(article);
+    closeEditMenu();
+    const cleanUp = () => { article.remove(); window.removeEventListener("afterprint", cleanUp); };
+    window.addEventListener("afterprint", cleanUp);
+    window.print();
+  });
   document.getElementById("editExportMd").addEventListener("click", () => exportArticle("md"));
   document.getElementById("editExportHtml").addEventListener("click", () => exportArticle("html"));
   document.getElementById("editExportPdf").addEventListener("click", () => exportArticle("pdf"));
