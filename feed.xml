@@ -1,4 +1,35 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Fri, 11 Dec 2026 10:41:42 GMT</lastBuildDate><item><title>Wired: ✨ Print article from the edit File menu</title><link>https://github.com/77kv54nnyd-boop/wired/commit/539ce1fc1bfb43134f982a93c0234aa4a8dfc275</link><guid isPermaLink="false">539ce1fc1bfb43134f982a93c0234aa4a8dfc275</guid><pubDate>Fri, 11 Dec 2026 10:41:42 GMT</pubDate><description>The Print entry in the File sub menu is enabled. It builds a print view
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Fri, 11 Dec 2026 10:43:16 GMT</lastBuildDate><item><title>Wired: ✨ Import Markdown files into the edit box</title><link>https://github.com/77kv54nnyd-boop/wired/commit/65467639a87ca68a85c59848cb7e35e5079a1717</link><guid isPermaLink="false">65467639a87ca68a85c59848cb7e35e5079a1717</guid><pubDate>Fri, 11 Dec 2026 10:43:16 GMT</pubDate><description>The Import entry in the File sub menu is enabled. It opens a file picker
+created in the tap handler with accept=&quot;.md,text/markdown&quot;, so the
+picker offers Markdown files only. A picker can be bypassed, so the
+handler checks the file again before it reads it:
+
+1. The name must end in .md (case-insensitive), otherwise the error
+   notice &quot;Only Markdown files (.md) can be imported.&quot; is shown.
+2. The size must be at most 1 MiB (1048576 bytes). A larger file gets
+   the size notice. The limit keeps the editor responsive and the file
+   well below any storage limit.
+3. The text is read with File.text() (UTF-8). A text that contains a NUL
+   character is treated as binary and refused with &quot;This file is not a
+   text file.&quot; This blocks files that are not text but have a .md name.
+
+If the editor already has different, non-empty text, the user is asked
+first with a confirmation notice (showNotice &quot;confirm&quot;, Cancel returns
+false). Only then is the text replaced. After the import the editor
+value is set, updateEditSave runs, fitEditArea and renderEditPreview
+update the layout and the live preview, and the File menu closes. The
+picture, video, PDF and audio state of the post is not changed.
+
+Translations: importOnlyMarkdown, importTooBig, importNotText and
+importReplaceText are added to all six languages.
+
+Docs: the File bullet in all six languages says that Import loads a
+Markdown file (.md) into the editor, and that Publish follows later.
+
+Tests (Chromium, 390 px): the file chooser opens from Import. A
+.md file loads its text into the empty editor, and the menu closes. A
+.txt file shows the Markdown-only notice, and the editor text is
+unchanged. No page errors. The type check reports 0 errors. The version
+is bumped to 0.1.374, and tools/syncRoot.js --check passes.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/41565f97dc50d83d543cb4295d1dcc3a6a37c876</link><guid isPermaLink="false">41565f97dc50d83d543cb4295d1dcc3a6a37c876</guid><pubDate>Fri, 11 Dec 2026 10:42:02 GMT</pubDate><description></description></item><item><title>Wired: ✨ Print article from the edit File menu</title><link>https://github.com/77kv54nnyd-boop/wired/commit/539ce1fc1bfb43134f982a93c0234aa4a8dfc275</link><guid isPermaLink="false">539ce1fc1bfb43134f982a93c0234aa4a8dfc275</guid><pubDate>Fri, 11 Dec 2026 10:41:42 GMT</pubDate><description>The Print entry in the File sub menu is enabled. It builds a print view
 of the text in the edit box and calls window.print(), which opens the
 iOS print sheet (AirPrint, or Save as PDF from there).
 
@@ -202,4 +233,4 @@ only through the app.
 
 The version is bumped to 0.1.365. The root copies were regenerated
 with tools/syncRoot.js, and tools/syncRoot.js --check passes. All six
-FAQ pages load with status 200 and no page errors in Chromium.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f9db33cecd93392076e84a071b6608f1224fcf0a</link><guid isPermaLink="false">f9db33cecd93392076e84a071b6608f1224fcf0a</guid><pubDate>Fri, 11 Dec 2026 10:11:12 GMT</pubDate><description></description></item><item><title>Wired: 📚 FAQ: LainEdit title and gear button</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0524ca23effc6d37c362d6f0cf1ede8af51041ae</link><guid isPermaLink="false">0524ca23effc6d37c362d6f0cf1ede8af51041ae</guid><pubDate>Fri, 11 Dec 2026 10:10:59 GMT</pubDate><description>FAQ 12 explains the LainEdit title and the gear button in all six languages.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a00a176b58506a1d020d3a7a2d0d4375d34d4801</link><guid isPermaLink="false">a00a176b58506a1d020d3a7a2d0d4375d34d4801</guid><pubDate>Fri, 11 Dec 2026 10:07:50 GMT</pubDate><description></description></item><item><title>Wired: ✨ LainEdit title and gear button on edit</title><link>https://github.com/77kv54nnyd-boop/wired/commit/19a32f4a7e567f258504d3d52e037c147cabdec4</link><guid isPermaLink="false">19a32f4a7e567f258504d3d52e037c147cabdec4</guid><pubDate>Fri, 11 Dec 2026 10:07:35 GMT</pubDate><description>The edit page title is now LainEdit, next to the back button. A gear button on the right is reserved for article settings.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f8ee69d818775cb3ca311b29b395b949962cf414</link><guid isPermaLink="false">f8ee69d818775cb3ca311b29b395b949962cf414</guid><pubDate>Fri, 11 Dec 2026 10:02:04 GMT</pubDate><description></description></item></channel></rss>
+FAQ pages load with status 200 and no page errors in Chromium.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f9db33cecd93392076e84a071b6608f1224fcf0a</link><guid isPermaLink="false">f9db33cecd93392076e84a071b6608f1224fcf0a</guid><pubDate>Fri, 11 Dec 2026 10:11:12 GMT</pubDate><description></description></item><item><title>Wired: 📚 FAQ: LainEdit title and gear button</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0524ca23effc6d37c362d6f0cf1ede8af51041ae</link><guid isPermaLink="false">0524ca23effc6d37c362d6f0cf1ede8af51041ae</guid><pubDate>Fri, 11 Dec 2026 10:10:59 GMT</pubDate><description>FAQ 12 explains the LainEdit title and the gear button in all six languages.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a00a176b58506a1d020d3a7a2d0d4375d34d4801</link><guid isPermaLink="false">a00a176b58506a1d020d3a7a2d0d4375d34d4801</guid><pubDate>Fri, 11 Dec 2026 10:07:50 GMT</pubDate><description></description></item></channel></rss>
