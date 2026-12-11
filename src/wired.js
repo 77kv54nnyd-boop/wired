@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.365";
+  const APP_VERSION = "0.1.366";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2188,6 +2188,7 @@
   }
   function closeEditor() {
     editPanel.hidden = true;
+    closeEditMenu();
     composerEl.insertBefore(previewVideoBox, errorMsg);
     composerEl.insertBefore(preview, composerBar);
     composerEl.insertBefore(previewPdfBox, composerBar);
@@ -2213,6 +2214,30 @@
     /** @type {HTMLInputElement} */ (messageBox).value = /** @type {HTMLInputElement} */ (editArea).value;
     if (!saveText()) return;
     closeEditor();
+  });
+  // The gear opens the menu; File opens its sub menu. Only Save has a function for now; the other items are disabled.
+  const editGear = document.getElementById("editGear");
+  const editMenu = document.getElementById("editMenu");
+  const editFileToggle = document.getElementById("editFileToggle");
+  const editFileMenu = document.getElementById("editFileMenu");
+  function closeEditMenu() {
+    editMenu.hidden = true;
+    editFileMenu.hidden = true;
+    editFileToggle.setAttribute("aria-expanded", "false");
+  }
+  editGear.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    if (editMenu.hidden) editMenu.hidden = false;
+    else closeEditMenu();
+  });
+  editFileToggle.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    editFileMenu.hidden = !editFileMenu.hidden;
+    editFileToggle.setAttribute("aria-expanded", editFileMenu.hidden ? "false" : "true");
+  });
+  // A tap anywhere else closes the menu
+  document.addEventListener("click", (ev) => {
+    if (!editMenu.hidden && !editGear.parentElement?.contains(/** @type {Node} */ (ev.target))) closeEditMenu();
   });
   editClose.addEventListener("click", () => {
     clearComposer();

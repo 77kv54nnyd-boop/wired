@@ -207,12 +207,15 @@ html.doc-page, html.doc-page body { height: auto; }
   .editPreviewBody { padding: 12px 14px 14px; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; min-height: 44px; }
   .editBox #editArea { border: none; background: transparent; padding: 12px 14px; border-radius: 0; font-size: 17px; line-height: 22px; }
   .editBoxFooter { min-height: 44px; padding: 8px 14px; box-sizing: border-box; border-top: 1px solid var(--line); }
+  .editMenuWrap { position: relative; flex: none; }
+  .editMenu { position: absolute; right: 0; top: 52px; z-index: 30; min-width: 200px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); display: flex; flex-direction: column; }
+  .editMenuItem { display: block; width: 100%; padding: 11px 12px; border: none; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+  .editMenuItem:not(:disabled):hover { background: var(--line); }
+  .editMenuItem:disabled { color: var(--muted); cursor: default; }
+  .editSubMenu { display: flex; flex-direction: column; padding-left: 14px; }
   .editBar .editTitle { flex: 1; min-width: 0; text-align: left; }
   .editBar .plus-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
-  .editBottom { display: flex; justify-content: flex-end; }
   .editTitle { font-size: 17px; font-weight: 600; }
-  .editSave { height: 40px; padding: 0 18px; border-radius: 12px; border: none; background: var(--btn-bg); color: var(--btn-text); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
-  .editSave:disabled { background: var(--btn-disabled); cursor: default; }
   #editArea { flex: none; height: auto; min-height: 45vh; overflow: hidden; width: 100%; box-sizing: border-box; resize: none; border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-family: inherit; font-size: 17px; line-height: 24px; color: var(--text); background: var(--card); outline: none; }
   .editPreviews { flex: none; }
   .editPreviews .preview { margin-bottom: 8px; }
