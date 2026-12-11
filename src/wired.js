@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.361";
+  const APP_VERSION = "0.1.362";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1814,10 +1814,6 @@
       copyBtn.type = "button";
       copyBtn.setAttribute("aria-label", entry.text ? t("copyPost") : photoSrc ? t("copyPicture") : videoFile ? t("shareVideo") : audioFile ? t("shareMusic") : t("sharePdf"));
       copyBtn.innerHTML = CODE_ICON_COPY;
-      const fullBtn = document.createElement("button");
-      fullBtn.type = "button";
-      fullBtn.setAttribute("aria-label", t("showPostFull"));
-      fullBtn.innerHTML = CODE_ICON_FULL;
       // The share button: the text and the attachment of the post go to the share sheet
       // The pin button needs the post's position in the list, so it is shown only where that position is known
       let pinBtn = null;
@@ -1877,55 +1873,6 @@
           }
         } catch { /* clipboard or share blocked: nothing is copied */ }
       });
-      fullBtn.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        if (audioFile) {
-          const stack = document.createElement("div");
-          stack.className = "codeFullStack";
-          stack.appendChild(audioCardFor(entry));
-          if (entry.text) {
-            const body = document.createElement("div");
-            body.className = "text";
-            renderLainScript(body, visibleText(entry.text));
-            stack.appendChild(body);
-          }
-          openFullPanel(stack);
-          return;
-        }
-        if (videoFile || photoSrc) {
-          // A picture or video shows first; the text of the post goes under it
-          const stack = document.createElement("div");
-          stack.className = "codeFullStack";
-          if (videoFile) {
-            const vid = document.createElement("video");
-            vid.className = "codeFullMedia";
-            vid.controls = true;
-            vid.playsInline = true;
-            vid.src = videoSrc(videoFile);
-            stack.appendChild(vid);
-          } else {
-            const img = document.createElement("img");
-            img.className = "codeFullMedia";
-            img.alt = t("photoInPost");
-            img.src = photoSrc;
-            stack.appendChild(img);
-          }
-          if (entry.text) {
-            const body = document.createElement("div");
-            body.className = "text";
-            renderLainScript(body, visibleText(entry.text));
-            stack.appendChild(body);
-          }
-          openFullPanel(stack);
-        } else if (entry.text) {
-          const body = document.createElement("div");
-          body.className = "text";
-          renderLainScript(body, visibleText(entry.text));
-          openFullPanel(body);
-        } else if (pdfFile) {
-          openPdfData(pdfFile);
-        }
-      });
       const mailHeaderBtn = mailHeaderButton(visibleText(entry.text));
       // The editor button (pen) opens the edit page, like a swipe to the right. Sealed time capsules cannot be edited, so they get no button.
       let editBtn = null;
@@ -1936,7 +1883,7 @@
         editBtn.innerHTML = BLOG_ICON;
         editBtn.addEventListener("click", () => editEntry(index));
       }
-      tools.append(...(pinBtn ? [pinBtn] : []), shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), ...(editBtn ? [editBtn] : []), fullBtn);
+      tools.append(...(pinBtn ? [pinBtn] : []), shareHeaderBtn, copyBtn, ...(dlBtn ? [dlBtn] : []), ...(mailHeaderBtn ? [mailHeaderBtn] : []), ...(editBtn ? [editBtn] : []));
       /** @type {any} */ (frag).toolsRow = tools; // added to the footer by the caller, after the text
     }
     const rule = document.createElement("div");
