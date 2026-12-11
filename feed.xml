@@ -1,4 +1,33 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Fri, 11 Dec 2026 10:46:08 GMT</lastBuildDate><item><title>Wired: ✨ Import LainText files as well as Markdown</title><link>https://github.com/77kv54nnyd-boop/wired/commit/78eb57b9244cefba2a778be2b9fc3c7d8dcc8828</link><guid isPermaLink="false">78eb57b9244cefba2a778be2b9fc3c7d8dcc8828</guid><pubDate>Fri, 11 Dec 2026 10:46:08 GMT</pubDate><description>Import now accepts LainText files: .ltext, .lmail, .lweb, .lblog and the
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Fri, 11 Dec 2026 14:24:09 GMT</lastBuildDate><item><title>Wired: ✨ Eye button switches text box and live preview</title><link>https://github.com/77kv54nnyd-boop/wired/commit/47d1de649f17362a9df735409934850e5a050ad3</link><guid isPermaLink="false">47d1de649f17362a9df735409934850e5a050ad3</guid><pubDate>Fri, 11 Dec 2026 14:24:09 GMT</pubDate><description>A new eye button sits on the edit bar, left of the gear. It replaces the
+separate live preview box below the editor, so the same place serves
+both views and the app design uses less space.
+
+Markup (src/wired.html): #editView is a .plus-btn placed before the
+gear&apos;s wrapper, with aria-label from livePreview (translated in all six
+languages already, so no new strings). The preview box .editPreviewBox
+keeps its place after the text box and now starts hidden.
+
+Behaviour (src/wired.js): setEditPreview(on) hides the text box and shows
+the preview box, or the other way round, sets aria-pressed, and swaps the
+icon. Text mode shows a stroked eye (EYE_OUTLINE); preview mode shows a
+filled eye (EYE_FILLED). The icons are constant SVG strings, not text from
+the post. The preview is the DOM that renderLainScript builds, so it is
+not parsed as HTML. openEditor calls setEditPreview(false), so every
+editor session starts in text mode.
+
+Styles (src/lain.css): hidden wins over the box rules for .editBox and
+.editPreviewBox, so the mode shown is decided by the hidden attribute
+only.
+
+Docs and FAQ in all six languages: FAQ 12 names the eye button in its
+preview sentence, and the docs&apos; edit section has a bullet about the eye.
+
+Tests (Chromium, 390 px): at start the text box is visible and the
+preview hidden, with the stroked eye. A tap shows the preview with the
+bold text and the filled eye, and aria-pressed is true. A second tap
+returns to the text box. The eye is left of the gear. No page errors.
+The type check reports 0 errors. The version is bumped to 0.1.376, and
+tools/syncRoot.js --check passes.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/eae3c4d8217ef70f3ff98c5ee099bc809d2342e1</link><guid isPermaLink="false">eae3c4d8217ef70f3ff98c5ee099bc809d2342e1</guid><pubDate>Fri, 11 Dec 2026 10:46:19 GMT</pubDate><description></description></item><item><title>Wired: ✨ Import LainText files as well as Markdown</title><link>https://github.com/77kv54nnyd-boop/wired/commit/78eb57b9244cefba2a778be2b9fc3c7d8dcc8828</link><guid isPermaLink="false">78eb57b9244cefba2a778be2b9fc3c7d8dcc8828</guid><pubDate>Fri, 11 Dec 2026 10:46:08 GMT</pubDate><description>Import now accepts LainText files: .ltext, .lmail, .lweb, .lblog and the
 older .lt used by earlier backups, in addition to .md. The picker is
 created with accept=&quot;.md,.ltext,.lmail,.lweb,.lblog,.lt,text/markdown,
 text/plain&quot;, and the handler checks the name against
@@ -253,19 +282,4 @@ menu, File opens the sub menu, the five items appear with Import,
 Export, Print and Publish disabled, a tap outside closes the menu, and
 Save closes the editor. No page errors. The type check reports 0
 errors, and tools/syncRoot.js --check passes after the version bump to
-0.1.366.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a826a4e2c1db9963089662d6bfe7df023577c0fa</link><guid isPermaLink="false">a826a4e2c1db9963089662d6bfe7df023577c0fa</guid><pubDate>Fri, 11 Dec 2026 10:14:40 GMT</pubDate><description></description></item><item><title>Wired: 📚 Remove language bars from FAQ and docs</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0d2ed27cf8f0e9ee16085819bff9c861376bbd64</link><guid isPermaLink="false">0d2ed27cf8f0e9ee16085819bff9c861376bbd64</guid><pubDate>Fri, 11 Dec 2026 10:14:17 GMT</pubDate><description>The FAQ and documentation pages each had a row of six language links
-under the header (faq*.html and doc*.html, twelve files in src/ and
-their root copies). That row duplicated the language drop-down in
-Settings, which already sets the app language. The Settings drop-down
-is now the only place to switch languages.
-
-The pages still open in their own language, because the app rewrites
-the FAQ and docs links to the chosen language when the setting changes
-(lai18n.js). Visitors who open a page directly from GitHub or a search
-engine land on the English page of that topic. Their language is not
-switched by the page itself, so they can reach the other languages
-only through the app.
-
-The version is bumped to 0.1.365. The root copies were regenerated
-with tools/syncRoot.js, and tools/syncRoot.js --check passes. All six
-FAQ pages load with status 200 and no page errors in Chromium.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f9db33cecd93392076e84a071b6608f1224fcf0a</link><guid isPermaLink="false">f9db33cecd93392076e84a071b6608f1224fcf0a</guid><pubDate>Fri, 11 Dec 2026 10:11:12 GMT</pubDate><description></description></item></channel></rss>
+0.1.366.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a826a4e2c1db9963089662d6bfe7df023577c0fa</link><guid isPermaLink="false">a826a4e2c1db9963089662d6bfe7df023577c0fa</guid><pubDate>Fri, 11 Dec 2026 10:14:40 GMT</pubDate><description></description></item></channel></rss>
