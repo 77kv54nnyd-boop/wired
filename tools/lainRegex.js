@@ -62,7 +62,11 @@ function blogOf(text) {
   // Optional: one emoji (emoji:) and up to three hashtags (hashtags:, e.g. #Claude #AI #RNK4K5); other values are ignored
   const emoji = /^\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]*$/u.test(fields.emoji || "") ? fields.emoji : "";
   const hashtags = (fields.hashtags || "").split(/\s+/).filter((tag) => /^#[\p{L}\p{N}_]{1,32}$/u.test(tag)).slice(0, 3);
-  return { author: author, title: title, date: date, body: body, emoji: emoji, hashtags: hashtags };
+  // Optional: file: is the name for a later export (Markdown, HTML or PDF). Letters, digits, dots, dashes and underscores only;
+  // a .md, .html or .pdf ending is removed, because the export adds its own ending
+  const fileName = (fields.file || "").replace(/\.(md|html|pdf)$/i, "");
+  const file = /^[\p{L}\p{N}_][\p{L}\p{N}_.-]{0,79}$/u.test(fileName) ? fileName : "";
+  return { author: author, title: title, date: date, body: body, emoji: emoji, hashtags: hashtags, file: file };
 }
 
 // The @names or #words in a text (lower case, without the sign); an @ in an address does not count
