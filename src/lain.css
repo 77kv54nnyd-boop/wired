@@ -200,6 +200,7 @@ html.doc-page, html.doc-page body { height: auto; }
   .editPanel { position: fixed; inset: 0; z-index: 60; background: var(--bg); color: var(--text); display: flex; flex-direction: column; gap: 12px; padding: 16px; box-sizing: border-box; font-family: -apple-system, sans-serif; /* The whole edit page scrolls, so the text is never inside a second scrolling box (iPhone Safari often ignores that inner scroll). */ overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   .editPanel[hidden] { display: none; }
   .editBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .editBar .plus-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
   .editBottom { display: flex; justify-content: flex-end; }
   .editTitle { font-size: 17px; font-weight: 600; }
   .editSave { height: 40px; padding: 0 18px; border-radius: 12px; border: none; background: var(--btn-bg); color: var(--btn-text); font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; }
