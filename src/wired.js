@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.376";
+  const APP_VERSION = "0.1.377";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2175,6 +2175,7 @@
     if (typeof setEditPreview === "function") setEditPreview(false);
     document.getElementById("editTime").textContent = editStamp;
     /** @type {HTMLInputElement} */ (editArea).value = text;
+    updateEditFooter();
     editPreviews.append(previewVideoBox, preview, previewPdfBox, previewAudioBox);
     errorMsg.textContent = "";
     updateEditSave();
@@ -2200,6 +2201,27 @@
     const off = !/** @type {HTMLInputElement} */ (editArea).value.trim() && !currentPhoto && !currentVideo && !currentPdf && !currentAudio;
     /** @type {HTMLInputElement} */ (editSave).disabled = off;
   }
+  // Footer: which header the text uses (email, blog or plain text), its size in bytes, words and lines, and the caret
+  // position (Ln and Col, 1-based). Ln and Col use the caret of the text box, so they follow the cursor.
+  const editFooterEl = document.getElementById("editFooter");
+  function updateEditFooter() {
+    const text = /** @type {HTMLInputElement} */ (editArea).value;
+    const kind = mailOf(text) ? t("footerKindEmail") : blogOf(text) ? t("footerKindBlog") : t("footerKindText");
+    const trimmed = text.trim();
+    const words = trimmed ? trimmed.split(/\s+/).length : 0;
+    const bytes = new TextEncoder().encode(text).length;
+    const lines = text.split("\n").length;
+    const caret = /** @type {HTMLInputElement} */ (editArea).selectionStart || 0;
+    const before = text.slice(0, caret);
+    const ln = before.split("\n").length;
+    const col = caret - before.lastIndexOf("\n");
+    const stats = t("footerStats").replace("{bytes}", String(bytes)).replace("{words}", String(words)).replace("{lines}", String(lines)).replace("{ln}", String(ln)).replace("{col}", String(col));
+    editFooterEl.textContent = kind + " \u00B7 " + stats;
+  }
+  editArea.addEventListener("keyup", updateEditFooter);
+  editArea.addEventListener("click", updateEditFooter);
+  editArea.addEventListener("select", updateEditFooter);
+  editArea.addEventListener("input", updateEditFooter);
   editArea.addEventListener("input", () => { updateEditSave(); fitEditArea(); renderEditPreview(); });
   // The live preview under Save: the text of the edit box shown the way the post will look (LainScript and blog header)
   const editPreview = document.getElementById("editPreview");
