@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.369";
+  const APP_VERSION = "0.1.371";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2224,6 +2224,8 @@
     editMenu.hidden = true;
     editFileMenu.hidden = true;
     editFileToggle.setAttribute("aria-expanded", "false");
+    const exportMenu = document.getElementById("editExportMenu");
+    if (exportMenu) exportMenu.hidden = true;
   }
   editGear.addEventListener("click", (ev) => {
     ev.stopPropagation();
@@ -2235,6 +2237,121 @@
     editFileMenu.hidden = !editFileMenu.hidden;
     editFileToggle.setAttribute("aria-expanded", editFileMenu.hidden ? "false" : "true");
   });
+  // Export: the text in the edit box is saved as Markdown, HTML or PDF. The file name comes from the file: line of
+  // the blog header, or from the blog title, or is wired-article. The save uses a Blob and a download link, as the
+  // other downloads of the app do, so the file goes to the share sheet or Files on iPhone.
+  const editExportToggle = document.getElementById("editExportToggle");
+  const editExportMenu = document.getElementById("editExportMenu");
+  editExportToggle.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    editExportMenu.hidden = !editExportMenu.hidden;
+    editExportToggle.setAttribute("aria-expanded", editExportMenu.hidden ? "false" : "true");
+  });
+  // A safe base name: letters, digits, dots, dashes and underscores; the title is used when no file: line is set
+  function exportBaseName(blog) {
+    if (blog && blog.file) return blog.file;
+    const fromTitle = blog ? blog.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) : "";
+    return fromTitle || "wired-article";
+  }
+  function saveExport(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 300000);
+  }
+  // The article as plain text, for the PDF: the blog title and the author and date, then the body
+  function exportPlainLines(text, blog) {
+    const body = document.createElement("div");
+    renderLainScript(body, blog ? blog.body : text);
+    const lines = [];
+    if (blog) lines.push(blog.title, blog.author + " · " + blog.date, "");
+    // One block (paragraph, list, code box) per group of lines, with a blank line between blocks
+    const blocks = body.children.length ? [...body.children] : [body];
+    blocks.forEach((block, i) => {
+      if (i > 0) lines.push("");
+      lines.push(...block.textContent.split("\n"));
+    });
+    return lines;
+  }
+  function escapeExportHtml(value) {
+    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  // Wraps text lines at about 88 characters, so they fit the page width of the PDF
+  function wrapPdfLines(lines, width) {
+    const out = [];
+    for (const line of lines) {
+      let rest = line.replace(/\s+/g, " ").trim();
+      if (!rest) { out.push(""); continue; }
+      while (rest.length > width) {
+        let cut = rest.lastIndexOf(" ", width);
+        if (cut <= 0) cut = width;
+        out.push(rest.slice(0, cut));
+        rest = rest.slice(cut).trim();
+      }
+      out.push(rest);
+    }
+    return out;
+  }
+  // A plain PDF with one font (Helvetica, WinAnsi encoding) and A4 pages; characters outside Latin-1 become "?"
+  function buildPdf(lines) {
+    const pageLines = 52;
+    const pages = [];
+    for (let i = 0; i < lines.length; i += pageLines) pages.push(lines.slice(i, i + pageLines));
+    if (!pages.length) pages.push([""]);
+    const pdfText = (line) => line.replace(/[^\x20-\x7e\xa0-\xff]/g, "?").replace(/[\\()]/g, "\\$&");
+    const objects = [];
+    objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+    objects[2] = "<< /Type /Pages /Count " + pages.length + " /Kids [" + pages.map((_, i) => (4 + 2 * i) + " 0 R").join(" ") + "] >>";
+    objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+    pages.forEach((page, i) => {
+      const stream = "BT /F1 11 Tf 14 TL 50 792 Td\n" + page.map((l) => "(" + pdfText(l) + ") Tj T*").join("\n") + "\nET";
+      objects[4 + 2 * i] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents " + (5 + 2 * i) + " 0 R >>";
+      objects[5 + 2 * i] = "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream";
+    });
+    let out = "%PDF-1.4\n";
+    const offsets = [];
+    for (let i = 1; i < objects.length; i++) {
+      offsets[i] = out.length;
+      out += i + " 0 obj\n" + objects[i] + "\nendobj\n";
+    }
+    const xref = out.length;
+    out += "xref\n0 " + objects.length + "\n0000000000 65535 f \n";
+    for (let i = 1; i < objects.length; i++) out += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+    out += "trailer\n<< /Size " + objects.length + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+    // Every character is below 256 here, so each one is written as one byte
+    return new Uint8Array(Array.from(out, (ch) => ch.charCodeAt(0) & 255));
+  }
+  function exportArticle(kind) {
+    const text = /** @type {HTMLInputElement} */ (editArea).value;
+    const blog = blogOf(text);
+    const base = exportBaseName(blog);
+    if (kind === "md") {
+      saveExport(new Blob([text], { type: "text/markdown;charset=utf-8" }), base + ".md");
+    } else if (kind === "html") {
+      const body = document.createElement("div");
+      renderLainScript(body, blog ? blog.body : text);
+      const head = blog
+        ? "<header><h1>" + escapeExportHtml(blog.title) + "</h1><p>" + escapeExportHtml(blog.author + " · " + blog.date) + "</p></header>"
+        : "";
+      const page = "<!doctype html>\n<html lang=\"" + escapeExportHtml(document.documentElement.lang || "en") + "\">\n<head>\n<meta charset=\"utf-8\">\n"
+        + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>" + escapeExportHtml(blog ? blog.title : base) + "</title>\n"
+        + "<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px 16px;color:#111;background:#fff}"
+        + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650}</style>\n</head>\n<body>\n"
+        + head + body.innerHTML + "\n</body>\n</html>\n";
+      saveExport(new Blob([page], { type: "text/html;charset=utf-8" }), base + ".html");
+    } else {
+      const lines = wrapPdfLines(exportPlainLines(text, blog), 88);
+      saveExport(new Blob([buildPdf(lines)], { type: "application/pdf" }), base + ".pdf");
+    }
+    closeEditMenu();
+  }
+  document.getElementById("editExportMd").addEventListener("click", () => exportArticle("md"));
+  document.getElementById("editExportHtml").addEventListener("click", () => exportArticle("html"));
+  document.getElementById("editExportPdf").addEventListener("click", () => exportArticle("pdf"));
   // A tap anywhere else closes the menu
   document.addEventListener("click", (ev) => {
     if (!editMenu.hidden && !editGear.parentElement?.contains(/** @type {Node} */ (ev.target))) closeEditMenu();
