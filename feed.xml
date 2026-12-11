@@ -1,4 +1,39 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Fri, 11 Dec 2026 10:43:16 GMT</lastBuildDate><item><title>Wired: ✨ Import Markdown files into the edit box</title><link>https://github.com/77kv54nnyd-boop/wired/commit/65467639a87ca68a85c59848cb7e35e5079a1717</link><guid isPermaLink="false">65467639a87ca68a85c59848cb7e35e5079a1717</guid><pubDate>Fri, 11 Dec 2026 10:43:16 GMT</pubDate><description>The Import entry in the File sub menu is enabled. It opens a file picker
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Fri, 11 Dec 2026 10:46:08 GMT</lastBuildDate><item><title>Wired: ✨ Import LainText files as well as Markdown</title><link>https://github.com/77kv54nnyd-boop/wired/commit/78eb57b9244cefba2a778be2b9fc3c7d8dcc8828</link><guid isPermaLink="false">78eb57b9244cefba2a778be2b9fc3c7d8dcc8828</guid><pubDate>Fri, 11 Dec 2026 10:46:08 GMT</pubDate><description>Import now accepts LainText files: .ltext, .lmail, .lweb, .lblog and the
+older .lt used by earlier backups, in addition to .md. The picker is
+created with accept=&quot;.md,.ltext,.lmail,.lweb,.lblog,.lt,text/markdown,
+text/plain&quot;, and the handler checks the name against
+/\.(md|ltext|lmail|lweb|lblog|lt)$/i. The ending does not matter for
+the saved post, because the app chooses the ending from the content
+when it saves (textEndingOf), so an imported .lblog file becomes a blog
+article again only if its header is valid.
+
+Time capsules: a capsule that was sealed on another device cannot be
+opened here, because its AES-GCM key exists only in the browser that made
+it. Before this change such a file would have been loaded as ciphertext,
+and a Save would then have stored the unreadable text as the post. The
+handler now calls openText first. If the result is still sealed (the
+SEAL_MARK prefix after the [capsule] header), it shows the new notice
+&quot;This time capsule was sealed on another device and cannot be opened
+here.&quot; and loads nothing. A capsule sealed on this device is opened and
+its plain text is loaded.
+
+The size limit (1 MiB), the NUL-byte check and the replace confirmation
+are unchanged. The replace confirmation compares the imported text with
+the plain text.
+
+Translations: importOnlyMarkdown now lists all six endings, and
+importSealed is added, in all six languages. Docs: the Import bullet in
+all six languages lists the same endings.
+
+Tests (Chromium, 390 px): .ltext and .lt files load their text, a .lblog
+file with a valid header loads, and a sealed capsule file shows the
+notice and leaves the editor empty. No page errors. The type check
+reports 0 errors. The version is bumped to 0.1.375, and
+tools/syncRoot.js --check passes.
+
+Note: iOS decides which files the picker shows from the file&apos;s type
+identifier. Extensions such as .ltext may be unknown to iOS, so the
+picker might not list those files. This was not tested on iPhone.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/1a115237321fa7b4f87c3ac0e0fa8d8f5fce3cc0</link><guid isPermaLink="false">1a115237321fa7b4f87c3ac0e0fa8d8f5fce3cc0</guid><pubDate>Fri, 11 Dec 2026 10:43:26 GMT</pubDate><description></description></item><item><title>Wired: ✨ Import Markdown files into the edit box</title><link>https://github.com/77kv54nnyd-boop/wired/commit/65467639a87ca68a85c59848cb7e35e5079a1717</link><guid isPermaLink="false">65467639a87ca68a85c59848cb7e35e5079a1717</guid><pubDate>Fri, 11 Dec 2026 10:43:16 GMT</pubDate><description>The Import entry in the File sub menu is enabled. It opens a file picker
 created in the tap handler with accept=&quot;.md,text/markdown&quot;, so the
 picker offers Markdown files only. A picker can be bypassed, so the
 handler checks the file again before it reads it:
@@ -233,4 +268,4 @@ only through the app.
 
 The version is bumped to 0.1.365. The root copies were regenerated
 with tools/syncRoot.js, and tools/syncRoot.js --check passes. All six
-FAQ pages load with status 200 and no page errors in Chromium.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f9db33cecd93392076e84a071b6608f1224fcf0a</link><guid isPermaLink="false">f9db33cecd93392076e84a071b6608f1224fcf0a</guid><pubDate>Fri, 11 Dec 2026 10:11:12 GMT</pubDate><description></description></item><item><title>Wired: 📚 FAQ: LainEdit title and gear button</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0524ca23effc6d37c362d6f0cf1ede8af51041ae</link><guid isPermaLink="false">0524ca23effc6d37c362d6f0cf1ede8af51041ae</guid><pubDate>Fri, 11 Dec 2026 10:10:59 GMT</pubDate><description>FAQ 12 explains the LainEdit title and the gear button in all six languages.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a00a176b58506a1d020d3a7a2d0d4375d34d4801</link><guid isPermaLink="false">a00a176b58506a1d020d3a7a2d0d4375d34d4801</guid><pubDate>Fri, 11 Dec 2026 10:07:50 GMT</pubDate><description></description></item></channel></rss>
+FAQ pages load with status 200 and no page errors in Chromium.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/f9db33cecd93392076e84a071b6608f1224fcf0a</link><guid isPermaLink="false">f9db33cecd93392076e84a071b6608f1224fcf0a</guid><pubDate>Fri, 11 Dec 2026 10:11:12 GMT</pubDate><description></description></item></channel></rss>
