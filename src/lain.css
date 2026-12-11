@@ -201,7 +201,7 @@ html.doc-page, html.doc-page body { height: auto; }
   .editPanel[hidden] { display: none; }
   .editBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   /* The edit box looks like a post card: a header and a footer, each with a line that runs the full width of the box */
-  .editBox { margin-bottom: 0; padding: 0; display: flex; flex-direction: column; min-height: 0; }
+  .editBox { margin-bottom: 0; padding: 0; display: flex; flex-direction: column; flex: none; }
   .editBoxHeader { font-size: 13px; color: var(--muted); padding: 12px 14px 10px; border-bottom: 1px solid var(--line); }
   .editPreviewBox { margin-bottom: 0; padding: 0; flex: none; }
   .editPreviewBody { padding: 12px 14px 14px; font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; min-height: 44px; }
