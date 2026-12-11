@@ -1,4 +1,31 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Fri, 11 Dec 2026 14:24:09 GMT</lastBuildDate><item><title>Wired: ✨ Eye button switches text box and live preview</title><link>https://github.com/77kv54nnyd-boop/wired/commit/47d1de649f17362a9df735409934850e5a050ad3</link><guid isPermaLink="false">47d1de649f17362a9df735409934850e5a050ad3</guid><pubDate>Fri, 11 Dec 2026 14:24:09 GMT</pubDate><description>A new eye button sits on the edit bar, left of the gear. It replaces the
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Fri, 11 Dec 2026 14:39:28 GMT</lastBuildDate><item><title>Wired: ✨ Footer with header kind, size and caret</title><link>https://github.com/77kv54nnyd-boop/wired/commit/7f46586131e9a081eef2a1ac736561e07d9e318f</link><guid isPermaLink="false">7f46586131e9a081eef2a1ac736561e07d9e318f</guid><pubDate>Fri, 11 Dec 2026 14:39:28 GMT</pubDate><description>The edit footer (#editFooter) now shows one line:
+&quot;&lt;kind&gt; · &lt;bytes&gt; bytes, &lt;words&gt; words, &lt;lines&gt; lines, Ln &lt;ln&gt;, Col &lt;col&gt;&quot;.
+
+Kind: Email when mailOf(text) matches, Blog when blogOf(text) matches,
+otherwise Text. Checked in that order, the same order textEndingOf uses to
+choose .lmail, .lblog and .ltext when a post is saved, so the footer names
+the header the save will use.
+
+Counts: bytes is the UTF-8 length (TextEncoder), so umlauts and emoji count
+their real size. Words are the whitespace-separated tokens of the trimmed
+text (0 for an empty box). Lines are the number of &quot;\n&quot; separated lines, at
+least 1. Ln and Col come from selectionStart: Ln is the line of the caret
+(1-based), Col is the 1-based column, computed as caret minus the index of
+the last &quot;\n&quot; before it.
+
+updateEditFooter runs on input, keyup, click and select of the text box,
+and when the editor opens. The text is set with textContent. All labels
+come from new keys in the six languages: footerKindText, footerKindBlog,
+footerKindEmail, footerStats (with {bytes}, {words}, {lines}, {ln}, {col}).
+
+Docs: the edit section in all six languages has a bullet about the footer.
+
+Tests (Chromium, 390 px): &quot;Hello wörld\nsecond line here&quot; gives 29 bytes,
+5 words, 2 lines, Ln 2, Col 17 (the byte count includes the 2-byte ö). A
+blog article gives Blog with Ln 6, Col 5 at the end. A caret after &quot;d&quot; on
+the second line gives Ln 2, Col 2. No page errors. The type check reports 0
+errors. The version is bumped to 0.1.377, and tools/syncRoot.js --check
+passes.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0089a561f0368c3449e87a2c523e2fd063c978f6</link><guid isPermaLink="false">0089a561f0368c3449e87a2c523e2fd063c978f6</guid><pubDate>Fri, 11 Dec 2026 14:24:20 GMT</pubDate><description></description></item><item><title>Wired: ✨ Eye button switches text box and live preview</title><link>https://github.com/77kv54nnyd-boop/wired/commit/47d1de649f17362a9df735409934850e5a050ad3</link><guid isPermaLink="false">47d1de649f17362a9df735409934850e5a050ad3</guid><pubDate>Fri, 11 Dec 2026 14:24:09 GMT</pubDate><description>A new eye button sits on the edit bar, left of the gear. It replaces the
 separate live preview box below the editor, so the same place serves
 both views and the app design uses less space.
 
@@ -250,36 +277,4 @@ The version is bumped to 0.1.367. The root copies were regenerated and
 tools/syncRoot.js --check passes. In Chromium at 390 px width, the menu
 and the sub menu compute display: none on open, the gear sets the menu
 to flex, and the File, outside-tap and Save flow still passes with no
-page errors.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/4ca0fc8cf448fa2a0a234f14a0bc94063b73ec01</link><guid isPermaLink="false">4ca0fc8cf448fa2a0a234f14a0bc94063b73ec01</guid><pubDate>Fri, 11 Dec 2026 10:24:17 GMT</pubDate><description></description></item><item><title>Wired: ✨ Gear menu with File and Save on edit</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d8c85a7c682e350e63b0ff9a24d2f5f79a55341c</link><guid isPermaLink="false">d8c85a7c682e350e63b0ff9a24d2f5f79a55341c</guid><pubDate>Fri, 11 Dec 2026 10:24:05 GMT</pubDate><description>The gear button on the edit page now opens a menu. Its first entry,
-File, opens a sub menu with Import, Export, Print, Save and Publish.
-Save is the only item with a function; it runs the same handler that
-the removed bottom Save button used (updateEditSave decides whether it
-is enabled). Import, Export, Print and Publish are disabled until they
-are built.
-
-Markup (src/wired.html): the bottom button row (.editBottom with
-#editSave) is removed. The gear is wrapped in .editMenuWrap with an
-absolutely positioned .editMenu (hidden by default) containing
-#editFileToggle and #editFileMenu. #editSave now sits inside the sub
-menu, so the existing id keeps the enable state and the click handler
-working.
-
-Styles (src/lain.css): .editBottom and .editSave rules are removed.
-.editMenu uses the card background, the line colour and a soft shadow.
-Disabled items use the muted colour.
-
-Script (src/wired.js): the gear toggles the menu, File toggles its sub
-menu and sets aria-expanded. A click anywhere else closes the menu via
-a document listener that checks whether the target is inside the gear&apos;s
-wrapper. closeEditor() also closes the menu, so it is closed on the
-next open.
-
-Translations (src/lai18n.js): fileMenu, importItem, exportItem,
-printItem and publishItem are added to all six languages.
-
-Tests: at 390 px width the bottom button is gone, the gear opens the
-menu, File opens the sub menu, the five items appear with Import,
-Export, Print and Publish disabled, a tap outside closes the menu, and
-Save closes the editor. No page errors. The type check reports 0
-errors, and tools/syncRoot.js --check passes after the version bump to
-0.1.366.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a826a4e2c1db9963089662d6bfe7df023577c0fa</link><guid isPermaLink="false">a826a4e2c1db9963089662d6bfe7df023577c0fa</guid><pubDate>Fri, 11 Dec 2026 10:14:40 GMT</pubDate><description></description></item></channel></rss>
+page errors.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/4ca0fc8cf448fa2a0a234f14a0bc94063b73ec01</link><guid isPermaLink="false">4ca0fc8cf448fa2a0a234f14a0bc94063b73ec01</guid><pubDate>Fri, 11 Dec 2026 10:24:17 GMT</pubDate><description></description></item></channel></rss>
