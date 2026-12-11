@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.375";
+  const APP_VERSION = "0.1.376";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2172,6 +2172,7 @@
   // The date and time of the post shown in the header of the edit box, set when the post is opened
   let editStamp = "";
   function openEditor(text) {
+    if (typeof setEditPreview === "function") setEditPreview(false);
     document.getElementById("editTime").textContent = editStamp;
     /** @type {HTMLInputElement} */ (editArea).value = text;
     editPreviews.append(previewVideoBox, preview, previewPdfBox, previewAudioBox);
@@ -2381,6 +2382,24 @@
     });
     picker.click();
   });
+  // View switch: the eye button shows the text box (stroked eye) or the live preview (filled eye) in the same place.
+  // The preview is the same DOM that renderLainScript builds, so it is not HTML from the text. Opening the editor starts in text mode.
+  const EYE_OUTLINE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_FILLED = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="var(--card)"/></svg>';
+  const editViewBtn = document.getElementById("editView");
+  const editTextBox = document.getElementById("editBox");
+  const editPreviewBox = /** @type {HTMLElement} */ (document.querySelector(".editPreviewBox"));
+  let editPreviewOn = false;
+  function setEditPreview(on) {
+    editPreviewOn = on;
+    editTextBox.hidden = on;
+    editPreviewBox.hidden = !on;
+    editViewBtn.innerHTML = on ? EYE_FILLED : EYE_OUTLINE;
+    editViewBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    if (on) renderEditPreview();
+  }
+  editViewBtn.addEventListener("click", () => setEditPreview(!editPreviewOn));
+  setEditPreview(false);
   // Print: the article is built as a print view (title, author and date, then the rendered text), the
   // print style hides the rest of the app, and window.print() opens the iOS print sheet. The view is removed after printing.
   // window.print() is called from the tap, so Safari allows it.

@@ -475,3 +475,7 @@ a.scriptGroup { text-decoration: none; display: block; }
   .printArticle .printMeta { margin: 0 0 14pt; color: #444; }
   .printArticle a { color: #000; }
 }
+
+/* View switch: the text box and the live preview share one place; only one of them is shown */
+.editBox[hidden], .editPreviewBox[hidden] { display: none; }
+.editBar #editView svg { display: block; margin: 0 auto; }

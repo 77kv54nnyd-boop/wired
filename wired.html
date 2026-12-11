@@ -27,8 +27,8 @@
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Wired", "description": "Wired is a small micro-posting app that runs in your browser. It runs in your browser with no account and no server, and saves posts only on your device.", "url": "https://77kv54nnyd-boop.github.io/wired/wired.html", "applicationCategory": "CommunicationApplication", "operatingSystem": "Any web browser", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "license": "https://github.com/77kv54nnyd-boop/wired"}</script>
 <title>Wired: micro-posting app</title>
-<link rel="stylesheet" href="lain.css?v=0.1.375">
-<script src="lainTheme.js?v=0.1.375"></script>
+<link rel="stylesheet" href="lain.css?v=0.1.376">
+<script src="lainTheme.js?v=0.1.376"></script>
 </head>
 <body>
 <h1 class="srOnly">Wired</h1>
@@ -53,6 +53,7 @@
   <div class="editBar">
     <button class="plus-btn" id="editClose" data-i18n-attr="aria-label:cancelEditing" aria-label="Cancel editing"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
     <span class="editTitle">LainEdit</span>
+    <button class="plus-btn" id="editView" type="button" data-i18n-attr="aria-label:livePreview" aria-label="Live preview" aria-pressed="false"></button>
     <div class="editMenuWrap">
       <button class="plus-btn" id="editGear" data-i18n-attr="aria-label:articleSettings" aria-label="Article settings" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <div class="editMenu" id="editMenu" hidden>
@@ -78,7 +79,7 @@
     <textarea id="editArea" data-i18n-attr="aria-label:postText" aria-label="Post text"></textarea>
     <div class="editBoxFooter" id="editFooter"></div>
   </div>
-  <div class="composer editPreviewBox">
+  <div class="composer editPreviewBox" hidden>
     <div class="editBoxHeader" data-i18n="livePreview">Live preview</div>
     <div class="editPreviewBody" id="editPreview"></div>
   </div>
@@ -333,9 +334,9 @@
     <button class="dialogBtn lockBtn" id="recoveryCancel" data-i18n="cancel">Cancel</button>
   </div>
 </div>
-<script src="lai18n.js?v=0.1.375"></script>
-<script src="lain.js?v=0.1.375"></script>
-<script src="lainRegex.js?v=0.1.375"></script> <script src="lainIcons.js?v=0.1.375"></script> <script src="wired.js?v=0.1.375" defer></script>
+<script src="lai18n.js?v=0.1.376"></script>
+<script src="lain.js?v=0.1.376"></script>
+<script src="lainRegex.js?v=0.1.376"></script> <script src="lainIcons.js?v=0.1.376"></script> <script src="wired.js?v=0.1.376" defer></script>
 <script src="lainSw.js"></script>
 </body>
 </html>
