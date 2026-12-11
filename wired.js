@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.373";
+  const APP_VERSION = "0.1.374";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2354,6 +2354,30 @@
     }
     closeEditMenu();
   }
+  // Import: a Markdown file (.md) is read into the edit box. The picker only offers .md files, and the file name and
+  // the size (1 MB) are checked again here, because a picker can be bypassed. A file with NUL bytes is not text and is refused.
+  // If the editor already has text, the user confirms before it is replaced. The file is read with File.text().
+  document.getElementById("editImport").addEventListener("click", () => {
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = ".md,text/markdown";
+    picker.addEventListener("change", async () => {
+      const file = picker.files && picker.files[0];
+      if (!file) return;
+      if (!/\.md$/i.test(file.name)) { await showNotice("error", t("importOnlyMarkdown")); return; }
+      if (file.size > 1024 * 1024) { await showNotice("error", t("importTooBig")); return; }
+      const text = await file.text();
+      if (text.includes("\u0000")) { await showNotice("error", t("importNotText")); return; }
+      const current = /** @type {HTMLInputElement} */ (editArea).value;
+      if (current.trim() && current !== text && !(await showNotice("confirm", t("importReplaceText")))) return;
+      /** @type {HTMLInputElement} */ (editArea).value = text;
+      updateEditSave();
+      fitEditArea();
+      renderEditPreview();
+      closeEditMenu();
+    });
+    picker.click();
+  });
   // Print: the article is built as a print view (title, author and date, then the rendered text), the
   // print style hides the rest of the app, and window.print() opens the iOS print sheet. The view is removed after printing.
   // window.print() is called from the tap, so Safari allows it.
