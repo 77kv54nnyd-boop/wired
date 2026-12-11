@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.371";
+  const APP_VERSION = "0.1.372";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2211,9 +2211,14 @@
     editPreview.replaceChildren(...(blog ? [blogHeadFor(blog)] : []), body);
   }
   editSave.addEventListener("click", () => {
+    // Save keeps the edit page open: the saved post is opened again, so the editor shows its saved state (time, pictures,
+    // files) and a second Save updates the same post. saveText clears the composer and editIndex, so the index is kept first.
+    const savedIndex = editIndex;
     /** @type {HTMLInputElement} */ (messageBox).value = /** @type {HTMLInputElement} */ (editArea).value;
     if (!saveText()) return;
-    closeEditor();
+    closeEditMenu();
+    if (savedIndex !== null && loadEntries()[savedIndex]) editEntry(savedIndex);
+    else closeEditor();
   });
   // The gear opens the menu; File opens its sub menu. Only Save has a function for now; the other items are disabled.
   const editGear = document.getElementById("editGear");
