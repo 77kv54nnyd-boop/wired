@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.374";
+  const APP_VERSION = "0.1.375";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2360,17 +2360,20 @@
   document.getElementById("editImport").addEventListener("click", () => {
     const picker = document.createElement("input");
     picker.type = "file";
-    picker.accept = ".md,text/markdown";
+    picker.accept = ".md,.ltext,.lmail,.lweb,.lblog,.lt,text/markdown,text/plain";
     picker.addEventListener("change", async () => {
       const file = picker.files && picker.files[0];
       if (!file) return;
-      if (!/\.md$/i.test(file.name)) { await showNotice("error", t("importOnlyMarkdown")); return; }
+      if (!/\.(md|ltext|lmail|lweb|lblog|lt)$/i.test(file.name)) { await showNotice("error", t("importOnlyMarkdown")); return; }
       if (file.size > 1024 * 1024) { await showNotice("error", t("importTooBig")); return; }
       const text = await file.text();
       if (text.includes("\u0000")) { await showNotice("error", t("importNotText")); return; }
+      // A time capsule sealed on another device cannot be opened here; its ciphertext would be saved as the post
+      const plain = await openText(text);
+      if (isSealed(plain)) { await showNotice("error", t("importSealed")); return; }
       const current = /** @type {HTMLInputElement} */ (editArea).value;
-      if (current.trim() && current !== text && !(await showNotice("confirm", t("importReplaceText")))) return;
-      /** @type {HTMLInputElement} */ (editArea).value = text;
+      if (current.trim() && current !== plain && !(await showNotice("confirm", t("importReplaceText")))) return;
+      /** @type {HTMLInputElement} */ (editArea).value = plain;
       updateEditSave();
       fitEditArea();
       renderEditPreview();
