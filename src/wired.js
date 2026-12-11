@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.358";
+  const APP_VERSION = "0.1.359";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2232,6 +2232,7 @@
     updateEditSave();
     editPanel.hidden = false;
     fitEditArea();
+    renderEditPreview();
   }
   // The text area grows with its text, so the whole edit page scrolls instead of the text box
   function fitEditArea() {
@@ -2250,7 +2251,17 @@
     const off = !/** @type {HTMLInputElement} */ (editArea).value.trim() && !currentPhoto && !currentVideo && !currentPdf && !currentAudio;
     /** @type {HTMLInputElement} */ (editSave).disabled = off;
   }
-  editArea.addEventListener("input", () => { updateEditSave(); fitEditArea(); });
+  editArea.addEventListener("input", () => { updateEditSave(); fitEditArea(); renderEditPreview(); });
+  // The live preview under Save: the text of the edit box shown the way the post will look (LainScript and blog header)
+  const editPreview = document.getElementById("editPreview");
+  function renderEditPreview() {
+    const text = /** @type {HTMLInputElement} */ (editArea).value;
+    const blog = blogOf(text);
+    const body = document.createElement("div");
+    body.className = "text";
+    renderLainScript(body, blog ? blog.body : text);
+    editPreview.replaceChildren(...(blog ? [blogHeadFor(blog)] : []), body);
+  }
   editSave.addEventListener("click", () => {
     /** @type {HTMLInputElement} */ (messageBox).value = /** @type {HTMLInputElement} */ (editArea).value;
     if (!saveText()) return;
