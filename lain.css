@@ -213,6 +213,7 @@ html.doc-page, html.doc-page body { height: auto; }
   .editMenuItem:not(:disabled):hover { background: var(--line); }
   .editMenuItem:disabled { color: var(--muted); cursor: default; }
   .editSubMenu { display: flex; flex-direction: column; padding-left: 14px; }
+  .editMenu[hidden], .editSubMenu[hidden] { display: none; }
   .editBar .editTitle { flex: 1; min-width: 0; text-align: left; }
   .editBar .plus-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
   .editTitle { font-size: 17px; font-weight: 600; }
