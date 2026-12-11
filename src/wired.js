@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.356";
+  const APP_VERSION = "0.1.357";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2222,7 +2222,10 @@
   setInterval(() => { if (nextCapsuleAt && Date.now() >= nextCapsuleAt) renderList(); }, 15000);
 
   // The full-screen editor: the text of a post, and its photo, video, PDF and music file, can be changed and saved here
+  // The date and time of the post shown in the header of the edit box, set when the post is opened
+  let editStamp = "";
   function openEditor(text) {
+    document.getElementById("editTime").textContent = editStamp;
     /** @type {HTMLInputElement} */ (editArea).value = text;
     editPreviews.append(previewVideoBox, preview, previewPdfBox, previewAudioBox);
     errorMsg.textContent = "";
@@ -2263,6 +2266,7 @@
     const entry = loadEntries()[index];
     if (!entry) return;
     editIndex = index;
+    editStamp = timeOnScreen(entry.time) + (entry.edited ? " \u00B7 " + t("editedMark") : "");
     // Older entries kept their emoji in a separate list, so join them back into the text
     const editText = [entry.text || "", ...(entry.emojis || [])].filter(Boolean).join(" ");
     currentPhoto = entry.photo || null;
