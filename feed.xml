@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Fri, 11 Dec 2026 14:44:03 GMT</lastBuildDate><item><title>Wired: 🎨 Footer matches header size and colour</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0bea7f81c3a91975759c5b39252e325fc9faa782</link><guid isPermaLink="false">0bea7f81c3a91975759c5b39252e325fc9faa782</guid><pubDate>Fri, 11 Dec 2026 14:44:03 GMT</pubDate><description>The edit box footer now uses the same 13px size and muted colour as the header. Version 0.1.378.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/cd7ce87d8811a9440a9c32ffc03f44f260190475</link><guid isPermaLink="false">cd7ce87d8811a9440a9c32ffc03f44f260190475</guid><pubDate>Fri, 11 Dec 2026 14:39:40 GMT</pubDate><description></description></item><item><title>Wired: ✨ Footer with header kind, size and caret</title><link>https://github.com/77kv54nnyd-boop/wired/commit/7f46586131e9a081eef2a1ac736561e07d9e318f</link><guid isPermaLink="false">7f46586131e9a081eef2a1ac736561e07d9e318f</guid><pubDate>Fri, 11 Dec 2026 14:39:28 GMT</pubDate><description>The edit footer (#editFooter) now shows one line:
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Sat, 12 Dec 2026 09:29:04 GMT</lastBuildDate><item><title>Wired: 🛠 Keep edit text box above the keyboard</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d13b70a775db69067606be25d2bb1401fea3bb00</link><guid isPermaLink="false">d13b70a775db69067606be25d2bb1401fea3bb00</guid><pubDate>Sat, 12 Dec 2026 09:29:04 GMT</pubDate><description>The edit page is sized to the visible area, so the text box stays above the iPhone keyboard. Version 0.1.379.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/ec92a0f6b1c947f0c8dedeaa2c4a4c69f045282c</link><guid isPermaLink="false">ec92a0f6b1c947f0c8dedeaa2c4a4c69f045282c</guid><pubDate>Fri, 11 Dec 2026 14:44:15 GMT</pubDate><description></description></item><item><title>Wired: 🎨 Footer matches header size and colour</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0bea7f81c3a91975759c5b39252e325fc9faa782</link><guid isPermaLink="false">0bea7f81c3a91975759c5b39252e325fc9faa782</guid><pubDate>Fri, 11 Dec 2026 14:44:03 GMT</pubDate><description>The edit box footer now uses the same 13px size and muted colour as the header. Version 0.1.378.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/cd7ce87d8811a9440a9c32ffc03f44f260190475</link><guid isPermaLink="false">cd7ce87d8811a9440a9c32ffc03f44f260190475</guid><pubDate>Fri, 11 Dec 2026 14:39:40 GMT</pubDate><description></description></item><item><title>Wired: ✨ Footer with header kind, size and caret</title><link>https://github.com/77kv54nnyd-boop/wired/commit/7f46586131e9a081eef2a1ac736561e07d9e318f</link><guid isPermaLink="false">7f46586131e9a081eef2a1ac736561e07d9e318f</guid><pubDate>Fri, 11 Dec 2026 14:39:28 GMT</pubDate><description>The edit footer (#editFooter) now shows one line:
 &quot;&lt;kind&gt; · &lt;bytes&gt; bytes, &lt;words&gt; words, &lt;lines&gt; lines, Ln &lt;ln&gt;, Col &lt;col&gt;&quot;.
 
 Kind: Email when mailOf(text) matches, Blog when blogOf(text) matches,
@@ -244,27 +244,4 @@ The docs&apos; blog section already covers file: (added in 0.1.368). The
 files are src/faq*.html and src/doc*.html, copied to the root by
 tools/syncRoot.js. The version is bumped to 0.1.369, and
 tools/syncRoot.js --check passes. All six FAQ pages and all six docs
-pages return HTTP 200 in Chromium, with no page errors.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/da7db0d80b76f972c043f3f71376b4755463f705</link><guid isPermaLink="false">da7db0d80b76f972c043f3f71376b4755463f705</guid><pubDate>Fri, 11 Dec 2026 10:32:19 GMT</pubDate><description></description></item><item><title>Wired: ✨ Optional file: name in the blog header</title><link>https://github.com/77kv54nnyd-boop/wired/commit/7aaefe29990117593bc38895e2f93fb3ccc31cf9</link><guid isPermaLink="false">7aaefe29990117593bc38895e2f93fb3ccc31cf9</guid><pubDate>Fri, 11 Dec 2026 10:32:00 GMT</pubDate><description>The LainScript blog header accepts a new optional line, file:. Its value
-is stored in the parsed blog object (blogOf in tools/lainRegex.js) as
-blog.file, for a later export as Markdown, HTML or PDF.
-
-Parsing rules: the value must start with a letter, digit or underscore,
-then use letters, digits, dots, dashes and underscores, up to 80
-characters in total. A trailing .md, .html or .pdf is removed, because
-the exporter adds its own ending. Any other value, including a path with
-slashes such as ../x, is ignored and gives an empty string, so an unsafe
-name never reaches an export.
-
-Save is unchanged: the header is part of the post text, and the article
-is saved in Wired as before. The Export item in the gear menu is still
-disabled, so no file is written yet.
-
-Docs: the blog section in all six languages has a paragraph about file:
-after the example block.
-
-Tests: run in Node against tools/lainRegex.js. file: my-fancy-vibe-
-coding-article.md gives my-fancy-vibe-coding-article; notes.html gives
-notes; draft_2 is kept; ../etc/passwd gives an empty string; a post
-without the line gives an empty string. The editor, pen and draft tests
-still pass. The version is bumped to 0.1.368, and tools/syncRoot.js
---check passes. The type check reports 0 errors.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/02163e63c3c881b4a807d4c79b006ae9fff435c6</link><guid isPermaLink="false">02163e63c3c881b4a807d4c79b006ae9fff435c6</guid><pubDate>Fri, 11 Dec 2026 10:28:09 GMT</pubDate><description></description></item></channel></rss>
+pages return HTTP 200 in Chromium, with no page errors.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/da7db0d80b76f972c043f3f71376b4755463f705</link><guid isPermaLink="false">da7db0d80b76f972c043f3f71376b4755463f705</guid><pubDate>Fri, 11 Dec 2026 10:32:19 GMT</pubDate><description></description></item></channel></rss>
