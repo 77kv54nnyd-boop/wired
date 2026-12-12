@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.383";
+  const APP_VERSION = "0.1.385";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -724,8 +724,9 @@
       const buf = await file.arrayBuffer();
       const tags = readId3(buf);
       const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
-      const dataUrl = bytesToDataUrl(new Uint8Array(buf), AUDIO_MIME[ext] || file.type || "audio/mpeg");
-      const cover = tags.cover ? await scaleTo(bytesToDataUrl(tags.cover.bytes, tags.cover.mime), 480).catch(() => null) : null;
+      // The later bytesToDataUrl below is asynchronous, so it is awaited here; without it the value is a Promise, which LainDB cannot save
+      const dataUrl = await bytesToDataUrl(new Uint8Array(buf), AUDIO_MIME[ext] || file.type || "audio/mpeg");
+      const cover = tags.cover ? await scaleTo(await bytesToDataUrl(tags.cover.bytes, tags.cover.mime), 480).catch(() => null) : null;
       const duration = await audioLength(file);
       currentAudio = dataUrl;
       currentAudioMeta = {
@@ -2353,17 +2354,16 @@
     // Every character is below 256 here, so each one is written as one byte
     return new Uint8Array(Array.from(out, (ch) => ch.charCodeAt(0) & 255));
   }
-  // The picture of the edited post as a data: string, so it can be written into an HTML file.
-  // A picture stored as a Blob is read with FileReader; an inline data: picture is used as it is. Anything else is left out.
-  async function photoDataUrl(src) {
-    const safe = safeMedia(src, "image");
-    if (!safe) return "";
-    const info = mediaInfo.get(safe);
-    if (!info) return safe.startsWith("data:image/") ? safe : "";
-    if (!info.blob) return "";
+  // A picture, video, sound file or PDF of the edited post as a data: string, so it can be written into an HTML file.
+  // A Blob is read with FileReader, and an inline data: value is used as it is. The type must match, otherwise the item is left out.
+  async function mediaDataUrl(src, mimePrefix) {
+    if (typeof src !== "string" || !src) return "";
+    const info = mediaInfo.get(src);
+    if (!info) return src.startsWith("data:" + mimePrefix) ? src : "";
+    if (!info.blob || !String(info.mime).startsWith(mimePrefix)) return "";
     return new Promise((resolve) => {
       const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result).startsWith("data:image/") ? String(reader.result) : "");
+      reader.onload = () => resolve(String(reader.result).startsWith("data:" + mimePrefix) ? String(reader.result) : "");
       reader.onerror = () => resolve("");
       reader.readAsDataURL(info.blob);
     });
@@ -2387,8 +2387,16 @@
       // A stylesheet cannot contain its own closing tag, so any such text is changed before it is written into the page
       css = css.replace(/<\/style/gi, "<\\/style");
       // The picture of the post, if any, sits above the text, as in the editor
-      const picture = await photoDataUrl(currentPhoto);
-      const figure = picture ? "<figure><img src=\"" + escapeExportHtml(picture) + "\" alt=\"\"></figure>\n" : "";
+      // Pictures, videos, sound and PDF files of the post sit above the text, as in the editor
+      const picture = await mediaDataUrl(currentPhoto, "image/");
+      const video = await mediaDataUrl(currentVideo, "video/");
+      const sound = await mediaDataUrl(currentAudio, "audio/");
+      const pdf = await mediaDataUrl(currentPdf, "application/pdf");
+      const figure = (picture ? "<figure><img src=\"" + escapeExportHtml(picture) + "\" alt=\"\"></figure>\n" : "")
+        + (video ? "<figure><video controls playsinline src=\"" + escapeExportHtml(video) + "\"></video></figure>\n" : "")
+        + (sound ? "<p><audio controls src=\"" + escapeExportHtml(sound) + "\"></audio></p>\n" : "")
+        + (pdf ? "<p><a href=\"" + escapeExportHtml(pdf) + "\" download=\"" + escapeExportHtml(currentPdfName || "document.pdf") + "\">"
+          + escapeExportHtml(currentPdfName || "PDF") + "</a></p>\n" : "");
       const author = blog && blog.author ? blog.author.replace(/^@/, "") : "";
       const footer = "<footer>Exported by <a href=\"https://77kv54nnyd-boop.github.io/wired/wired.html\">Wired</a> \u00A9 "
         + new Date().getFullYear() + (author ? " by @" + escapeExportHtml(author) : "") + "</footer>";
