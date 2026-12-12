@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.379";
+  const APP_VERSION = "0.1.381";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2353,7 +2353,7 @@
     // Every character is below 256 here, so each one is written as one byte
     return new Uint8Array(Array.from(out, (ch) => ch.charCodeAt(0) & 255));
   }
-  function exportArticle(kind) {
+  async function exportArticle(kind) {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     const blog = blogOf(text);
     const base = exportBaseName(blog);
@@ -2365,11 +2365,21 @@
       const head = blog
         ? "<header><h1>" + escapeExportHtml(blog.title) + "</h1><p>" + escapeExportHtml(blog.author + " · " + blog.date) + "</p></header>"
         : "";
+      // The file uses the Wired stylesheet, read at export time, so it looks like the app in light and dark mode.
+      // If the stylesheet cannot be read, the page still shows the text with a plain fallback style.
+      let css = "";
+      try { css = await (await fetch("lain.css", { cache: "no-cache" })).text(); } catch { css = ""; }
+      // A stylesheet cannot contain its own closing tag, so any such text is changed before it is written into the page
+      css = css.replace(/<\/style/gi, "<\\/style");
+      const author = blog && blog.author ? blog.author.replace(/^@/, "") : "";
+      const footer = "<footer>Exported by <a href=\"https://77kv54nnyd-boop.github.io/wired/wired.html\">Wired</a> \u00A9 "
+        + new Date().getFullYear() + (author ? " by @" + escapeExportHtml(author) : "") + "</footer>";
       const page = "<!doctype html>\n<html lang=\"" + escapeExportHtml(document.documentElement.lang || "en") + "\">\n<head>\n<meta charset=\"utf-8\">\n"
         + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>" + escapeExportHtml(blog ? blog.title : base) + "</title>\n"
         + "<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px 16px;color:#111;background:#fff}"
-        + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650}</style>\n</head>\n<body>\n"
-        + head + body.innerHTML + "\n</body>\n</html>\n";
+        + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650}</style>\n"
+        + "<style>" + css + "</style>\n</head>\n<body>\n"
+        + head + body.innerHTML + "\n" + footer + "\n</body>\n</html>\n";
       saveExport(new Blob([page], { type: "text/html;charset=utf-8" }), base + ".html");
     } else {
       const lines = wrapPdfLines(exportPlainLines(text, blog), 88);
