@@ -1,6 +1,7 @@
 // Wired updates page: reads feed.xml from this site and shows each update as a card.
 // The feed's own "Updated the RSS feed" commits are left out, so only the changes to Wired are shown.
-// Built with textContent only, so no text from the feed is run as markup.
+// Built from DOM nodes only. A description may hold HTML links (written by the feed builder): it is parsed with DOMParser, which
+// runs no scripts, and only <a> links with an https address and <br> line breaks are kept. Everything else is written as plain text.
 (function () {
   var list = document.getElementById("feedList");
   var status = document.getElementById("feedStatus");
@@ -21,6 +22,26 @@
     if (isNaN(d.getTime())) return "";
     // Date and time in the reader's own time zone
     return d.toLocaleString(undefined, { year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
+
+  // Copies the description into the card as nodes: links with an https address become real links, everything else is text
+  function appendDescription(parent, html) {
+    var parsed = new DOMParser().parseFromString(html, "text/html");
+    Array.prototype.forEach.call(parsed.body.childNodes, function (node) {
+      var href = node.nodeName === "A" ? node.getAttribute("href") || "" : "";
+      if (node.nodeName === "BR") {
+        parent.appendChild(document.createElement("br"));
+      } else if (href && /^https:\/\//.test(href)) {
+        var a = document.createElement("a");
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.textContent = node.textContent;
+        parent.appendChild(a);
+      } else {
+        parent.appendChild(document.createTextNode(node.textContent));
+      }
+    });
   }
 
   fetch("feed.xml", { cache: "no-cache" })
@@ -60,7 +81,7 @@
         if (body) {
           var p = document.createElement("p");
           p.className = "feedBody";
-          p.textContent = body;
+          appendDescription(p, body);
           card.appendChild(p);
         }
         list.appendChild(card);
