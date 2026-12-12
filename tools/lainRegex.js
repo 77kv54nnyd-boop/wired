@@ -67,7 +67,9 @@ function blogOf(text) {
   // a .md, .html or .pdf ending is removed, because the export adds its own ending
   const fileName = (fields.file || "").replace(/\.(md|html|pdf)$/i, "");
   const file = /^[\p{L}\p{N}_][\p{L}\p{N}_.-]{0,79}$/u.test(fileName) ? fileName : "";
-  return { author: author, title: title, date: date, body: body, emoji: emoji, hashtags: hashtags, file: file };
+  // alt: an optional description of the picture for screen readers (plain text, at most 200 characters)
+  const alt = (fields.alt || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
+  return { author: author, title: title, date: date, body: body, emoji: emoji, hashtags: hashtags, file: file, alt: alt };
 }
 
 // The @names or #words in a text (lower case, without the sign); an @ in an address does not count

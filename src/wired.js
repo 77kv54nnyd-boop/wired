@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.392";
+  const APP_VERSION = "0.1.393";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2463,7 +2463,7 @@
       const video = await mediaDataUrl(currentVideo, "video/");
       const sound = await mediaDataUrl(currentAudio, "audio/");
       const pdf = await mediaDataUrl(currentPdf, "application/pdf");
-      const figure = (picture ? "<figure><img src=\"" + escapeExportHtml(picture) + "\" alt=\"\"></figure>\n" : "")
+      const figure = (picture ? "<figure><img src=\"" + escapeExportHtml(picture) + "\" alt=\"" + escapeExportHtml(blog && blog.alt ? blog.alt : "") + "\"></figure>\n" : "")
         + (video ? "<figure><video controls playsinline src=\"" + escapeExportHtml(video) + "\"></video></figure>\n" : "")
         + (sound ? "<p><audio controls src=\"" + escapeExportHtml(sound) + "\"></audio></p>\n" : "")
         + (pdf ? "<p><a href=\"" + escapeExportHtml(pdf) + "\" download=\"" + escapeExportHtml(currentPdfName || "document.pdf") + "\">"
