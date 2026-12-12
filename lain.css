@@ -197,7 +197,7 @@ html.doc-page, html.doc-page body { height: auto; }
   .brandLogo { height: 0.72em; width: auto; flex: none; color: var(--logo, #000000); }
   .topVersion { font-size: 12px; color: var(--muted); }
   /* Full-screen editor of a post */
-  .editPanel { position: fixed; inset: 0; z-index: 60; background: var(--bg); color: var(--text); display: flex; flex-direction: column; gap: 12px; padding: 16px; box-sizing: border-box; font-family: -apple-system, sans-serif; /* The whole edit page scrolls, so the text is never inside a second scrolling box (iPhone Safari often ignores that inner scroll). */ overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .editPanel { position: fixed; left: 0; right: 0; top: var(--app-top, 0px); height: var(--app-h, 100%); z-index: 60; background: var(--bg); color: var(--text); display: flex; flex-direction: column; gap: 12px; padding: 16px; box-sizing: border-box; font-family: -apple-system, sans-serif; /* The whole edit page scrolls, so the text is never inside a second scrolling box (iPhone Safari often ignores that inner scroll). */ overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   .editPanel[hidden] { display: none; }
   .editBar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   /* The edit box looks like a post card: a header and a footer, each with a line that runs the full width of the box */

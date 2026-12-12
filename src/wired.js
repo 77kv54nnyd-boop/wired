@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.378";
+  const APP_VERSION = "0.1.379";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -35,7 +35,7 @@
   window.addEventListener("resize", fitToViewport);
   // When the keyboard opens for a field in a dialog, the field is moved into the middle of the visible area
   document.addEventListener("focusin", (event) => {
-    if (/** @type {Element} */ (event.target).closest && /** @type {Element} */ (event.target).closest(".dialogBox")) setTimeout(() => /** @type {Element} */ (event.target).scrollIntoView({ block: "center" }), 350);
+    if (/** @type {Element} */ (event.target).closest && /** @type {Element} */ (event.target).closest(".dialogBox, .editBox")) setTimeout(() => /** @type {Element} */ (event.target).scrollIntoView({ block: "center" }), 350);
   });
   // Pictures (photos, PDF previews) finish loading after the list has been scrolled. If the list was at the newest post, it stays there.
   let stickToBottom = true;
