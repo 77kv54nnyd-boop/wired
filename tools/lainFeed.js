@@ -17,11 +17,24 @@ const MAX_ITEMS = 20;
 const out = process.argv[2] || "feed.xml";
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+// The commit description is plain text with [label](https://...) links. RSS readers show links only in HTML,
+// so the text is turned into HTML first (links and line breaks), and that HTML is then escaped inside the feed item.
+const describeHtml = (text) => {
+  const linkPattern = /\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g;
+  let html = "";
+  let last = 0;
+  let match;
+  while ((match = linkPattern.exec(text))) {
+    html += esc(text.slice(last, match.index)) + '<a href="' + esc(match[2]) + '">' + esc(match[1]) + "</a>";
+    last = match.index + match[0].length;
+  }
+  return (html + esc(text.slice(last))).replace(/\n/g, "<br>");
+};
 const log = execFileSync("git", ["log", "-n", String(MAX_ITEMS), "--format=%H%x1f%ct%x1f%s%x1f%b%x1e"], { encoding: "utf8" });
 const items = log.split("\x1e").map((r) => r.replace(/^\n+/, "")).filter((r) => r.trim().length > 0).map((r) => {
   const [hash, time, subject, body] = r.split("\x1f");
   const description = (body || "").split("\n").filter((l) => !/^\s*(\p{Extended_Pictographic}\uFE0F?\s*)?(Co-Authored-By|Claude-Session):/u.test(l)).join("\n").trim();
-  return "<item><title>" + esc(subject) + "</title><link>" + REPO + "/commit/" + hash + "</link><guid isPermaLink=\"false\">" + hash + "</guid><pubDate>" + new Date(Number(time) * 1000).toUTCString() + "</pubDate><description>" + esc(description) + "</description></item>";
+  return "<item><title>" + esc(subject) + "</title><link>" + REPO + "/commit/" + hash + "</link><guid isPermaLink=\"false\">" + hash + "</guid><pubDate>" + new Date(Number(time) * 1000).toUTCString() + "</pubDate><description>" + esc(describeHtml(description)) + "</description></item>";
 });
 const first = log.split("\x1e").find((r) => r.trim().length > 0);
 const built = first ? new Date(Number(first.split("\x1f")[1]) * 1000).toUTCString() : new Date(0).toUTCString(); // an empty history still writes a valid feed
