@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.393";
+  const APP_VERSION = "0.1.395";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2438,6 +2438,57 @@
       reader.readAsDataURL(info.blob);
     });
   }
+  // Exports larger than this (in bytes of media) are saved as a ZIP: index.html plus the media as separate files
+  const BUNDLE_LIMIT = 4 * 1024 * 1024;
+  const MEDIA_EXTENSIONS = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "video/mp4": "mp4",
+    "video/quicktime": "mov", "video/webm": "webm", "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/aac": "aac", "audio/wav": "wav",
+    "audio/ogg": "ogg", "application/pdf": "pdf" };
+  function dataUrlBytes(url) {
+    const raw = atob(url.slice(url.indexOf(",") + 1));
+    const bytes = new Uint8Array(raw.length);
+    for (let index = 0; index < raw.length; index++) bytes[index] = raw.charCodeAt(index);
+    return bytes;
+  }
+  // A ZIP file without compression ("stored" entries), with CRC-32 checksums, as the ZIP format describes it
+  function buildZip(entries) {
+    const crcTable = [];
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      crcTable[n] = c >>> 0;
+    }
+    const crc32 = (bytes) => { let c = 0xffffffff; for (const b of bytes) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    const encoder = new TextEncoder();
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    for (const entry of entries) {
+      const name = encoder.encode(entry.name);
+      const crc = crc32(entry.bytes);
+      const local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true);
+      local.setUint16(8, 0, true); local.setUint16(10, 0, true); local.setUint16(12, 0x21, true);
+      local.setUint32(14, crc, true); local.setUint32(18, entry.bytes.length, true); local.setUint32(22, entry.bytes.length, true);
+      local.setUint16(26, name.length, true); local.setUint16(28, 0, true);
+      parts.push(new Uint8Array(local.buffer), name, entry.bytes);
+      const head = new DataView(new ArrayBuffer(46));
+      head.setUint32(0, 0x02014b50, true); head.setUint16(4, 20, true); head.setUint16(6, 20, true); head.setUint16(8, 0x0800, true);
+      head.setUint16(10, 0, true); head.setUint16(12, 0, true); head.setUint16(14, 0x21, true);
+      head.setUint32(16, crc, true); head.setUint32(20, entry.bytes.length, true); head.setUint32(24, entry.bytes.length, true);
+      head.setUint16(28, name.length, true); head.setUint32(42, offset, true);
+      central.push(new Uint8Array(head.buffer), name);
+      offset += 30 + name.length + entry.bytes.length;
+    }
+    const centralSize = central.reduce((sum, part) => sum + part.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+    end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
+    const all = [...parts, ...central, new Uint8Array(end.buffer)];
+    const out = new Uint8Array(all.reduce((sum, part) => sum + part.length, 0));
+    let at = 0;
+    for (const part of all) { out.set(part, at); at += part.length; }
+    return out;
+  }
   async function exportArticle(kind) {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     const blog = blogOf(text);
@@ -2463,10 +2514,25 @@
       const video = await mediaDataUrl(currentVideo, "video/");
       const sound = await mediaDataUrl(currentAudio, "audio/");
       const pdf = await mediaDataUrl(currentPdf, "application/pdf");
-      const figure = (picture ? "<figure><img src=\"" + escapeExportHtml(picture) + "\" alt=\"" + escapeExportHtml(blog && blog.alt ? blog.alt : "") + "\"></figure>\n" : "")
-        + (video ? "<figure><video controls playsinline src=\"" + escapeExportHtml(video) + "\"></video></figure>\n" : "")
-        + (sound ? "<p><audio controls src=\"" + escapeExportHtml(sound) + "\"></audio></p>\n" : "")
-        + (pdf ? "<p><a href=\"" + escapeExportHtml(pdf) + "\" download=\"" + escapeExportHtml(currentPdfName || "document.pdf") + "\">"
+      // Large exports keep the media as separate files in a ZIP, so the HTML text stays small
+      const mediaSize = [picture, video, sound, pdf].reduce((sum, url) => sum + url.length * 0.75, 0);
+      const bundle = mediaSize > BUNDLE_LIMIT;
+      const files = [];
+      const srcFor = (kind, url) => {
+        if (!url || !bundle) return url;
+        const mime = /^data:([^;,]+)/.exec(url)?.[1] || "";
+        const name = "media/" + kind + "." + (MEDIA_EXTENSIONS[mime] || "bin");
+        files.push({ name: name, bytes: dataUrlBytes(url) });
+        return name;
+      };
+      const pictureSrc = srcFor("picture", picture);
+      const videoSrc = srcFor("video", video);
+      const soundSrc = srcFor("sound", sound);
+      const pdfSrc = srcFor("document", pdf);
+      const figure = (picture ? "<figure><img src=\"" + escapeExportHtml(pictureSrc) + "\" alt=\"" + escapeExportHtml(blog && blog.alt ? blog.alt : "") + "\"></figure>\n" : "")
+        + (video ? "<figure><video controls playsinline src=\"" + escapeExportHtml(videoSrc) + "\"></video></figure>\n" : "")
+        + (sound ? "<p><audio controls src=\"" + escapeExportHtml(soundSrc) + "\"></audio></p>\n" : "")
+        + (pdf ? "<p><a href=\"" + escapeExportHtml(pdfSrc) + "\" download=\"" + escapeExportHtml(currentPdfName || "document.pdf") + "\">"
           + escapeExportHtml(currentPdfName || "PDF") + "</a></p>\n" : "");
       const author = blog && blog.author ? blog.author.replace(/^@/, "") : "";
       const footer = "<footer>Exported by <a href=\"https://77kv54nnyd-boop.github.io/wired/wired.html\">Wired</a> \u00A9 "
@@ -2477,7 +2543,12 @@
         + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650}figure{margin:0 0 20px}figure img{max-width:100%;height:auto;border-radius:14px}</style>\n"
         + "<style>" + css + "</style>\n</head>\n<body>\n"
         + head + figure + body.innerHTML + "\n" + footer + "\n</body>\n</html>\n";
-      saveExport(new Blob([page], { type: "text/html;charset=utf-8" }), base + ".html");
+      if (bundle) {
+        const zip = buildZip([{ name: "index.html", bytes: new TextEncoder().encode(page) }, ...files]);
+        saveExport(new Blob([zip], { type: "application/zip" }), base + ".zip");
+      } else {
+        saveExport(new Blob([page], { type: "text/html;charset=utf-8" }), base + ".html");
+      }
     } else {
       const lines = wrapPdfLines(exportPlainLines(text, blog), 88);
       lines.push("", exportCredit(blog));
