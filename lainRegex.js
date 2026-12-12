@@ -41,7 +41,8 @@ function textEndingOf(text) {
   return mailOf(text) ? ".lmail" : webOnlyOf(text) ? ".lweb" : blogOf(text) ? ".lblog" : ".ltext";
 }
 
-// A blog article: a Jekyll front matter between two lines of dashes (author, title, date), then the text
+// A blog article: a block of plain "key: value" lines between two lines of dashes (author, title, date), then the text.
+// It is not YAML: there are no lists, quotes or nesting, so no YAML parsing problems can occur.
 function blogOf(text) {
   const lines = (text || "").replace(/\r/g, "").split("\n");
   const dash = /^\s*[-\u2014]{2,}\s*$/;
