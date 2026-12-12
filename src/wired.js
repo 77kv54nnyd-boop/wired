@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.381";
+  const APP_VERSION = "0.1.383";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2353,6 +2353,21 @@
     // Every character is below 256 here, so each one is written as one byte
     return new Uint8Array(Array.from(out, (ch) => ch.charCodeAt(0) & 255));
   }
+  // The picture of the edited post as a data: string, so it can be written into an HTML file.
+  // A picture stored as a Blob is read with FileReader; an inline data: picture is used as it is. Anything else is left out.
+  async function photoDataUrl(src) {
+    const safe = safeMedia(src, "image");
+    if (!safe) return "";
+    const info = mediaInfo.get(safe);
+    if (!info) return safe.startsWith("data:image/") ? safe : "";
+    if (!info.blob) return "";
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).startsWith("data:image/") ? String(reader.result) : "");
+      reader.onerror = () => resolve("");
+      reader.readAsDataURL(info.blob);
+    });
+  }
   async function exportArticle(kind) {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     const blog = blogOf(text);
@@ -2371,15 +2386,18 @@
       try { css = await (await fetch("lain.css", { cache: "no-cache" })).text(); } catch { css = ""; }
       // A stylesheet cannot contain its own closing tag, so any such text is changed before it is written into the page
       css = css.replace(/<\/style/gi, "<\\/style");
+      // The picture of the post, if any, sits above the text, as in the editor
+      const picture = await photoDataUrl(currentPhoto);
+      const figure = picture ? "<figure><img src=\"" + escapeExportHtml(picture) + "\" alt=\"\"></figure>\n" : "";
       const author = blog && blog.author ? blog.author.replace(/^@/, "") : "";
       const footer = "<footer>Exported by <a href=\"https://77kv54nnyd-boop.github.io/wired/wired.html\">Wired</a> \u00A9 "
         + new Date().getFullYear() + (author ? " by @" + escapeExportHtml(author) : "") + "</footer>";
       const page = "<!doctype html>\n<html lang=\"" + escapeExportHtml(document.documentElement.lang || "en") + "\">\n<head>\n<meta charset=\"utf-8\">\n"
         + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>" + escapeExportHtml(blog ? blog.title : base) + "</title>\n"
         + "<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px 16px;color:#111;background:#fff}"
-        + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650}</style>\n"
+        + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650}figure{margin:0 0 20px}figure img{max-width:100%;height:auto;border-radius:14px}</style>\n"
         + "<style>" + css + "</style>\n</head>\n<body>\n"
-        + head + body.innerHTML + "\n" + footer + "\n</body>\n</html>\n";
+        + head + figure + body.innerHTML + "\n" + footer + "\n</body>\n</html>\n";
       saveExport(new Blob([page], { type: "text/html;charset=utf-8" }), base + ".html");
     } else {
       const lines = wrapPdfLines(exportPlainLines(text, blog), 88);
