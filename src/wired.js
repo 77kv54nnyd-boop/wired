@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.389";
+  const APP_VERSION = "0.1.392";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2293,16 +2293,28 @@
     setTimeout(() => URL.revokeObjectURL(url), 300000);
   }
   // The article as plain text, for the PDF: the blog title and the author and date, then the body
+  // A line with exactly this text starts a new page in the PDF export. The HTML export leaves the line out.
+  const PAGE_BREAK = "---page---";
+  const PDF_PAGE_BREAK = "\f";
+  // The text as lines for the PDF. A line with ---page--- becomes a page break between two parts of the text.
   function exportPlainLines(text, blog) {
-    const body = document.createElement("div");
-    renderLainScript(body, blog ? blog.body : text);
     const lines = [];
     if (blog) lines.push(blog.title, blog.author + " · " + blog.date, "");
-    // One block (paragraph, list, code box) per group of lines, with a blank line between blocks
-    const blocks = body.children.length ? [...body.children] : [body];
-    blocks.forEach((block, i) => {
-      if (i > 0) lines.push("");
-      lines.push(...block.textContent.split("\n"));
+    const parts = [[]];
+    for (const row of (blog ? blog.body : text).split("\n")) {
+      if (row.trim() === PAGE_BREAK) parts.push([]);
+      else parts[parts.length - 1].push(row);
+    }
+    parts.forEach((rows, n) => {
+      if (n > 0) lines.push(PDF_PAGE_BREAK);
+      const body = document.createElement("div");
+      renderLainScript(body, rows.join("\n"));
+      // One block (paragraph, list, code box) per group of lines, with a blank line between blocks
+      const blocks = body.children.length ? [...body.children] : [body];
+      blocks.forEach((block, i) => {
+        if (i > 0) lines.push("");
+        lines.push(...block.textContent.split("\n"));
+      });
     });
     return lines;
   }
@@ -2313,6 +2325,7 @@
   function wrapPdfLines(lines, width) {
     const out = [];
     for (const line of lines) {
+      if (line === PDF_PAGE_BREAK) { out.push(line); continue; } // a page break is kept as it is
       let rest = line.replace(/\s+/g, " ").trim();
       if (!rest) { out.push(""); continue; }
       while (rest.length > width) {
@@ -2332,10 +2345,15 @@
     const drawW = picture ? Math.round(picture.width * scale) : 0;
     const drawH = picture ? Math.round(picture.height * scale) : 0;
     const firstPageLines = picture ? Math.max(1, 52 - Math.ceil((drawH + 24) / 14)) : 52;
-    const pages = [];
-    let start = 0;
-    pages.push(lines.slice(0, firstPageLines));
-    for (start = firstPageLines; start < lines.length; start += 52) pages.push(lines.slice(start, start + 52));
+    // Page 1 has less room when a picture is drawn; a page-break marker starts the next page
+    const pages = [[]];
+    let capacity = firstPageLines;
+    const newPage = () => { pages.push([]); capacity = 52; };
+    for (const line of lines) {
+      if (line === PDF_PAGE_BREAK) { if (pages[pages.length - 1].length) newPage(); continue; }
+      if (pages[pages.length - 1].length >= capacity) newPage();
+      pages[pages.length - 1].push(line);
+    }
     const pdfText = (line) => line.replace(/[^\x20-\x7e\xa0-\xff]/g, "?").replace(/[\\()]/g, "\\$&");
     const imageNumber = 4 + 2 * pages.length;
     const objects = [];
@@ -2428,7 +2446,8 @@
       saveExport(new Blob([text], { type: "text/markdown;charset=utf-8" }), base + ".md");
     } else if (kind === "html") {
       const body = document.createElement("div");
-      renderLainScript(body, blog ? blog.body : text);
+      // The page-break line is not shown in the HTML file
+      renderLainScript(body, (blog ? blog.body : text).split("\n").filter((row) => row.trim() !== PAGE_BREAK).join("\n"));
       const head = blog
         ? "<header><h1>" + escapeExportHtml(blog.title) + "</h1><p>" + escapeExportHtml(blog.author + " · " + blog.date) + "</p></header>"
         : "";
