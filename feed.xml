@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Sat, 12 Dec 2026 09:33:02 GMT</lastBuildDate><item><title>Wired: ✨ HTML export with Wired design and footer</title><link>https://github.com/77kv54nnyd-boop/wired/commit/93b882e0ca81bfeee1f42eb93bbf85792e57e67e</link><guid isPermaLink="false">93b882e0ca81bfeee1f42eb93bbf85792e57e67e</guid><pubDate>Sat, 12 Dec 2026 09:33:02 GMT</pubDate><description>HTML export now reads lain.css at export time and embeds it, so the file matches the app in light and dark mode. Every HTML file ends with a footer: &quot;Exported by Wired © &lt;year&gt;&quot;, with the Wired link, and &quot; by @author&quot; for a blog article. Docs and FAQ describe this in all six languages. Version 0.1.381.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/21403caa344ad6a61ce38efe37a1449542263b69</link><guid isPermaLink="false">21403caa344ad6a61ce38efe37a1449542263b69</guid><pubDate>Sat, 12 Dec 2026 09:29:14 GMT</pubDate><description></description></item><item><title>Wired: 🛠 Keep edit text box above the keyboard</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d13b70a775db69067606be25d2bb1401fea3bb00</link><guid isPermaLink="false">d13b70a775db69067606be25d2bb1401fea3bb00</guid><pubDate>Sat, 12 Dec 2026 09:29:04 GMT</pubDate><description>The edit page is sized to the visible area, so the text box stays above the iPhone keyboard. Version 0.1.379.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/ec92a0f6b1c947f0c8dedeaa2c4a4c69f045282c</link><guid isPermaLink="false">ec92a0f6b1c947f0c8dedeaa2c4a4c69f045282c</guid><pubDate>Fri, 11 Dec 2026 14:44:15 GMT</pubDate><description></description></item><item><title>Wired: 🎨 Footer matches header size and colour</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0bea7f81c3a91975759c5b39252e325fc9faa782</link><guid isPermaLink="false">0bea7f81c3a91975759c5b39252e325fc9faa782</guid><pubDate>Fri, 11 Dec 2026 14:44:03 GMT</pubDate><description>The edit box footer now uses the same 13px size and muted colour as the header. Version 0.1.378.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/cd7ce87d8811a9440a9c32ffc03f44f260190475</link><guid isPermaLink="false">cd7ce87d8811a9440a9c32ffc03f44f260190475</guid><pubDate>Fri, 11 Dec 2026 14:39:40 GMT</pubDate><description></description></item><item><title>Wired: ✨ Footer with header kind, size and caret</title><link>https://github.com/77kv54nnyd-boop/wired/commit/7f46586131e9a081eef2a1ac736561e07d9e318f</link><guid isPermaLink="false">7f46586131e9a081eef2a1ac736561e07d9e318f</guid><pubDate>Fri, 11 Dec 2026 14:39:28 GMT</pubDate><description>The edit footer (#editFooter) now shows one line:
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Wired</title><link>https://github.com/77kv54nnyd-boop/wired</link><description>Changes to the Wired project</description><lastBuildDate>Sat, 12 Dec 2026 09:39:22 GMT</lastBuildDate><item><title>Wired: ✨ Picture in HTML export above the text</title><link>https://github.com/77kv54nnyd-boop/wired/commit/4e9d7c115b6d2b48902b259f30f9ee1c0e8cd92f</link><guid isPermaLink="false">4e9d7c115b6d2b48902b259f30f9ee1c0e8cd92f</guid><pubDate>Sat, 12 Dec 2026 09:39:22 GMT</pubDate><description>HTML export embeds the post&apos;s picture as a data: image above the text. A Blob is read with FileReader, an inline data: picture is used as it is, and anything else is left out. The figure is styled in the export. Docs and FAQ say so in all six languages. Version 0.1.383.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/caba8b68fd3699687c8716d23586104c2ff96399</link><guid isPermaLink="false">caba8b68fd3699687c8716d23586104c2ff96399</guid><pubDate>Sat, 12 Dec 2026 09:33:18 GMT</pubDate><description></description></item><item><title>Wired: ✨ HTML export with Wired design and footer</title><link>https://github.com/77kv54nnyd-boop/wired/commit/93b882e0ca81bfeee1f42eb93bbf85792e57e67e</link><guid isPermaLink="false">93b882e0ca81bfeee1f42eb93bbf85792e57e67e</guid><pubDate>Sat, 12 Dec 2026 09:33:02 GMT</pubDate><description>HTML export now reads lain.css at export time and embeds it, so the file matches the app in light and dark mode. Every HTML file ends with a footer: &quot;Exported by Wired © &lt;year&gt;&quot;, with the Wired link, and &quot; by @author&quot; for a blog article. Docs and FAQ describe this in all six languages. Version 0.1.381.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/21403caa344ad6a61ce38efe37a1449542263b69</link><guid isPermaLink="false">21403caa344ad6a61ce38efe37a1449542263b69</guid><pubDate>Sat, 12 Dec 2026 09:29:14 GMT</pubDate><description></description></item><item><title>Wired: 🛠 Keep edit text box above the keyboard</title><link>https://github.com/77kv54nnyd-boop/wired/commit/d13b70a775db69067606be25d2bb1401fea3bb00</link><guid isPermaLink="false">d13b70a775db69067606be25d2bb1401fea3bb00</guid><pubDate>Sat, 12 Dec 2026 09:29:04 GMT</pubDate><description>The edit page is sized to the visible area, so the text box stays above the iPhone keyboard. Version 0.1.379.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/ec92a0f6b1c947f0c8dedeaa2c4a4c69f045282c</link><guid isPermaLink="false">ec92a0f6b1c947f0c8dedeaa2c4a4c69f045282c</guid><pubDate>Fri, 11 Dec 2026 14:44:15 GMT</pubDate><description></description></item><item><title>Wired: 🎨 Footer matches header size and colour</title><link>https://github.com/77kv54nnyd-boop/wired/commit/0bea7f81c3a91975759c5b39252e325fc9faa782</link><guid isPermaLink="false">0bea7f81c3a91975759c5b39252e325fc9faa782</guid><pubDate>Fri, 11 Dec 2026 14:44:03 GMT</pubDate><description>The edit box footer now uses the same 13px size and muted colour as the header. Version 0.1.378.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/cd7ce87d8811a9440a9c32ffc03f44f260190475</link><guid isPermaLink="false">cd7ce87d8811a9440a9c32ffc03f44f260190475</guid><pubDate>Fri, 11 Dec 2026 14:39:40 GMT</pubDate><description></description></item><item><title>Wired: ✨ Footer with header kind, size and caret</title><link>https://github.com/77kv54nnyd-boop/wired/commit/7f46586131e9a081eef2a1ac736561e07d9e318f</link><guid isPermaLink="false">7f46586131e9a081eef2a1ac736561e07d9e318f</guid><pubDate>Fri, 11 Dec 2026 14:39:28 GMT</pubDate><description>The edit footer (#editFooter) now shows one line:
 &quot;&lt;kind&gt; · &lt;bytes&gt; bytes, &lt;words&gt; words, &lt;lines&gt; lines, Ln &lt;ln&gt;, Col &lt;col&gt;&quot;.
 
 Kind: Email when mailOf(text) matches, Blog when blogOf(text) matches,
@@ -174,51 +174,4 @@ saved through the gear menu. The editor stays open with the saved text.
 A second save updates the same post, so the list has one post, which
 shows the second text after a reload. The pen test and the export test
 still pass, with no page errors. The type check reports 0 errors. The
-version is bumped to 0.1.372, and tools/syncRoot.js --check passes.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/9226fcd4ee41100d69f00f97f86088d0f16b32a3</link><guid isPermaLink="false">9226fcd4ee41100d69f00f97f86088d0f16b32a3</guid><pubDate>Fri, 11 Dec 2026 10:37:40 GMT</pubDate><description></description></item><item><title>Wired: ✨ Export article as Markdown, HTML or PDF</title><link>https://github.com/77kv54nnyd-boop/wired/commit/a2b48739a6a239e4d2cfc1e9cdbc2d5a27b494e3</link><guid isPermaLink="false">a2b48739a6a239e4d2cfc1e9cdbc2d5a27b494e3</guid><pubDate>Fri, 11 Dec 2026 10:37:22 GMT</pubDate><description>The Export entry in the File sub menu of the edit gear now opens a
-second sub menu with Markdown, HTML and PDF. Each one saves the text in
-the edit box as a file, named from the file: line of the blog header
-(blog.file), or from a slug of the blog title, or wired-article when
-the text is not a blog article. The name is validated by blogOf, so
-only letters, digits, dots, dashes and underscores reach the download.
-
-Markdown (.md): the text in the edit box, byte for byte, including the
-blog header block. Its MIME type is text/markdown with UTF-8.
-
-HTML (.html): a complete page with a doctype, UTF-8 meta, a viewport
-meta and the document language. The body is produced by renderLainScript
-into a detached div and serialised with innerHTML, so it is the same
-DOM the app shows. For a blog article, the title, author and date are
-written as a header and escaped with escapeExportHtml (&amp; &lt; &gt; &quot;). The
-page has a small inline style and no script.
-
-PDF (.pdf): built by buildPdf without a library. One Helvetica font with
-WinAnsiEncoding, A4 pages (MediaBox 595 by 842), 52 lines per page at 11
-pt and 14 pt leading. Text lines come from exportPlainLines, which takes
-the textContent of each rendered block and inserts a blank line between
-blocks, then wrapPdfLines wraps them at 88 characters. Characters
-outside 0x20 to 0x7E and 0xA0 to 0xFF become &quot;?&quot;. Parentheses and
-backslashes are escaped. The xref table is written from the byte
-offsets of the objects.
-
-Downloads use an object URL and a link with the download attribute, the
-same way the other saves of the app do. The menu closes after each
-export.
-
-Security note: the HTML export never places unescaped text from the
-article into markup, because the body comes from renderLainScript (DOM
-text nodes), and the header values are escaped. The file name cannot
-contain a slash, so it cannot point outside the download folder.
-
-Docs and FAQ: the Edit and delete posts bullet and FAQ 29 in all six
-languages now describe the working Export and its path (gear, File,
-Export, then Markdown, HTML or PDF). Import, Print and Publish are still
-disabled.
-
-Tests: a Chromium test opens the editor with a blog article that has
-file: my-fancy-vibe-coding-article.md, then saves each format. It gets
-my-fancy-vibe-coding-article.md (content identical to the edit box),
-my-fancy-vibe-coding-article.html (contains the bold markup and the
-title) and my-fancy-vibe-coding-article.pdf (starts with %PDF-1.4, ends
-with %%EOF, and reads back with pypdf as the title, author line, text
-and second paragraph). No page errors. The type check reports 0 errors.
-The version is bumped to 0.1.371, and tools/syncRoot.js --check passes.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/4bb1cede051d9a29af2b73748d22fc0c96bfeea5</link><guid isPermaLink="false">4bb1cede051d9a29af2b73748d22fc0c96bfeea5</guid><pubDate>Fri, 11 Dec 2026 10:33:58 GMT</pubDate><description></description></item></channel></rss>
+version is bumped to 0.1.372, and tools/syncRoot.js --check passes.</description></item><item><title>Wired: 📲 Updated the RSS feed</title><link>https://github.com/77kv54nnyd-boop/wired/commit/9226fcd4ee41100d69f00f97f86088d0f16b32a3</link><guid isPermaLink="false">9226fcd4ee41100d69f00f97f86088d0f16b32a3</guid><pubDate>Fri, 11 Dec 2026 10:37:40 GMT</pubDate><description></description></item></channel></rss>
