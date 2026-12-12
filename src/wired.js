@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.385";
+  const APP_VERSION = "0.1.387";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2326,33 +2326,85 @@
     return out;
   }
   // A plain PDF with one font (Helvetica, WinAnsi encoding) and A4 pages; characters outside Latin-1 become "?"
-  function buildPdf(lines) {
-    const pageLines = 52;
+  // Builds the PDF. An optional picture (JPEG bytes, pixel size) is drawn at the top of the first page, and the text starts below it.
+  function buildPdf(lines, picture) {
+    const scale = picture ? Math.min(495 / picture.width, 300 / picture.height) : 0;
+    const drawW = picture ? Math.round(picture.width * scale) : 0;
+    const drawH = picture ? Math.round(picture.height * scale) : 0;
+    const firstPageLines = picture ? Math.max(1, 52 - Math.ceil((drawH + 24) / 14)) : 52;
     const pages = [];
-    for (let i = 0; i < lines.length; i += pageLines) pages.push(lines.slice(i, i + pageLines));
-    if (!pages.length) pages.push([""]);
+    let start = 0;
+    pages.push(lines.slice(0, firstPageLines));
+    for (start = firstPageLines; start < lines.length; start += 52) pages.push(lines.slice(start, start + 52));
     const pdfText = (line) => line.replace(/[^\x20-\x7e\xa0-\xff]/g, "?").replace(/[\\()]/g, "\\$&");
+    const imageNumber = 4 + 2 * pages.length;
     const objects = [];
     objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
     objects[2] = "<< /Type /Pages /Count " + pages.length + " /Kids [" + pages.map((_, i) => (4 + 2 * i) + " 0 R").join(" ") + "] >>";
     objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
     pages.forEach((page, i) => {
-      const stream = "BT /F1 11 Tf 14 TL 50 792 Td\n" + page.map((l) => "(" + pdfText(l) + ") Tj T*").join("\n") + "\nET";
-      objects[4 + 2 * i] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents " + (5 + 2 * i) + " 0 R >>";
+      const hasPicture = picture && i === 0;
+      const imageDraw = hasPicture ? "q " + drawW + " 0 0 " + drawH + " 50 " + (792 - drawH) + " cm /Im1 Do Q\n" : "";
+      const top = hasPicture ? 792 - drawH - 24 : 792;
+      const stream = imageDraw + "BT /F1 11 Tf 14 TL 50 " + top + " Td\n" + page.map((l) => "(" + pdfText(l) + ") Tj T*").join("\n") + "\nET";
+      const xobject = hasPicture ? " /XObject << /Im1 " + imageNumber + " 0 R >>" : "";
+      objects[4 + 2 * i] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >>" + xobject + " >> /Contents " + (5 + 2 * i) + " 0 R >>";
       objects[5 + 2 * i] = "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream";
     });
-    let out = "%PDF-1.4\n";
+    if (picture) {
+      objects[imageNumber] = { dict: "<< /Type /XObject /Subtype /Image /Width " + picture.width + " /Height " + picture.height
+        + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + picture.bytes.length + " >>", bytes: picture.bytes };
+    }
+    const latin1 = (text) => Uint8Array.from(text, (ch) => ch.charCodeAt(0) & 255);
+    const chunks = [];
+    let length = 0;
+    const push = (bytes) => { chunks.push(bytes); length += bytes.length; };
+    push(latin1("%PDF-1.4\n"));
     const offsets = [];
     for (let i = 1; i < objects.length; i++) {
-      offsets[i] = out.length;
-      out += i + " 0 obj\n" + objects[i] + "\nendobj\n";
+      offsets[i] = length;
+      const object = objects[i];
+      if (typeof object === "string") {
+        push(latin1(i + " 0 obj\n" + object + "\nendobj\n"));
+      } else {
+        push(latin1(i + " 0 obj\n" + object.dict + "\nstream\n"));
+        push(object.bytes);
+        push(latin1("\nendstream\nendobj\n"));
+      }
     }
-    const xref = out.length;
-    out += "xref\n0 " + objects.length + "\n0000000000 65535 f \n";
-    for (let i = 1; i < objects.length; i++) out += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
-    out += "trailer\n<< /Size " + objects.length + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
-    // Every character is below 256 here, so each one is written as one byte
-    return new Uint8Array(Array.from(out, (ch) => ch.charCodeAt(0) & 255));
+    const xref = length;
+    let table = "xref\n0 " + objects.length + "\n0000000000 65535 f \n";
+    for (let i = 1; i < objects.length; i++) table += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+    table += "trailer\n<< /Size " + objects.length + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
+    push(latin1(table));
+    const out = new Uint8Array(length);
+    let at = 0;
+    for (const chunk of chunks) { out.set(chunk, at); at += chunk.length; }
+    return out;
+  }
+  // The picture of the edited post as JPEG bytes for the PDF. It is drawn on a white canvas, so any picture type works.
+  async function pictureForPdf(src) {
+    const data = await mediaDataUrl(src, "image/");
+    if (!data) return null;
+    const img = new Image();
+    const loaded = await new Promise((resolve) => { img.onload = () => resolve(true); img.onerror = () => resolve(false); img.src = data; });
+    if (!loaded || !img.naturalWidth || !img.naturalHeight) return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+    const jpeg = canvas.toDataURL("image/jpeg", 0.9);
+    const bytes = Uint8Array.from(atob(jpeg.slice(jpeg.indexOf(",") + 1)), (ch) => ch.charCodeAt(0));
+    return { bytes: bytes, width: canvas.width, height: canvas.height };
+  }
+  // The credit line at the end of an export, the same text in every export
+  function exportCredit(blog) {
+    const author = blog && blog.author ? blog.author.replace(/^@/, "") : "";
+    return "Exported by Wired \u00A9 " + new Date().getFullYear() + (author ? " by @" + author : "");
   }
   // A picture, video, sound file or PDF of the edited post as a data: string, so it can be written into an HTML file.
   // A Blob is read with FileReader, and an inline data: value is used as it is. The type must match, otherwise the item is left out.
@@ -2409,7 +2461,9 @@
       saveExport(new Blob([page], { type: "text/html;charset=utf-8" }), base + ".html");
     } else {
       const lines = wrapPdfLines(exportPlainLines(text, blog), 88);
-      saveExport(new Blob([buildPdf(lines)], { type: "application/pdf" }), base + ".pdf");
+      lines.push("", exportCredit(blog));
+      const picture = await pictureForPdf(currentPhoto);
+      saveExport(new Blob([buildPdf(lines, picture)], { type: "application/pdf" }), base + ".pdf");
     }
     closeEditMenu();
   }
