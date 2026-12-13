@@ -465,7 +465,8 @@ a.scriptGroup { text-decoration: none; display: block; }
 /* Print: only the article built for printing is shown on paper; the app itself is hidden */
 .printArticle { display: none; }
 @media print {
-  body > *:not(.printArticle) { display: none !important; }
+  /* The monthly book (#bookView) is also a direct child of body; it has its own print rules, so it is kept here */
+  body > *:not(.printArticle):not(#bookView) { display: none !important; }
   .printArticle { display: block !important; color: #000; background: #fff; font: 12pt/1.5 -apple-system, system-ui, sans-serif; padding: 0; }
   .printArticle h1 { font-size: 20pt; margin: 0 0 4pt; }
   .printArticle .printMeta { margin: 0 0 14pt; color: #444; }
