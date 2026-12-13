@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.434";
+  const APP_VERSION = "0.1.435";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1910,9 +1910,20 @@
       const mood = byDay.get(day);
       square.className = "moodSq" + (mood ? " mood" + mood : "");
       square.title = mood ? day + ": " + t("mood" + mood) : String(day);
+      square.dataset.mood = mood || "";
+      square.dataset.day = String(day);
       grid.appendChild(square);
     }
+    // Tapping a colored square shows its day and mood (tooltips do not work on iPhone)
+    const info = document.createElement("div");
+    info.className = "moodInfo";
+    grid.addEventListener("click", (ev) => {
+      const square = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (ev.target).closest(".moodSq"));
+      if (!square || !square.dataset.mood) return;
+      info.textContent = "Day " + square.dataset.day + ": " + t("mood" + square.dataset.mood);
+    });
     box.appendChild(grid);
+    box.appendChild(info);
     return box;
   }
 
@@ -1923,6 +1934,9 @@
     for (const letter of MOOD_LETTERS) {
       const item = document.createElement("span");
       item.className = "moodItem";
+      item.dataset.mood = letter;
+      item.setAttribute("role", "button");
+      item.tabIndex = 0;
       const swatch = document.createElement("span");
       swatch.className = "moodSq mood" + letter;
       const label = document.createElement("span");
@@ -1931,6 +1945,22 @@
       item.appendChild(label);
       legend.appendChild(item);
     }
+    // Tapping a mood keeps only its squares colored in this text; tapping it again shows all moods
+    legend.addEventListener("click", (ev) => {
+      const item = /** @type {HTMLElement} */ (ev.target).closest(".moodItem");
+      if (!item || !legend.parentElement) return;
+      const letter = /** @type {HTMLElement} */ (item).dataset.mood;
+      const active = legend.dataset.active === letter ? "" : letter;
+      legend.dataset.active = active;
+      for (const entry of legend.querySelectorAll(".moodItem")) {
+        const element = /** @type {HTMLElement} */ (entry);
+        element.classList.toggle("moodOn", element.dataset.mood === active);
+      }
+      for (const square of legend.parentElement.querySelectorAll(".moodGrid .moodSq")) {
+        const element = /** @type {HTMLElement} */ (square);
+        element.classList.toggle("moodDim", active !== "" && element.dataset.mood !== active);
+      }
+    });
     return legend;
   }
   function renderLainScript(parent, source) {
