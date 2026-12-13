@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.435";
+  const APP_VERSION = "0.1.436";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2292,6 +2292,9 @@
     errorMsg.textContent = "";
     updateEditSave();
     editPanel.hidden = false;
+    // Rebuild the package buttons each time the editor opens: a start-up build can fail or
+    // finish before the stored packages are readable, and nothing else would rebuild them.
+    refreshPackageButtons();
     fitEditArea();
     renderEditPreview();
   }
@@ -2574,7 +2577,9 @@
   // LainDB and the page's own DOM. False positive if a reviewer reads it as a data race: JS is single-threaded.
   let packageRefreshQueue = Promise.resolve();
   function refreshPackageButtons() {
-    packageRefreshQueue = packageRefreshQueue.then(buildPackageButtons, buildPackageButtons);
+    packageRefreshQueue = packageRefreshQueue
+      .then(buildPackageButtons, buildPackageButtons)
+      .catch((err) => console.error("package buttons not built:", err));
     return packageRefreshQueue;
   }
   async function buildPackageButtons() {
@@ -2583,7 +2588,15 @@
     const keys = (await LainDB.keys("scripts")).filter((k) => k.startsWith(LPM_KEY));
     const fresh = [];
     for (const key of keys) {
-      const pkg = lpmOf(await LainDB.get(key, "scripts"));
+      let pkg = null;
+      try {
+        // Stored texts are sealed in LainDB after start-up (sealTextFiles), so open them before parsing.
+        // Reading the raw sealed value made lpmOf fail, so the button was silently left out.
+        pkg = lpmOf(await openStored(await LainDB.get(key, "scripts")));
+      } catch (err) {
+        console.error("package button skipped:", key, err);
+        continue;
+      }
       if (!pkg) continue;
       const btn = document.createElement("button");
       btn.type = "button";
