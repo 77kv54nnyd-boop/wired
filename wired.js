@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.408";
+  const APP_VERSION = "0.1.409";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2359,6 +2359,8 @@
     editFileToggle.setAttribute("aria-expanded", "false");
     const exportMenu = document.getElementById("editExportMenu");
     if (exportMenu) exportMenu.hidden = true;
+    const modsMenu = document.getElementById("editModsMenu");
+    if (modsMenu) modsMenu.hidden = true;
   }
   editGear.addEventListener("click", (ev) => {
     ev.stopPropagation();
@@ -2379,6 +2381,14 @@
     ev.stopPropagation();
     editExportMenu.hidden = !editExportMenu.hidden;
     editExportToggle.setAttribute("aria-expanded", editExportMenu.hidden ? "false" : "true");
+  });
+  // Mods: the entry and its Install and Uninstall items are shown, but they are not available yet (disabled)
+  const editModsToggle = document.getElementById("editModsToggle");
+  const editModsMenu = document.getElementById("editModsMenu");
+  editModsToggle.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    editModsMenu.hidden = !editModsMenu.hidden;
+    editModsToggle.setAttribute("aria-expanded", editModsMenu.hidden ? "false" : "true");
   });
   // A safe base name: letters, digits, dots, dashes and underscores; the title is used when no file: line is set
   function exportBaseName(blog) {
