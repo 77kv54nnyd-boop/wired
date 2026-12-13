@@ -33,7 +33,8 @@ const describeHtml = (text) => {
   }
   return (html + esc(flowed.slice(last))).replace(/\u0001/g, "<br><br>");
 };
-const log = execFileSync("git", ["log", "-n", String(MAX_ITEMS), "--format=%H%x1f%ct%x1f%s%x1f%b%x1e"], { encoding: "utf8" });
+// The bot's own "Updated the RSS feed" commits are left out, so the 20 items are real changes (the page hides them too)
+const log = execFileSync("git", ["log", "-n", String(MAX_ITEMS), "--invert-grep", "--grep=Updated the RSS feed", "--format=%H%x1f%ct%x1f%s%x1f%b%x1e"], { encoding: "utf8" });
 const items = log.split("\x1e").map((r) => r.replace(/^\n+/, "")).filter((r) => r.trim().length > 0).map((r) => {
   const [hash, time, subject, body] = r.split("\x1f");
   const description = (body || "").split("\n").filter((l) => !/^\s*(\p{Extended_Pictographic}\uFE0F?\s*)?(Co-Authored-By|Claude-Session):/u.test(l)).join("\n").trim();
