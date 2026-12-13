@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.433";
+  const APP_VERSION = "0.1.434";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1912,6 +1912,12 @@
       square.title = mood ? day + ": " + t("mood" + mood) : String(day);
       grid.appendChild(square);
     }
+    box.appendChild(grid);
+    return box;
+  }
+
+  // One legend for the whole text, shown once at the bottom (see renderLainScript)
+  function moodLegendBox() {
     const legend = document.createElement("div");
     legend.className = "moodLegend";
     for (const letter of MOOD_LETTERS) {
@@ -1925,9 +1931,7 @@
       item.appendChild(label);
       legend.appendChild(item);
     }
-    box.appendChild(grid);
-    box.appendChild(legend);
-    return box;
+    return legend;
   }
   function renderLainScript(parent, source) {
     const lines = source.split("\n");
@@ -1941,6 +1945,7 @@
       nextClose[position] = closeAt;
       if (lines[position].trim() === "}}") closeAt = position;
     }
+    let moodShown = false;
     for (let index = 0; index < lines.length; index++) {
       const line = lines[index];
       if (line.trim() === "{{") {
@@ -1969,6 +1974,7 @@
           next++;
         }
         parent.appendChild(moodGrid(days));
+        moodShown = true;
         index = next - 1;
         continue;
       }
@@ -1999,6 +2005,7 @@
       addInlineLainScript(row, rest);
       parent.appendChild(row);
     }
+    if (moodShown) parent.appendChild(moodLegendBox());
   }
 
   const MAIL_LIMIT = 2000; // the longest mail link that the mail app reliably opens, counted with its encoding
