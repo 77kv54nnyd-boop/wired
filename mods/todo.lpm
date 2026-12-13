@@ -4,8 +4,12 @@ Developer: @wired
 Date: 2026-12-13
 Version: 1.0
 Icon: check
-Description: A simple list of things to do.
+Description: A simple list of things to do
+Example: Stuff to buy next week | A NAVI | Soymilk | this super cool ATR Vinyl
 ----
-Things to do:
 - Buy milk
 - Call a friend
+- Write the report
+- Water the plants
+- Pay the bills
+- Book the dentist

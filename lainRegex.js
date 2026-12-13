@@ -127,5 +127,7 @@ function lpmOf(text) {
   const version = (fields.version || "").replace(/[^\w.\-]/g, "").slice(0, 12);
   const description = (fields.description || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
   const body = lines.slice(i + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
-  return { name: name, developer: developer, date: date, version: version, icon: icon, description: description, body: body };
+  // Optional Example: entries separated by " | " (at most 8, 80 characters each)
+  const example = (fields.example || "").split("|").map((e) => e.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 80)).filter(Boolean).slice(0, 8);
+  return { name: name, developer: developer, date: date, version: version, icon: icon, description: description, body: body, example: example };
 }

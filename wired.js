@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.414";
+  const APP_VERSION = "0.1.415";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2510,11 +2510,38 @@
     const about = document.createElement("p");
     about.textContent = pkg.description;
     head.append(title, meta, about);
+    if (pkg.example && pkg.example.length) {
+      // Example entries are plain text (textContent), so a package cannot inject markup here
+      const exLabel = document.createElement("div");
+      exLabel.className = "lpmMeta";
+      exLabel.textContent = t("lpmExample") + ":";
+      const exList = document.createElement("ul");
+      exList.className = "lpmExample";
+      for (const entry of pkg.example) {
+        const li = document.createElement("li");
+        li.textContent = entry;
+        exList.append(li);
+      }
+      const inc = document.createElement("button");
+      inc.type = "button";
+      inc.className = "lpmBtn";
+      inc.textContent = t("lpmInclude");
+      inc.addEventListener("click", () => includePackageHeader(pkg));
+      head.append(exLabel, exList, inc);
+    }
     const body = document.createElement("div");
     body.className = "lpmBody";
     renderLainScript(body, pkg.body);
     lpmList.append(head, body);
     lpmPanel.hidden = false;
+  }
+  // Puts the package's header and body at the top of the text box as a starting example.
+  // Uses insertHeaderAtTop, which refuses when the text already has a header, so nothing is overwritten.
+  function includePackageHeader(pkg) {
+    const first = pkg.example[0] || pkg.name;
+    const head = ["----", "Title: " + first, "Date: ", "Emoji: ", "----"].join("\n") + "\n" + pkg.body + "\n";
+    insertHeaderAtTop(head, "Title: ");
+    lpmPanel.hidden = true;
   }
   document.getElementById("editInstall").addEventListener("click", (ev) => {
     ev.stopPropagation();
