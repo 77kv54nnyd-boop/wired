@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.400";
+  const APP_VERSION = "0.1.401";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2224,6 +2224,36 @@
   editArea.addEventListener("select", updateEditFooter);
   editArea.addEventListener("input", updateEditFooter);
   editArea.addEventListener("input", () => { updateEditSave(); fitEditArea(); renderEditPreview(); });
+  // Formatting buttons under the edit box: they insert LainScript markup at the cursor or around the selected text
+  const FORMAT_MARKS = {
+    bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], spoiler: ["||", "||"], code: ["{{", "}}"],
+    link: ["[", "](https://)"], list: ["- "], quote: ["> "]
+  };
+  const fmtArea = /** @type {HTMLTextAreaElement} */ (editArea);
+  const editFormatBar = document.getElementById("editFormat");
+  // mousedown keeps the keyboard open and the text selection in place
+  editFormatBar.addEventListener("mousedown", (e) => e.preventDefault());
+  editFormatBar.addEventListener("click", (e) => {
+    const btn = /** @type {HTMLElement} */ (e.target).closest("[data-fmt]");
+    if (!btn || !fmtArea.offsetParent) return;
+    const kind = btn.getAttribute("data-fmt");
+    const marks = FORMAT_MARKS[kind];
+    const start = fmtArea.selectionStart;
+    const end = fmtArea.selectionEnd;
+    if (kind === "list" || kind === "quote") {
+      // A line prefix goes at the start of the line the cursor is on
+      const lineStart = fmtArea.value.lastIndexOf("\n", start - 1) + 1;
+      fmtArea.setRangeText(marks[0], lineStart, lineStart, "end");
+    } else {
+      const picked = fmtArea.value.slice(start, end) || t("fmtPlaceholder");
+      fmtArea.setRangeText(marks[0] + picked + marks[1], start, end, "end");
+      const from = kind === "link" ? start + marks[0].length + picked.length + 2 : start + marks[0].length;
+      const to = kind === "link" ? from + "https://".length : from + picked.length;
+      fmtArea.setSelectionRange(from, to);
+    }
+    fmtArea.dispatchEvent(new Event("input"));
+    fmtArea.focus();
+  });
   // The live preview under Save: the text of the edit box shown the way the post will look (LainScript and blog header)
   const editPreview = document.getElementById("editPreview");
   function renderEditPreview() {

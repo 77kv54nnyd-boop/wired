@@ -479,3 +479,6 @@ a.scriptGroup { text-decoration: none; display: block; }
 /* View switch: the text box and the live preview share one place; only one of them is shown */
 .editBox[hidden], .editPreviewBox[hidden] { display: none; }
 .editBar #editView svg { display: block; margin: 0 auto; }
+
+.editFormat { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.editFormat .fmtBtn { font-size: 15px; font-weight: 600; line-height: 1; }
