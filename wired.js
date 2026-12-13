@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.416";
+  const APP_VERSION = "0.1.417";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2515,15 +2515,25 @@
       const exLabel = document.createElement("div");
       exLabel.className = "lpmMeta";
       exLabel.textContent = t("lpmExample") + ":";
-      // The first entry is a LainScript header (# ...), the others are lines below it
+      // The example is one LainScript text: a # header, then * bullets. It is shown twice:
+      // rendered (what the reader sees in LainEdit's preview) and as the same source code, so people can
+      // see how the code becomes the preview. Both go through the safe renderer and textContent, never raw HTML.
+      const source = ["# " + pkg.example[0]].concat(pkg.example.slice(1).map((e) => "* " + e)).join("\n");
       const exText = document.createElement("div");
-      renderLainScript(exText, ["# " + pkg.example[0]].concat(pkg.example.slice(1)).join("\n"));
+      exText.className = "lpmExampleBox";
+      renderLainScript(exText, source);
+      const srcLabel = document.createElement("div");
+      srcLabel.className = "lpmMeta";
+      srcLabel.textContent = t("lpmSource") + ":";
+      const code = document.createElement("pre");
+      code.className = "md-code";
+      code.textContent = source;
       const inc = document.createElement("button");
       inc.type = "button";
       inc.className = "lpmBtn";
       inc.textContent = t("lpmInclude");
       inc.addEventListener("click", () => includePackageHeader(pkg));
-      head.append(exLabel, exText, inc);
+      head.append(exLabel, exText, srcLabel, code, inc);
     }
     const body = document.createElement("div");
     body.className = "lpmBody";

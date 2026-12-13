@@ -497,4 +497,5 @@ a.scriptGroup { text-decoration: none; display: block; }
 .lpmMeta { font-size: 13px; color: var(--muted); }
 .lpmBtn { align-self: flex-start; min-height: 40px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; font-size: 15px; }
 .lpmBtn:disabled { opacity: 0.5; }
+.lpmExampleBox { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--card); }
 .lpmPanel { z-index: 70; }
