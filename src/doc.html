@@ -26,7 +26,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired documentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.421">
+<link rel="stylesheet" href="lain.css?v=0.1.422">
 <script src="lainTheme.js?v=0.1.239"></script>
 </head>
 <body class="doc">
@@ -52,6 +52,7 @@
     <ul>
       <li><strong>Save</strong> (gear button at top right, then File, then Save) keeps your changes, and the editor stays open. The post then shows <em>Edited</em> and the new time, but only when the text or an attachment really changed.</li>
       <li>The gear button opens a menu. Its File entry holds Import, Export, Print, Save and Publish. Export saves the text of the editor as Markdown, HTML or PDF, and the file name comes from the file: line of the blog header. Save, Print and Import work; Import loads a Markdown or LainText file (.md, .ltext, .lmail, .lweb, .lblog, .lt) into the editor. Publish follows later. HTML files use the Wired design and end with a footer that links to Wired (and names the author of a blog article). In HTML files, the pictures, videos, sound and PDF files of a post are shown above the text. PDF files show the picture of a post above the text and end with the Wired credit line. An HTML export larger than about 4 MB of media is saved as a ZIP file with index.html and a media folder. PDF files use a standard font, so characters outside the Western European Latin alphabet, such as emoji or Cyrillic letters, appear as question marks.</li>
+      <li>The Mods entry in the gear menu lists the Lain packages, with Install and Uninstall. The File entry also has Copy, which puts the text and the picture on the clipboard.</li>
       <li>The eye button switches between the text box and the live preview. The preview takes the place of the text box.</li>
       <li>The footer under the text shows which header the text uses (blog, email or plain text), its size in bytes, words and lines, and the caret position (Ln and Col).</li>
       <li><strong>Back</strong> (top left) closes the editor without saving anything.</li>
@@ -229,7 +230,7 @@ Hello World 🌎</code></pre>
       <li><strong>Help:</strong> Docs (this page), FAQ, Download, which saves the whole project as a zip file from GitHub, and GitHub, which opens the project's page in a new tab.</li>
       <li><strong>Social:</strong> RSS, which opens the feed of the last 20 changes to the project.</li>
     </ul>
-    <p>The top bar shows the name Wired with the version, for example <em>Layer:01 0.1.421</em>. Layer:01 means work in progress; the last number goes up with each new build. The line at the bottom of the start page shows the same version.</p>
+    <p>The top bar shows the name Wired with the version, for example <em>Layer:01 0.1.422</em>. Layer:01 means work in progress; the last number goes up with each new build. The line at the bottom of the start page shows the same version.</p>
     <p>Each menu item has a short tooltip. On a computer, move the pointer over an item to read it; on iPhone, tooltips usually do not show.</p>
   </section>
 
@@ -277,6 +278,13 @@ Hello World 🌎</code></pre>
     <h2>15. How Wired was made and tested</h2>
     <p>Wired is a vibe coding project, built with Claude Haiku 5.5 by Anthropic. The code was written by describing the wanted behaviour in plain language, then testing and refining it step by step. Find out more about Claude at <a href="https://claude.ai">claude.ai</a>.</p>
     <p>The app is tested in headless Chromium with Playwright, including the saving of posts, the editor, the attachments, the search, the backup and the character and token counts.</p>
+  </section>
+  <section>
+    <h2>16. Mods: Lain packages</h2>
+    <p>A mod is a Lain package: a small text file that ends in .lpm. Open the gear button, then Mods. Install shows every package in the list, with its name, developer, date and description. Tap Install to add a package to this device. It then works offline and gets its own button after the two empty squares below the text box.</p>
+    <p>Uninstall shows the same list. Tap Uninstall next to an installed package to remove it from this device.</p>
+    <p>A package shows its description, an example and an Include header button. Include header puts a header with the first example entry as its title, plus the package text, at the top of the text box. It works only when the text box has no header yet.</p>
+    <p>For developers: the file format is described in FAQ 31.</p>
   </section>
 
   <section class="card">

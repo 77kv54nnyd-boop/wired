@@ -26,7 +26,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.de.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired-Dokumentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.421">
+<link rel="stylesheet" href="lain.css?v=0.1.422">
 <script src="lainTheme.js?v=0.1.239"></script>
 </head>
 <body class="doc">
@@ -52,6 +52,7 @@
     <ul>
       <li><strong>Speichern</strong> (Zahnrad-Taste oben rechts, dann Datei, dann Speichern) übernimmt deine Änderungen, und der Editor bleibt geöffnet. Der Beitrag zeigt dann <em>Bearbeitet</em> und die neue Zeit, aber nur, wenn sich der Text oder ein Anhang wirklich geändert hat.</li>
       <li>Die Zahnrad-Taste öffnet ein Menü. Der Eintrag Datei enthält Importieren, Exportieren, Drucken, Speichern und Veröffentlichen. Exportieren speichert den Text als Markdown, HTML oder PDF; der Dateiname kommt aus der Zeile file: im Kopf des Artikels. Speichern, Drucken und Importieren funktionieren; Importieren lädt eine Markdown- oder LainText-Datei (.md, .ltext, .lmail, .lweb, .lblog, .lt) in den Editor. Veröffentlichen folgt später. HTML-Dateien verwenden das Wired-Design und enden mit einer Fußzeile, die auf Wired verlinkt (bei einem Blogartikel mit dem Namen des Autors). In HTML-Dateien stehen die Bilder, Videos, Töne und PDF-Dateien eines Beitrags über dem Text. PDF-Dateien zeigen das Bild eines Beitrags über dem Text und enden mit dem Wired-Urheberhinweis. Ein HTML-Export mit mehr als etwa 4 MB Medien wird als ZIP-Datei mit index.html und einem Medienordner gespeichert. PDF-Dateien verwenden eine Standardschrift; Zeichen außerhalb der westeuropäischen Schrift, etwa Emoji oder kyrillische Buchstaben, erscheinen als Fragezeichen.</li>
+      <li>Der Eintrag Mods im Zahnrad-Menü zeigt die Lain-Pakete mit Installieren und Deinstallieren. Der Eintrag Datei hat außerdem Kopieren, das Text und Bild in die Zwischenablage legt.</li>
       <li>Die Augen-Taste wechselt zwischen Textfeld und Live-Vorschau. Die Vorschau ersetzt das Textfeld an derselben Stelle.</li>
       <li>Die Fußzeile unter dem Text zeigt, welche Kopfzeile der Text nutzt (Blog, E-Mail oder reiner Text), seine Größe in Bytes, Wörtern und Zeilen sowie die Cursorposition (Ln und Col).</li>
       <li><strong>Zurück</strong> (oben links) schließt den Editor, ohne etwas zu speichern.</li>
@@ -229,7 +230,7 @@ Hello World 🌎</code></pre>
       <li><strong>Hilfe:</strong> Dokumentation (diese Seite), FAQ, Herunterladen, das ganze Projekt als ZIP-Datei von GitHub speichert, und GitHub, das die Projektseite in einem neuen Tab öffnet.</li>
       <li><strong>Social:</strong> RSS, das den Feed der letzten 20 Änderungen am Projekt öffnet.</li>
     </ul>
-    <p>Die obere Leiste zeigt den Namen Wired mit der Version, zum Beispiel <em>Layer:01 0.1.421</em>. Layer:01 bedeutet Arbeit in Bearbeitung; die letzte Zahl steigt mit jeder neuen Version. Die Zeile unten auf der Startseite zeigt dieselbe Version.</p>
+    <p>Die obere Leiste zeigt den Namen Wired mit der Version, zum Beispiel <em>Layer:01 0.1.422</em>. Layer:01 bedeutet Arbeit in Bearbeitung; die letzte Zahl steigt mit jeder neuen Version. Die Zeile unten auf der Startseite zeigt dieselbe Version.</p>
     <p>Jeder Menüpunkt hat einen kurzen Hinweis. Auf dem Computer bewegst du den Zeiger über den Punkt, um ihn zu lesen; auf dem iPhone erscheinen Hinweise meist nicht.</p>
   </section>
 
@@ -277,6 +278,13 @@ Hello World 🌎</code></pre>
     <h2>15. Wie Wired entstanden ist und getestet wurde</h2>
     <p>Wired ist ein Vibe-Coding-Projekt, gebaut mit Claude Haiku 5.5 von Anthropic. Der Code wurde geschrieben, indem das gewünschte Verhalten in einfacher Sprache beschrieben wurde, und danach Schritt für Schritt getestet und verfeinert. Mehr über Claude erfährst du unter <a href="https://claude.ai">claude.ai</a>.</p>
     <p>Die App wird mit Playwright in Chromium ohne Oberfläche getestet, unter anderem das Speichern von Beiträgen, der Editor, die Anhänge, die Suche, die Sicherung sowie die Zählung von Zeichen und Tokens.</p>
+  </section>
+  <section>
+    <h2>16. Mods: Lain-Pakete</h2>
+    <p>Ein Mod ist ein Lain-Paket: eine kleine Textdatei, die auf .lpm endet. Öffne die Zahnrad-Taste und dann Mods. Installieren zeigt alle Pakete in der Liste mit Name, Entwickler, Datum und Beschreibung. Tippe auf Installieren, um ein Paket auf diesem Gerät zu speichern. Danach funktioniert es ohne Internet und bekommt eine eigene Taste nach den beiden leeren Feldern unter dem Textfeld.</p>
+    <p>Deinstallieren zeigt dieselbe Liste. Tippe neben einem installierten Paket auf Deinstallieren, um es von diesem Gerät zu entfernen.</p>
+    <p>Ein Paket zeigt seine Beschreibung, ein Beispiel und die Taste Kopfzeile einfügen. Kopfzeile einfügen setzt eine Kopfzeile mit dem ersten Beispieleintrag als Titel und den Inhalt des Pakets oben in das Textfeld. Das klappt nur, wenn das Textfeld noch keine Kopfzeile hat.</p>
+    <p>Für Entwickler: das Dateiformat steht in FAQ 31.</p>
   </section>
 
   <section class="card">

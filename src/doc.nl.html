@@ -26,7 +26,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.nl.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired-documentatie</title>
-<link rel="stylesheet" href="lain.css?v=0.1.421">
+<link rel="stylesheet" href="lain.css?v=0.1.422">
 <script src="lainTheme.js?v=0.1.239"></script>
 </head>
 <body class="doc">
@@ -52,6 +52,7 @@
     <ul>
       <li><strong>Opslaan</strong> (tandwielknop rechtsboven, dan Bestand, dan Opslaan) bewaart je wijzigingen, en de editor blijft open. Het bericht toont dan <em>Bewerkt</em> en de nieuwe tijd, maar alleen als de tekst of een bijlage echt is veranderd.</li>
       <li>De tandwielknop opent een menu. De regel Bestand bevat Importeren, Exporteren, Afdrukken, Opslaan en Publiceren. Exporteren bewaart de tekst als Markdown, HTML of PDF; de bestandsnaam komt uit de regel file: in de kop van het artikel. Opslaan, Afdrukken en Importeren werken; Importeren laadt een Markdown- of LainText-bestand (.md, .ltext, .lmail, .lweb, .lblog, .lt) in de editor. Publiceren volgt later. HTML-bestanden gebruiken het Wired-ontwerp en eindigen met een voettekst met een link naar Wired (bij een blogartikel met de naam van de auteur). In HTML-bestanden staan de foto’s, video’s, geluiden en pdf’s van een bericht boven de tekst. PDF-bestanden tonen de foto van een bericht boven de tekst en eindigen met de auteursvermelding van Wired. Een HTML-export met meer dan ongeveer 4 MB aan media wordt opgeslagen als zip-bestand met index.html en een mediamap. PDF-bestanden gebruiken een standaardlettertype; tekens buiten het West-Europese Latijnse alfabet, zoals emoji of Cyrillische letters, verschijnen als vraagtekens.</li>
+      <li>Het item Mods in het tandwielmenu toont de Lain-pakketten, met Installeren en Verwijderen. Het item Bestand heeft ook Kopiëren, dat de tekst en de afbeelding op het klembord zet.</li>
       <li>De oog-knop schakelt tussen het tekstvak en het live voorbeeld. Het voorbeeld vervangt het tekstvak op dezelfde plek.</li>
       <li>De voettekst onder de tekst laat zien welke kop de tekst gebruikt (blog, e-mail of gewone tekst), de grootte in bytes, woorden en regels, en de cursorpositie (Ln en Col).</li>
       <li><strong>Terug</strong> (linksboven) sluit de editor zonder iets op te slaan.</li>
@@ -229,7 +230,7 @@ Hello World 🌎</code></pre>
       <li><strong>Hulp:</strong> Documentatie (deze pagina), FAQ, Downloaden, dat het hele project als zip-bestand van GitHub opslaat, en GitHub, dat de projectpagina in een nieuw tabblad opent.</li>
       <li><strong>Sociaal:</strong> RSS, dat de feed van de laatste 20 wijzigingen aan het project opent.</li>
     </ul>
-    <p>De bovenbalk toont de naam Wired met de versie, bijvoorbeeld <em>Layer:01 0.1.421</em>. Layer:01 betekent werk in uitvoering; het laatste getal gaat omhoog bij elke nieuwe versie. De regel onderaan de startpagina toont dezelfde versie.</p>
+    <p>De bovenbalk toont de naam Wired met de versie, bijvoorbeeld <em>Layer:01 0.1.422</em>. Layer:01 betekent werk in uitvoering; het laatste getal gaat omhoog bij elke nieuwe versie. De regel onderaan de startpagina toont dezelfde versie.</p>
     <p>Elk menu-item heeft een korte tooltip. Op de computer zet je de muisaanwijzer op het item om hem te lezen; op de iPhone verschijnen tooltips meestal niet.</p>
   </section>
 
@@ -277,6 +278,13 @@ Hello World 🌎</code></pre>
     <h2>15. Hoe Wired is gemaakt en getest</h2>
     <p>Wired is een vibe-codingproject, gebouwd met Claude Haiku 5.5 van Anthropic. De code is geschreven door het gewenste gedrag in gewone taal te beschrijven, en daarna stap voor stap te testen en te verfijnen. Meer over Claude vind je op <a href="https://claude.ai">claude.ai</a>.</p>
     <p>De app wordt getest in headless Chromium met Playwright, inclusief het opslaan van berichten, de editor, de bijlagen, het zoeken, de back-up en de telling van tekens en tokens.</p>
+  </section>
+  <section>
+    <h2>16. Mods: Lain-pakketten</h2>
+    <p>Een mod is een Lain-pakket: een klein tekstbestand dat eindigt op .lpm. Open de tandwielknop en dan Mods. Installeren toont alle pakketten in de lijst, met naam, ontwikkelaar, datum en beschrijving. Tik op Installeren om een pakket op dit apparaat op te slaan. Daarna werkt het offline en krijgt het een eigen knop na de twee lege vakjes onder het tekstvak.</p>
+    <p>Verwijderen toont dezelfde lijst. Tik naast een geïnstalleerd pakket op Verwijderen om het van dit apparaat te halen.</p>
+    <p>Een pakket toont zijn beschrijving, een voorbeeld en de knop Kop toevoegen. Kop toevoegen zet een kop met het eerste voorbeeld-item als titel, plus de inhoud van het pakket, bovenaan het tekstvak. Dit werkt alleen als het tekstvak nog geen kop heeft.</p>
+    <p>Voor ontwikkelaars: het bestandsformaat staat in FAQ 31.</p>
   </section>
 
   <section class="card">

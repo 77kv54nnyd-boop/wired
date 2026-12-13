@@ -26,7 +26,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.es.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Documentación de Wired</title>
-<link rel="stylesheet" href="lain.css?v=0.1.421">
+<link rel="stylesheet" href="lain.css?v=0.1.422">
 <script src="lainTheme.js?v=0.1.239"></script>
 </head>
 <body class="doc">
@@ -52,6 +52,7 @@
     <ul>
       <li><strong>Guardar</strong> (botón de engranaje arriba a la derecha, luego Archivo y luego Guardar) conserva los cambios, y el editor sigue abierto. Después la publicación muestra <em>Editado</em> y la nueva hora, pero solo si el texto o un adjunto han cambiado de verdad.</li>
       <li>El botón de engranaje abre un menú. Su entrada Archivo contiene Importar, Exportar, Imprimir, Guardar y Publicar. Exportar guarda el texto como Markdown, HTML o PDF, y el nombre del archivo viene de la línea file: de la cabecera del artículo. Guardar, Imprimir e Importar funcionan; Importar carga un archivo Markdown o LainText (.md, .ltext, .lmail, .lweb, .lblog, .lt) en el editor. Publicar llegará más adelante. Los archivos HTML usan el diseño de Wired y terminan con un pie de página que enlaza a Wired (y, en un artículo de blog, indica el autor). En los archivos HTML, las imágenes, vídeos, sonidos y PDF de una entrada aparecen encima del texto. Los archivos PDF muestran la imagen de una entrada encima del texto y terminan con la nota de autoría de Wired. Una exportación HTML con más de unos 4 MB de medios se guarda como archivo ZIP con index.html y una carpeta de medios. Los archivos PDF usan una fuente estándar; los caracteres fuera del alfabeto latino de Europa occidental, como emojis o letras cirílicas, aparecen como signos de interrogación.</li>
+      <li>La entrada Mods del menú de engranaje muestra los paquetes Lain, con Instalar y Desinstalar. La entrada Archivo tiene además Copiar, que pone el texto y la imagen en el portapapeles.</li>
       <li>El botón del ojo cambia entre el cuadro de texto y la vista previa en vivo. La vista previa reemplaza al cuadro de texto en el mismo lugar.</li>
       <li>El pie bajo el texto muestra qué cabecera usa el texto (blog, correo o texto simple), su tamaño en bytes, palabras y líneas, y la posición del cursor (Ln y Col).</li>
       <li><strong>Atrás</strong> (arriba a la izquierda) cierra el editor sin guardar nada.</li>
@@ -229,7 +230,7 @@ Hello World 🌎</code></pre>
       <li><strong>Ayuda:</strong> Documentación (esta página), Preguntas frecuentes, Descargar, que guarda todo el proyecto como archivo ZIP desde GitHub, y GitHub, que abre la página del proyecto en una pestaña nueva.</li>
       <li><strong>Social:</strong> RSS, que abre el feed de los últimos 20 cambios del proyecto.</li>
     </ul>
-    <p>La barra superior muestra el nombre Wired con la versión, por ejemplo <em>Layer:01 0.1.421</em>. Layer:01 significa trabajo en curso; el último número sube con cada nueva versión. La línea al pie de la página de inicio muestra la misma versión.</p>
+    <p>La barra superior muestra el nombre Wired con la versión, por ejemplo <em>Layer:01 0.1.422</em>. Layer:01 significa trabajo en curso; el último número sube con cada nueva versión. La línea al pie de la página de inicio muestra la misma versión.</p>
     <p>Cada elemento del menú tiene una breve descripción. En el ordenador, pasa el puntero sobre el elemento para leerla; en el iPhone, normalmente no aparecen.</p>
   </section>
 
@@ -277,6 +278,13 @@ Hello World 🌎</code></pre>
     <h2>15. Cómo se hizo y se probó Wired</h2>
     <p>Wired es un proyecto de vibe coding, creado con Claude Haiku 5.5 de Anthropic. El código se escribió describiendo el comportamiento deseado en lenguaje sencillo, y después se probó y se mejoró paso a paso. Encontrarás más información sobre Claude en <a href="https://claude.ai">claude.ai</a>.</p>
     <p>La aplicación se prueba en Chromium sin interfaz gráfica con Playwright, incluido el guardado de publicaciones, el editor, los adjuntos, la búsqueda, la copia de seguridad y los recuentos de caracteres y tokens.</p>
+  </section>
+  <section>
+    <h2>16. Mods: paquetes Lain</h2>
+    <p>Un mod es un paquete Lain: un archivo de texto corto que termina en .lpm. Abre el botón de engranaje y luego Mods. Instalar muestra todos los paquetes de la lista, con nombre, desarrollador, fecha y descripción. Toca Instalar para añadir un paquete a este dispositivo. Después funciona sin conexión y tiene su propio botón tras los dos cuadros vacíos debajo del cuadro de texto.</p>
+    <p>Desinstalar muestra la misma lista. Toca Desinstalar junto a un paquete instalado para quitarlo de este dispositivo.</p>
+    <p>Un paquete muestra su descripción, un ejemplo y el botón Incluir cabecera. Incluir cabecera pone una cabecera con la primera entrada del ejemplo como título, y el contenido del paquete, arriba del cuadro de texto. Solo funciona si el cuadro de texto todavía no tiene cabecera.</p>
+    <p>Para desarrolladores: el formato del archivo está en la FAQ 31.</p>
   </section>
 
   <section class="card">

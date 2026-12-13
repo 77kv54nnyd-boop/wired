@@ -4,7 +4,7 @@
 
 Wired is a small micro-posting app. It runs as a single web page, `wired.html`, with no server and no account. The page is hosted on GitHub Pages. It needs an internet connection the first time it opens; after that it also opens without internet in the same browser. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.421**
+Current version: **Layer:01 0.1.422**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -52,6 +52,7 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 | `doc.html` | The user documentation, linked from the settings page in the app. |
 | `llms.txt` | Index of the public pages, for AI tools (the llms.txt convention). |
 | `lain.js` | LainDB, the small database layer that stores the posts, their media (pictures, videos, music files and PDFs) and the Files. Loaded by `wired.html`. |
+| `mods/` | Lain packages (`.lpm` files) and `index.txt`, the list the app reads. `tools/lainMods.js` builds the list. |
 | `manifest.json` | Web app manifest, so the app can be added to the Home Screen. |
 | `robots.txt` | Tells search engines which pages may be crawled and where the sitemap is. |
 | `sitemap.xml` | List of the public pages for search engines. |
@@ -85,6 +86,8 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Backup:** the settings page item Backup saves all your files (posts, their photos, videos, music files and PDFs, and Files) in one ZIP file named `lainBackup_DDMMYYYYHHMMSS.zip`. Tick *Encrypt this backup with a password* to save an encrypted file named `lainBackup_DDMMYYYYHHMMSS.enc` instead (AES-256-GCM, key from the password with PBKDF2-SHA256). Without a password the backup is not encrypted. A forgotten password cannot be recovered.
 - **Restore backup:** the settings page item Restore backup adds the posts and Files of an earlier backup ZIP to this device. Existing posts stay. Encrypted backups ask for their password first. Restore each backup only once: media posts are added again if the same backup is restored twice.
 - **Files:** the settings page opens a page with ten groups, each with its icon and a QR button at the end of its row to send the group to another device: LainArchive (old versions of edited posts), LainBlog, LainCodes, LainMail, LainMusic, LainPDF, LainPictures, LainTexts, LainVideo and LainWeb.
+- **Lain packages (Mods):** the gear menu's Mods entry lists the packages in the `mods` folder. Install stores a package on this device, so it works offline; Uninstall removes it. An installed package adds its own button under the text box, and its Include header button puts its header and text into a post. Packages are plain `.lpm` text files, described in FAQ 31.
+- **Editor tools:** an undo button, a formatting bar, a Copy entry in the File menu (text and picture to the clipboard), and buttons that insert a blog header or an email header. The footer shows the header type, size, words, lines and cursor position.
 - **Theme:** a sun or moon button in the header switches between light and dark mode (it shows the mode on screen).
 - **Settings:** the gear button opens the settings page directly, grouped by task: Your files, Another device and Help. Without a choice, the setting of your device is used. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.
