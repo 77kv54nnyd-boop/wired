@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.418";
+  const APP_VERSION = "0.1.419";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2535,10 +2535,8 @@
       inc.addEventListener("click", () => includePackageHeader(pkg));
       head.append(exLabel, exText, srcLabel, code, inc);
     }
-    const body = document.createElement("div");
-    body.className = "lpmBody";
-    renderLainScript(body, pkg.body);
-    lpmList.append(head, body);
+    // The body is not listed here: the description is enough. Include header still uses it.
+    lpmList.append(head);
     lpmPanel.hidden = false;
   }
   // Puts the package's header and body at the top of the text box as a starting example.

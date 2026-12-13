@@ -1,9 +1,13 @@
 ----
 Name: To Do List
-Developer: @wired
+Developer: @rnk4k5
 Date: 2026-12-13
 Version: 1.0
 Icon: check
 Description: A simple list of things to do
 Example: Stuff to buy next week | A NAVI | Soymilk | this super cool ATR Vinyl
 ----
+# Title
+* Point A
+* Point B
+* Point C
