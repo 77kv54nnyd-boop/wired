@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.403";
+  const APP_VERSION = "0.1.404";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2663,6 +2663,37 @@
   document.getElementById("editExportMd").addEventListener("click", () => exportArticle("md"));
   document.getElementById("editExportHtml").addEventListener("click", () => exportArticle("html"));
   document.getElementById("editExportPdf").addEventListener("click", () => exportArticle("pdf"));
+  // Copy: the text goes to the system clipboard, and the post's picture goes with it as PNG.
+  // Safari cannot put videos, sound or PDF files on the clipboard, so those are left out and the user is told.
+  function pngBlobOf(src) {
+    return (async () => {
+      const data = await mediaDataUrl(src, "image/");
+      if (!data) throw new Error("no picture");
+      const img = new Image();
+      await new Promise((resolve, reject) => { img.onload = () => resolve(true); img.onerror = () => reject(new Error("bad picture")); img.src = data; });
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      canvas.getContext("2d").drawImage(img, 0, 0);
+      return await new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("png"))), "image/png"));
+    })();
+  }
+  function copyArticle() {
+    const text = /** @type {HTMLInputElement} */ (editArea).value;
+    const skipped = [currentVideo, currentPdf, currentAudio].filter(Boolean).length;
+    const items = { "text/plain": Promise.resolve(new Blob([text], { type: "text/plain" })) };
+    if (currentPhoto) items["image/png"] = pngBlobOf(currentPhoto);
+    const note = skipped ? " " + t("copySkipped") : "";
+    // The write is started at once inside the tap, because Safari needs the tap for the clipboard
+    navigator.clipboard.write([new ClipboardItem(items)]).then(
+      () => showNotice("done", t("copyDone") + note),
+      () => navigator.clipboard.writeText(text).then(
+        () => showNotice("explain", t("copyTextOnly") + note),
+        () => showNotice("failure", t("copyFailed"))
+      )
+    );
+  }
+  document.getElementById("editCopy").addEventListener("click", copyArticle);
   // A tap anywhere else closes the menu
   document.addEventListener("click", (ev) => {
     if (!editMenu.hidden && !editGear.parentElement?.contains(/** @type {Node} */ (ev.target))) closeEditMenu();
