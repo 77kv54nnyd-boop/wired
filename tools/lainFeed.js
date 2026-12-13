@@ -20,15 +20,18 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, 
 // The commit description is plain text with [label](https://...) links. RSS readers show links only in HTML,
 // so the text is turned into HTML first (links and line breaks), and that HTML is then escaped inside the feed item.
 const describeHtml = (text) => {
+  // Commit bodies are wrapped at about 72 columns, so a single line break is only a wrap and becomes a space;
+  // a blank line stays a paragraph break. This also lets a link that is wrapped across two lines still match.
+  const flowed = text.replace(/\r/g, "").replace(/\n\s*\n/g, "\u0001").replace(/\n/g, " ");
   const linkPattern = /\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g;
   let html = "";
   let last = 0;
   let match;
-  while ((match = linkPattern.exec(text))) {
-    html += esc(text.slice(last, match.index)) + '<a href="' + esc(match[2]) + '">' + esc(match[1]) + "</a>";
+  while ((match = linkPattern.exec(flowed))) {
+    html += esc(flowed.slice(last, match.index)) + '<a href="' + esc(match[2]) + '">' + esc(match[1]) + "</a>";
     last = match.index + match[0].length;
   }
-  return (html + esc(text.slice(last))).replace(/\n/g, "<br>");
+  return (html + esc(flowed.slice(last))).replace(/\u0001/g, "<br><br>");
 };
 const log = execFileSync("git", ["log", "-n", String(MAX_ITEMS), "--format=%H%x1f%ct%x1f%s%x1f%b%x1e"], { encoding: "utf8" });
 const items = log.split("\x1e").map((r) => r.replace(/^\n+/, "")).filter((r) => r.trim().length > 0).map((r) => {
