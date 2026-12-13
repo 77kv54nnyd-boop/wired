@@ -20,7 +20,7 @@ When the version changes, update the number after `?v=` in the links to `lain.cs
 **What they need**
 
 - Privacy by default: posts are saved only on the device, and nothing is sent to Wired.
-- Works offline after the first visit, in Safari on iPhone, without installing an app.
+- On iPhone, open Wired once online in Safari, then tap "Add to Home Screen". After that it works offline. No app store or developer account is needed.
 - Simple tools: text formatting, time capsules, pinned posts, search, a monthly book and backups.
 - Clear, short documentation in six languages (English, German, Spanish, French, Dutch and Portuguese).
 
