@@ -2,6 +2,8 @@
 
 # Wired
 
+![Wired header picture: a figure looks over a neon city at night](readme-header.jpg)
+
 Wired is a small micro-posting app. It runs as a single web page, `wired.html`, with no server and no account. The page is hosted on GitHub Pages. It needs an internet connection the first time it opens; after that it also opens without internet in the same browser. Posts are saved only in the browser on your device.
 
 Current version: **Layer:01 0.1.440**
