@@ -26,7 +26,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/faq.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired FAQ</title>
-<link rel="stylesheet" href="lain.css?v=0.1.411">
+<link rel="stylesheet" href="lain.css?v=0.1.412">
 <script src="lainTheme.js?v=0.1.239"></script>
 </head>
 <body class="doc">
@@ -83,7 +83,7 @@
     <p>Tap the pen button in the post header. It opens in a full-screen editor. Change the text, then tap the gear button, File, and Save. Back closes the editor without saving. The arrow button in the text box only posts new posts.</p>
     <p>The undo button next to the eye button undoes your last changes in the text box, one step at a time. A pause in typing counts as one step. Undo changes only the text box, so tap Save to keep the result.</p>
     <p>The Copy entry in the File menu puts the text on the clipboard, with the picture as a PNG image, so you can paste them into other apps. Videos, sound and PDF files are not copied, because the clipboard cannot hold them.</p>
-    <p>Below the text box, the formatting bar adds the markup for you: B for bold, I for italic, S for strikethrough, || for a spoiler, {} for code, Link for a link, • for a list item and > for a quote. Select text first to wrap it; without a selection, the markup goes in at the cursor. The empty square after the quote button has no function. It marks the buttons that come after it as another kind of function. The email header button after the blog header button writes the email header with To and Subject at the top of the text. The Mods entry in the gear menu, then Install, opens the Lain Package Manager, a list of the packages in the mods folder. Installed packages stay on your device. Uninstall is not available yet.</p>
+    <p>Below the text box, the formatting bar adds the markup for you: B for bold, I for italic, S for strikethrough, || for a spoiler, {} for code, Link for a link, • for a list item and > for a quote. Select text first to wrap it; without a selection, the markup goes in at the cursor. The empty square after the quote button has no function. It marks the buttons that come after it as another kind of function. The email header button after the blog header button writes the email header with To and Subject at the top of the text. The Mods entry in the gear menu, then Install, opens the Lain Package Manager, a list of the packages in the mods folder. Installed packages get their own button after the empty squares. Uninstall is not available yet.</p>
     <p>Tap the eye button next to the gear to switch between the text box and the live preview. Write LainScript markup in the text box and the preview shows the result as you type.</p>
     <p>The edit page is called LainEdit. The gear button on the right is for article settings, which come later.</p>
   </section>
@@ -157,7 +157,7 @@
   </section>
   <section class="card">
     <h2>31. How do I make a Lain package?</h2>
-    <p>A Lain package is a text file that ends in .lpm. It starts with a block between two lines of dashes that holds Name, Developer (your @name) and Date (YYYY-MM-DD). Version, Icon and Description are optional. The text after the block is the body. Put the file in the mods folder and run node tools/lainMods.js to update the list.</p>
+    <p>A Lain package is a text file that ends in .lpm. It starts with a block between two lines of dashes that holds Name, Developer (your @name) and Date (YYYY-MM-DD). Version, Icon and Description are optional. The text after the block is the body. Put the file in the mods folder and run node tools/lainMods.js to update the list. Icon can be check, list, note, heart, star, calendar or box.</p>
   </section>
 </main>
 <script src="lainFold.js"></script>

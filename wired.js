@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.411";
+  const APP_VERSION = "0.1.412";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2436,6 +2436,7 @@
       button.disabled = installed.has(name);
       button.addEventListener("click", async () => {
         await LainDB.put(LPM_KEY + name, text, "scripts");
+        refreshPackageButtons();
         loadPackageList();
       });
       card.append(title, meta, about, button);
@@ -2447,12 +2448,54 @@
       lpmList.append(empty);
     }
   }
+  const lpmTitle = document.getElementById("lpmTitle");
+  const LPM_TITLE = "Lain Package Manager";
+  // An installed package gets its own button after the empty squares, with its icon. Tapping it opens the package.
+  async function refreshPackageButtons() {
+    document.querySelectorAll(".lpmOpenBtn").forEach((old) => old.remove());
+    const bar = document.getElementById("editFormat");
+    const keys = (await LainDB.keys("scripts")).filter((k) => k.startsWith(LPM_KEY));
+    for (const key of keys) {
+      const pkg = lpmOf(await LainDB.get(key, "scripts"));
+      if (!pkg) continue;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "plus-btn fmtBtn lpmOpenBtn";
+      btn.title = pkg.name;
+      btn.setAttribute("aria-label", pkg.name);
+      btn.innerHTML = Object.prototype.hasOwnProperty.call(LPM_ICONS, pkg.icon) ? LPM_ICONS[pkg.icon] : LPM_ICONS.box;
+      btn.addEventListener("click", () => openPackage(pkg));
+      bar.append(btn);
+    }
+  }
+  // The package view: its header (name, developer, date, version, description), then its body as LainScript
+  function openPackage(pkg) {
+    lpmTitle.textContent = pkg.name;
+    lpmList.textContent = "";
+    const head = document.createElement("div");
+    head.className = "lpmCard";
+    const title = document.createElement("h3");
+    title.textContent = pkg.name;
+    const meta = document.createElement("div");
+    meta.className = "lpmMeta";
+    meta.textContent = [pkg.developer, pkg.date, pkg.version ? "v" + pkg.version : ""].filter(Boolean).join(" \u00B7 ");
+    const about = document.createElement("p");
+    about.textContent = pkg.description;
+    head.append(title, meta, about);
+    const body = document.createElement("div");
+    body.className = "lpmBody";
+    renderLainScript(body, pkg.body);
+    lpmList.append(head, body);
+    lpmPanel.hidden = false;
+  }
   document.getElementById("editInstall").addEventListener("click", (ev) => {
     ev.stopPropagation();
     closeEditMenu();
+    lpmTitle.textContent = LPM_TITLE;
     lpmPanel.hidden = false;
     loadPackageList();
   });
+  refreshPackageButtons();
   document.getElementById("lpmClose").addEventListener("click", () => { lpmPanel.hidden = true; });
   // A safe base name: letters, digits, dots, dashes and underscores; the title is used when no file: line is set
   function exportBaseName(blog) {

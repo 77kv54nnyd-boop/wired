@@ -23,7 +23,9 @@ jobs:
         with:
           node-version: 24
       - name: Build feed.xml from the last 20 commits
-        run: node tools/lainFeed.js feed.xml
+        run: |
+          node tools/lainFeed.js feed.xml
+          node tools/lainMods.js
       - name: Commit the feed if it changed
         # If another push lands first, the push is refused. Then the feed is rebuilt from the newest history and tried again, up to 3 times.
         run: |
@@ -33,9 +35,10 @@ jobs:
             git fetch -q origin main
             git reset -q --hard origin/main
             node tools/lainFeed.js feed.xml
-            if git diff --quiet -- feed.xml; then echo "feed unchanged"; exit 0; fi
-            git add feed.xml
-            git commit -q -m "Wired: 📲 Updated the RSS feed"
+            node tools/lainMods.js
+            if git diff --quiet -- feed.xml mods/index.txt; then echo "feed unchanged"; exit 0; fi
+            git add feed.xml mods/index.txt
+            git commit -q -m "Wired: 📲 Updated the RSS feed and package list"
             if git push -q origin HEAD:main; then exit 0; fi
             echo "push attempt $attempt was refused; retrying from the newest history"
             sleep $((attempt * 5))
