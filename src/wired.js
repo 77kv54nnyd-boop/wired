@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.415";
+  const APP_VERSION = "0.1.416";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2511,23 +2511,19 @@
     about.textContent = pkg.description;
     head.append(title, meta, about);
     if (pkg.example && pkg.example.length) {
-      // Example entries are plain text (textContent), so a package cannot inject markup here
+      // The example goes through renderLainScript, the same safe renderer as post text (no raw HTML)
       const exLabel = document.createElement("div");
       exLabel.className = "lpmMeta";
       exLabel.textContent = t("lpmExample") + ":";
-      const exList = document.createElement("ul");
-      exList.className = "lpmExample";
-      for (const entry of pkg.example) {
-        const li = document.createElement("li");
-        li.textContent = entry;
-        exList.append(li);
-      }
+      // The first entry is a LainScript header (# ...), the others are lines below it
+      const exText = document.createElement("div");
+      renderLainScript(exText, ["# " + pkg.example[0]].concat(pkg.example.slice(1)).join("\n"));
       const inc = document.createElement("button");
       inc.type = "button";
       inc.className = "lpmBtn";
       inc.textContent = t("lpmInclude");
       inc.addEventListener("click", () => includePackageHeader(pkg));
-      head.append(exLabel, exList, inc);
+      head.append(exLabel, exText, inc);
     }
     const body = document.createElement("div");
     body.className = "lpmBody";
