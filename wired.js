@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.406";
+  const APP_VERSION = "0.1.407";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1996,7 +1996,7 @@
       openTagPage("@", blog.author.slice(1));
     });
     const date = document.createElement("span");
-    date.textContent = " \u00B7 " + blog.date;
+    date.textContent = " \u00B7 " + blogDateTime(blog);
     meta.append(author, date);
     head.append(title, meta);
     if (blog.hashtags.length) {
@@ -2268,6 +2268,30 @@
     updateUndoButton();
   }
   document.getElementById("editUndo").addEventListener("click", undoEdit);
+  // The date of a blog article, with its time of day when the header has one
+  function blogDateTime(blog) {
+    return blog.time ? blog.date + " " + blog.time : blog.date;
+  }
+  // Insert header button: writes the blog header at the top of the text, with today's date and time filled in
+  function headerTemplate() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const day = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+    const clock = pad(now.getHours()) + ":" + pad(now.getMinutes());
+    return ["----", "Author: ", "Title: ", "Date: " + day, "Time: " + clock, "Emoji: ", "Hashtags: ", "File: ", "----"].join("\n") + "\n";
+  }
+  document.getElementById("editInsertHeader").addEventListener("click", () => {
+    const fmtField = /** @type {HTMLTextAreaElement} */ (editArea);
+    // A header counts as present when it is complete, or when its first lines are already there, even if still empty
+    if (blogOf(fmtField.value) || /^\s*[-\u2014]{2,}\s*\n\s*author\s*:/i.test(fmtField.value)) { showNotice("explain", t("headerExists")); return; }
+    const head = headerTemplate();
+    const rest = fmtField.value.replace(/^\n+/, "");
+    // The header goes at the very top, and the text follows it after an empty line
+    fmtField.value = head + (rest ? "\n" + rest : "");
+    fmtField.setSelectionRange(head.indexOf("Author: ") + "Author: ".length, head.indexOf("Author: ") + "Author: ".length);
+    fmtField.dispatchEvent(new Event("input"));
+    fmtField.focus();
+  });
   // Formatting buttons under the edit box: they insert LainScript markup at the cursor or around the selected text
   const FORMAT_MARKS = {
     bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], spoiler: ["||", "||"], code: ["{{", "}}"],
@@ -2373,7 +2397,7 @@
   // The text as lines for the PDF. A line with ---page--- becomes a page break between two parts of the text.
   function exportPlainLines(text, blog) {
     const lines = [];
-    if (blog) lines.push(blog.title, blog.author + " · " + blog.date, "");
+    if (blog) lines.push(blog.title, blog.author + " · " + blogDateTime(blog), "");
     const parts = [[]];
     for (const row of (blog ? blog.body : text).split("\n")) {
       if (row.trim() === PAGE_BREAK) parts.push([]);
@@ -2574,7 +2598,7 @@
       // The page-break line is not shown in the HTML file
       renderLainScript(body, (blog ? blog.body : text).split("\n").filter((row) => row.trim() !== PAGE_BREAK).join("\n"));
       const head = blog
-        ? "<header><h1>" + escapeExportHtml(blog.title) + "</h1><p>" + escapeExportHtml(blog.author + " · " + blog.date) + "</p></header>"
+        ? "<header><h1>" + escapeExportHtml(blog.title) + "</h1><p>" + escapeExportHtml(blog.author + " · " + blogDateTime(blog)) + "</p></header>"
         : "";
       // The file uses the Wired stylesheet, read at export time, so it looks like the app in light and dark mode.
       // If the stylesheet cannot be read, the page still shows the text with a plain fallback style.
@@ -2696,7 +2720,7 @@
       title.textContent = blog.title;
       const meta = document.createElement("p");
       meta.className = "printMeta";
-      meta.textContent = blog.author + " \u00B7 " + blog.date;
+      meta.textContent = blog.author + " \u00B7 " + blogDateTime(blog);
       article.append(title, meta);
     }
     const body = document.createElement("div");
