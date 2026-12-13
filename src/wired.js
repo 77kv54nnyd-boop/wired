@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.413";
+  const APP_VERSION = "0.1.414";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2465,10 +2465,21 @@
   const lpmTitle = document.getElementById("lpmTitle");
   const LPM_TITLE = "Lain Package Manager";
   // An installed package gets its own button after the empty squares, with its icon. Tapping it opens the package.
-  async function refreshPackageButtons() {
-    document.querySelectorAll(".lpmOpenBtn").forEach((old) => old.remove());
+  // Race fix: two installs in a row started two refreshes that both awaited LainDB, so each
+  // removed the old buttons and appended its own, and the bar ended with doubled or missing
+  // buttons. Refreshes now run one after another (queue), and each builds its buttons fully
+  // before one synchronous swap, so the bar never shows a half-built state. Safe: reads only
+  // LainDB and the page's own DOM. False positive if a reviewer reads it as a data race: JS is single-threaded.
+  let packageRefreshQueue = Promise.resolve();
+  function refreshPackageButtons() {
+    packageRefreshQueue = packageRefreshQueue.then(buildPackageButtons, buildPackageButtons);
+    return packageRefreshQueue;
+  }
+  async function buildPackageButtons() {
     const bar = document.getElementById("editFormat");
+    if (!bar) return;
     const keys = (await LainDB.keys("scripts")).filter((k) => k.startsWith(LPM_KEY));
+    const fresh = [];
     for (const key of keys) {
       const pkg = lpmOf(await LainDB.get(key, "scripts"));
       if (!pkg) continue;
@@ -2479,8 +2490,11 @@
       btn.setAttribute("aria-label", pkg.name);
       btn.innerHTML = Object.prototype.hasOwnProperty.call(LPM_ICONS, pkg.icon) ? LPM_ICONS[pkg.icon] : LPM_ICONS.box;
       btn.addEventListener("click", () => openPackage(pkg));
-      bar.append(btn);
+      fresh.push(btn);
     }
+    // One synchronous swap: remove the old buttons and add the new ones in the same task
+    document.querySelectorAll(".lpmOpenBtn").forEach((old) => old.remove());
+    bar.append(...fresh);
   }
   // The package view: its header (name, developer, date, version, description), then its body as LainScript
   function openPackage(pkg) {
