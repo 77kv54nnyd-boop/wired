@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.437";
+  const APP_VERSION = "0.1.438";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -4044,12 +4044,15 @@
     pictures: { title: "LainPictures", store: "lm", ending: ".lpic", fromPosts: "picture" },
     texts: { title: "LainTexts", store: "scripts", ending: ".ltext" },
     video: { title: "LainVideo", store: "lm", ending: ".lvideo", fromPosts: "video" },
-    web: { title: "LainWeb", store: "scripts", ending: ".lweb" }
+    web: { title: "LainWeb", store: "scripts", ending: ".lweb" },
+    // The installed Lain packages (mods). Shown only when at least one is installed (see fillScripts)
+    mods: { title: "Mods", store: "scripts", prefix: "lpm:" }
   };
   let scriptsGroup = null; // null: the index; otherwise the key of the subpage shown
   // The icons of the Files list: the mail and blog icons of the posts, and drawn icons of the same style for the other kinds
   const fileSvg = (body) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + body + "</svg>";
   const FILE_ICONS = {
+    mods: fileSvg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
     archive: fileSvg('<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><line x1="10" y1="13" x2="14" y2="13"/>'),
     blog: BLOG_ICON,
     code: fileSvg('<polyline points="8 7 3 12 8 17"/><polyline points="16 7 21 12 16 17"/><line x1="14" y1="4" x2="10" y2="20"/>'),
@@ -4062,7 +4065,7 @@
     web: fileSvg('<circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/>')
   };
   // The icon of each group of the index, and of a file by its ending
-  const GROUP_ICON = { archive: "archive", blog: "blog", codes: "code", mail: "mail", music: "music", pdf: "pdf", pictures: "picture", texts: "text", video: "video", web: "web" };
+  const GROUP_ICON = { archive: "archive", blog: "blog", codes: "code", mail: "mail", mods: "mods", music: "music", pdf: "pdf", pictures: "picture", texts: "text", video: "video", web: "web" };
   function fileIconOf(name) {
     const ending = /\.(lmail|lblog|lweb|lcode|ltext|lpdf|lpic|lvideo|lmusic)$/.exec(name);
     const kind = { lmail: "mail", lblog: "blog", lweb: "web", lcode: "code", ltext: "text", lpdf: "pdf", lpic: "picture", lvideo: "video", lmusic: "music" };
@@ -4129,6 +4132,7 @@
     const group = SCRIPT_GROUPS[key];
     let rows = [];
     try { rows = await LainDB.all(group.store); } catch { rows = []; }
+    if (group.prefix) rows = rows.filter(([name]) => name.startsWith(group.prefix));
     if (group.ending) rows = rows.filter(([name]) => name.endsWith(group.ending));
     const hiddenFiles = new Set(loadEntries().filter((entry) => entry.ls && capsuleLocked(entry.text)).map((entry) => entry.ls));
     rows = rows.filter(([name]) => !hiddenFiles.has(name));
@@ -4244,6 +4248,7 @@
       scriptsTitle.textContent = t("files");
       for (const key of Object.keys(SCRIPT_GROUPS)) {
         const count = (await groupRows(key)).length;
+        if (key === "mods" && count === 0) continue; // the Mods table appears only while a package is installed
         const row = document.createElement("div");
         row.className = "scriptGroup groupRow";
         const open = document.createElement("button");
