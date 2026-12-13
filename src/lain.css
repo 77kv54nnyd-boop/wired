@@ -485,3 +485,6 @@ a.scriptGroup { text-decoration: none; display: block; }
 .editFormat .fmtBtn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 15px; font-weight: 600; line-height: 1; padding: 0; }
 
 .editBar .plus-btn:disabled { opacity: 0.4; }
+
+/* An empty square with no function: it marks the buttons after it as another kind of function */
+.editFormat .fmtSpacer { border-style: dashed; opacity: 0.5; cursor: default; }
