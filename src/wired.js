@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.438";
+  const APP_VERSION = "0.1.439";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -4315,7 +4315,8 @@
       label.className = "scriptName";
       const fileName = document.createElement("span");
       fileName.className = "scriptFileName";
-      fileName.textContent = name;
+      // A Mods row shows the package name only; the stored key (lpm:name) stays unchanged for delete and send
+      fileName.textContent = scriptsGroup === "mods" ? name.replace(/^lpm:/, "") : name;
       label.append(fileName, iconSpan(fileIconOf(name)));
       main.append(preview, label);
       const tools = document.createElement("span");
