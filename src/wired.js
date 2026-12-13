@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.423";
+  const APP_VERSION = "0.1.424";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2274,7 +2274,8 @@
   }
   // A header counts as present when it is complete, or when its first lines are already there (even if still empty)
   function headerPresent(text) {
-    return !!(blogOf(text) || mailOf(text) || /^\s*[-\u2014]{2,}\s*\n\s*(author|to)\s*:/i.test(text));
+    // A meta-data block (for example one from a package's Include header) counts as a header too, so a second one is refused
+    return !!(blogOf(text) || mailOf(text) || metaBodyOf(text) !== null || /^\s*[-\u2014]{2,}\s*\n\s*(author|to)\s*:/i.test(text));
   }
   // Writes a header at the very top of the text, with the text after it following an empty line
   function insertHeaderAtTop(head, cursorLabel) {
@@ -2544,6 +2545,11 @@
       inc.type = "button";
       inc.className = "lpmBtn";
       inc.textContent = t("lpmInclude");
+      // Only one header per text: when the text box already has one, the button is disabled (the function also refuses)
+      if (headerPresent(/** @type {HTMLTextAreaElement} */ (editArea).value)) {
+        inc.disabled = true;
+        inc.title = t("headerExists");
+      }
       inc.addEventListener("click", () => includePackageHeader(pkg));
       head.append(exLabel, exText, srcLabel, code, inc);
     }
