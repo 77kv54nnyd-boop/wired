@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.419";
+  const APP_VERSION = "0.1.420";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2419,7 +2419,8 @@
         const response = await fetch("mods/" + name, { cache: "no-cache" });
         text = await response.text();
       } catch { continue; }
-      if (text.length > LPM_MAX_BYTES) continue;
+      // The limit is in bytes: a Blob's size is its byte count (string length would count characters)
+      if (new Blob([text]).size > LPM_MAX_BYTES) continue;
       const pkg = lpmOf(text);
       if (!pkg) continue;
       shown += 1;
