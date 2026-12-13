@@ -481,4 +481,4 @@ a.scriptGroup { text-decoration: none; display: block; }
 .editBar #editView svg { display: block; margin: 0 auto; }
 
 .editFormat { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.editFormat .fmtBtn { font-size: 15px; font-weight: 600; line-height: 1; }
+.editFormat .fmtBtn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); font-size: 15px; font-weight: 600; line-height: 1; padding: 0; }
