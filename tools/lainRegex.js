@@ -104,3 +104,28 @@ function capsuleOf(text) {
   if (opens.getMonth() !== month - 1 || opens.getDate() !== day) return null; // not a real date
   return { opens: opens, hasTime: !!m[4], body: text.slice(m[0].length) };
 }
+
+// A Lain package (.lpm): a dash block with plain "key: value" lines, then the body. Name, Developer (@name) and Date
+// (YYYY-MM-DD) are required. Icon is one short lower-case name from the app's icon set; anything else is left empty.
+function lpmOf(text) {
+  const lines = (text || "").replace(/\r/g, "").split("\n");
+  const dash = /^\s*[-\u2014]{2,}\s*$/;
+  if (lines.length < 4 || !dash.test(lines[0])) return null;
+  const fields = {};
+  let i = 1;
+  for (; i < lines.length && !dash.test(lines[i]); i++) {
+    const m = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(lines[i]);
+    if (!m) return null;
+    fields[m[1].toLowerCase()] = m[2];
+  }
+  if (i >= lines.length) return null; // the closing line of dashes is missing
+  const name = (fields.name || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 60);
+  const developer = fields.developer || "";
+  const date = fields.date || "";
+  if (!name || !/^@[\p{L}\p{N}_]{1,32}$/u.test(developer) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const icon = /^[a-z]{1,20}$/.test(fields.icon || "") ? fields.icon : "";
+  const version = (fields.version || "").replace(/[^\w.\-]/g, "").slice(0, 12);
+  const description = (fields.description || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
+  const body = lines.slice(i + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
+  return { name: name, developer: developer, date: date, version: version, icon: icon, description: description, body: body };
+}

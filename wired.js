@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.410";
+  const APP_VERSION = "0.1.411";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2390,6 +2390,70 @@
     editModsMenu.hidden = !editModsMenu.hidden;
     editModsToggle.setAttribute("aria-expanded", editModsMenu.hidden ? "false" : "true");
   });
+  // Lain Package Manager: the list comes from mods/index.txt next to the app. Each package is read and checked with
+  // lpmOf before it is shown, and an invalid one is skipped. Installing stores the package text in LainDB under "lpm:".
+  // Text is written with textContent only, so a package cannot add markup to the page.
+  const lpmPanel = document.getElementById("lpmPanel");
+  const lpmList = document.getElementById("lpmList");
+  const LPM_KEY = "lpm:";
+  const LPM_MAX_BYTES = 1048576;
+  async function installedPackageNames() {
+    const keys = await LainDB.keys("scripts");
+    return new Set(keys.filter((k) => k.startsWith(LPM_KEY)).map((k) => k.slice(LPM_KEY.length)));
+  }
+  async function loadPackageList() {
+    lpmList.textContent = "";
+    let names = [];
+    try {
+      const index = await (await fetch("mods/index.txt", { cache: "no-cache" })).text();
+      names = index.split("\n").map((line) => line.trim()).filter((line) => /^[\w.\-]+\.lpm$/i.test(line));
+    } catch { names = []; }
+    const installed = await installedPackageNames();
+    let shown = 0;
+    for (const name of names) {
+      let text = "";
+      try {
+        const response = await fetch("mods/" + name, { cache: "no-cache" });
+        text = await response.text();
+      } catch { continue; }
+      if (text.length > LPM_MAX_BYTES) continue;
+      const pkg = lpmOf(text);
+      if (!pkg) continue;
+      shown += 1;
+      const card = document.createElement("div");
+      card.className = "lpmCard";
+      const title = document.createElement("h3");
+      title.textContent = pkg.name;
+      const meta = document.createElement("div");
+      meta.className = "lpmMeta";
+      meta.textContent = [pkg.developer, pkg.date, pkg.version ? "v" + pkg.version : ""].filter(Boolean).join(" \u00B7 ");
+      const about = document.createElement("p");
+      about.textContent = pkg.description;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "lpmBtn";
+      button.textContent = installed.has(name) ? t("lpmInstalled") : t("installItem");
+      button.disabled = installed.has(name);
+      button.addEventListener("click", async () => {
+        await LainDB.put(LPM_KEY + name, text, "scripts");
+        loadPackageList();
+      });
+      card.append(title, meta, about, button);
+      lpmList.append(card);
+    }
+    if (!shown) {
+      const empty = document.createElement("p");
+      empty.textContent = t("lpmEmpty");
+      lpmList.append(empty);
+    }
+  }
+  document.getElementById("editInstall").addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    closeEditMenu();
+    lpmPanel.hidden = false;
+    loadPackageList();
+  });
+  document.getElementById("lpmClose").addEventListener("click", () => { lpmPanel.hidden = true; });
   // A safe base name: letters, digits, dots, dashes and underscores; the title is used when no file: line is set
   function exportBaseName(blog) {
     if (blog && blog.file) return blog.file;
