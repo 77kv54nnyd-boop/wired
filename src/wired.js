@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.422";
+  const APP_VERSION = "0.1.423";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2141,7 +2141,7 @@
         else if (mail) div.appendChild(mailHeadFor(mail));
         const text = document.createElement("div");
         text.className = "text";
-        renderLainScript(text, blog ? blog.body : mail ? mail.body : shown);
+        renderLainScript(text, visibleBody(shown));
         div.appendChild(text);
         const mailWarn = mailWarningFor(shown);
         if (mailWarn) div.appendChild(mailWarn);
@@ -2330,12 +2330,23 @@
   });
   // The live preview under Save: the text of the edit box shown the way the post will look (LainScript and blog header)
   const editPreview = document.getElementById("editPreview");
+  // What a reader sees of a post's text. A blog or email header is shown as its card, so only its body is
+  // rendered. A header block of meta data (even with empty values) is never shown. Other text is shown as it is.
+  // Safe: this only chooses which text is rendered; the renderer builds nodes and never uses raw HTML.
+  function visibleBody(text) {
+    const blog = blogOf(text);
+    if (blog) return blog.body;
+    const mail = mailOf(text);
+    if (mail) return mail.body;
+    const meta = metaBodyOf(text);
+    return meta !== null ? meta : text;
+  }
   function renderEditPreview() {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     const blog = blogOf(text);
     const body = document.createElement("div");
     body.className = "text";
-    renderLainScript(body, blog ? blog.body : text);
+    renderLainScript(body, visibleBody(text));
     editPreview.replaceChildren(...(blog ? [blogHeadFor(blog)] : []), body);
   }
   editSave.addEventListener("click", () => {
@@ -2589,7 +2600,7 @@
     const lines = [];
     if (blog) lines.push(blog.title, blog.author + " · " + blogDateTime(blog), "");
     const parts = [[]];
-    for (const row of (blog ? blog.body : text).split("\n")) {
+    for (const row of visibleBody(text).split("\n")) {
       if (row.trim() === PAGE_BREAK) parts.push([]);
       else parts[parts.length - 1].push(row);
     }
@@ -2786,7 +2797,7 @@
     } else if (kind === "html") {
       const body = document.createElement("div");
       // The page-break line is not shown in the HTML file
-      renderLainScript(body, (blog ? blog.body : text).split("\n").filter((row) => row.trim() !== PAGE_BREAK).join("\n"));
+      renderLainScript(body, visibleBody(text).split("\n").filter((row) => row.trim() !== PAGE_BREAK).join("\n"));
       const head = blog
         ? "<header><h1>" + escapeExportHtml(blog.title) + "</h1><p>" + escapeExportHtml(blog.author + " · " + blogDateTime(blog)) + "</p></header>"
         : "";
@@ -2914,7 +2925,7 @@
       article.append(title, meta);
     }
     const body = document.createElement("div");
-    renderLainScript(body, blog ? blog.body : text);
+    renderLainScript(body, visibleBody(text));
     article.appendChild(body);
     document.body.appendChild(article);
     closeEditMenu();
@@ -3181,7 +3192,7 @@
         else if (mail) div.appendChild(mailHeadFor(mail));
         const text = document.createElement("div");
         text.className = "text";
-        renderLainScript(text, blog ? blog.body : mail ? mail.body : shown);
+        renderLainScript(text, visibleBody(shown));
         div.appendChild(text);
         const mailWarn = mailWarningFor(shown);
         if (mailWarn) div.appendChild(mailWarn);
