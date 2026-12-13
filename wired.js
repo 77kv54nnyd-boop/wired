@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.407";
+  const APP_VERSION = "0.1.408";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2272,7 +2272,22 @@
   function blogDateTime(blog) {
     return blog.time ? blog.date + " " + blog.time : blog.date;
   }
-  // Insert header button: writes the blog header at the top of the text, with today's date and time filled in
+  // A header counts as present when it is complete, or when its first lines are already there (even if still empty)
+  function headerPresent(text) {
+    return !!(blogOf(text) || mailOf(text) || /^\s*[-\u2014]{2,}\s*\n\s*(author|to)\s*:/i.test(text));
+  }
+  // Writes a header at the very top of the text, with the text after it following an empty line
+  function insertHeaderAtTop(head, cursorLabel) {
+    const fmtField = /** @type {HTMLTextAreaElement} */ (editArea);
+    if (headerPresent(fmtField.value)) { showNotice("explain", t("headerExists")); return; }
+    const rest = fmtField.value.replace(/^\n+/, "");
+    fmtField.value = head + (rest ? "\n" + rest : "");
+    const at = head.indexOf(cursorLabel) + cursorLabel.length;
+    fmtField.setSelectionRange(at, at);
+    fmtField.dispatchEvent(new Event("input"));
+    fmtField.focus();
+  }
+  // Insert header button: today's date and time are filled in
   function headerTemplate() {
     const now = new Date();
     const pad = (n) => String(n).padStart(2, "0");
@@ -2280,18 +2295,9 @@
     const clock = pad(now.getHours()) + ":" + pad(now.getMinutes());
     return ["----", "Author: ", "Title: ", "Date: " + day, "Time: " + clock, "Emoji: ", "Hashtags: ", "File: ", "----"].join("\n") + "\n";
   }
-  document.getElementById("editInsertHeader").addEventListener("click", () => {
-    const fmtField = /** @type {HTMLTextAreaElement} */ (editArea);
-    // A header counts as present when it is complete, or when its first lines are already there, even if still empty
-    if (blogOf(fmtField.value) || /^\s*[-\u2014]{2,}\s*\n\s*author\s*:/i.test(fmtField.value)) { showNotice("explain", t("headerExists")); return; }
-    const head = headerTemplate();
-    const rest = fmtField.value.replace(/^\n+/, "");
-    // The header goes at the very top, and the text follows it after an empty line
-    fmtField.value = head + (rest ? "\n" + rest : "");
-    fmtField.setSelectionRange(head.indexOf("Author: ") + "Author: ".length, head.indexOf("Author: ") + "Author: ".length);
-    fmtField.dispatchEvent(new Event("input"));
-    fmtField.focus();
-  });
+  document.getElementById("editInsertHeader").addEventListener("click", () => insertHeaderAtTop(headerTemplate(), "Author: "));
+  // Email header button: To and Subject for an email
+  document.getElementById("editInsertMail").addEventListener("click", () => insertHeaderAtTop("----\nTo: \nSubject: \n----\n", "To: "));
   // Formatting buttons under the edit box: they insert LainScript markup at the cursor or around the selected text
   const FORMAT_MARKS = {
     bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], spoiler: ["||", "||"], code: ["{{", "}}"],
