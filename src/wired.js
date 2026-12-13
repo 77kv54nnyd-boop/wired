@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.404";
+  const APP_VERSION = "0.1.405";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2172,10 +2172,32 @@
   // The full-screen editor: the text of a post, and its photo, video, PDF and music file, can be changed and saved here
   // The date and time of the post shown in the header of the edit box, set when the post is opened
   let editStamp = "";
+  // Undo for the edit text box. Each entry is the text as it was before a short burst of typing (a pause of one
+  // second starts a new entry), so one tap undoes a word or a button action rather than one letter. The history
+  // is kept for the open editor only, and it is reset when a post is opened.
+  let undoHistory = [];
+  let undoLastValue = "";
+  let undoLastAt = 0;
+  const UNDO_LIMIT = 100;
+  function pushUndo(value) {
+    undoHistory.push(value);
+    if (undoHistory.length > UNDO_LIMIT) undoHistory.shift();
+  }
+  function updateUndoButton() {
+    const undoBtn = document.getElementById("editUndo");
+    if (undoBtn) /** @type {HTMLButtonElement} */ (undoBtn).disabled = undoHistory.length === 0;
+  }
+  function resetUndo(value) {
+    undoHistory = [];
+    undoLastValue = value;
+    undoLastAt = 0;
+    updateUndoButton();
+  }
   function openEditor(text) {
     if (typeof setEditPreview === "function") setEditPreview(false);
     document.getElementById("editTime").textContent = editStamp;
     /** @type {HTMLInputElement} */ (editArea).value = text;
+    resetUndo(text);
     updateEditFooter();
     editPreviews.append(previewVideoBox, preview, previewPdfBox, previewAudioBox);
     errorMsg.textContent = "";
@@ -2224,6 +2246,28 @@
   editArea.addEventListener("select", updateEditFooter);
   editArea.addEventListener("input", updateEditFooter);
   editArea.addEventListener("input", () => { updateEditSave(); fitEditArea(); renderEditPreview(); });
+  // Undo button: records a new entry when a pause in typing ends, and restores the previous entry on tap
+  editArea.addEventListener("input", () => {
+    const now = Date.now();
+    const value = /** @type {HTMLTextAreaElement} */ (editArea).value;
+    if (now - undoLastAt > 1000 && undoLastValue !== value) pushUndo(undoLastValue);
+    undoLastValue = value;
+    undoLastAt = now;
+    updateUndoButton();
+  });
+  function undoEdit() {
+    if (!undoHistory.length) return;
+    const previous = /** @type {string} */ (undoHistory.pop());
+    /** @type {HTMLInputElement} */ (editArea).value = previous;
+    undoLastValue = previous;
+    undoLastAt = 0;
+    updateEditFooter();
+    updateEditSave();
+    fitEditArea();
+    renderEditPreview();
+    updateUndoButton();
+  }
+  document.getElementById("editUndo").addEventListener("click", undoEdit);
   // Formatting buttons under the edit box: they insert LainScript markup at the cursor or around the selected text
   const FORMAT_MARKS = {
     bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], spoiler: ["||", "||"], code: ["{{", "}}"],
@@ -2606,7 +2650,11 @@
       if (isSealed(plain)) { await showNotice("error", t("importSealed")); return; }
       const current = /** @type {HTMLInputElement} */ (editArea).value;
       if (current.trim() && current !== plain && !(await showNotice("confirm", t("importReplaceText")))) return;
+      // Importing replaces the text, so the text before the import can be undone
+      if (current) pushUndo(current);
       /** @type {HTMLInputElement} */ (editArea).value = plain;
+      undoLastValue = plain;
+      updateUndoButton();
       updateEditSave();
       fitEditArea();
       renderEditPreview();
