@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.429";
+  const APP_VERSION = "0.1.430";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1893,6 +1893,42 @@
     return frag;
   }
 
+  // Mood tracker: a run of "day mood" lines (for example "1 H") becomes a grid of colored squares with a legend.
+  // Security: the mood letter is checked against the list below, and the day against 1-31, before any value is used.
+  // Only fixed text is written into the page (no raw HTML), so this is a false positive for injection.
+  const MOOD_LETTERS = ["A", "W", "S", "N", "F", "D", "H"];
+  function moodGrid(days) {
+    const box = document.createElement("div");
+    box.className = "moodBox";
+    const last = Math.max.apply(null, days.map((d) => d.day));
+    const byDay = new Map();
+    for (const d of days) byDay.set(d.day, d.mood);
+    const grid = document.createElement("div");
+    grid.className = "moodGrid";
+    for (let day = 1; day <= last; day++) {
+      const square = document.createElement("div");
+      const mood = byDay.get(day);
+      square.className = "moodSq" + (mood ? " mood" + mood : "");
+      square.title = mood ? day + ": " + t("mood" + mood) : String(day);
+      grid.appendChild(square);
+    }
+    const legend = document.createElement("div");
+    legend.className = "moodLegend";
+    for (const letter of MOOD_LETTERS) {
+      const item = document.createElement("span");
+      item.className = "moodItem";
+      const swatch = document.createElement("span");
+      swatch.className = "moodSq mood" + letter;
+      const label = document.createElement("span");
+      label.textContent = letter + " " + t("mood" + letter);
+      item.appendChild(swatch);
+      item.appendChild(label);
+      legend.appendChild(item);
+    }
+    box.appendChild(grid);
+    box.appendChild(legend);
+    return box;
+  }
   function renderLainScript(parent, source) {
     const lines = source.split("\n");
     // The line of the next "}}" after each line (-1 when there is none), found in one pass, so many "{{" lines cost little
@@ -1919,6 +1955,22 @@
           index = end;
           continue;
         }
+      }
+      // Mood tracker: consecutive "day mood" lines such as "1 H" (days 1-31, letters A W S N F D H)
+      const moodLine = /^\s*(\d{1,2})\s+([AWSNFDH])\s*$/;
+      if (moodLine.test(line) && Number(moodLine.exec(line)[1]) >= 1 && Number(moodLine.exec(line)[1]) <= 31) {
+        const days = [];
+        let next = index;
+        while (next < lines.length && moodLine.test(lines[next])) {
+          const found = moodLine.exec(lines[next]);
+          const day = Number(found[1]);
+          if (day < 1 || day > 31) break;
+          days.push({ day: day, mood: found[2] });
+          next++;
+        }
+        parent.appendChild(moodGrid(days));
+        index = next - 1;
+        continue;
       }
       // A horizontal line: three or more - or * (or _) on their own line, spaces allowed
       if (/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)) { parent.appendChild(document.createElement("hr")).className = "md-rule"; continue; }
