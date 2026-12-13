@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.402";
+  const APP_VERSION = "0.1.403";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2626,6 +2626,8 @@
     editPreviewOn = on;
     editTextBox.hidden = on;
     editPreviewBox.hidden = !on;
+    // The formatting bar belongs to the text box, so it is hidden in preview mode
+    document.getElementById("editFormat").hidden = on;
     editViewBtn.innerHTML = on ? EYE_FILLED : EYE_OUTLINE;
     editViewBtn.setAttribute("aria-pressed", on ? "true" : "false");
     if (on) renderEditPreview();
