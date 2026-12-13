@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.412";
+  const APP_VERSION = "0.1.413";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2401,7 +2401,10 @@
     const keys = await LainDB.keys("scripts");
     return new Set(keys.filter((k) => k.startsWith(LPM_KEY)).map((k) => k.slice(LPM_KEY.length)));
   }
-  async function loadPackageList() {
+  // mode "install" offers Install for packages not yet installed; mode "uninstall" offers Uninstall for installed ones
+  let lpmListMode = "install";
+  async function loadPackageList(mode = lpmListMode) {
+    lpmListMode = mode;
     lpmList.textContent = "";
     let names = [];
     try {
@@ -2432,13 +2435,24 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "lpmBtn";
-      button.textContent = installed.has(name) ? t("lpmInstalled") : t("installItem");
-      button.disabled = installed.has(name);
-      button.addEventListener("click", async () => {
-        await LainDB.put(LPM_KEY + name, text, "scripts");
-        refreshPackageButtons();
-        loadPackageList();
-      });
+      const isInstalled = installed.has(name);
+      if (mode === "uninstall") {
+        button.textContent = isInstalled ? t("uninstallItem") : t("lpmNotInstalled");
+        button.disabled = !isInstalled;
+        button.addEventListener("click", async () => {
+          await LainDB.del(LPM_KEY + name, "scripts");
+          refreshPackageButtons();
+          loadPackageList("uninstall");
+        });
+      } else {
+        button.textContent = isInstalled ? t("lpmInstalled") : t("installItem");
+        button.disabled = isInstalled;
+        button.addEventListener("click", async () => {
+          await LainDB.put(LPM_KEY + name, text, "scripts");
+          refreshPackageButtons();
+          loadPackageList("install");
+        });
+      }
       card.append(title, meta, about, button);
       lpmList.append(card);
     }
@@ -2493,7 +2507,14 @@
     closeEditMenu();
     lpmTitle.textContent = LPM_TITLE;
     lpmPanel.hidden = false;
-    loadPackageList();
+    loadPackageList("install");
+  });
+  document.getElementById("editUninstall").addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    closeEditMenu();
+    lpmTitle.textContent = LPM_TITLE;
+    lpmPanel.hidden = false;
+    loadPackageList("uninstall");
   });
   refreshPackageButtons();
   document.getElementById("lpmClose").addEventListener("click", () => { lpmPanel.hidden = true; });
