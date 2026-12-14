@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.444";
+  const APP_VERSION = "0.1.445";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2623,9 +2623,10 @@
       // The example is one LainScript text: a # header, then * bullets. It is shown twice:
       // rendered (what the reader sees in LainEdit's preview) and as the same source code, so people can
       // see how the code becomes the preview. Both go through the safe renderer and textContent, never raw HTML.
-      // Day lines such as "1 H" (mood tracker) stay plain, so they form the grid. Other entries become bullets.
-      const dayLine = /^\d{1,2} [AWSNFDH]$/;
-      const source = ["# " + pkg.example[0]].concat(pkg.example.slice(1).map((e) => (dayLine.test(e) ? e : "* " + e))).join("\n");
+      // Day lines such as "1 H" (mood tracker) and header lines such as "Author: Ana" (blog, mail) stay plain.
+      // Plain day lines form the mood grid; header lines show as they are written. Other entries become bullets.
+      const plainLine = /^(\d{1,2} [AWSNFDH]|\w+: .*)$/;
+      const source = ["# " + pkg.example[0]].concat(pkg.example.slice(1).map((e) => (plainLine.test(e) ? e : "* " + e))).join("\n");
       const exText = document.createElement("div");
       exText.className = "lpmExampleBox";
       renderLainScript(exText, source);

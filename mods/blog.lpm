@@ -5,6 +5,7 @@ Date: 2026-12-14
 Version: 1.0
 Icon: pen
 Description: A blog article with author, title and date.
+Example: My first article | Author: Ana | Date: 2026-12-14 | Hashtags: #Claude #AI
 ----
 ----
 Author: 
