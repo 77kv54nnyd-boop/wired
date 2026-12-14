@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.449";
+  const APP_VERSION = "0.1.450";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -4122,9 +4122,18 @@
   function codeBlocksOf(text) {
     const lines = String(text || "").split("\n");
     const blocks = [];
+    // Security (CWE-407): the old version searched the rest of the text for each "{{" line, so a text with many
+    // "{{" lines and no "}}" cost about n squared steps (a 1 MB file could freeze the page). This pass finds the
+    // next "}}" line after every line in one backward walk, so the cost is linear. The result is the same.
+    const nextClose = new Array(lines.length);
+    let close = -1;
+    for (let position = lines.length - 1; position >= 0; position--) {
+      nextClose[position] = close; // the first "}}" after this line
+      if (lines[position].trim() === "}}") close = position;
+    }
     for (let index = 0; index < lines.length; index++) {
       if (lines[index].trim() !== "{{") continue;
-      const end = lines.findIndex((line, position) => position > index && line.trim() === "}}");
+      const end = nextClose[index];
       if (end > index) {
         blocks.push(lines.slice(index + 1, end).join("\n"));
         index = end;
