@@ -517,3 +517,6 @@ a.scriptGroup { text-decoration: none; display: block; }
 .moodSq.moodDim { opacity: 0.2; }
 .lpmSearch { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; }
 .lpmCard[hidden] { display: none; }
+
+/* Export list nested inside Publish: indented one step so it reads as part of Publish */
+#editPublishMenu #editExportMenu { margin-left: 12px; }

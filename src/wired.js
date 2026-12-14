@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.458";
+  const APP_VERSION = "0.1.459";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2461,6 +2461,10 @@
     editFileToggle.setAttribute("aria-expanded", "false");
     const publishMenu = document.getElementById("editPublishMenu");
     if (publishMenu) publishMenu.hidden = true;
+    const exportMenu = document.getElementById("editExportMenu");
+    if (exportMenu) exportMenu.hidden = true;
+    const exportToggle = document.getElementById("editExportToggle");
+    if (exportToggle) exportToggle.setAttribute("aria-expanded", "false");
     const publishToggle = document.getElementById("editPublishToggle");
     if (publishToggle) publishToggle.setAttribute("aria-expanded", "false");
     const modsMenu = document.getElementById("editModsMenu");
@@ -2476,7 +2480,7 @@
     editFileMenu.hidden = !editFileMenu.hidden;
     editFileToggle.setAttribute("aria-expanded", editFileMenu.hidden ? "false" : "true");
   });
-  // Publish: the text in the edit box is saved as Markdown, HTML or PDF. The file name comes from the file: line of
+  // Publish: Export saves the text in the edit box as Markdown, HTML, PDF, text, Word or EPUB; Import loads a file. The file name comes from the file: line of
   // the blog header, or from the blog title, or is wired-article. The save uses a Blob and a download link, as the
   // other downloads of the app do, so the file goes to the share sheet or Files on iPhone.
   const editPublishToggle = document.getElementById("editPublishToggle");
@@ -2485,6 +2489,13 @@
     ev.stopPropagation();
     editPublishMenu.hidden = !editPublishMenu.hidden;
     editPublishToggle.setAttribute("aria-expanded", editPublishMenu.hidden ? "false" : "true");
+  });
+  const editExportToggle = document.getElementById("editExportToggle");
+  const editExportMenu = document.getElementById("editExportMenu");
+  editExportToggle.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    editExportMenu.hidden = !editExportMenu.hidden;
+    editExportToggle.setAttribute("aria-expanded", editExportMenu.hidden ? "false" : "true");
   });
   // Mods: the entry and its Install and Uninstall items are shown, but they are not available yet (disabled)
   const editModsToggle = document.getElementById("editModsToggle");
@@ -3084,11 +3095,13 @@
   document.getElementById("editImport").addEventListener("click", () => {
     const picker = document.createElement("input");
     picker.type = "file";
-    picker.accept = ".md,.ltext,.lmail,.lweb,.lblog,.lt,text/markdown,text/plain";
+    picker.accept = ".md,.txt,.ltext,.lmail,.lweb,.lblog,.lt,.pdf,text/markdown,text/plain,application/pdf";
     picker.addEventListener("change", async () => {
       const file = picker.files && picker.files[0];
       if (!file) return;
-      if (!/\.(md|ltext|lmail|lweb|lblog|lt)$/i.test(file.name)) { await showNotice("error", t("importOnlyMarkdown")); return; }
+      // A PDF becomes the post's attachment, like one chosen with the plus button, so the same single-attachment rule applies
+      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) { await importPdfFile(file); return; }
+      if (!/\.(md|txt|ltext|lmail|lweb|lblog|lt)$/i.test(file.name)) { await showNotice("error", t("importOnlyMarkdown")); return; }
       if (file.size > 1024 * 1024) { await showNotice("error", t("importTooBig")); return; }
       const text = await file.text();
       if (text.includes("\u0000")) { await showNotice("error", t("importNotText")); return; }
@@ -3109,6 +3122,21 @@
     });
     picker.click();
   });
+  async function importPdfFile(file) {
+    if (currentPhoto || currentVideo || currentPdf || currentAudio) { await showNotice("error", t("onlyOneAttachment")); return; }
+    if (file.size > MAX_PDF_BYTES) { await showNotice("error", t("pdfTooLarge")); return; }
+    try {
+      currentPdf = await fileToDataUrl(file);
+      currentPdfName = file.name;
+      previewPdfName.textContent = file.name;
+      previewPdfBox.style.display = "block";
+    } catch {
+      await showNotice("failure", t("couldNotLoadPdf"));
+      return;
+    }
+    updateState();
+    closeEditMenu();
+  }
   // View switch: the eye button shows the text box (stroked eye) or the live preview (filled eye) in the same place.
   // The preview is the same DOM that renderLainScript builds, so it is not HTML from the text. Opening the editor starts in text mode.
   const EYE_OUTLINE = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
