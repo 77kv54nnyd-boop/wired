@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.453";
+  const APP_VERSION = "0.1.454";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1877,7 +1877,10 @@
             const blob = await (await fetch(audioFile)).blob();
             await shareOrDownload(new File([blob], entry.audioName || "sound.mp3", { type: blob.type || "audio/mpeg" }));
           }
-        } catch { /* clipboard or share blocked: nothing is copied */ }
+        } catch (err) {
+          // A closed share sheet is not an error; anything else is reported instead of failing silently
+          if (!err || err.name !== "AbortError") await showNotice("failure", t("shareFailed"));
+        }
       });
       const mailHeaderBtn = mailHeaderButton(visibleText(entry.text));
       // The editor button (pen) opens the edit page, like a swipe to the right. Sealed time capsules cannot be edited, so they get no button.
