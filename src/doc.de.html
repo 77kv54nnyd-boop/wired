@@ -26,7 +26,7 @@
 <meta property="og:url" content="https://77kv54nnyd-boop.github.io/wired/doc.de.html">
 <meta property="og:image" content="https://77kv54nnyd-boop.github.io/wired/icon-180.png">
 <title>Wired-Dokumentation</title>
-<link rel="stylesheet" href="lain.css?v=0.1.457">
+<link rel="stylesheet" href="lain.css?v=0.1.458">
 <script src="lainTheme.js?v=0.1.239"></script>
 </head>
 <body class="doc">
@@ -51,7 +51,7 @@
     <p>Tippe auf einen Beitrag, um ihn im Vollbild-Editor zu öffnen. Der Text steht in einem großen Feld, das sich leicht lesen und ändern lässt. Ein Foto, Video, PDF oder eine Musikdatei des Beitrags wird über dem Text angezeigt und lässt sich dort entfernen oder ersetzen.</p>
     <ul>
       <li><strong>Speichern</strong> (Zahnrad-Taste oben rechts, dann Datei, dann Speichern) übernimmt deine Änderungen, und der Editor bleibt geöffnet. Der Beitrag zeigt dann <em>Bearbeitet</em> und die neue Zeit, aber nur, wenn sich der Text oder ein Anhang wirklich geändert hat.</li>
-      <li>Die Zahnrad-Taste öffnet ein Menü. Der Eintrag Datei enthält Importieren, Exportieren, Drucken, Speichern und Veröffentlichen. Exportieren speichert den Text als Markdown, HTML oder PDF; der Dateiname kommt aus der Zeile file: im Kopf des Artikels. Speichern, Drucken und Importieren funktionieren; Importieren lädt eine Markdown- oder LainText-Datei (.md, .ltext, .lmail, .lweb, .lblog, .lt) in den Editor. Veröffentlichen folgt später. HTML-Dateien verwenden das Wired-Design und enden mit einer Fußzeile, die auf Wired verlinkt (bei einem Blogartikel mit dem Namen des Autors). In HTML-Dateien stehen die Bilder, Videos, Töne und PDF-Dateien eines Beitrags über dem Text. PDF-Dateien zeigen das Bild eines Beitrags über dem Text und enden mit dem Wired-Urheberhinweis. Ein HTML-Export mit mehr als etwa 4 MB Medien wird als ZIP-Datei mit index.html und einem Medienordner gespeichert. PDF-Dateien verwenden eine Standardschrift; Zeichen außerhalb der westeuropäischen Schrift, etwa Emoji oder kyrillische Buchstaben, erscheinen als Fragezeichen.</li>
+      <li>Die Zahnrad-Taste öffnet ein Menü. Der Eintrag Datei enthält Importieren, Kopieren, Drucken und Speichern. Veröffentlichen speichert den Text als Markdown, HTML, PDF, Text, Word oder EPUB; der Dateiname kommt aus der Zeile file: im Kopf des Artikels. Speichern, Drucken und Importieren funktionieren; Importieren lädt eine Markdown- oder LainText-Datei (.md, .ltext, .lmail, .lweb, .lblog, .lt) in den Editor. Veröffentlichen folgt später. HTML-Dateien verwenden das Wired-Design und enden mit einer Fußzeile, die auf Wired verlinkt (bei einem Blogartikel mit dem Namen des Autors). In HTML-Dateien stehen die Bilder, Videos, Töne und PDF-Dateien eines Beitrags über dem Text. PDF-Dateien zeigen das Bild eines Beitrags über dem Text und enden mit dem Wired-Urheberhinweis. Ein HTML-Export mit mehr als etwa 4 MB Medien wird als ZIP-Datei mit index.html und einem Medienordner gespeichert. PDF-Dateien verwenden eine Standardschrift; Zeichen außerhalb der westeuropäischen Schrift, etwa Emoji oder kyrillische Buchstaben, erscheinen als Fragezeichen.</li>
       <li>Der Eintrag Mods im Zahnrad-Menü zeigt die Lain-Pakete mit Installieren und Deinstallieren. Der Eintrag Datei hat außerdem Kopieren, das Text und Bild in die Zwischenablage legt.</li>
       <li>Die Augen-Taste wechselt zwischen Textfeld und Live-Vorschau. Die Vorschau ersetzt das Textfeld an derselben Stelle.</li>
       <li>Die Fußzeile unter dem Text zeigt, welche Kopfzeile der Text nutzt (Blog, E-Mail oder reiner Text), seine Größe in Bytes, Wörtern und Zeilen sowie die Cursorposition (Ln und Col).</li>
@@ -130,7 +130,7 @@ emoji: 🪬
 hashtags: #Claude #AI #RNK4K5
 ----
 Text</code></pre>
-    <p><strong>Dateiname:</strong> eine optionale Zeile <code>file:</code>, zum Beispiel <code>file: mein-artikel.md</code>, legt den Namen für einen späteren Export als Markdown, HTML oder PDF fest. Speichern behält den Artikel wie bisher in Wired. Erlaubt sind Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche.</p>
+    <p><strong>Dateiname:</strong> eine optionale Zeile <code>file:</code>, zum Beispiel <code>file: mein-artikel.md</code>, legt den Namen für einen späteren Export als Markdown, HTML, PDF, Text, Word oder EPUB fest. Speichern behält den Artikel wie bisher in Wired. Erlaubt sind Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche.</p>
     <p><strong>Bildbeschreibung:</strong> eine optionale Zeile <code>alt:</code>, zum Beispiel <code>alt: Ein rotes Fahrrad am See</code>, beschreibt das Bild für Screenreader im HTML-Export.</p>
     <p>Jeder Beitrag hat im Kopf einen Stift-Knopf, der die Bearbeitungsseite öffnet. Versiegelte Zeitkapseln haben keinen.</p>
     <pre><code>---
@@ -231,7 +231,7 @@ Hello World 🌎</code></pre>
       <li><strong>Hilfe:</strong> Dokumentation (diese Seite), FAQ, Herunterladen, das ganze Projekt als ZIP-Datei von GitHub speichert, und GitHub, das die Projektseite in einem neuen Tab öffnet.</li>
       <li><strong>Social:</strong> RSS Feed, das die Liste der letzten 20 Änderungen am Projekt öffnet, mit einem Link zur Feed-Datei (XML) für Feed-Reader.</li>
     </ul>
-    <p>Die obere Leiste zeigt den Namen Wired mit der Version, zum Beispiel <em>Layer:01 0.1.457</em>. Layer:01 bedeutet Arbeit in Bearbeitung; die letzte Zahl steigt mit jeder neuen Version. Die Zeile unten auf der Startseite zeigt dieselbe Version.</p>
+    <p>Die obere Leiste zeigt den Namen Wired mit der Version, zum Beispiel <em>Layer:01 0.1.458</em>. Layer:01 bedeutet Arbeit in Bearbeitung; die letzte Zahl steigt mit jeder neuen Version. Die Zeile unten auf der Startseite zeigt dieselbe Version.</p>
     <p>Jeder Menüpunkt hat einen kurzen Hinweis. Auf dem Computer bewegst du den Zeiger über den Punkt, um ihn zu lesen; auf dem iPhone erscheinen Hinweise meist nicht.</p>
   </section>
 

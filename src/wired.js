@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.457";
+  const APP_VERSION = "0.1.458";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2932,6 +2932,74 @@
     for (const part of all) { out.set(part, at); at += part.length; }
     return out;
   }
+  // Text, Word and EPUB exports. They use the same text lines as the PDF (exportPlainLines); "\f" is a page break.
+  // A .docx is a ZIP of XML parts and an .epub is a ZIP whose first entry is "mimetype" (stored, not compressed).
+  // Both are written with buildZip, which stores every entry, so no library is needed. The picture is a JPEG.
+  const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const DOCX_PICTURE_MAX = 5486400; // 6 inches in EMU (914400 per inch); a picture is never wider than that
+  function docxParagraph(line) {
+    if (line === PDF_PAGE_BREAK) return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+    return '<w:p><w:r><w:t xml:space="preserve">' + escapeExportHtml(line) + '</w:t></w:r></w:p>';
+  }
+  // The picture as an inline drawing, scaled down to the page width if it is wider
+  function docxPicture(picture) {
+    const width = picture.width * 9525, height = picture.height * 9525; // pixels to EMU
+    const scale = Math.min(1, DOCX_PICTURE_MAX / width);
+    const cx = Math.round(width * scale), cy = Math.round(height * scale);
+    return '<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/>'
+      + '<wp:docPr id="1" name="Picture 1"/><wp:cNvGraphicFramePr/>'
+      + '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+      + '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="image1.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>'
+      + '<pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+      + '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
+      + '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+  }
+  function buildDocx(lines, picture) {
+    const body = (picture ? docxPicture(picture) : "") + lines.map(docxParagraph).join("");
+    const docXml = XML_HEAD + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+      + ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+      + ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' + body
+      + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
+    const types = XML_HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+      + (picture ? '<Default Extension="jpeg" ContentType="image/jpeg"/>' : '')
+      + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+    const rootRels = XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+    const docRels = XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.jpeg"/></Relationships>';
+    const enc = (text) => new TextEncoder().encode(text);
+    const entries = [{ name: "[Content_Types].xml", bytes: enc(types) }, { name: "_rels/.rels", bytes: enc(rootRels) }, { name: "word/document.xml", bytes: enc(docXml) }];
+    if (picture) entries.push({ name: "word/_rels/document.xml.rels", bytes: enc(docRels) }, { name: "word/media/image1.jpeg", bytes: picture.bytes });
+    return buildZip(entries);
+  }
+  function buildEpub(lines, picture, blog, base) {
+    const lang = (document.documentElement.lang || "en").replace(/[^A-Za-z-]/g, "") || "en";
+    const title = escapeExportHtml(blog ? blog.title : base);
+    const author = blog && blog.author ? escapeExportHtml(blog.author.replace(/^@/, "")) : "";
+    const paragraphs = lines.map((line) => (line === PDF_PAGE_BREAK ? '<div class="pagebreak"></div>' : line.trim() ? "<p>" + escapeExportHtml(line) + "</p>" : "")).join("\n");
+    const image = picture ? '<p><img src="image.jpeg" alt=""/></p>\n' : "";
+    const chapter = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>' + title
+      + '</title><style>body{font-family:serif;line-height:1.5}img{max-width:100%;height:auto}.pagebreak{page-break-before:always}</style></head>\n<body>\n' + image + paragraphs + '\n</body>\n</html>\n';
+    const nav = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>' + title
+      + '</title></head>\n<body><nav epub:type="toc" id="toc"><ol><li><a href="text.xhtml">' + title + '</a></li></ol></nav></body>\n</html>\n';
+    const id = "urn:uuid:" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(16) + "-" + Math.random().toString(16).slice(2));
+    const modified = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+    const opf = XML_HEAD + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="' + lang + '">\n'
+      + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">' + id + '</dc:identifier><dc:title>' + title + '</dc:title>'
+      + '<dc:language>' + lang + '</dc:language>' + (author ? '<dc:creator>' + author + '</dc:creator>' : '')
+      + '<meta property="dcterms:modified">' + modified + '</meta></metadata>\n<manifest>'
+      + '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
+      + '<item id="text" href="text.xhtml" media-type="application/xhtml+xml"/>'
+      + (picture ? '<item id="image" href="image.jpeg" media-type="image/jpeg" properties="cover-image"/>' : '')
+      + '</manifest>\n<spine><itemref idref="text"/></spine>\n</package>\n';
+    const container = XML_HEAD + '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>'
+      + '<rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
+    const enc = (text) => new TextEncoder().encode(text);
+    // "mimetype" comes first and is stored without compression, as the EPUB format requires
+    const entries = [{ name: "mimetype", bytes: enc("application/epub+zip") }, { name: "META-INF/container.xml", bytes: enc(container) },
+      { name: "OEBPS/content.opf", bytes: enc(opf) }, { name: "OEBPS/nav.xhtml", bytes: enc(nav) }, { name: "OEBPS/text.xhtml", bytes: enc(chapter) }];
+    if (picture) entries.push({ name: "OEBPS/image.jpeg", bytes: picture.bytes });
+    return buildZip(entries);
+  }
   async function exportArticle(kind) {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     const blog = blogOf(text);
@@ -2992,11 +3060,21 @@
       } else {
         saveExport(new Blob([page], { type: "text/html;charset=utf-8" }), base + ".html");
       }
-    } else {
+    } else if (kind === "pdf") {
       const lines = wrapPdfLines(exportPlainLines(text, blog), 88);
       lines.push("", exportCredit(blog));
       const picture = await pictureForPdf(currentPhoto);
       saveExport(new Blob([buildPdf(lines, picture)], { type: "application/pdf" }), base + ".pdf");
+    } else if (kind === "txt" || kind === "docx" || kind === "epub") {
+      const lines = exportPlainLines(text, blog);
+      lines.push("", exportCredit(blog));
+      if (kind === "txt") {
+        saveExport(new Blob([lines.map((line) => (line === PDF_PAGE_BREAK ? "" : line)).join("\n")], { type: "text/plain;charset=utf-8" }), base + ".txt");
+      } else {
+        const picture = await pictureForPdf(currentPhoto);
+        if (kind === "docx") saveExport(new Blob([buildDocx(lines, picture)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), base + ".docx");
+        else saveExport(new Blob([buildEpub(lines, picture, blog, base)], { type: "application/epub+zip" }), base + ".epub");
+      }
     }
     closeEditMenu();
   }
@@ -3080,6 +3158,9 @@
   document.getElementById("editExportMd").addEventListener("click", () => exportArticle("md"));
   document.getElementById("editExportHtml").addEventListener("click", () => exportArticle("html"));
   document.getElementById("editExportPdf").addEventListener("click", () => exportArticle("pdf"));
+  document.getElementById("editExportTxt").addEventListener("click", () => exportArticle("txt"));
+  document.getElementById("editExportDocx").addEventListener("click", () => exportArticle("docx"));
+  document.getElementById("editExportEpub").addEventListener("click", () => exportArticle("epub"));
   // Copy: the text goes to the system clipboard, and the post's picture goes with it as PNG.
   // Safari cannot put videos, sound or PDF files on the clipboard, so those are left out and the user is told.
   function pngBlobOf(src) {
