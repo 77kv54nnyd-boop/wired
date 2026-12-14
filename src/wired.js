@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.440";
+  const APP_VERSION = "0.1.441";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3602,19 +3602,21 @@
   async function postEntriesOf(entry, count) {
     const files = [];
     let missing = 0;
+    const missingAt = [];
     const text = new TextEncoder();
     const id = "post_" + String(count).padStart(4, "0");
     if (entry.text) files.push(["posts/" + (entry.ls || id + ".ltext"), text.encode(await sealText(entry.text))]);
-    if (entry.photo && !safeMedia(entry.photo, "image")) missing += 1;
+    const missingHere = () => { missing += 1; missingAt.push(new Date(entry.time).toLocaleString()); };
+    if (entry.photo && !safeMedia(entry.photo, "image")) missingHere();
     else if (entry.photo) files.push(["posts/" + id + "_picture" + extOf(entry.photo, ".jpg"), await bytesOf(entry.photo)]);
     // A video that cannot be found in LainDB is counted and left out, so the backup itself still runs
-    if (entry.video && !safeMedia(entry.video, "video")) missing += 1;
+    if (entry.video && !safeMedia(entry.video, "video")) missingHere();
     else if (entry.video) files.push(["posts/" + id + "_video" + extOf(entry.video, ".mp4"), await bytesOf(entry.video)]);
-    if (entry.audio && !safeMedia(entry.audio, "audio")) missing += 1;
+    if (entry.audio && !safeMedia(entry.audio, "audio")) missingHere();
     else if (entry.audio) files.push(["posts/" + id + "_sound" + extOf(entry.audio, ".mp3"), await bytesOf(entry.audio)]);
-    if (entry.pdf && !safePdf(entry.pdf)) missing += 1;
+    if (entry.pdf && !safePdf(entry.pdf)) missingHere();
     else if (entry.pdf) files.push(["posts/" + id + "_pdf.pdf", await bytesOf(entry.pdf)]);
-    return { files: files, missing: missing };
+    return { files: files, missing: missing, missingAt: missingAt };
   }
   async function backupFiles() {
     const files = [];
@@ -3623,12 +3625,14 @@
     // A text post is also saved as a file; that copy is in posts/, so it is not listed twice
     const postFiles = new Set(posts.map((entry) => entry.ls).filter(Boolean));
     let missing = 0;
+    const missingAt = [];
     let count = 0;
     for (const entry2 of posts) {
       count += 1;
       const row = await postEntriesOf(entry2, count);
       files.push(...row.files);
       missing += row.missing;
+      missingAt.push(...row.missingAt);
     }
     for (const store of ["scripts", "LainArchive", "lm"]) {
       let rows = [];
@@ -3640,7 +3644,7 @@
         files.push(["ScriptFiles/" + store + "/" + name, bytes]);
       }
     }
-    return { files: files, missing: missing };
+    return { files: files, missing: missing, missingAt: missingAt };
   }
   // Encrypted backups: PBKDF2-SHA256 turns the password into an AES-256-GCM key; GCM also checks the file.
   // File layout: "LAINENC1" (8 bytes), iterations (4 bytes, big-endian), salt (16), IV (12), then the encrypted ZIP
@@ -3790,9 +3794,9 @@
     // An encrypted backup is not asked about. The alert about the older line is outdated.
     if (!choice.encrypt && !(await showNotice("confirm", t("plainBackupText")))) return;
     try {
-      const { files, missing } = await backupFiles();
+      const { files, missing, missingAt } = await backupFiles();
       if (files.length === 0) { await showNotice("error", t("noFilesBackup")); return; }
-      if (missing) await showNotice("explain", t(missing === 1 ? "missingOne" : "missingMany").replace("{n}", String(missing)));
+      if (missing) await showNotice("explain", t(missing === 1 ? "missingOne" : "missingMany").replace("{n}", String(missing)) + "\n" + missingAt.join("\n"));
       const date = new Date();
       const p2 = (item) => String(item).padStart(2, "0");
       const stamp = p2(date.getDate()) + p2(date.getMonth() + 1) + date.getFullYear() + p2(date.getHours()) + p2(date.getMinutes()) + p2(date.getSeconds());
@@ -5463,8 +5467,11 @@
         /* the posts still load; the clean-up runs again next time */
       }
       for (const [key, value] of rows) {
-        const blob = await openMediaRecord(value).catch(() => null);
+        // One retry, because a single failed read is often temporary. A record that still fails is logged with its key.
+        let blob = await openMediaRecord(value).catch(() => null);
+        if (!(blob instanceof Blob)) blob = await openMediaRecord(value).catch(() => null);
         if (blob instanceof Blob) addMedia(key, blob);
+        else console.error("media could not be opened:", key);
       }
     }
     try {
