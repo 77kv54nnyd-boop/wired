@@ -3,13 +3,16 @@
 // Security note: it answers only requests to this same site and stores only the app's own files.
 // Posts are never stored here; they stay in LainDB (IndexedDB) on this device.
 // Files are fetched from the network first, so a new version is used as soon as the device is online.
-const CACHE = "wired-0.1.450";
+const CACHE = "wired-0.1.451";
 const FILES = [
   "wired.html", "wired.js", "lainSw.js", "lain.js", "lain.css", "lai18n.js", "lainRegex.js", "lainIcons.js",
   "lainFrame.js", "lainTheme.js", "lainGif.js", "lainFold.js", "lainFeedPage.js", "lainQR.js", "lainQRCode.js",
   "lainpdf.mjs", "lainpdf.worker.mjs", "stats.html", "stats.js", "disclaimer.html", "feed.html",
   "doc.html", "doc.de.html", "doc.es.html", "doc.fr.html", "doc.nl.html", "doc.pt.html",
-  "faq.html", "faq.de.html", "faq.es.html", "faq.fr.html", "faq.nl.html", "faq.pt.html"
+  "faq.html", "faq.de.html", "faq.es.html", "faq.fr.html", "faq.nl.html", "faq.pt.html",
+  // The Lain packages (mods): the list and the packages, so the Lain Package Manager works offline.
+  // A package added to mods/ later must be listed here too.
+  "mods/index.txt", "mods/blog.lpm", "mods/mail.lpm", "mods/mood.lpm", "mods/todo.lpm"
 ];
 
 self.addEventListener("install", (event) => {

@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.450";
+  const APP_VERSION = "0.1.451";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2497,9 +2497,13 @@
   }
   // mode "install" offers Install for packages not yet installed; mode "uninstall" offers Uninstall for installed ones
   let lpmListMode = "install";
+  // Each call of loadPackageList gets a number. A call that finishes after a newer one has started stops here,
+  // so two quick taps cannot add the same package cards twice to the list.
+  let lpmGeneration = 0;
   const lpmSearch = /** @type {HTMLInputElement} */ (document.getElementById("lpmSearch"));
   async function loadPackageList(mode = lpmListMode) {
     lpmListMode = mode;
+    const generation = ++lpmGeneration;
     lpmList.textContent = "";
     let names = [];
     try {
@@ -2507,6 +2511,7 @@
       names = index.split("\n").map((line) => line.trim()).filter((line) => /^[\w.\-]+\.lpm$/i.test(line));
     } catch { names = []; }
     const installed = await installedPackageNames();
+    if (generation !== lpmGeneration) return;
     let shown = 0;
     for (const name of names) {
       let text = "";
@@ -2514,6 +2519,7 @@
         const response = await fetch("mods/" + name, { cache: "no-cache" });
         text = await response.text();
       } catch { continue; }
+      if (generation !== lpmGeneration) return;
       // The limit is in bytes: a Blob's size is its byte count (string length would count characters)
       if (new Blob([text]).size > LPM_MAX_BYTES) continue;
       const pkg = lpmOf(text);
@@ -2536,7 +2542,8 @@
         button.textContent = isInstalled ? t("uninstallItem") : t("lpmNotInstalled");
         button.disabled = !isInstalled;
         button.addEventListener("click", async () => {
-          await LainDB.del(LPM_KEY + name, "scripts");
+          // A failed delete is reported; the list is still refreshed so it shows what is really stored
+          try { await LainDB.del(LPM_KEY + name, "scripts"); } catch { await showNotice("failure", t("couldNotSaveFile")); }
           refreshPackageButtons();
           loadPackageList("uninstall");
         });
@@ -2544,7 +2551,7 @@
         button.textContent = isInstalled ? t("lpmInstalled") : t("installItem");
         button.disabled = isInstalled;
         button.addEventListener("click", async () => {
-          await LainDB.put(LPM_KEY + name, text, "scripts");
+          try { await LainDB.put(LPM_KEY + name, text, "scripts"); } catch { await showNotice("failure", t("couldNotSaveFile")); }
           refreshPackageButtons();
           loadPackageList("install");
         });
@@ -2552,6 +2559,7 @@
       card.append(title, meta, about, button);
       lpmList.append(card);
     }
+    if (generation !== lpmGeneration) return;
     if (!shown) {
       const empty = document.createElement("p");
       empty.textContent = t("lpmEmpty");
