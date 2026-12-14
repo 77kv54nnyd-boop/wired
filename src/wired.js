@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.441";
+  const APP_VERSION = "0.1.442";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2388,9 +2388,6 @@
     const clock = pad(now.getHours()) + ":" + pad(now.getMinutes());
     return ["----", "Author: ", "Title: ", "Date: " + day, "Time: " + clock, "Emoji: ", "Hashtags: ", "File: ", "----"].join("\n") + "\n";
   }
-  document.getElementById("editInsertHeader").addEventListener("click", () => insertHeaderAtTop(headerTemplate(), "Author: "));
-  // Email header button: To and Subject for an email
-  document.getElementById("editInsertMail").addEventListener("click", () => insertHeaderAtTop("----\nTo: \nSubject: \n----\n", "To: "));
   // Formatting buttons under the edit box: they insert LainScript markup at the cursor or around the selected text
   const FORMAT_MARKS = {
     bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], spoiler: ["||", "||"], code: ["{{", "}}"],
@@ -2645,18 +2642,20 @@
       const code = document.createElement("pre");
       code.className = "md-code";
       code.textContent = source;
-      const inc = document.createElement("button");
-      inc.type = "button";
-      inc.className = "lpmBtn";
-      inc.textContent = t("lpmInclude");
-      // Only one header per text: when the text box already has one, the button is disabled (the function also refuses)
-      if (headerPresent(/** @type {HTMLTextAreaElement} */ (editArea).value)) {
-        inc.disabled = true;
-        inc.title = t("headerExists");
-      }
-      inc.addEventListener("click", () => includePackageHeader(pkg));
-      head.append(exLabel, exText, srcLabel, code, inc);
+      head.append(exLabel, exText, srcLabel, code);
     }
+    // Include header is shown for every package, also those without an example (blog.lpm, mail.lpm)
+    const inc = document.createElement("button");
+    inc.type = "button";
+    inc.className = "lpmBtn";
+    inc.textContent = t("lpmInclude");
+    // Only one header per text: when the text box already has one, the button is disabled (the function also refuses)
+    if (headerPresent(/** @type {HTMLTextAreaElement} */ (editArea).value)) {
+      inc.disabled = true;
+      inc.title = t("headerExists");
+    }
+    inc.addEventListener("click", () => includePackageHeader(pkg));
+    head.append(inc);
     // The body is not listed here: the description is enough. Include header still uses it.
     lpmList.append(head);
     lpmPanel.hidden = false;
@@ -2664,6 +2663,19 @@
   // Puts the package's header and body at the top of the text box as a starting example.
   // Uses insertHeaderAtTop, which refuses when the text already has a header, so nothing is overwritten.
   function includePackageHeader(pkg) {
+    // A package whose body is a full header (it starts with a dash line, like blog.lpm and mail.lpm) is inserted as it is.
+    // Its empty Date and Time lines get today's date and the current time. The cursor goes to its first field.
+    if (pkg.body.trimStart().startsWith("----")) {
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const day = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
+      const clock = pad(now.getHours()) + ":" + pad(now.getMinutes());
+      const head = pkg.body.trimEnd().replace(/^Date: *$/m, "Date: " + day).replace(/^Time: *$/m, "Time: " + clock) + "\n";
+      const field = (head.match(/^\w+: /m) || ["Title: "])[0];
+      insertHeaderAtTop(head, field);
+      lpmPanel.hidden = true;
+      return;
+    }
     const first = pkg.example[0] || pkg.name;
     const head = ["----", "Title: " + first, "Date: ", "Emoji: ", "----"].join("\n") + "\n" + pkg.body + "\n";
     insertHeaderAtTop(head, "Title: ");

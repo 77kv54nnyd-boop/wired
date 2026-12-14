@@ -1,2 +1,4 @@
+blog.lpm
+mail.lpm
 mood.lpm
 todo.lpm
