@@ -6,7 +6,7 @@
 
 Wired is a small micro-posting app. It runs as a single web page, `wired.html`, with no server and no account. The page is hosted on GitHub Pages. It needs an internet connection the first time it opens; after that it also opens without internet in the same browser. Posts are saved only in the browser on your device.
 
-Current version: **Layer:01 0.1.443**
+Current version: **Layer:01 0.1.444**
 
 When the version changes, update the number after `?v=` in the links to `lain.css` (every HTML page) and `lain.js` (`wired.html`). Browsers then fetch the new files instead of an old copy.
 
@@ -89,7 +89,7 @@ To use it from the Home Screen, host the files on any web server with HTTPS (for
 - **Restore backup:** the settings page item Restore backup adds the posts and Files of an earlier backup ZIP to this device. Existing posts stay. Encrypted backups ask for their password first. Restore each backup only once: media posts are added again if the same backup is restored twice.
 - **Files:** the settings page opens a page with ten groups, each with its icon and a QR button at the end of its row to send the group to another device: LainArchive (old versions of edited posts), LainBlog, LainCodes, LainMail, LainMusic, LainPDF, LainPictures, LainTexts, LainVideo and LainWeb.
 - **Lain packages (Mods):** the gear menu's Mods entry lists the packages in the `mods` folder. Install stores a package on this device, so it works offline; Uninstall removes it. An installed package adds its own button under the text box, and its Include header button puts its header and text into a post. Packages are plain `.lpm` text files, described in FAQ 31.
-- **Editor tools:** an undo button, a formatting bar, a Copy entry in the File menu (text and picture to the clipboard), and the blog header and the email header, which are installed packages (Blog Header and Mail Header in Mods). The footer shows the header type, size, words, lines and cursor position.
+- **Editor tools:** an undo button, a formatting bar, a Copy entry in the File menu (text and picture to the clipboard), and the blog header and the email header, which are installed packages (Blog and Mail in Mods). The footer shows the header type, size, words, lines and cursor position.
 - **Theme:** a sun or moon button in the header switches between light and dark mode (it shows the mode on screen).
 - **Settings:** the gear button opens the settings page directly, grouped by task: Your files, Another device and Help. Without a choice, the setting of your device is used. The choice is saved in this browser and is also used on the documentation pages.
 - **LainScript:** basic formatting, and code blocks with syntax highlighting (including Arm ASL), a copy button and a full-screen view. `||text||` is a spoiler: the text is hidden under a black bar until it is tapped.

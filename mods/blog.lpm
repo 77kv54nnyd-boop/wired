@@ -1,10 +1,10 @@
 ----
-Name: Blog Header
+Name: Blog
 Developer: @rnk4k5
 Date: 2026-12-14
 Version: 1.0
 Icon: pen
-Description: Adds the header of a blog article at the top of the text: author, title, date, time, emoji, hashtags and file. The date and time are filled in automatically.
+Description: A blog article with author, title and date.
 ----
 ----
 Author: 
