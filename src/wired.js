@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.456";
+  const APP_VERSION = "0.1.457";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2720,11 +2720,10 @@
   });
   refreshPackageButtons();
   document.getElementById("lpmClose").addEventListener("click", () => { lpmPanel.hidden = true; });
-  // A safe base name: letters, digits, dots, dashes and underscores; the title is used when no file: line is set
+  // The export name is the File: line of the blog header (for example hello-lain gives hello-lain.md, .html, .pdf).
+  // Without a File: line the name is wired-article. The header parser already keeps only safe characters.
   function exportBaseName(blog) {
-    if (blog && blog.file) return blog.file;
-    const fromTitle = blog ? blog.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) : "";
-    return fromTitle || "wired-article";
+    return blog && blog.file ? blog.file : "wired-article";
   }
   function saveExport(blob, name) {
     const url = URL.createObjectURL(blob);
