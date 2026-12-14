@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.442";
+  const APP_VERSION = "0.1.443";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2381,13 +2381,6 @@
     fmtField.focus();
   }
   // Insert header button: today's date and time are filled in
-  function headerTemplate() {
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, "0");
-    const day = now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate());
-    const clock = pad(now.getHours()) + ":" + pad(now.getMinutes());
-    return ["----", "Author: ", "Title: ", "Date: " + day, "Time: " + clock, "Emoji: ", "Hashtags: ", "File: ", "----"].join("\n") + "\n";
-  }
   // Formatting buttons under the edit box: they insert LainScript markup at the cursor or around the selected text
   const FORMAT_MARKS = {
     bold: ["**", "**"], italic: ["*", "*"], strike: ["~~", "~~"], spoiler: ["||", "||"], code: ["{{", "}}"],
