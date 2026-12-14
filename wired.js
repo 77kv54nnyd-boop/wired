@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.452";
+  const APP_VERSION = "0.1.453";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3111,7 +3111,18 @@
   document.addEventListener("click", (ev) => {
     if (!editMenu.hidden && !editGear.parentElement?.contains(/** @type {Node} */ (ev.target))) closeEditMenu();
   });
-  editClose.addEventListener("click", () => {
+  // The edit box has changes when its text or its picture differs from the saved post
+  function editHasChanges() {
+    const saved = editIndex !== null ? loadEntries()[editIndex] : null;
+    if (!saved) return false;
+    return /** @type {HTMLInputElement} */ (editArea).value !== (saved.text || "") || (currentPhoto || null) !== (saved.photo || null);
+  }
+  // Closing the edit box drops its changes, so unsaved changes are confirmed first
+  editClose.addEventListener("click", async () => {
+    if (editHasChanges()) {
+      const ok = await askDialog({ title: t("cancelEditing"), text: t("discardText"), message: true, cancel: true, okLabel: t("discardChanges") });
+      if (!ok) return;
+    }
     clearComposer();
     closeEditor();
   });
