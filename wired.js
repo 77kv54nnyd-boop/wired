@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.460";
+  const APP_VERSION = "0.1.461";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2480,7 +2480,7 @@
     editFileMenu.hidden = !editFileMenu.hidden;
     editFileToggle.setAttribute("aria-expanded", editFileMenu.hidden ? "false" : "true");
   });
-  // Publish: Export saves the text in the edit box as Markdown, HTML, PDF, text, Word or EPUB; Import loads a file. The file name comes from the file: line of
+  // Publish: Export saves the text in the edit box as Markdown, HTML, PDF, text, Word or EPUB. Import is in the File menu. The file name comes from the file: line of
   // the blog header, or from the blog title, or is wired-article. The save uses a Blob and a download link, as the
   // other downloads of the app do, so the file goes to the share sheet or Files on iPhone.
   const editPublishToggle = document.getElementById("editPublishToggle");
