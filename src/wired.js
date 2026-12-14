@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.451";
+  const APP_VERSION = "0.1.452";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -828,7 +828,12 @@
     trash.className = "trash-btn";
     trash.setAttribute("aria-label", t("deletePost"));
     trash.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>';
-    trash.addEventListener("click", (ev) => { ev.stopPropagation(); onDelete(); });
+    // Deleting cannot be undone, so one tap on the revealed button asks first. A swipe is easy to start by accident.
+    trash.addEventListener("click", async (ev) => {
+      ev.stopPropagation();
+      const choice = await askDialog({ title: t("deletePost"), text: t("deleteConfirm"), message: true, cancel: true, okLabel: t("deletePost") });
+      if (choice) onDelete();
+    });
     card.classList.add("swipeCard");
     wrapper.appendChild(trash);
     wrapper.appendChild(card);
