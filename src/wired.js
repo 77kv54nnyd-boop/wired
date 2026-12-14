@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.445";
+  const APP_VERSION = "0.1.446";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2497,6 +2497,7 @@
   }
   // mode "install" offers Install for packages not yet installed; mode "uninstall" offers Uninstall for installed ones
   let lpmListMode = "install";
+  const lpmSearch = /** @type {HTMLInputElement} */ (document.getElementById("lpmSearch"));
   async function loadPackageList(mode = lpmListMode) {
     lpmListMode = mode;
     lpmList.textContent = "";
@@ -2556,7 +2557,17 @@
       empty.textContent = t("lpmEmpty");
       lpmList.append(empty);
     }
+    applyPackageSearch();
   }
+  // Search: a package stays visible when the text (name, developer, date, description, button) contains every word typed
+  function applyPackageSearch() {
+    const words = lpmSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    for (const card of lpmList.querySelectorAll(".lpmCard")) {
+      const text = (card.textContent || "").toLowerCase();
+      /** @type {HTMLElement} */ (card).hidden = !words.every((word) => text.includes(word));
+    }
+  }
+  lpmSearch.addEventListener("input", applyPackageSearch);
   const lpmTitle = document.getElementById("lpmTitle");
   const LPM_TITLE = "Lain Package Manager";
   // An installed package gets its own button after the empty squares, with its icon. Tapping it opens the package.

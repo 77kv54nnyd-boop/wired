@@ -515,3 +515,5 @@ a.scriptGroup { text-decoration: none; display: block; }
 .moodItem { cursor: pointer; }
 .moodItem.moodOn { font-weight: 600; color: var(--text); }
 .moodSq.moodDim { opacity: 0.2; }
+.lpmSearch { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; }
+.lpmCard[hidden] { display: none; }
