@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.447";
+  const APP_VERSION = "0.1.448";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -4501,6 +4501,8 @@
   });
 
   photoBtn.addEventListener("click", () => fileInput.click());
+  // LainEdit picture button: opens the same picker; the change handler keeps the one-picture rule
+  document.getElementById("editImageBtn").addEventListener("click", () => fileInput.click());
 
   // Time capsule dialog: sets, changes or removes the [capsule ...] line on the first line of the text box
   function openCapsuleDialog() {
