@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.459";
+  const APP_VERSION = "0.1.460";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3092,19 +3092,88 @@
   // Import: a Markdown file (.md) is read into the edit box. The picker only offers .md files, and the file name and
   // the size (1 MB) are checked again here, because a picker can be bypassed. A file with NUL bytes is not text and is refused.
   // If the editor already has text, the user confirms before it is replaced. The file is read with File.text().
+  // Word (.docx) and EPUB import. Both are ZIP files, read with readZip with a 20 MB limit. Only the text is taken, and the
+  // pictures are not imported. Page breaks become the ---page--- line. DOMParser builds an inert document, so no script in
+  // the file runs and no image is loaded. A file that is damaged or has no text part throws, and the caller reports it.
+  const IMPORT_EXPANDED = 20 * 1024 * 1024;
+  async function docxToLainText(file) {
+    const files = await readZip(new Uint8Array(await file.arrayBuffer()), IMPORT_EXPANDED);
+    const xml = files.get("word/document.xml");
+    if (!xml) throw new Error("no document part");
+    const doc = new DOMParser().parseFromString(new TextDecoder().decode(xml), "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) throw new Error("bad xml");
+    const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const lines = [];
+    for (const para of Array.from(doc.getElementsByTagNameNS(W, "p"))) {
+      let line = "";
+      let pageBreak = false;
+      for (const node of Array.from(para.getElementsByTagNameNS(W, "*"))) {
+        if (node.localName === "t") line += node.textContent;
+        else if (node.localName === "tab") line += "\t";
+        else if (node.localName === "br" && node.getAttributeNS(W, "type") === "page") pageBreak = true;
+      }
+      if (pageBreak) lines.push(PAGE_BREAK);
+      lines.push(line.replace(/\s+$/, ""));
+    }
+    return lines.join("\n").trim();
+  }
+  async function epubToLainText(file) {
+    const files = await readZip(new Uint8Array(await file.arrayBuffer()), IMPORT_EXPANDED);
+    const read = (name) => {
+      const data = files.get(name);
+      if (!data) throw new Error("missing part");
+      return new TextDecoder().decode(data);
+    };
+    const container = new DOMParser().parseFromString(read("META-INF/container.xml"), "application/xml");
+    const rootfile = container.getElementsByTagNameNS("*", "rootfile")[0];
+    const opfPath = rootfile ? rootfile.getAttribute("full-path") || "" : "";
+    if (!opfPath) throw new Error("no package");
+    const dir = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "";
+    const opf = new DOMParser().parseFromString(read(opfPath), "application/xml");
+    const manifest = new Map();
+    for (const item of Array.from(opf.getElementsByTagNameNS("*", "item"))) manifest.set(item.getAttribute("id"), item.getAttribute("href") || "");
+    const BLOCKS = "p,h1,h2,h3,h4,h5,h6,li,pre,blockquote";
+    const lines = [];
+    let chapter = 0;
+    for (const ref of Array.from(opf.getElementsByTagNameNS("*", "itemref"))) {
+      const href = manifest.get(ref.getAttribute("idref") || "");
+      const part = href ? files.get(dir + href) : null;
+      if (!part) continue; // a chapter that is not in the file is skipped, and the rest is still read
+      if (chapter++ > 0) lines.push(PAGE_BREAK);
+      const page = new DOMParser().parseFromString(new TextDecoder().decode(part), "text/html");
+      for (const el of Array.from(page.body ? page.body.querySelectorAll(BLOCKS) : [])) {
+        // Nested blocks (a p inside a li) are read with their outer block, so no text appears twice
+        if (el.parentElement && el.parentElement.closest(BLOCKS)) continue;
+        lines.push(el.textContent.replace(/\s+/g, " ").trim());
+      }
+    }
+    return lines.join("\n").trim();
+  }
   document.getElementById("editImport").addEventListener("click", () => {
     const picker = document.createElement("input");
     picker.type = "file";
-    picker.accept = ".md,.txt,.ltext,.lmail,.lweb,.lblog,.lt,.pdf,text/markdown,text/plain,application/pdf";
+    picker.accept = ".md,.txt,.ltext,.lmail,.lweb,.lblog,.lt,.pdf,.docx,.epub,text/markdown,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/epub+zip";
     picker.addEventListener("change", async () => {
       const file = picker.files && picker.files[0];
       if (!file) return;
       // A PDF becomes the post's attachment, like one chosen with the plus button, so the same single-attachment rule applies
       if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) { await importPdfFile(file); return; }
-      if (!/\.(md|txt|ltext|lmail|lweb|lblog|lt)$/i.test(file.name)) { await showNotice("error", t("importOnlyMarkdown")); return; }
+      const isWord = /\.docx$/i.test(file.name);
+      const isEpub = /\.epub$/i.test(file.name);
+      if (!isWord && !isEpub && !/\.(md|txt|ltext|lmail|lweb|lblog|lt)$/i.test(file.name)) { await showNotice("error", t("importOnlyMarkdown")); return; }
       if (file.size > 1024 * 1024) { await showNotice("error", t("importTooBig")); return; }
-      const text = await file.text();
-      if (text.includes("\u0000")) { await showNotice("error", t("importNotText")); return; }
+      let text;
+      if (isWord || isEpub) {
+        try {
+          text = isWord ? await docxToLainText(file) : await epubToLainText(file);
+        } catch {
+          await showNotice("error", t("importDamaged"));
+          return;
+        }
+      } else {
+        text = await file.text();
+        if (text.includes("\u0000")) { await showNotice("error", t("importNotText")); return; }
+      }
       // A time capsule sealed on another device cannot be opened here; its ciphertext would be saved as the post
       const plain = await openText(text);
       if (isSealed(plain)) { await showNotice("error", t("importSealed")); return; }
@@ -3972,11 +4041,11 @@
   // Restore: reads a LainBackup ZIP (stored or deflated entries) and adds its posts and Files.
   // Existing posts are kept; a text post whose file is already here is not added twice.
   // Zip64 archives are not supported.
-  async function readZip(bytes) {
+  async function readZip(bytes, limit) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    // The most a backup may expand to in memory; a small file cannot expand without limit
+    // The most a ZIP may expand to in memory; a small file cannot expand without limit. Backups use 1 GB, imports 20 MB.
     const MAX_EXPANDED = 1024 * 1024 * 1024;
-    let budget = MAX_EXPANDED;
+    let budget = limit || MAX_EXPANDED;
     let eocd = -1;
     for (let index = bytes.length - 22; index >= Math.max(0, bytes.length - 22 - 65557); index--) {
       if (view.getUint32(index, true) === 0x06054b50) { eocd = index; break; }
