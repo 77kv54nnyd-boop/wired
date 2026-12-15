@@ -3,9 +3,9 @@
 // Security note: it answers only requests to this same site and stores only the app's own files.
 // Posts are never stored here; they stay in LainDB (IndexedDB) on this device.
 // Files are fetched from the network first, so a new version is used as soon as the device is online.
-const CACHE = "wired-0.1.478";
+const CACHE = "wired-0.1.479";
 const FILES = [
-  "wired.html", "wired.js", "lainSw.js", "lain.js", "lain.css", "lai18n.js", "lainRegex.js", "lainIcons.js",
+  "wired.html", "wired.js", "icon-192.png", "icon-512.png", "manifest.json", "lainSw.js", "lain.js", "lain.css", "lai18n.js", "lainRegex.js", "lainIcons.js",
   "lainFrame.js", "lainTheme.js", "lainGif.js", "lainFold.js", "lainFeedPage.js", "lainQR.js", "lainQRCode.js",
   "lainpdf.mjs", "lainpdf.worker.mjs", "stats.html", "stats.js", "disclaimer.html", "feed.html",
   "doc.html", "doc.de.html", "doc.es.html", "doc.fr.html", "doc.nl.html", "doc.pt.html",
