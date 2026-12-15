@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.471";
+  const APP_VERSION = "0.1.472";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2986,7 +2986,7 @@
     const chapter = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>' + title
       + '</title><style>body{writing-mode:horizontal-tb;font-family:serif;line-height:1.5}img{max-width:100%;height:auto}.pagebreak{page-break-before:always}</style></head>\n<body>\n' + image + paragraphs + '\n</body>\n</html>\n';
     const nav = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>' + title
-      + '</title></head>\n<body><nav epub:type="toc" id="toc"><ol><li><a href="text.xhtml">' + title + '</a></li></ol></nav></body>\n</html>\n';
+      + '</title></head>\n<body><nav epub:type="toc" id="toc"><ol><li><a href="copyright.xhtml">Copyright</a></li><li><a href="text.xhtml">' + title + '</a></li></ol></nav></body>\n</html>\n';
     // The identifier is the ISBN when the header has one; otherwise a UUID is made for this file
     const id = epub.isbn ? "urn:isbn:" + epub.isbn : "urn:uuid:" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(16) + "-" + Math.random().toString(16).slice(2));
     const modified = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -2994,8 +2994,14 @@
     // Comments cannot contain "--", so the text has none.
     const mark = "<!-- Epub created with Wired " + APP_VERSION + " (c) by rnk4k5, " + new Date().getFullYear() + " -->\n";
     // Apple Books needs an NCX table of contents next to the navigation document. Its uid is the same as the identifier.
+    // Visible copyright page for the author. It shows the Rights field, or the standard line with the year and the author name.
+    // The invisible copyright mark below is for the Wired export and is not shown to readers.
+    const rawAuthor = blog && blog.author ? blog.author.replace(/^@/, "") : "";
+    const rightsText = epub.rights || ("Copyright \u00A9 " + new Date().getFullYear() + (rawAuthor ? " " + rawAuthor : "") + ". All rights reserved.");
+    const copyrightPage = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>Copyright</title>'
+      + '<style>body{writing-mode:horizontal-tb;font-family:serif;line-height:1.5}</style></head>\n<body>\n<section epub:type="copyright-page"><p>' + escapeExportHtml(rightsText) + '</p></section>\n</body>\n</html>\n';
     const ncx = XML_HEAD + '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="' + escapeExportHtml(id) + '"/></head>'
-      + '<docTitle><text>' + title + '</text></docTitle><navMap><navPoint id="np1" playOrder="1"><navLabel><text>' + title + '</text></navLabel><content src="text.xhtml"/></navPoint></navMap></ncx>\n';
+      + '<docTitle><text>' + title + '</text></docTitle><navMap><navPoint id="np0" playOrder="1"><navLabel><text>Copyright</text></navLabel><content src="copyright.xhtml"/></navPoint><navPoint id="np1" playOrder="2"><navLabel><text>' + title + '</text></navLabel><content src="text.xhtml"/></navPoint></navMap></ncx>\n';
     const opf = XML_HEAD + mark + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="' + lang + '">\n'
       + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">' + id + '</dc:identifier><dc:title id="maintitle">' + title + '</dc:title>'
       + (epub.subtitle ? '<dc:title id="subtitle">' + escapeExportHtml(epub.subtitle) + '</dc:title><meta refines="#subtitle" property="title-type">subtitle</meta>' : '')
@@ -3007,16 +3013,17 @@
       + (epub.originalDate ? '<dc:date>' + escapeExportHtml(epub.originalDate) + '</dc:date>' : '')
       + '<meta property="dcterms:modified">' + modified + '</meta></metadata>\n<manifest>'
       + '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
+      + '<item id="copyright" href="copyright.xhtml" media-type="application/xhtml+xml"/>'
       + '<item id="text" href="text.xhtml" media-type="application/xhtml+xml"/>'
       + '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>'
       + (picture ? '<item id="image" href="image.jpeg" media-type="image/jpeg" properties="cover-image"/>' : '')
-      + '</manifest>\n<spine toc="ncx"><itemref idref="text"/></spine>\n</package>\n';
+      + '</manifest>\n<spine toc="ncx"><itemref idref="copyright"/><itemref idref="text"/></spine>\n</package>\n';
     const container = XML_HEAD + '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>'
       + '<rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
     const enc = (text) => new TextEncoder().encode(text);
     // "mimetype" comes first and is stored without compression, as the EPUB format requires
     const entries = [{ name: "mimetype", bytes: enc("application/epub+zip") }, { name: "META-INF/container.xml", bytes: enc(container) },
-      { name: "OEBPS/content.opf", bytes: enc(opf) }, { name: "OEBPS/nav.xhtml", bytes: enc(nav) }, { name: "OEBPS/toc.ncx", bytes: enc(ncx) }, { name: "OEBPS/text.xhtml", bytes: enc(chapter) }];
+      { name: "OEBPS/content.opf", bytes: enc(opf) }, { name: "OEBPS/nav.xhtml", bytes: enc(nav) }, { name: "OEBPS/toc.ncx", bytes: enc(ncx) }, { name: "OEBPS/copyright.xhtml", bytes: enc(copyrightPage) }, { name: "OEBPS/text.xhtml", bytes: enc(chapter) }];
     if (picture) entries.push({ name: "OEBPS/image.jpeg", bytes: picture.bytes });
     return buildZip(entries);
   }
