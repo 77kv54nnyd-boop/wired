@@ -1,10 +1,9 @@
 // ==UserScript==
 // @name         Save to Wired
 // @namespace    rnk4k5
-// @version      1.0
+// @version      1.1
 // @description  Chevron button on every page: opens Wired with the page link
 // @match        https://*/*
-// @match        http://*/*
 // @exclude      https://77kv54nnyd-boop.github.io/wired/*
 // @noframes
 // @grant        none
@@ -23,7 +22,7 @@
       button {
         position: fixed;
         right: 16px;
-        bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+        top: calc(16px + env(safe-area-inset-top, 0px));
         width: 52px;
         height: 52px;
         padding: 0;
