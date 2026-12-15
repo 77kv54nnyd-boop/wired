@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.482";
+  const APP_VERSION = "0.1.483";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3220,7 +3220,10 @@
         + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>" + escapeExportHtml(blog ? blog.title : base) + "</title>\n"
         + "<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px 16px;color:#111;background:#fff}"
         + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650}figure{margin:0 0 20px}figure img{max-width:100%;height:auto;border-radius:14px}</style>\n"
-        + "<style>" + css + "</style>\n</head>\n<body>\n"
+        + "<style>" + css + "</style>\n"
+        // The app stylesheet fixes the body to the screen and hides the overflow (the app is one screen). In an exported page
+        // that would cut the text after the first screen, so the page is set back to normal flow here.
+        + "<style>html,body{height:auto!important;min-height:0!important;position:static!important;overflow:visible!important;display:block!important}</style>\n</head>\n<body>\n"
         + head + figure + body.innerHTML + "\n" + footer + "\n</body>\n</html>\n";
       if (bundle) {
         const zip = buildZip([{ name: "index.html", bytes: new TextEncoder().encode(page) }, ...files]);
