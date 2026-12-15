@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.481";
+  const APP_VERSION = "0.1.482";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2474,9 +2474,30 @@
     const btn = /** @type {HTMLElement} */ (e.target).closest("[data-fmt]");
     if (!btn || !fmtArea.offsetParent) return;
     const kind = btn.getAttribute("data-fmt");
-    const marks = FORMAT_MARKS[kind];
     const start = fmtArea.selectionStart;
     const end = fmtArea.selectionEnd;
+    if (kind === "footnote") {
+      // A new number that no reference uses yet: 1, 2, 3 ... The reference goes at the cursor, and the note itself goes at the end
+      // of the text, with the placeholder selected so the user can type over it.
+      const used = new Set();
+      const finder = /\[\^([^\s\]]+)\]/g;
+      let found;
+      while ((found = finder.exec(fmtArea.value)) !== null) used.add(found[1]);
+      let number = 1;
+      while (used.has(String(number))) number++;
+      const id = String(number);
+      fmtArea.setRangeText("[^" + id + "]", start, end, "end");
+      const before = fmtArea.value.replace(/\s+$/, "");
+      const placeholder = t("fmtFootnotePlaceholder");
+      const definition = "[^" + id + "]: " + placeholder;
+      fmtArea.value = (before ? before + "\n\n" : "") + definition;
+      const at = fmtArea.value.length - placeholder.length;
+      fmtArea.setSelectionRange(at, fmtArea.value.length);
+      fmtArea.dispatchEvent(new Event("input"));
+      fmtArea.focus();
+      return;
+    }
+    const marks = FORMAT_MARKS[kind];
     if (kind === "list" || kind === "quote") {
       // A line prefix goes at the start of the line the cursor is on
       const lineStart = fmtArea.value.lastIndexOf("\n", start - 1) + 1;
