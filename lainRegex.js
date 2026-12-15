@@ -173,6 +173,7 @@ function lpmOf(text) {
   const description = (fields.description || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
   const body = lines.slice(i + 1).join("\n").replace(/^\n+/, "").replace(/\s+$/, "");
   // Optional Example: entries separated by " | " (at most 8, 80 characters each)
-  const example = (fields.example || "").split("|").map((e) => e.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 80)).filter(Boolean).slice(0, 8);
+  // An example shows every field of a header (the EPUB example has 14), so up to 16 parts of 200 characters
+  const example = (fields.example || "").split("|").map((e) => e.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200)).filter(Boolean).slice(0, 16);
   return { name: name, developer: developer, date: date, version: version, icon: icon, description: description, body: body, example: example };
 }
