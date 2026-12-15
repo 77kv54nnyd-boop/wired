@@ -520,3 +520,12 @@ a.scriptGroup { text-decoration: none; display: block; }
 .moodSq.moodDim { opacity: 0.2; }
 .lpmSearch { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; }
 .lpmCard[hidden] { display: none; }
+
+/* Footnotes in LainScript: the number in the text, and the notes at the bottom of the text */
+.md-fnref { font-size: 0.75em; line-height: 0; }
+.md-fnlink { font: inherit; font-size: inherit; color: inherit; background: none; border: 0; padding: 0 2px; text-decoration: underline; cursor: pointer; }
+.md-footnotes { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.9em; }
+.md-fnitem { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0; }
+.md-fnbody { flex: 1; min-width: 0; }
+.md-fnbody p { margin: 0 0 6px; }
+.md-fnback { background: none; border: 0; color: inherit; cursor: pointer; font-size: 1em; padding: 0 2px; }

@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.477";
+  const APP_VERSION = "0.1.478";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1984,8 +1984,53 @@
       if (lines[position].trim() === "}}") closeAt = position;
     }
     let moodShown = false;
+    // Footnotes: "[^id]: text" defines a note. Indented lines after it (and blank lines between them) are more paragraphs of the note.
+    // Notes are not shown where they are written; they are collected and shown at the bottom of the text.
+    const noteText = new Map();
+    const skipLine = new Array(lines.length).fill(false);
+    for (let k = 0; k < lines.length; k++) {
+      const found = /^\[\^([^\s\]]+)\]:[ \t]*(.*)$/.exec(lines[k]);
+      if (!found || noteText.has(found[1])) continue;
+      const paragraphs = [found[2]];
+      skipLine[k] = true;
+      let current = "";
+      for (let q = k + 1; q < lines.length && (/^(?: {4}|\t)/.test(lines[q]) || lines[q].trim() === ""); q++) {
+        skipLine[q] = true;
+        if (lines[q].trim() === "") { if (current) { paragraphs.push(current); current = ""; } }
+        else current = current ? current + " " + lines[q].trim() : lines[q].trim();
+      }
+      if (current) paragraphs.push(current);
+      noteText.set(found[1], paragraphs);
+    }
+    // A reference "[^id]" becomes a button with the note number; numbers follow the order of the references in the text.
+    const noteNumber = new Map();
+    const noteOrder = [];
+    const refEl = new Map();
+    const noteEl = new Map();
+    function appendWithNotes(target, source) {
+      for (const piece of source.split(/(\[\^[^\s\]]+\])/)) {
+        const ref = /^\[\^([^\s\]]+)\]$/.exec(piece);
+        if (!ref || !noteText.has(ref[1])) { if (piece) addInlineLainScript(target, piece); continue; }
+        const id = ref[1];
+        if (!noteNumber.has(id)) { noteOrder.push(id); noteNumber.set(id, noteOrder.length); }
+        const label = t("fnNote") + " " + noteNumber.get(id);
+        const sup = document.createElement("sup");
+        sup.className = "md-fnref";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "md-fnlink";
+        button.textContent = String(noteNumber.get(id));
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        button.addEventListener("click", () => { const el = noteEl.get(id); if (el) el.scrollIntoView({ block: "center" }); });
+        sup.appendChild(button);
+        if (!refEl.has(id)) refEl.set(id, sup);
+        target.appendChild(sup);
+      }
+    }
     for (let index = 0; index < lines.length; index++) {
       const line = lines[index];
+      if (skipLine[index]) continue;
       if (line.trim() === "{{") {
         const end = nextClose[index];
         if (end > index) {
@@ -2040,10 +2085,37 @@
         // Numbered items: "1. " or "1) " keep the number as it was typed (shown as "1. ")
         else if ((match2 = /^(\d{1,3})[.)]\s+(.*)$/.exec(rest))) { rest = match2[1] + ". " + match2[2]; row.classList.add("md-item"); }
       }
-      addInlineLainScript(row, rest);
+      appendWithNotes(row, rest);
       parent.appendChild(row);
     }
     if (moodShown) parent.appendChild(moodLegendBox());
+    if (noteOrder.length) {
+      // The notes at the bottom: the number, the text and an arrow that jumps back to the reference
+      const section = document.createElement("div");
+      section.className = "md-footnotes";
+      for (let n = 0; n < noteOrder.length; n++) {
+        const id = noteOrder[n];
+        const item = document.createElement("div");
+        item.className = "md-fnitem";
+        const num = document.createElement("span");
+        num.className = "md-fnnum";
+        num.textContent = (n + 1) + ". ";
+        const body = document.createElement("div");
+        body.className = "md-fnbody";
+        for (const paragraph of noteText.get(id)) { const p = document.createElement("p"); appendWithNotes(p, paragraph); body.appendChild(p); }
+        const back = document.createElement("button");
+        back.type = "button";
+        back.className = "md-fnback";
+        back.textContent = "\u21A9";
+        back.title = t("fnBack");
+        back.setAttribute("aria-label", t("fnBack"));
+        back.addEventListener("click", () => { const el = refEl.get(id); if (el) el.scrollIntoView({ block: "center" }); });
+        item.append(num, body, back);
+        noteEl.set(id, item);
+        section.appendChild(item);
+      }
+      parent.appendChild(section);
+    }
   }
 
   const MAIL_LIMIT = 2000; // the longest mail link that the mail app reliably opens, counted with its encoding
