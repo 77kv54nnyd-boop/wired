@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.479";
+  const APP_VERSION = "0.1.480";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -5788,6 +5788,25 @@
   });
 
   updateState();
+  // A link from the Save to Wired userscript (or any page that opens Wired with ?link=...) goes into the start text box as a new line.
+  // Only http and https links are used, the length is capped, and the parameter is removed from the address bar.
+  // Nothing is posted: the user still presses Post. Safety: the value is a plain text value and is never written as HTML.
+  (function takeLinkFromAddress() {
+    const params = new URLSearchParams(location.search);
+    if (!params.has("link")) return;
+    const raw = (params.get("link") || "").trim().slice(0, 2000);
+    try { history.replaceState(null, "", location.pathname); } catch { /* the address bar keeps the parameter; the link is still used */ }
+    let url;
+    try { url = new URL(raw); } catch { return; }
+    if (url.protocol !== "https:" && url.protocol !== "http:") return;
+    const box = /** @type {HTMLTextAreaElement} */ (messageBox);
+    const current = box.value.replace(/\s+$/, "");
+    box.value = (current ? current + "\n" : "") + url.href;
+    autoResizeComposer();
+    updateState();
+    saveDraftSoon();
+    messageBox.focus();
+  })();
   // The names already in use, so a new file never replaces an old one
   Promise.all([LainDB.keys("scripts"), LainDB.keys("LainArchive"), LainDB.keys("lm")]).then((lists) => {
     for (const list of lists) for (const name of list) lsNames.add(name);
