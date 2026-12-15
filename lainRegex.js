@@ -175,5 +175,7 @@ function lpmOf(text) {
   // Optional Example: entries separated by " | " (at most 8, 80 characters each)
   // An example shows every field of a header (the EPUB example has 14), so up to 16 parts of 200 characters
   const example = (fields.example || "").split("|").map((e) => e.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200)).filter(Boolean).slice(0, 16);
-  return { name: name, developer: developer, date: date, version: version, icon: icon, description: description, body: body, example: example };
+  // Explain: one line of "Term: text" parts separated by |. It explains the fields of the header in a box under the example.
+  const explain = (fields.explain || "").split("|").map((e) => e.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 400)).filter(Boolean).slice(0, 20);
+  return { name: name, developer: developer, date: date, version: version, icon: icon, description: description, body: body, example: example, explain: explain };
 }

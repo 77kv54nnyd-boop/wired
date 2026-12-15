@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.472";
+  const APP_VERSION = "0.1.473";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2671,6 +2671,16 @@
       code.className = "md-code";
       code.textContent = source;
       head.append(exLabel, exText, srcLabel, code);
+    }
+    if (pkg.explain && pkg.explain.length) {
+      // Each part is "Term: text". The term is shown in bold through the safe renderer, the same box style as the example.
+      const explainLabel = document.createElement("div");
+      explainLabel.className = "lpmMeta";
+      explainLabel.textContent = t("lpmExplain") + ":";
+      const explainBox = document.createElement("div");
+      explainBox.className = "lpmExampleBox";
+      renderLainScript(explainBox, pkg.explain.map((e) => { const m = /^([^:]+):\s*(.*)$/.exec(e); return m ? "**" + m[1] + "**: " + m[2] : e; }).join("\n"));
+      head.append(explainLabel, explainBox);
     }
     // Include header is shown for every package, also those without an example (blog.lpm, mail.lpm)
     const inc = document.createElement("button");
