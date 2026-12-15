@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.464";
+  const APP_VERSION = "0.1.465";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2990,7 +2990,10 @@
     // The identifier is the ISBN when the header has one; otherwise a UUID is made for this file
     const id = epub.isbn ? "urn:isbn:" + epub.isbn : "urn:uuid:" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(16) + "-" + Math.random().toString(16).slice(2));
     const modified = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-    const opf = XML_HEAD + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="' + lang + '">\n'
+    // A comment in the package file: readers do not show it, it is the copyright mark of the file.
+    // Comments cannot contain "--", so the text has none.
+    const mark = "<!-- Epub created with Wired " + APP_VERSION + " (c) by rnk4k5, " + new Date().getFullYear() + " -->\n";
+    const opf = XML_HEAD + mark + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="' + lang + '">\n'
       + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">' + id + '</dc:identifier><dc:title id="maintitle">' + title + '</dc:title>'
       + (epub.subtitle ? '<dc:title id="subtitle">' + escapeExportHtml(epub.subtitle) + '</dc:title><meta refines="#subtitle" property="title-type">subtitle</meta>' : '')
       + '<dc:language>' + lang + '</dc:language>' + (author ? '<dc:creator>' + author + '</dc:creator>' : '')
