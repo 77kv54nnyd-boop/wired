@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.461";
+  const APP_VERSION = "0.1.462";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2461,10 +2461,6 @@
     editFileToggle.setAttribute("aria-expanded", "false");
     const publishMenu = document.getElementById("editPublishMenu");
     if (publishMenu) publishMenu.hidden = true;
-    const exportMenu = document.getElementById("editExportMenu");
-    if (exportMenu) exportMenu.hidden = true;
-    const exportToggle = document.getElementById("editExportToggle");
-    if (exportToggle) exportToggle.setAttribute("aria-expanded", "false");
     const publishToggle = document.getElementById("editPublishToggle");
     if (publishToggle) publishToggle.setAttribute("aria-expanded", "false");
     const modsMenu = document.getElementById("editModsMenu");
@@ -2480,7 +2476,7 @@
     editFileMenu.hidden = !editFileMenu.hidden;
     editFileToggle.setAttribute("aria-expanded", editFileMenu.hidden ? "false" : "true");
   });
-  // Publish: Export saves the text in the edit box as Markdown, HTML, PDF, text, Word or EPUB. Import is in the File menu. The file name comes from the file: line of
+  // Publish: the text in the edit box is saved as Markdown, HTML, PDF, text, Word or EPUB. Import is in the File menu. The file name comes from the file: line of
   // the blog header, or from the blog title, or is wired-article. The save uses a Blob and a download link, as the
   // other downloads of the app do, so the file goes to the share sheet or Files on iPhone.
   const editPublishToggle = document.getElementById("editPublishToggle");
@@ -2489,13 +2485,6 @@
     ev.stopPropagation();
     editPublishMenu.hidden = !editPublishMenu.hidden;
     editPublishToggle.setAttribute("aria-expanded", editPublishMenu.hidden ? "false" : "true");
-  });
-  const editExportToggle = document.getElementById("editExportToggle");
-  const editExportMenu = document.getElementById("editExportMenu");
-  editExportToggle.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    editExportMenu.hidden = !editExportMenu.hidden;
-    editExportToggle.setAttribute("aria-expanded", editExportMenu.hidden ? "false" : "true");
   });
   // Mods: the entry and its Install and Uninstall items are shown, but they are not available yet (disabled)
   const editModsToggle = document.getElementById("editModsToggle");
