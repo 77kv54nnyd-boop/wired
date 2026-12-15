@@ -43,6 +43,33 @@ function textEndingOf(text) {
 
 // A blog article: a block of plain "key: value" lines between two lines of dashes (author, title, date), then the text.
 // It is not YAML: there are no lists, quotes or nesting, so no YAML parsing problems can occur.
+// EPUB fields of a blog header (mods/epub.lpm). Each value is cleaned or refused here, so the export can rely on it.
+// Store: "apple", "amazon" or "both" (the stores whose fields are checked before an EPUB export). ISBN: 10 or 13 digits,
+// hyphens removed, otherwise empty. Originaldate: YYYY, YYYY-MM or YYYY-MM-DD. Keywords: at most three, separated by commas.
+function epubFieldsOf(fields) {
+  const clean = (value, max) => (value || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, max);
+  const storeText = (fields.store || "").toLowerCase();
+  const apple = /apple/.test(storeText);
+  const amazon = /amazon/.test(storeText);
+  const store = apple && amazon ? "both" : apple ? "apple" : amazon ? "amazon" : "";
+  const language = /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(fields.language || "") ? fields.language : "";
+  const isbn = (fields.isbn || "").replace(/-/g, "");
+  const originalDate = /^\d{4}(-\d{2}(-\d{2})?)?$/.test(fields.originaldate || "") ? fields.originaldate : "";
+  const keywords = clean(fields.keywords, 200).split(",").map((k) => k.trim()).filter(Boolean).slice(0, 3);
+  return {
+    store: store,
+    subtitle: clean(fields.subtitle, 200),
+    publisher: clean(fields.publisher, 200),
+    language: language,
+    isbn: /^(\d{9}[\dX]|\d{13})$/.test(isbn) ? isbn : "",
+    description: clean(fields.description, 4000),
+    category: clean(fields.category, 200),
+    keywords: keywords,
+    rights: clean(fields.rights, 300),
+    originalDate: originalDate,
+  };
+}
+
 function blogOf(text) {
   const lines = (text || "").replace(/\r/g, "").split("\n");
   const dash = /^\s*[-\u2014]{2,}\s*$/;
@@ -71,13 +98,14 @@ function blogOf(text) {
   const time = /^\d{2}:\d{2}$/.test(fields.time || "") ? fields.time : "";
   // alt: an optional description of the picture for screen readers (plain text, at most 200 characters)
   const alt = (fields.alt || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
-  return { author: author, title: title, date: date, time: time, body: body, emoji: emoji, hashtags: hashtags, file: file, alt: alt };
+  return { author: author, title: title, date: date, time: time, body: body, emoji: emoji, hashtags: hashtags, file: file, alt: alt, epub: epubFieldsOf(fields) };
 }
 
 // Meta data: a leading dash block whose lines all use Wired's header keys (values may be empty, as in an unfinished
 // Insert header template). Wired never shows these lines as text. Returns the text after the block, or null when the
 // text does not start with such a block. Only lines are read; nothing is run or rendered here.
-const META_HEADER_KEYS = ["title", "author", "date", "time", "emoji", "hashtags", "file", "alt", "to", "subject"];
+const META_HEADER_KEYS = ["title", "author", "date", "time", "emoji", "hashtags", "file", "alt", "to", "subject",
+  "store", "subtitle", "publisher", "language", "isbn", "description", "category", "keywords", "rights", "originaldate"];
 function metaBodyOf(text) {
   const lines = (text || "").replace(/\r/g, "").split("\n");
   const dash = /^\s*[-\u2014]{2,}\s*$/;

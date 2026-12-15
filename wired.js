@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.462";
+  const APP_VERSION = "0.1.463";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2479,12 +2479,17 @@
   // Publish: the text in the edit box is saved as Markdown, HTML, PDF, text, Word or EPUB. Import is in the File menu. The file name comes from the file: line of
   // the blog header, or from the blog title, or is wired-article. The save uses a Blob and a download link, as the
   // other downloads of the app do, so the file goes to the share sheet or Files on iPhone.
+  // EPUB is listed only while the EPUB package (mods/epub.lpm) is installed; the list is checked each time Publish opens.
+  async function isPackageInstalled(name) {
+    try { return !!(await LainDB.get(LPM_KEY + name, "scripts")); } catch { return false; }
+  }
   const editPublishToggle = document.getElementById("editPublishToggle");
   const editPublishMenu = document.getElementById("editPublishMenu");
-  editPublishToggle.addEventListener("click", (ev) => {
+  editPublishToggle.addEventListener("click", async (ev) => {
     ev.stopPropagation();
     editPublishMenu.hidden = !editPublishMenu.hidden;
     editPublishToggle.setAttribute("aria-expanded", editPublishMenu.hidden ? "false" : "true");
+    if (!editPublishMenu.hidden) document.getElementById("editExportEpub").hidden = !(await isPackageInstalled("epub.lpm"));
   });
   // Mods: the entry and its Install and Uninstall items are shown, but they are not available yet (disabled)
   const editModsToggle = document.getElementById("editModsToggle");
@@ -2972,7 +2977,8 @@
     return buildZip(entries);
   }
   function buildEpub(lines, picture, blog, base) {
-    const lang = (document.documentElement.lang || "en").replace(/[^A-Za-z-]/g, "") || "en";
+    const epub = blog && blog.epub ? blog.epub : {};
+    const lang = epub.language || (document.documentElement.lang || "en").replace(/[^A-Za-z-]/g, "") || "en";
     const title = escapeExportHtml(blog ? blog.title : base);
     const author = blog && blog.author ? escapeExportHtml(blog.author.replace(/^@/, "")) : "";
     const paragraphs = lines.map((line) => (line === PDF_PAGE_BREAK ? '<div class="pagebreak"></div>' : line.trim() ? "<p>" + escapeExportHtml(line) + "</p>" : "")).join("\n");
@@ -2981,11 +2987,18 @@
       + '</title><style>body{font-family:serif;line-height:1.5}img{max-width:100%;height:auto}.pagebreak{page-break-before:always}</style></head>\n<body>\n' + image + paragraphs + '\n</body>\n</html>\n';
     const nav = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>' + title
       + '</title></head>\n<body><nav epub:type="toc" id="toc"><ol><li><a href="text.xhtml">' + title + '</a></li></ol></nav></body>\n</html>\n';
-    const id = "urn:uuid:" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(16) + "-" + Math.random().toString(16).slice(2));
+    // The identifier is the ISBN when the header has one; otherwise a UUID is made for this file
+    const id = epub.isbn ? "urn:isbn:" + epub.isbn : "urn:uuid:" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(16) + "-" + Math.random().toString(16).slice(2));
     const modified = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
     const opf = XML_HEAD + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="' + lang + '">\n'
-      + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">' + id + '</dc:identifier><dc:title>' + title + '</dc:title>'
+      + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">' + id + '</dc:identifier><dc:title id="maintitle">' + title + '</dc:title>'
+      + (epub.subtitle ? '<dc:title id="subtitle">' + escapeExportHtml(epub.subtitle) + '</dc:title><meta refines="#subtitle" property="title-type">subtitle</meta>' : '')
       + '<dc:language>' + lang + '</dc:language>' + (author ? '<dc:creator>' + author + '</dc:creator>' : '')
+      + (epub.publisher ? '<dc:publisher>' + escapeExportHtml(epub.publisher) + '</dc:publisher>' : '')
+      + (epub.description ? '<dc:description>' + escapeExportHtml(epub.description) + '</dc:description>' : '')
+      + [epub.category].concat(epub.keywords || []).filter(Boolean).map((s) => '<dc:subject>' + escapeExportHtml(s) + '</dc:subject>').join('')
+      + (epub.rights ? '<dc:rights>' + escapeExportHtml(epub.rights) + '</dc:rights>' : '')
+      + (epub.originalDate ? '<dc:date>' + escapeExportHtml(epub.originalDate) + '</dc:date>' : '')
       + '<meta property="dcterms:modified">' + modified + '</meta></metadata>\n<manifest>'
       + '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
       + '<item id="text" href="text.xhtml" media-type="application/xhtml+xml"/>'
@@ -2999,6 +3012,27 @@
       { name: "OEBPS/content.opf", bytes: enc(opf) }, { name: "OEBPS/nav.xhtml", bytes: enc(nav) }, { name: "OEBPS/text.xhtml", bytes: enc(chapter) }];
     if (picture) entries.push({ name: "OEBPS/image.jpeg", bytes: picture.bytes });
     return buildZip(entries);
+  }
+  // EPUB needs the epub.lpm header. EPUB 3.3 needs a language; Apple Books and Amazon KDP need the fields of the store
+  // chosen in Store. Returns the text of the first problem, or "" when the EPUB can be made.
+  function epubProblem(blog) {
+    if (!blog || !blog.epub) return t("epubNeedsHeader");
+    const e = blog.epub;
+    const missing = [];
+    if (!e.store) missing.push("Store");
+    if (!e.language) missing.push("Language");
+    if (e.store === "apple" || e.store === "both") {
+      if (e.description.length < 50) missing.push("Description (50+ characters)");
+      if (!e.category) missing.push("Category");
+      if (!e.publisher) missing.push("Publisher");
+      if (!e.originalDate) missing.push("Originaldate");
+    }
+    if (e.store === "amazon" || e.store === "both") {
+      if (!e.description) missing.push("Description");
+      if (!e.category) missing.push("Category");
+    }
+    const unique = [...new Set(missing)];
+    return unique.length ? t("epubMissingFields") + " " + unique.join(", ") : "";
   }
   async function exportArticle(kind) {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
@@ -3066,6 +3100,10 @@
       const picture = await pictureForPdf(currentPhoto);
       saveExport(new Blob([buildPdf(lines, picture)], { type: "application/pdf" }), base + ".pdf");
     } else if (kind === "txt" || kind === "docx" || kind === "epub") {
+      if (kind === "epub") {
+        const problem = epubProblem(blog);
+        if (problem) { await showNotice("error", problem); return; }
+      }
       const lines = exportPlainLines(text, blog);
       lines.push("", exportCredit(blog));
       if (kind === "txt") {

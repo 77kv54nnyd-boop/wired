@@ -1,0 +1,28 @@
+----
+Name: EPUB
+Developer: @rnk4k5
+Date: 2026-12-15
+Version: 1.0
+Icon: box
+Description: The header for an EPUB book: the EPUB 3.3 fields, plus the Store and the fields Apple Books or Amazon KDP ask for.
+Example: My book | Author: Lain | Language: en | Store: Apple Books
+----
+----
+Author: 
+Title: 
+Date: 
+Time: 
+Emoji: 
+Hashtags: 
+File: 
+Store: 
+Language: 
+Subtitle: 
+Publisher: 
+ISBN: 
+Description: 
+Category: 
+Keywords: 
+Rights: 
+Originaldate: 
+----
