@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.470";
+  const APP_VERSION = "0.1.471";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2984,7 +2984,7 @@
     const paragraphs = lines.map((line) => (line === PDF_PAGE_BREAK ? '<div class="pagebreak"></div>' : line.trim() ? "<p>" + escapeExportHtml(line) + "</p>" : "")).join("\n");
     const image = picture ? '<p><img src="image.jpeg" alt=""/></p>\n' : "";
     const chapter = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>' + title
-      + '</title><style>body{font-family:serif;line-height:1.5}img{max-width:100%;height:auto}.pagebreak{page-break-before:always}</style></head>\n<body>\n' + image + paragraphs + '\n</body>\n</html>\n';
+      + '</title><style>body{writing-mode:horizontal-tb;font-family:serif;line-height:1.5}img{max-width:100%;height:auto}.pagebreak{page-break-before:always}</style></head>\n<body>\n' + image + paragraphs + '\n</body>\n</html>\n';
     const nav = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>' + title
       + '</title></head>\n<body><nav epub:type="toc" id="toc"><ol><li><a href="text.xhtml">' + title + '</a></li></ol></nav></body>\n</html>\n';
     // The identifier is the ISBN when the header has one; otherwise a UUID is made for this file
@@ -2993,6 +2993,9 @@
     // A comment in the package file: readers do not show it, it is the copyright mark of the file.
     // Comments cannot contain "--", so the text has none.
     const mark = "<!-- Epub created with Wired " + APP_VERSION + " (c) by rnk4k5, " + new Date().getFullYear() + " -->\n";
+    // Apple Books needs an NCX table of contents next to the navigation document. Its uid is the same as the identifier.
+    const ncx = XML_HEAD + '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="' + escapeExportHtml(id) + '"/></head>'
+      + '<docTitle><text>' + title + '</text></docTitle><navMap><navPoint id="np1" playOrder="1"><navLabel><text>' + title + '</text></navLabel><content src="text.xhtml"/></navPoint></navMap></ncx>\n';
     const opf = XML_HEAD + mark + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="' + lang + '">\n'
       + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">' + id + '</dc:identifier><dc:title id="maintitle">' + title + '</dc:title>'
       + (epub.subtitle ? '<dc:title id="subtitle">' + escapeExportHtml(epub.subtitle) + '</dc:title><meta refines="#subtitle" property="title-type">subtitle</meta>' : '')
@@ -3005,14 +3008,15 @@
       + '<meta property="dcterms:modified">' + modified + '</meta></metadata>\n<manifest>'
       + '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
       + '<item id="text" href="text.xhtml" media-type="application/xhtml+xml"/>'
+      + '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>'
       + (picture ? '<item id="image" href="image.jpeg" media-type="image/jpeg" properties="cover-image"/>' : '')
-      + '</manifest>\n<spine><itemref idref="text"/></spine>\n</package>\n';
+      + '</manifest>\n<spine toc="ncx"><itemref idref="text"/></spine>\n</package>\n';
     const container = XML_HEAD + '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>'
       + '<rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
     const enc = (text) => new TextEncoder().encode(text);
     // "mimetype" comes first and is stored without compression, as the EPUB format requires
     const entries = [{ name: "mimetype", bytes: enc("application/epub+zip") }, { name: "META-INF/container.xml", bytes: enc(container) },
-      { name: "OEBPS/content.opf", bytes: enc(opf) }, { name: "OEBPS/nav.xhtml", bytes: enc(nav) }, { name: "OEBPS/text.xhtml", bytes: enc(chapter) }];
+      { name: "OEBPS/content.opf", bytes: enc(opf) }, { name: "OEBPS/nav.xhtml", bytes: enc(nav) }, { name: "OEBPS/toc.ncx", bytes: enc(ncx) }, { name: "OEBPS/text.xhtml", bytes: enc(chapter) }];
     if (picture) entries.push({ name: "OEBPS/image.jpeg", bytes: picture.bytes });
     return buildZip(entries);
   }
@@ -3114,7 +3118,11 @@
       } else {
         const picture = await pictureForPdf(currentPhoto);
         if (kind === "docx") saveExport(new Blob([buildDocx(lines, picture)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), base + ".docx");
-        else saveExport(new Blob([buildEpub(lines, picture, blog, base)], { type: "application/epub+zip" }), base + ".epub");
+        else {
+          saveExport(new Blob([buildEpub(lines, picture, blog, base)], { type: "application/epub+zip" }), base + ".epub");
+          // Apple Books needs a cover of at least 1400 pixels on its shorter side. The file is still written; the note tells the author.
+          if (picture && Math.min(picture.width, picture.height) < 1400) await showNotice("explain", t("epubCoverSmall"));
+        }
       }
     }
     closeEditMenu();
