@@ -488,6 +488,9 @@ a.scriptGroup { text-decoration: none; display: block; }
 
 /* Lain Package Manager: the list of packages with an install button for each */
 .lpmList { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+/* No visible scroll bar in the package list: the list still scrolls by swipe or wheel */
+.lpmList { scrollbar-width: none; }
+.lpmList::-webkit-scrollbar { display: none; }
 .lpmCard { border: 1px solid var(--line); border-radius: 14px; background: var(--card); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
 .lpmCard h3 { margin: 0; font-size: 16px; }
 .lpmCard p { margin: 0; font-size: 14px; color: var(--text); overflow-wrap: anywhere; }
