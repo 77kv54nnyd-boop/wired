@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.476";
+  const APP_VERSION = "0.1.477";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2650,6 +2650,8 @@
   // The package view: its header (name, developer, date, version, description), then its body as LainScript
   function openPackage(pkg) {
     lpmTitle.textContent = pkg.name;
+    // The search box belongs to the package list only, so it is hidden on a package's own page
+    lpmSearch.hidden = true;
     lpmList.textContent = "";
     const head = document.createElement("div");
     head.className = "lpmCard";
@@ -2736,6 +2738,7 @@
     ev.stopPropagation();
     closeEditMenu();
     lpmTitle.textContent = LPM_TITLE;
+    lpmSearch.hidden = false;
     lpmPanel.hidden = false;
     loadPackageList("install");
   });
@@ -2743,6 +2746,7 @@
     ev.stopPropagation();
     closeEditMenu();
     lpmTitle.textContent = LPM_TITLE;
+    lpmSearch.hidden = false;
     lpmPanel.hidden = false;
     loadPackageList("uninstall");
   });
