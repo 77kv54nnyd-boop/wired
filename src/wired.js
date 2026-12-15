@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.474";
+  const APP_VERSION = "0.1.475";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2516,29 +2516,39 @@
   // so two quick taps cannot add the same package cards twice to the list.
   let lpmGeneration = 0;
   const lpmSearch = /** @type {HTMLInputElement} */ (document.getElementById("lpmSearch"));
-  async function loadPackageList(mode = lpmListMode) {
-    lpmListMode = mode;
-    const generation = ++lpmGeneration;
-    lpmList.textContent = "";
+  // The package texts are read once per page load and kept in memory. Install and Uninstall then only redraw the list,
+  // so they do not fetch the index and every file again. Files are read at the same time, not one after another.
+  // A failed read gives an empty result, which is not kept, so a later open tries again.
+  let lpmCache = null;
+  async function readPackages() {
+    if (lpmCache) return lpmCache;
     let names = [];
     try {
       const index = await (await fetch("mods/index.txt", { cache: "no-cache" })).text();
       names = index.split("\n").map((line) => line.trim()).filter((line) => /^[\w.\-]+\.lpm$/i.test(line));
     } catch { names = []; }
+    const loaded = await Promise.all(names.map(async (name) => {
+      try {
+        const text = await (await fetch("mods/" + name, { cache: "no-cache" })).text();
+        // The limit is in bytes: a Blob's size is its byte count (string length would count characters)
+        if (new Blob([text]).size > LPM_MAX_BYTES) return null;
+        const pkg = lpmOf(text);
+        return pkg ? { name: name, text: text, pkg: pkg } : null;
+      } catch { return null; }
+    }));
+    const packages = loaded.filter(Boolean);
+    if (packages.length) lpmCache = packages;
+    return packages;
+  }
+  async function loadPackageList(mode = lpmListMode) {
+    lpmListMode = mode;
+    const generation = ++lpmGeneration;
+    lpmList.textContent = "";
+    const packages = await readPackages();
     const installed = await installedPackageNames();
     if (generation !== lpmGeneration) return;
     let shown = 0;
-    for (const name of names) {
-      let text = "";
-      try {
-        const response = await fetch("mods/" + name, { cache: "no-cache" });
-        text = await response.text();
-      } catch { continue; }
-      if (generation !== lpmGeneration) return;
-      // The limit is in bytes: a Blob's size is its byte count (string length would count characters)
-      if (new Blob([text]).size > LPM_MAX_BYTES) continue;
-      const pkg = lpmOf(text);
-      if (!pkg) continue;
+    for (const { name, text, pkg } of packages) {
       shown += 1;
       const card = document.createElement("div");
       card.className = "lpmCard";
