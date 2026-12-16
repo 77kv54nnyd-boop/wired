@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.489";
+  const APP_VERSION = "0.1.490";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2365,6 +2365,7 @@
   function openEditor(text) {
     if (typeof setEditPreview === "function") setEditPreview(false);
     document.getElementById("editTime").textContent = editStamp;
+    document.getElementById("editDelete").hidden = editIndex === null;
     /** @type {HTMLInputElement} */ (editArea).value = text;
     resetUndo(text);
     updateEditFooter();
@@ -2546,12 +2547,8 @@
   // The gear opens the menu; File opens its sub menu. Only Save has a function for now; the other items are disabled.
   const editGear = document.getElementById("editGear");
   const editMenu = document.getElementById("editMenu");
-  const editFileToggle = document.getElementById("editFileToggle");
-  const editFileMenu = document.getElementById("editFileMenu");
   function closeEditMenu() {
     editMenu.hidden = true;
-    editFileMenu.hidden = true;
-    editFileToggle.setAttribute("aria-expanded", "false");
     const publishMenu = document.getElementById("editPublishMenu");
     if (publishMenu) publishMenu.hidden = true;
     const publishToggle = document.getElementById("editPublishToggle");
@@ -2564,12 +2561,7 @@
     if (editMenu.hidden) editMenu.hidden = false;
     else closeEditMenu();
   });
-  editFileToggle.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    editFileMenu.hidden = !editFileMenu.hidden;
-    editFileToggle.setAttribute("aria-expanded", editFileMenu.hidden ? "false" : "true");
-  });
-  // Publish: the text in the edit box is saved as Markdown, HTML, PDF, text, Word or EPUB. Import is in the File menu. The file name comes from the file: line of
+  // Publish: the text in the edit box is saved as Markdown, HTML, PDF, text, Word or EPUB. Import is in the editor header. The file name comes from the file: line of
   // the blog header, or from the blog title, or is wired-article. The save uses a Blob and a download link, as the
   // other downloads of the app do, so the file goes to the share sheet or Files on iPhone.
   // EPUB is listed only while the EPUB package (mods/epub.lpm) is installed; the list is checked each time Publish opens.
@@ -3457,6 +3449,14 @@
     );
   }
   document.getElementById("editCopy").addEventListener("click", copyArticle);
+  // Delete asks first, like the trash button on a post. A new post has nothing to delete, so the button is hidden then.
+  document.getElementById("editDelete").addEventListener("click", async () => {
+    if (editIndex === null) return;
+    const choice = await askDialog({ title: t("deletePost"), text: t("deleteConfirm"), message: true, cancel: true, okLabel: t("deletePost") });
+    if (!choice || editIndex === null) return;
+    deleteEntry(editIndex);
+    closeEditor();
+  });
   // A tap anywhere else closes the menu
   document.addEventListener("click", (ev) => {
     if (!editMenu.hidden && !editGear.parentElement?.contains(/** @type {Node} */ (ev.target))) closeEditMenu();
@@ -3482,7 +3482,7 @@
     const entry = loadEntries()[index];
     if (!entry) return;
     editIndex = index;
-    editStamp = timeOnScreen(entry.time) + (entry.edited ? " \u00B7 " + t("editedMark") : "");
+    editStamp = timeOnScreen(entry.time);
     // Older entries kept their emoji in a separate list, so join them back into the text
     const editText = [entry.text || "", ...(entry.emojis || [])].filter(Boolean).join(" ");
     currentPhoto = entry.photo || null;
