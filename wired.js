@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.483";
+  const APP_VERSION = "0.1.484";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3178,15 +3178,20 @@
       const body = document.createElement("div");
       // The page-break line is not shown in the HTML file
       renderLainScript(body, visibleBody(text).split("\n").filter((row) => row.trim() !== PAGE_BREAK).join("\n"));
+      // The export is only the article: buttons, copy and back controls, code colouring and app attributes are removed
+      body.querySelectorAll(".md-fnref button").forEach((b) => b.replaceWith(document.createTextNode(b.textContent || "")));
+      body.querySelectorAll("button, input, textarea, select, svg, script, style, iframe, .md-codeHead").forEach((el) => el.remove());
+      body.querySelectorAll("code span").forEach((el) => el.replaceWith(...Array.from(el.childNodes)));
+      body.querySelectorAll("[title], [aria-label], [tabindex], [role], [data-i18n-attr]").forEach((el) => {
+        el.removeAttribute("title"); el.removeAttribute("aria-label"); el.removeAttribute("tabindex");
+        el.removeAttribute("role"); el.removeAttribute("data-i18n-attr");
+      });
       const head = blog
         ? "<header><h1>" + escapeExportHtml(blog.title) + "</h1><p>" + escapeExportHtml(blog.author + " · " + blogDateTime(blog)) + "</p></header>"
         : "";
-      // The file uses the Wired stylesheet, read at export time, so it looks like the app in light and dark mode.
-      // If the stylesheet cannot be read, the page still shows the text with a plain fallback style.
-      let css = "";
-      try { css = await (await fetch("lain.css", { cache: "no-cache" })).text(); } catch { css = ""; }
-      // A stylesheet cannot contain its own closing tag, so any such text is changed before it is written into the page
-      css = css.replace(/<\/style/gi, "<\\/style");
+      // The export carries only its own small stylesheet. The app's stylesheet is not used: it fixes the page to one screen and
+      // styles buttons and layout that a page with only the article does not need.
+      const ARTICLE_CSS = "body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px 16px;color:#111;background:#fff}" + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650}" + "figure{margin:0 0 20px}figure img{max-width:100%;height:auto;border-radius:14px}" + ".md-line{margin:0 0 .6em;overflow-wrap:anywhere}.md-heading{font-weight:700;margin:.9em 0 .4em}" + ".md-h1{font-size:1.6em}.md-h2{font-size:1.35em}.md-h3,.md-h4{font-size:1.1em}" + ".md-quote{border-left:3px solid #f29650;padding-left:12px;color:#555}" + ".md-code,pre{background:#f2f2f2;border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}" + ".md-rule{border:0;border-top:1px solid #ddd;margin:1em 0}sup{font-size:.75em}" + ".md-footnotes{margin-top:24px;padding-top:10px;border-top:1px solid #ddd;font-size:.9em}" + ".md-fnitem{display:flex;gap:6px;margin:6px 0}.md-fnbody{flex:1;min-width:0}.md-fnbody p{margin:0 0 6px}" + "footer{margin-top:32px;color:#666;font-size:.85em}" + "@media (prefers-color-scheme:dark){body{background:#111;color:#eee}header p,footer,.md-quote{color:#aaa}.md-code,pre{background:#222}.md-footnotes,.md-rule{border-color:#333}}";
       // The picture of the post, if any, sits above the text, as in the editor
       // Pictures, videos, sound and PDF files of the post sit above the text, as in the editor
       const picture = await mediaDataUrl(currentPhoto, "image/");
@@ -3218,12 +3223,7 @@
         + new Date().getFullYear() + (author ? " by @" + escapeExportHtml(author) : "") + "</footer>";
       const page = "<!doctype html>\n<html lang=\"" + escapeExportHtml(document.documentElement.lang || "en") + "\">\n<head>\n<meta charset=\"utf-8\">\n"
         + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>" + escapeExportHtml(blog ? blog.title : base) + "</title>\n"
-        + "<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px 16px;color:#111;background:#fff}"
-        + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650}figure{margin:0 0 20px}figure img{max-width:100%;height:auto;border-radius:14px}</style>\n"
-        + "<style>" + css + "</style>\n"
-        // The app stylesheet fixes the body to the screen and hides the overflow (the app is one screen). In an exported page
-        // that would cut the text after the first screen, so the page is set back to normal flow here.
-        + "<style>html,body{height:auto!important;min-height:0!important;position:static!important;overflow:visible!important;display:block!important}</style>\n</head>\n<body>\n"
+        + "<style>" + ARTICLE_CSS + "</style>\n</head>\n<body>\n"
         + head + figure + body.innerHTML + "\n" + footer + "\n</body>\n</html>\n";
       if (bundle) {
         const zip = buildZip([{ name: "index.html", bytes: new TextEncoder().encode(page) }, ...files]);
