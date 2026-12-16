@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.495";
+  const APP_VERSION = "0.1.496";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -5736,6 +5736,10 @@
     if (editIndex !== null && !entries[editIndex]) {
       setNotice(errorMsg, "error", t("postGone"));
       return false;
+    }
+    // A web card whose link was posted before: the user is told, and the post is still saved
+    if (editIndex === null && webOnlyOf(text) && entries.some((item) => typeof item.text === "string" && item.text.trim() === text)) {
+      showNotice("explain", t("webcardPostedBefore"));
     }
     const draft = composerDraft();
     const entry = Object.assign({ time: now(), text: text, emojis: [], photo: currentPhoto, video: currentVideo, videoThumb: currentVideoThumb, pdf: currentPdf, pdfName: currentPdfName }, audioFieldsOf(currentAudio, currentAudioMeta));
