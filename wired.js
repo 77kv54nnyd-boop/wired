@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.490";
+  const APP_VERSION = "0.1.491";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2365,7 +2365,6 @@
   function openEditor(text) {
     if (typeof setEditPreview === "function") setEditPreview(false);
     document.getElementById("editTime").textContent = editStamp;
-    document.getElementById("editDelete").hidden = editIndex === null;
     /** @type {HTMLInputElement} */ (editArea).value = text;
     resetUndo(text);
     updateEditFooter();
@@ -3449,13 +3448,11 @@
     );
   }
   document.getElementById("editCopy").addEventListener("click", copyArticle);
-  // Delete asks first, like the trash button on a post. A new post has nothing to delete, so the button is hidden then.
-  document.getElementById("editDelete").addEventListener("click", async () => {
-    if (editIndex === null) return;
-    const choice = await askDialog({ title: t("deletePost"), text: t("deleteConfirm"), message: true, cancel: true, okLabel: t("deletePost") });
-    if (!choice || editIndex === null) return;
-    deleteEntry(editIndex);
-    closeEditor();
+  // Delete clears the text in the edit box only. The post and its file stay. Undo brings the text back.
+  document.getElementById("editDelete").addEventListener("click", () => {
+    /** @type {HTMLTextAreaElement} */ (editArea).value = "";
+    editArea.dispatchEvent(new Event("input"));
+    editArea.focus();
   });
   // A tap anywhere else closes the menu
   document.addEventListener("click", (ev) => {
