@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.492";
+  const APP_VERSION = "0.1.493";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1797,6 +1797,26 @@
     }
     shareOrDownload(file).catch(() => { setNotice(errorMsg, "failure", t("couldNotSaveFile")); });
   }
+  // A picture post with text saves both: the text and the picture, in one share sheet where the device offers it
+  async function downloadPostWithPicture(entry, mediaFile) {
+    try {
+      const text = new File([entry.text], lsNameNow(), { type: "text/plain" });
+      const picture = fileOfMedia(mediaFile.src, mediaFile.name);
+      const files = [text, picture];
+      if (navigator.canShare && navigator.canShare({ files })) {
+        try {
+          await navigator.share({ files, title: picture.name });
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return; // the share sheet was closed
+        }
+      }
+      await shareOrDownload(text);
+      await shareOrDownload(picture);
+    } catch {
+      setNotice(errorMsg, "failure", t("couldNotSaveFile"));
+    }
+  }
   // Pin icons for the post header: outline when the post is not pinned, filled when it is
   const PIN_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3H7l3-3-1-6z"/></svg>';
   const PIN_ICON_ON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3H7l3-3-1-6z"/></svg>';
@@ -1849,7 +1869,8 @@
         dlBtn.innerHTML = CODE_ICON_DOWNLOAD;
         dlBtn.addEventListener("click", (ev) => {
           ev.stopPropagation();
-          if (mediaFile) downloadMediaFile(mediaFile.src, mediaFile.name);
+          if (mediaFile && entry.text) downloadPostWithPicture(entry, mediaFile);
+          else if (mediaFile) downloadMediaFile(mediaFile.src, mediaFile.name);
           else downloadTextFile(entry);
         });
       }
