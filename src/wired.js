@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.494";
+  const APP_VERSION = "0.1.495";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3332,7 +3332,8 @@
   document.getElementById("editImport").addEventListener("click", () => {
     const picker = document.createElement("input");
     picker.type = "file";
-    picker.accept = ".md,.txt,.ltext,.lmail,.lweb,.lblog,.lt,.pdf,.docx,.epub,text/markdown,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/epub+zip";
+    // iOS greys out file types it does not know, such as .ltext, so every file can be picked; the name is checked below
+    picker.accept = "*/*";
     picker.addEventListener("change", async () => {
       const file = picker.files && picker.files[0];
       if (!file) return;
