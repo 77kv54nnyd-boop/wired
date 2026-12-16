@@ -1,5 +1,6 @@
 blog.lpm
 epub.lpm
+links.lpm
 mail.lpm
 mood.lpm
 todo.lpm

@@ -1,0 +1,15 @@
+----
+Name: Links
+Developer: @rnk4k5
+Date: 2026-12-16
+Version: 1.0
+Icon: link
+Description: A numbered list of links with a title, author, date and number.
+Example: Title: My links | Author: Lain | Date: 2026-12-16 | No: 1 | - [Wired](https://example.com) | - [Wired](https://example.com) | - [Wired](https://example.com) | - [Wired](https://example.com) | - [Wired](https://example.com) | - [Wired](https://example.com) | - [Wired](https://example.com) | - [Wired](https://example.com) | - [Wired](https://example.com) | - [Wired](https://example.com)
+----
+----
+Title: 
+Author: 
+Date: 
+No: 
+----
