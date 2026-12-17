@@ -4393,7 +4393,6 @@
           throw err;
         }
         if (got !== declared) throw new Error(t("zipDamaged"));
-        budget -= got;
         const all = new Uint8Array(got);
         let at = 0;
         for (const part of parts) { all.set(part, at); at += part.length; }
