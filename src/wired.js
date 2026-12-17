@@ -4276,10 +4276,22 @@
   async function readZip(bytes, limit) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     // Keep archive parsing bounded for mobile browsers. The optional limit is used by small imports.
-    const MAX_ENTRIES = 10000;
-    const MAX_EXPANDED = 512 * 1024 * 1024;
-    const MAX_ENTRY = 256 * 1024 * 1024;
+    // Conservative restore limits for mobile Safari: input is capped separately below.
+    const MAX_ENTRIES = 5000;
+    const MAX_EXPANDED = 128 * 1024 * 1024;
+    const MAX_ENTRY = 64 * 1024 * 1024;
     let budget = limit || MAX_EXPANDED;
+    const crcTable = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+      let c = n;
+      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      crcTable[n] = c >>> 0;
+    }
+    const crc32 = (data) => {
+      let c = 0xffffffff;
+      for (const byte of data) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    };
     let eocd = -1;
     const need = (at, len, end = bytes.length) => {
       if (!Number.isSafeInteger(at) || !Number.isSafeInteger(len) || at < 0 || len < 0 || at + len > end) throw new Error(t("zipDamaged"));
@@ -4311,6 +4323,7 @@
       if (view.getUint32(pos, true) !== 0x02014b50) throw new Error(t("zipDamaged"));
       const flags = view.getUint16(pos + 8, true);
       const method = view.getUint16(pos + 10, true);
+      const expectedCrc = view.getUint32(pos + 16, true);
       const size = view.getUint32(pos + 20, true);
       const declared = view.getUint32(pos + 24, true);
       const nameLen = view.getUint16(pos + 28, true);
@@ -4336,6 +4349,9 @@
       if (view.getUint32(local, true) !== 0x04034b50) throw new Error(t("zipDamaged"));
       const localFlags = view.getUint16(local + 6, true);
       const localMethod = view.getUint16(local + 8, true);
+      const localCrc = view.getUint32(local + 14, true);
+      const localCompressedSize = view.getUint32(local + 18, true);
+      const localExpandedSize = view.getUint32(local + 22, true);
       const localNameLength = view.getUint16(local + 26, true);
       const localExtraLength = view.getUint16(local + 28, true);
       need(local + 30, localNameLength + localExtraLength, centralOffset);
@@ -4343,13 +4359,19 @@
       try { localName = dec.decode(bytes.subarray(local + 30, local + 30 + localNameLength)); }
       catch { throw new Error(t("zipDamaged")); }
       if (localName !== name || localFlags !== flags || localMethod !== method) throw new Error(t("zipDamaged"));
+      // Without a data descriptor, local-header CRC and sizes must match the central directory.
+      // With bit 3 set, the authoritative values are in the central directory.
+      if (!(flags & 0x0008) &&
+          (localCrc !== expectedCrc || localCompressedSize !== size || localExpandedSize !== declared)) {
+        throw new Error(t("zipDamaged"));
+      }
       const start = local + 30 + localNameLength + localExtraLength;
       need(start, size, centralOffset);
       const data = bytes.subarray(start, start + size);
+      let expanded;
       if (method === 0) {
         if (size !== declared) throw new Error(t("zipDamaged"));
-        budget -= size;
-        out.set(name, data);
+        expanded = data;
       } else {
         if (typeof DecompressionStream === "undefined") throw new Error(t("browserCannotOpenBackup"));
         const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
@@ -4375,8 +4397,12 @@
         const all = new Uint8Array(got);
         let at = 0;
         for (const part of parts) { all.set(part, at); at += part.length; }
-        out.set(name, all);
+        expanded = all;
       }
+      // Verify every entry's CRC against the uncompressed bytes before accepting it.
+      if (crc32(expanded) !== expectedCrc) throw new Error(t("zipDamaged"));
+      budget -= declared;
+      out.set(name, expanded);
     }
     if (pos !== centralOffset + centralSize) throw new Error(t("zipDamaged"));
     return out;
@@ -4444,7 +4470,8 @@
   async function restoreBackup(file) {
     try {
       // Check the compressed input before allocating its ArrayBuffer (important on mobile devices).
-      const MAX_BACKUP_FILE_BYTES = 512 * 1024 * 1024;
+      // Keep the compressed backup itself modest to avoid large transient allocations on iPhone.
+      const MAX_BACKUP_FILE_BYTES = 128 * 1024 * 1024;
       if (!file || !Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_BACKUP_FILE_BYTES) {
         throw new Error(t("backupTooLarge"));
       }
