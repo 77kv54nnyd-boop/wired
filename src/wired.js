@@ -4419,7 +4419,13 @@
 
   async function restoreBackup(file) {
     try {
+      // Check the compressed input before allocating its ArrayBuffer (important on mobile devices).
+      const MAX_BACKUP_FILE_BYTES = 512 * 1024 * 1024;
+      if (!file || !Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_BACKUP_FILE_BYTES) {
+        throw new Error(t("backupTooLarge"));
+      }
       let bytes = new Uint8Array(await file.arrayBuffer());
+      if (bytes.byteLength !== file.size) throw new Error(t("zipDamaged"));
       if (isEncryptedBackup(bytes)) {
         bytes = await askPasswordAndDecrypt(bytes);
         if (!bytes) return;
@@ -4466,7 +4472,11 @@
           skipped += 1;
         }
       }
-      // Media and text of the posts that have a picture, video, sound or PDF
+      // A mixed post must include its text record; media-only records are ignored instead of creating blank posts.
+      for (const [id, item] of mixed) {
+        if (!item.text) { mixed.delete(id); skipped += 1; }
+      }
+      // Decode and prepare every mixed post before the first database write.
       const mixedPosts = await buildMixedPosts(mixed);
       // Files: a file already in LainDB is kept, not overwritten
       let restoredFiles = 0;
