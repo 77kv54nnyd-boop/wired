@@ -146,8 +146,8 @@
     for (let index = 0; index < raw.length; index++) bytes[index] = raw.charCodeAt(index);
     return new Blob([bytes], { type: mimeOf(dataUrl) });
   }
-  // Media is encrypted in LainDB with the same key as the posts. A stored record is { mime, enc: 1, data: ciphertext Blob }.
-  // Older records (plain Blobs, or { mime, data: Blob }) are sealed again at start.
+  // Media is encrypted in LainDB with the same key as the posts. Store ciphertext as an ArrayBuffer:
+  // Safari can fail while preparing Blob/File values for IndexedDB. Older Blob records remain readable.
   const MEDIA_AD = new TextEncoder().encode("media");
   async function sealedMedia(blob, mime = blob.type) {
     const key = await capsuleKey();
@@ -156,14 +156,19 @@
     const out = new Uint8Array(12 + cipher.length);
     out.set(iv, 0);
     out.set(cipher, 12);
-    return { mime: mime, enc: 1, data: new Blob([out], { type: "application/octet-stream" }) };
+    return { mime: mime, enc: 1, data: out.buffer };
   }
   // The plain Blob of a stored media record; null when the record holds no media
   async function openMediaRecord(value) {
     if (value instanceof Blob) return value;
-    if (!value || !(value.data instanceof Blob)) return null;
-    if (!value.enc) return value.data;
-    const bytes = new Uint8Array(await value.data.arrayBuffer());
+    if (!value || !value.data) return null;
+    const data = value.data;
+    let bytes;
+    if (data instanceof Blob) bytes = new Uint8Array(await data.arrayBuffer());
+    else if (data instanceof ArrayBuffer) bytes = new Uint8Array(data);
+    else if (ArrayBuffer.isView(data)) bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+    else return null;
+    if (!value.enc) return data instanceof Blob ? data : new Blob([bytes], { type: value.mime || "" });
     const plain = await decryptFirst({ name: "AES-GCM", iv: bytes.subarray(0, 12), additionalData: MEDIA_AD, tagLength: 128 }, bytes.subarray(12));
     return new Blob([plain], { type: value.mime || "" });
   }
@@ -4668,7 +4673,7 @@
     rows = rows.filter(([name]) => !hiddenFiles.has(name));
     rows = await Promise.all(rows.map(async ([name, value]) => [name, typeof value === "string" ? await openStored(value) : value]));
     // LainMedia files are kept as Blobs; their rows show a Blob address instead
-    rows = await Promise.all(rows.map(async ([name, value]) => [name, value && typeof value === "object" && value.data instanceof Blob ? { mime: value.mime, data: await lmAddressOf(name, value) } : value]));
+    rows = await Promise.all(rows.map(async ([name, value]) => [name, value && typeof value === "object" && (value.data instanceof Blob || value.data instanceof ArrayBuffer || ArrayBuffer.isView(value.data)) ? { mime: value.mime, data: await lmAddressOf(name, value) } : value]));
     rows.sort((first, byte) => (lsSortKey(first[0]) < lsSortKey(byte[0]) ? 1 : -1));
     const want = group.fromPosts;
     if (!want) return rows;
@@ -5979,6 +5984,7 @@
       let blob = null;
       if (typeof value.data === "string" && value.data.startsWith("data:")) blob = dataUrlToBlob(value.data);
       else if (value.data instanceof Blob) blob = value.data;
+      else if (value.data instanceof ArrayBuffer || ArrayBuffer.isView(value.data)) blob = new Blob([value.data], { type: value.mime || "" });
       if (!blob) continue;
       await LainDB.put(name, await sealedMedia(blob, value.mime || blob.type), "lm").catch(() => { /* kept as it is */ });
     }
