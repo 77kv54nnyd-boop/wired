@@ -4278,8 +4278,8 @@
     // Keep archive parsing bounded for mobile browsers. The optional limit is used by small imports.
     // Conservative restore limits for mobile Safari: input is capped separately below.
     const MAX_ENTRIES = 5000;
-    const MAX_EXPANDED = 128 * 1024 * 1024;
-    const MAX_ENTRY = 64 * 1024 * 1024;
+    const MAX_EXPANDED = 96 * 1024 * 1024;
+    const MAX_ENTRY = 32 * 1024 * 1024;
     let budget = limit || MAX_EXPANDED;
     const crcTable = new Uint32Array(256);
     for (let n = 0; n < 256; n++) {
@@ -4470,7 +4470,7 @@
     try {
       // Check the compressed input before allocating its ArrayBuffer (important on mobile devices).
       // Keep the compressed backup itself modest to avoid large transient allocations on iPhone.
-      const MAX_BACKUP_FILE_BYTES = 128 * 1024 * 1024;
+      const MAX_BACKUP_FILE_BYTES = 64 * 1024 * 1024;
       if (!file || !Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_BACKUP_FILE_BYTES) {
         throw new Error(t("backupTooLarge"));
       }
