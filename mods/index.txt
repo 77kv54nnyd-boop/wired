@@ -3,4 +3,5 @@ epub.lpm
 links.lpm
 mail.lpm
 mood.lpm
+openmon.lpm
 todo.lpm
