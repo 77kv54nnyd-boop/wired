@@ -349,8 +349,8 @@
       }).catch((err) => {
         const rolledBack = postsCache === stored;
         if (rolledBack) postsCache = previous;
-        // Restore the screen first: reopening the editor clears the error text
-        if (rolledBack && onFail) onFail();
+        // Let callers know the save failed, including a version conflict that another tab won.
+        if (onFail) onFail();
         if (err.message === "conflict") {
           // Another tab saved first: show its posts instead of overwriting them
           setNotice(errorMsg, "failure", t("errConflict"));
@@ -4506,7 +4506,16 @@
       }
       const fresh = [...textPosts, ...mixedPosts];
       if (fresh.length > 0) {
-        if (!saveEntries(existing.concat(fresh), () => renderList())) return;
+        // saveEntries starts an asynchronous IndexedDB write. Do not report a restore
+        // as successful until both its media and its post record have been committed.
+        const saved = await new Promise((resolve) => {
+          const accepted = saveEntries(existing.concat(fresh), () => {
+            renderList();
+            resolve(false);
+          }, () => resolve(true));
+          if (!accepted) resolve(false);
+        });
+        if (!saved) return; // saveEntries has already displayed the storage error
         renderList();
       }
       await showNotice("done", restoreSummaryText(fresh.length, restoredFiles, skipped));
