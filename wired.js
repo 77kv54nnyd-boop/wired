@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.515";
+  const APP_VERSION = "0.1.516";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2404,9 +2404,13 @@
   // Growing it to the full text made the page jump when the box was tapped, because the caret was scrolled into view.
   function fitEditArea() {
     // The box fits the screen and scrolls inside itself, so focusing it does not move the edit panel.
+    // Setting the height to auto collapses the box for a moment, which made the browser move the edit panel
+    // back to the top (for example when text is deleted). Keep the panel position and restore it after the resize.
+    const keepScroll = editPanel.scrollTop;
     editArea.style.height = "auto";
     const room = window.innerHeight - editArea.getBoundingClientRect().top - 24;
     editArea.style.height = Math.max(160, Math.min(editArea.scrollHeight, room)) + "px";
+    editPanel.scrollTop = keepScroll;
   }
   function closeEditor() {
     editPanel.hidden = true;
