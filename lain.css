@@ -220,7 +220,7 @@ html.doc-page, html.doc-page body { height: auto; }
   .editBar .editTitle { flex: 1; min-width: 0; text-align: left; }
   .editBar .plus-btn { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
   .editTitle { font-size: 17px; font-weight: 600; }
-  #editArea { flex: none; height: auto; min-height: 45vh; overflow: hidden; width: 100%; box-sizing: border-box; resize: none; border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-family: inherit; font-size: 17px; line-height: 24px; color: var(--text); background: var(--card); outline: none; }
+  #editArea { flex: none; height: auto; min-height: 45vh; overflow-y: auto; width: 100%; box-sizing: border-box; resize: none; border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-family: inherit; font-size: 17px; line-height: 24px; color: var(--text); background: var(--card); outline: none; }
   .editPreviews { flex: none; }
   .editPreviews .preview { margin-bottom: 8px; }
   .appFooter { text-align: center; color: var(--muted); font-size: 12px; margin: 0 0 4px; }
