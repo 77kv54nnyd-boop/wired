@@ -264,3 +264,19 @@ The `development` branch may have advanced since the SHA above. Always inspect t
 - **Current status:** PR #9 is merged; production deployment and the three owner-reported iPhone checks are successful. Backup restore, LainEdit scrolling, and navigation are considered verified and closed unless a new reproducible issue is reported.
 - **Historical note:** Earlier entries in this board that describe the LainEdit scroll-jump issue as open, or say physical iPhone validation is pending, record the state at that earlier point in time. They are retained as history and are superseded by the later preview/production validation entries above.
 - **Production app:** https://77kv54nnyd-boop.github.io/wired/wired.html
+
+
+### 2026-12-17 — Isolated Safari interactive-widget keyboard test (OpenAI assistant)
+
+- **Purpose:** Evaluate Safari's `interactive-widget=resizes-content` behavior for LainEdit without changing Wired's application code, production site, or stored user data.
+- **Branch:** `development` only.
+- **Test pages:**
+  - Baseline/default viewport behavior: https://77kv54nnyd-boop.github.io/wired/tools/safari-keyboard-test.html
+  - Experimental `resizes-content` behavior: https://77kv54nnyd-boop.github.io/wired/tools/safari-keyboard-test-resizes-content.html
+- **Shared assets:** `tools/safari-keyboard-test.css` and `tools/safari-keyboard-test.js`.
+- **Isolation:** These pages are standalone diagnostic harnesses. They do not load Wired's application scripts, access LainDB/IndexedDB, read or write posts/media, or change the real LainEdit editor. They reproduce the current viewport sizing and textarea-height calculation for comparison.
+- **Instrumentation:** Displays `window.innerHeight`, `visualViewport.height`, `visualViewport.offsetTop`, document client height, page scroll, editor panel scroll position, and textarea dimensions. The harness deliberately contains no delayed focus `scrollIntoView()` behavior.
+- **How to test on iPhone Safari:** Open each page separately; tap **Load 25 paragraphs**; tap the textarea around its middle; type a few characters; scroll within the editor; dismiss and reopen the keyboard; compare panel movement, caret visibility, and the displayed viewport measurements. Use **Recalculate height** after the keyboard opens to observe the current `fitEditArea()` calculation. Do not enter private content.
+- **Important limitation:** This is a geometry/keyboard diagnostic harness based on the current LainEdit sizing logic, not the complete Wired application. A passing result is useful evidence but does not replace a later test in the actual preview app.
+- **Application impact:** No changes to `wired.html`, `src/wired.html`, `wired.js`, `src/wired.js`, `lain.css`, `src/lain.css`, production `main`, or production deployment. The existing LainEdit scroll-jump fix remains untouched.
+- **Status:** Pages and assets committed on `development`; physical iPhone comparison and preview deployment are pending.
