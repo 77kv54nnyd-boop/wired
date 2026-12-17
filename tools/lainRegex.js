@@ -104,7 +104,7 @@ function blogOf(text) {
 // Meta data: a leading dash block whose lines all use Wired's header keys (values may be empty, as in an unfinished
 // Insert header template). Wired never shows these lines as text. Returns the text after the block, or null when the
 // text does not start with such a block. Only lines are read; nothing is run or rendered here.
-const META_HEADER_KEYS = ["title", "author", "date", "time", "emoji", "hashtags", "file", "alt", "to", "subject",
+const META_HEADER_KEYS = ["card collector", "title", "author", "date", "time", "emoji", "hashtags", "file", "alt", "to", "subject",
   "store", "subtitle", "publisher", "language", "isbn", "description", "category", "keywords", "rights", "originaldate"];
 function metaBodyOf(text) {
   const lines = (text || "").replace(/\r/g, "").split("\n");
@@ -112,7 +112,7 @@ function metaBodyOf(text) {
   if (lines.length < 3 || !dash.test(lines[0])) return null;
   let i = 1;
   for (; i < lines.length && !dash.test(lines[i]); i++) {
-    const m = /^\s*([A-Za-z]+)\s*:/.exec(lines[i]);
+    const m = /^\s*([A-Za-z][A-Za-z ]*?)\s*:/.exec(lines[i]);
     if (!m || !META_HEADER_KEYS.includes(m[1].toLowerCase())) return null;
   }
   if (i >= lines.length) return null; // the closing line of dashes is missing
