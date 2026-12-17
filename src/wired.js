@@ -180,11 +180,24 @@
     const key = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const blob = dataUrlToBlob(src);
     addMedia(key, blob);
-    pendingMedia.push(sealedMedia(blob).then((record) => LainDB.put(key, record)).then(() => true, (err) => {
-      mediaWriteError = (err && err.name) || "Error";
-      console.error("Could not save media in IndexedDB:", err);
-      return false;
-    }));
+    pendingMedia.push((async () => {
+      let record;
+      try {
+        record = await sealedMedia(blob);
+      } catch (err) {
+        mediaWriteError = "encryption: " + ((err && err.name) || "Error") + (err && err.message ? " — " + err.message : "");
+        console.error("Could not encrypt restored media:", err);
+        return false;
+      }
+      try {
+        await LainDB.put(key, record);
+        return true;
+      } catch (err) {
+        mediaWriteError = "IndexedDB: " + ((err && err.name) || "Error") + (err && err.message ? " — " + err.message : "");
+        console.error("Could not save media in IndexedDB:", err);
+        return false;
+      }
+    })());
     return key;
   }
   // Waits for the media written so far. Resolves to false when one of them could not be saved.
