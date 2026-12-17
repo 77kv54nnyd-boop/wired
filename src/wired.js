@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.506";
+  const APP_VERSION = "0.1.507";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2570,9 +2570,9 @@
   // A short line that fades out by itself after a save. No button: the user only sees that the text was saved.
   const saveToast = document.getElementById("saveToast");
   let saveToastTimer = 0;
-  function showSaveToast() {
+  function showSaveToast(key = "savedToast") {
     if (!saveToast) return;
-    saveToast.textContent = t("savedToast");
+    saveToast.textContent = t(key);
     saveToast.classList.add("show");
     clearTimeout(saveToastTimer);
     saveToastTimer = window.setTimeout(() => saveToast.classList.remove("show"), 1400);
@@ -3475,9 +3475,9 @@
     const note = skipped ? " " + t("copySkipped") : "";
     // The write is started at once inside the tap, because Safari needs the tap for the clipboard
     navigator.clipboard.write([new ClipboardItem(items)]).then(
-      () => showNotice("done", t("copyDone") + note),
+      () => { if (note) showNotice("done", t("copyDone") + note); else showSaveToast("copiedToast"); },
       () => navigator.clipboard.writeText(text).then(
-        () => showNotice("explain", t("copyTextOnly") + note),
+        () => { if (note) showNotice("explain", t("copyTextOnly") + note); else showSaveToast("copiedToast"); },
         () => showNotice("failure", t("copyFailed"))
       )
     );
