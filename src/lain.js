@@ -47,8 +47,8 @@
       const tx = db.transaction(store, mode);
       const req = action(tx.objectStore(store));
       tx.oncomplete = () => resolve(req.result);
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
+      tx.onerror = () => reject(tx.error || req.error || new Error("IndexedDB transaction error"));
+      tx.onabort = () => reject(tx.error || req.error || new Error("IndexedDB transaction aborted"));
     }));
   }
 
