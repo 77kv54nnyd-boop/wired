@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.502";
+  const APP_VERSION = "0.1.503";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2562,10 +2562,21 @@
     const savedIndex = editIndex;
     /** @type {HTMLInputElement} */ (messageBox).value = /** @type {HTMLInputElement} */ (editArea).value;
     if (!saveText()) return;
+    showSaveToast();
     closeEditMenu();
     if (savedIndex !== null && loadEntries()[savedIndex]) editEntry(savedIndex);
     else closeEditor();
   });
+  // A short line that fades out by itself after a save. No button: the user only sees that the text was saved.
+  const saveToast = document.getElementById("saveToast");
+  let saveToastTimer = 0;
+  function showSaveToast() {
+    if (!saveToast) return;
+    saveToast.textContent = t("savedToast");
+    saveToast.classList.add("show");
+    clearTimeout(saveToastTimer);
+    saveToastTimer = window.setTimeout(() => saveToast.classList.remove("show"), 1400);
+  }
   // The gear opens the menu; File opens its sub menu. Only Save has a function for now; the other items are disabled.
   const editGear = document.getElementById("editGear");
   const editMenu = document.getElementById("editMenu");

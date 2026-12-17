@@ -534,3 +534,6 @@ a.scriptGroup { text-decoration: none; display: block; }
 .md-fnback { background: none; border: 0; color: inherit; cursor: pointer; font-size: 1em; padding: 0 2px; }
 /* Openmon card in the editor: the attached picture is as wide as the edit box and keeps its own proportions, so no space is left above or below it */
 #preview.cardPreview img { width: 100%; max-width: 100%; height: auto; max-height: none; aspect-ratio: auto; margin: 0 auto; }
+/* Short save notice in LainEdit: fades in and out by itself */
+.saveToast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 1000; background: var(--text); color: var(--bg); padding: 8px 16px; border-radius: 999px; font-size: 14px; pointer-events: none; opacity: 0; transition: opacity 0.35s ease; }
+.saveToast.show { opacity: 1; }
