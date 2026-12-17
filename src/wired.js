@@ -33,9 +33,18 @@
     window.visualViewport.addEventListener("scroll", fitToViewport);
   }
   window.addEventListener("resize", fitToViewport);
-  // When the keyboard opens for a field in a dialog, the field is moved into the middle of the visible area
+  // Dialog fields may need bringing into view when the keyboard opens. Do not do this for
+  // LainEdit: scrolling its tall .editBox into the centre moves the whole editor on iPhone.
   document.addEventListener("focusin", (event) => {
-    if (/** @type {Element} */ (event.target).closest && /** @type {Element} */ (event.target).closest(".dialogBox, .editBox")) setTimeout(() => /** @type {Element} */ (event.target).scrollIntoView({ block: "center" }), 350);
+    if (/** @type {Element} */ (event.target).closest && /** @type {Element} */ (event.target).closest(".dialogBox")) {
+      const target = /** @type {Element} */ (event.target);
+      setTimeout(() => {
+        // The field may have lost focus or the dialog may have closed during the delay.
+        if (target.isConnected && target.closest(".dialogBox") && document.activeElement === target) {
+          target.scrollIntoView({ block: "center" });
+        }
+      }, 350);
+    }
   });
   // Pictures (photos, PDF previews) finish loading after the list has been scrolled. If the list was at the newest post, it stays there.
   let stickToBottom = true;
