@@ -532,5 +532,5 @@ a.scriptGroup { text-decoration: none; display: block; }
 .md-fnbody { flex: 1; min-width: 0; }
 .md-fnbody p { margin: 0 0 6px; }
 .md-fnback { background: none; border: 0; color: inherit; cursor: pointer; font-size: 1em; padding: 0 2px; }
-/* Openmon card pictures: a tall column, and object-fit shows the whole card with no cropping */
-.entry > .postMedia.cardMedia, .entry > .postMedia.cardMedia:last-child { width: 220px; max-width: 100%; height: auto; aspect-ratio: 1 / 2.5; object-fit: contain; background: var(--card); border-radius: 14px; margin: 0 auto 8px; }
+/* Openmon card in the editor: the attached picture is a tall column that shows the whole card, not a thumbnail */
+#preview.cardPreview img { width: 220px; max-width: 100%; height: auto; max-height: none; aspect-ratio: 1 / 2.5; object-fit: contain; background: var(--card); margin: 0 auto; }

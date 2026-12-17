@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.499";
+  const APP_VERSION = "0.1.500";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1820,10 +1820,6 @@
   // Pin icons for the post header: outline when the post is not pinned, filled when it is
   const PIN_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3H7l3-3-1-6z"/></svg>';
   const PIN_ICON_ON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3H7l3-3-1-6z"/></svg>';
-  // An Openmon card post starts with a "Card Collector:" header. Its picture is shown as a tall column, with the whole card visible.
-  function isOpenmonCard(text) {
-    return /^\s*-{2,}\s*\n\s*card collector\s*:/i.test(String(text || ""));
-  }
   function userPostHeader(entry, index) {
     const frag = document.createDocumentFragment();
     const photoSrc = safeMedia(entry.photo, "image");
@@ -2298,7 +2294,7 @@
         const img = document.createElement("img");
         img.src = safeMedia(entry.photo, "image");
         img.alt = t("photoInPost");
-        img.className = isOpenmonCard(entry.text) ? "postMedia cardMedia" : "postMedia";
+        img.className = "postMedia";
         div.classList.add("hasMedia");
         div.appendChild(img);
       }
@@ -2552,6 +2548,8 @@
   }
   function renderEditPreview() {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
+    // An Openmon card in the editor shows its picture as a tall column with the whole card visible (CSS: cardPreview)
+    preview.classList.toggle("cardPreview", /^\s*-{2,}\s*\n\s*card collector\s*:/i.test(text));
     const blog = blogOf(text);
     const body = document.createElement("div");
     body.className = "text";
@@ -3679,7 +3677,7 @@
 
         img.alt = t("photoInPost");
 
-        img.className = isOpenmonCard(entry.text) ? "postMedia cardMedia" : "postMedia";
+        img.className = "postMedia";
         div.classList.add("hasMedia");
         div.appendChild(img);
 
