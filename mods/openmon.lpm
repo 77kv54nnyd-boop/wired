@@ -13,22 +13,33 @@ Date:
 ----
 # 
 Number: 
-Stage: 
+Stage: (Basic, Phase 1, Phase 2)
 Evolves from: 
 HP: 
-Type: 
+Type: (🌿 Plant, 🔥 Fire, 💧 Water, ⚡ Electric, 🔮 Psychic, 🥊 Fighting, 🌑 Dark, ⚙️ Metal, 🐉 Dragon, ⭐ Colorless)
 Attack 1: 
+Attack 1 energy: (🌿 🔥 💧 ⚡ 🔮 🥊 🌑 ⚙️ 🐉 ⭐)
 Attack 1 damage: 
 Attack 2: 
+Attack 2 energy: (🌿 🔥 💧 ⚡ 🔮 🥊 🌑 ⚙️ 🐉 ⭐)
 Attack 2 damage: 
-Weakness: 
-Resistance: 
-Retreat: 
+Weakness: (🥊 ×2)
+Resistance: (–20 or –30)
+Retreat: (number of ⭐ Colorless)
 Set: 
-Rarity: 
+Number in set: (for example 045/102)
+Rarity: (● Common, ◆ Uncommon, ★ Rare, ★★ Double Rare, ★★ Ultra Rare, ★ Illustration Rare, ★★ Special Illustration Rare, ★★★ Hyper Rare)
+Variant: (Holo, Reverse Holo, Full Art, Promo with a black ★ and PROMO)
 Regulation mark: 
 Illustrator: 
+Year: 
 Height: 
 Weight: 
 Category: 
 Text: 
+----
+# Symbols
+🌿 Plant, 🔥 Fire, 💧 Water, ⚡ Electric, 🔮 Psychic, 🥊 Fighting, 🌑 Dark, ⚙️ Metal, 🐉 Dragon, ⭐ Colorless
+● Common, ◆ Uncommon, ★ Rare, ★★ Double Rare
+★★ Ultra Rare, ★ Illustration Rare, ★★ Special Illustration Rare, ★★★ Hyper Rare
+×2 double weakness, –20 or –30 reduced damage (resistance)
