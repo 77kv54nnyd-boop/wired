@@ -4304,7 +4304,7 @@
       let name;
       try { name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen)); }
       catch { throw new Error(t("zipDamaged")); }
-      if (/[\\\\\u0000-\u001f\u007f:]/.test(name) || name.startsWith("/") ||
+      if (/[\\\\\u0000-\u001f\u007f]/.test(name) || name.startsWith("/") ||
           name.split("/").some((part) => !part || part === "." || part === "..") ||
           out.has(name)) throw new Error(t("zipDamaged"));
       pos += recordLength;
