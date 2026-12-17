@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.512";
+  const APP_VERSION = "0.1.513";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2400,9 +2400,12 @@
     renderEditPreview();
   }
   // The text area grows with its text, so the whole edit page scrolls instead of the text box
+  // The edit box is never taller than the screen below its top edge: a longer text scrolls inside the box.
+  // Growing it to the full text made the page jump when the box was tapped, because the caret was scrolled into view.
   function fitEditArea() {
     editArea.style.height = "auto";
-    editArea.style.height = editArea.scrollHeight + "px";
+    const room = window.innerHeight - editArea.getBoundingClientRect().top - 24;
+    editArea.style.height = Math.max(160, Math.min(editArea.scrollHeight, room)) + "px";
   }
   function closeEditor() {
     editPanel.hidden = true;
