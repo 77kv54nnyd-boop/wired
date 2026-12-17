@@ -533,4 +533,4 @@ a.scriptGroup { text-decoration: none; display: block; }
 .md-fnbody p { margin: 0 0 6px; }
 .md-fnback { background: none; border: 0; color: inherit; cursor: pointer; font-size: 1em; padding: 0 2px; }
 /* Openmon card in the editor: the attached picture is a tall column that shows the whole card, not a thumbnail */
-#preview.cardPreview img { width: 220px; max-width: 100%; height: auto; max-height: none; aspect-ratio: 1 / 2.5; object-fit: contain; background: var(--card); margin: 0 auto; }
+#preview.cardPreview img { width: 100%; max-width: 100%; height: auto; max-height: none; aspect-ratio: 1 / 2.5; object-fit: contain; background: var(--card); margin: 0 auto; }
