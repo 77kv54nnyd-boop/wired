@@ -5,7 +5,7 @@ Date: 2026-12-17
 Version: 1.0
 Icon: star
 Description: A card collector sheet for Openmon cards, with the stage, HP, attacks, weakness, retreat, number, set, rarity and illustrator.
-Example: Tudor | Stage 1, evolves from Tudis | HP 110, Colorless | Rasender Tritt costs 1 Colorless and does 50 to 1 benched Openmon | Drehtritt costs 2 Colorless and does 60 damage | Fighting weakness x2 | Retreat costs 1 Colorless | Number 108/132, Common | MEG set, regulation mark I | Illustrated by Oswaldo Kato | Height 1.2 m, weight 33.3 kg | Hare Openmon
+Example: Tudor | Stage 1, evolves from Tudis | HP 110, Colorless | Rasender Tritt: 1 Colorless, 50 to 1 benched Openmon | Drehtritt: 2 Colorless, 60 damage | Weakness: Fighting x2 | Retreat: 1 Colorless | Number 108/132, Common | Set: MEG, regulation mark I | Illustrated by Oswaldo Kato | Height 1.2 m, weight 33.3 kg | Hare Openmon
 ----
 ----
 Card Collector: 
