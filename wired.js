@@ -4251,62 +4251,110 @@
   // Zip64 archives are not supported.
   async function readZip(bytes, limit) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    // The most a ZIP may expand to in memory; a small file cannot expand without limit. Backups use 1 GB, imports 20 MB.
-    const MAX_EXPANDED = 1024 * 1024 * 1024;
+    // Keep archive parsing bounded for mobile browsers. The optional limit is used by small imports.
+    const MAX_ENTRIES = 10000;
+    const MAX_EXPANDED = 512 * 1024 * 1024;
+    const MAX_ENTRY = 256 * 1024 * 1024;
     let budget = limit || MAX_EXPANDED;
     let eocd = -1;
-    for (let index = bytes.length - 22; index >= Math.max(0, bytes.length - 22 - 65557); index--) {
+    const need = (at, len, end = bytes.length) => {
+      if (!Number.isSafeInteger(at) || !Number.isSafeInteger(len) || at < 0 || len < 0 || at + len > end) throw new Error(t("zipDamaged"));
+    };
+    if (bytes.length < 22) throw new Error(t("notBackupZip"));
+    for (let index = bytes.length - 22; index >= Math.max(0, bytes.length - 22 - 65535); index--) {
       if (view.getUint32(index, true) === 0x06054b50) { eocd = index; break; }
     }
     if (eocd < 0) throw new Error(t("notBackupZip"));
+    need(eocd, 22);
+    const disk = view.getUint16(eocd + 4, true);
+    const centralDisk = view.getUint16(eocd + 6, true);
+    const diskCount = view.getUint16(eocd + 8, true);
     const count = view.getUint16(eocd + 10, true);
-    let pos = view.getUint32(eocd + 16, true);
-    const dec = new TextDecoder();
+    const centralSize = view.getUint32(eocd + 12, true);
+    const centralOffset = view.getUint32(eocd + 16, true);
+    const commentLength = view.getUint16(eocd + 20, true);
+    need(eocd + 22, commentLength);
+    if (disk !== 0 || centralDisk !== 0 || diskCount !== count ||
+        count === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff ||
+        count > MAX_ENTRIES) throw new Error(t("zipDamaged"));
+    need(centralOffset, centralSize, eocd);
+    if (centralOffset + centralSize !== eocd) throw new Error(t("zipDamaged"));
+    const dec = new TextDecoder("utf-8", { fatal: true });
     const out = new Map();
-    // A read beyond the end of the file means the ZIP is damaged, so nothing is read past the data
-    const need = (at, len) => { if (at < 0 || at + len > bytes.length) throw new Error(t("zipDamaged")); };
-    for (let count2 = 0; count2 < count; count2++) {
-      need(pos, 46);
+    let pos = centralOffset;
+    for (let index = 0; index < count; index++) {
+      need(pos, 46, centralOffset + centralSize);
       if (view.getUint32(pos, true) !== 0x02014b50) throw new Error(t("zipDamaged"));
+      const flags = view.getUint16(pos + 8, true);
       const method = view.getUint16(pos + 10, true);
       const size = view.getUint32(pos + 20, true);
       const declared = view.getUint32(pos + 24, true);
-      if (declared > budget) throw new Error(t("backupTooLarge"));
       const nameLen = view.getUint16(pos + 28, true);
       const extraLen = view.getUint16(pos + 30, true);
       const commentLen = view.getUint16(pos + 32, true);
+      const diskStart = view.getUint16(pos + 34, true);
       const local = view.getUint32(pos + 42, true);
-      need(pos + 46, nameLen);
-      const name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen));
-      pos += 46 + nameLen + extraLen + commentLen;
-      need(local, 30);
+      const recordLength = 46 + nameLen + extraLen + commentLen;
+      need(pos, recordLength, centralOffset + centralSize);
+      if (!nameLen || nameLen > 1024 || diskStart !== 0 ||
+          (flags & 0x2041) !== 0 || (flags & ~(0x0006 | 0x0008 | 0x0800)) !== 0 ||
+          (method !== 0 && method !== 8) ||
+          size === 0xffffffff || declared === 0xffffffff || local === 0xffffffff ||
+          declared > MAX_ENTRY || declared > budget) throw new Error(declared > budget || declared > MAX_ENTRY ? t("backupTooLarge") : t("zipDamaged"));
+      let name;
+      try { name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen)); }
+      catch { throw new Error(t("zipDamaged")); }
+      if (/[\\\\\u0000-\u001f\u007f:]/.test(name) || name.startsWith("/") ||
+          name.split("/").some((part) => !part || part === "." || part === "..") ||
+          out.has(name)) throw new Error(t("zipDamaged"));
+      pos += recordLength;
+      need(local, 30, centralOffset);
       if (view.getUint32(local, true) !== 0x04034b50) throw new Error(t("zipDamaged"));
-      const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
-      need(start, size);
+      const localFlags = view.getUint16(local + 6, true);
+      const localMethod = view.getUint16(local + 8, true);
+      const localNameLength = view.getUint16(local + 26, true);
+      const localExtraLength = view.getUint16(local + 28, true);
+      need(local + 30, localNameLength + localExtraLength, centralOffset);
+      let localName;
+      try { localName = dec.decode(bytes.subarray(local + 30, local + 30 + localNameLength)); }
+      catch { throw new Error(t("zipDamaged")); }
+      if (localName !== name || localFlags !== flags || localMethod !== method) throw new Error(t("zipDamaged"));
+      const start = local + 30 + localNameLength + localExtraLength;
+      need(start, size, centralOffset);
       const data = bytes.subarray(start, start + size);
       if (method === 0) {
-        budget -= data.length;
+        if (size !== declared) throw new Error(t("zipDamaged"));
+        budget -= size;
         out.set(name, data);
-      } else if (method === 8) {
+      } else {
         if (typeof DecompressionStream === "undefined") throw new Error(t("browserCannotOpenBackup"));
         const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
         const parts = [];
         let got = 0;
-        for (;;) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          got += value.length;
-          // The entry must not grow beyond its declared size or the budget
-          if (got > declared || got > budget) throw new Error(t("zipDamagedLarge"));
-          parts.push(value);
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            got += value.length;
+            if (got > declared || got > budget || got > MAX_ENTRY) {
+              await reader.cancel();
+              throw new Error(t("zipDamagedLarge"));
+            }
+            parts.push(value);
+          }
+        } catch (err) {
+          try { await reader.cancel(); } catch { /* reader already closed */ }
+          throw err;
         }
+        if (got !== declared) throw new Error(t("zipDamaged"));
         budget -= got;
         const all = new Uint8Array(got);
         let at = 0;
         for (const part of parts) { all.set(part, at); at += part.length; }
         out.set(name, all);
-      } else throw new Error(t("compressionUnsupported"));
+      }
     }
+    if (pos !== centralOffset + centralSize) throw new Error(t("zipDamaged"));
     return out;
   }
   const BACKUP_MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", pdf: "application/pdf" };
@@ -4371,7 +4419,13 @@
 
   async function restoreBackup(file) {
     try {
+      // Check the compressed input before allocating its ArrayBuffer (important on mobile devices).
+      const MAX_BACKUP_FILE_BYTES = 512 * 1024 * 1024;
+      if (!file || !Number.isSafeInteger(file.size) || file.size <= 0 || file.size > MAX_BACKUP_FILE_BYTES) {
+        throw new Error(t("backupTooLarge"));
+      }
       let bytes = new Uint8Array(await file.arrayBuffer());
+      if (bytes.byteLength !== file.size) throw new Error(t("zipDamaged"));
       if (isEncryptedBackup(bytes)) {
         bytes = await askPasswordAndDecrypt(bytes);
         if (!bytes) return;
@@ -4418,7 +4472,11 @@
           skipped += 1;
         }
       }
-      // Media and text of the posts that have a picture, video, sound or PDF
+      // A mixed post must include its text record; media-only records are ignored instead of creating blank posts.
+      for (const [id, item] of mixed) {
+        if (!item.text) { mixed.delete(id); skipped += 1; }
+      }
+      // Decode and prepare every mixed post before the first database write.
       const mixedPosts = await buildMixedPosts(mixed);
       // Files: a file already in LainDB is kept, not overwritten
       let restoredFiles = 0;
