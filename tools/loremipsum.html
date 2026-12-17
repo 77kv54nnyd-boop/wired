@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Lorem ipsum</title>
+<style>
+  :root {
+    --bg: #f7f5f2; --card: #ffffff; --text: #1d1b19; --muted: #6f6a64; --line: #e2ded8; --brand: #f29650;
+    --brandText: #1d1b19;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #14130f; --card: #1f1d19; --text: #f1ece6; --muted: #a39c94; --line: #2f2c27; --brandText: #14130f; }
+  }
+  :root[data-theme="dark"] { --bg: #14130f; --card: #1f1d19; --text: #f1ece6; --muted: #a39c94; --line: #2f2c27; --brandText: #14130f; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 -apple-system, system-ui, sans-serif;
+    padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  }
+  main { max-width: 640px; margin: 0 auto; display: grid; gap: 14px; }
+  h1 { font-size: 22px; margin: 4px 0 0; color: var(--brand); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 12px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; color: var(--text); padding: 8px 12px; font: inherit; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--brand); color: var(--brandText); }
+  input[type="number"] { width: 84px; font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--text); }
+  label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+  button.copy { border: 0; border-radius: 10px; background: var(--brand); color: var(--brandText); padding: 10px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  output { display: block; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 17px; line-height: 1.55; min-height: 120px; padding: 4px 2px; }
+  .status { font-size: 13px; color: var(--muted); min-height: 1em; }
+  @media (max-width: 420px) { h1 { font-size: 20px; } }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lorem ipsum</h1>
+  <section class="card" aria-label="Options">
+    <div class="row">
+      <div class="seg" role="group" aria-label="Unit">
+        <button type="button" data-unit="paragraphs" aria-pressed="true">Paragraphs</button>
+        <button type="button" data-unit="sentences" aria-pressed="false">Sentences</button>
+        <button type="button" data-unit="words" aria-pressed="false">Words</button>
+      </div>
+      <label class="sr" for="count">Amount</label>
+      <input id="count" type="number" min="1" max="500" value="5" inputmode="numeric">
+    </div>
+    <div class="row">
+      <label class="check"><input id="start" type="checkbox" checked> Start with “Lorem ipsum dolor sit amet”</label>
+    </div>
+    <div class="row">
+      <button type="button" class="copy" id="copy">Copy</button>
+      <span class="status" id="status" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+  <section class="card" aria-label="Result">
+    <output id="out" for="count"></output>
+  </section>
+</main>
+<script>
+(() => {
+  const WORDS = ("a ac accumsan ad adipiscing aenean aliquam aliquet amet ante aptent arcu at auctor augue bibendum blandit " +
+    "class commodo condimentum consectetur consequat conubia convallis cras cubilia curabitur curae cursus dapibus diam " +
+    "dictum dictumst dignissim dis dolor donec dui duis egestas eget eleifend elementum elit enim erat eros est et etiam " +
+    "eu euismod ex facilisi facilisis fames faucibus felis fermentum feugiat fringilla fusce gravida habitant habitasse hac " +
+    "hendrerit himenaeos iaculis id imperdiet in inceptos integer interdum ipsum justo lacinia lacus laoreet lectus leo " +
+    "libero ligula litora lobortis lorem luctus maecenas magna magnis malesuada massa mattis mauris metus mi molestie " +
+    "mollis montes morbi mus nam nascetur natoque nec neque netus nibh nisi nisl non nostra nulla nullam nunc odio orci " +
+    "ornare parturient pellentesque penatibus per pharetra phasellus placerat platea porta porttitor posuere potenti " +
+    "praesent pretium primis proin pulvinar purus quam quis quisque rhoncus ridiculus risus rutrum sagittis sapien " +
+    "scelerisque sed sem semper senectus sit sociis sociosqu sodales sollicitudin suscipit suspendisse taciti tellus tempor " +
+    "tempus tincidunt torquent tortor tristique turpis ullamcorper ultrices ultricies urna ut varius vehicula vel velit " +
+    "venenatis vestibulum vitae viverra volutpat vulputate").split(" ");
+  const START = ["lorem", "ipsum", "dolor", "sit", "amet"];
+  let unit = "paragraphs";
+  const out = document.getElementById("out");
+  const countEl = document.getElementById("count");
+  const startEl = document.getElementById("start");
+  const status = document.getElementById("status");
+  const rnd = (n) => Math.floor(Math.random() * n);
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const wordList = (n, first) => {
+    const w = [];
+    if (first) for (const x of START) { if (w.length < n) w.push(x); }
+    while (w.length < n) w.push(WORDS[rnd(WORDS.length)]);
+    return w;
+  };
+  const sentence = (first) => {
+    const n = 4 + rnd(12);
+    const w = wordList(n, first);
+    let s = w.join(" ");
+    return cap(s) + ".";
+  };
+  const paragraph = (first) => {
+    const n = 3 + rnd(5);
+    const parts = [];
+    for (let i = 0; i < n; i++) parts.push(sentence(first && i === 0));
+    return parts.join(" ");
+  };
+  function generate() {
+    let n = parseInt(countEl.value, 10);
+    if (!Number.isFinite(n) || n < 1) n = 1;
+    if (n > 500) n = 500;
+    countEl.value = n;
+    const first = startEl.checked;
+    let text;
+    if (unit === "words") {
+      text = cap(wordList(n, first).join(" ")) + ".";
+    } else if (unit === "sentences") {
+      const parts = [];
+      for (let i = 0; i < n; i++) parts.push(sentence(first && i === 0));
+      text = parts.join(" ");
+    } else {
+      const parts = [];
+      for (let i = 0; i < n; i++) parts.push(paragraph(first && i === 0));
+      text = parts.join("\n\n");
+    }
+    out.textContent = text;
+    status.textContent = "";
+  }
+  document.querySelectorAll("[data-unit]").forEach((btn) => btn.addEventListener("click", () => {
+    unit = btn.dataset.unit;
+    document.querySelectorAll("[data-unit]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+    generate();
+  }));
+  countEl.addEventListener("input", generate);
+  startEl.addEventListener("change", generate);
+  document.getElementById("copy").addEventListener("click", async () => {
+    const text = out.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = "Copied";
+    } catch (e) {
+      const r = document.createRange(); r.selectNodeContents(out);
+      const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      status.textContent = "Select and copy the text";
+    }
+  });
+  generate();
+})();
+</script>
+</body>
+</html>
