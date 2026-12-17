@@ -5,7 +5,7 @@ Date: 2026-12-17
 Version: 1.0
 Icon: star
 Description: A card collector sheet for Openmon cards, with the stage, HP, attacks, weakness, retreat, number, set, rarity and illustrator.
-Example: Lumimo | Stage 1, evolves from Pelloo | HP 90, Colorless | Glim Rush: 1 Colorless, 40 to 1 benched Openmon | Spin Kick: 2 Colorless, 70 damage | Weakness: Fighting x2 | Retreat: 1 Colorless | Number 042/120, Uncommon | Set: NOV, regulation mark J | Illustrated by Mira Sol | Height 0.8 m, weight 12.5 kg | Moon Openmon
+Example: Lumimo | Number: 042/120 | Stage: Phase 1 | Evolves from: Pelloo | HP: 90 | Type: ⭐ Colorless | Attack 1: Glim Rush | Attack 1 energy: ⭐ | Attack 1 damage: 40 | Attack 2: Spin Kick | Attack 2 energy: ⭐ ⭐ | Attack 2 damage: 70 | Weakness: 🥊 ×2 | Resistance: –20 | Retreat: 1 ⭐ | Set: NOV | Number in set: 042/120 | Rarity: ◆ Uncommon | Variant: Holo | Regulation mark: J | Illustrator: Mira Sol | Year: 2026 | Height: 0.8 m | Weight: 12.5 kg | Category: Moon Openmon | Text: A soft little Openmon that glows in the morning light and follows the sun across the rooftops.
 Explain: Types: 🌿 Plant, 🔥 Fire, 💧 Water, ⚡ Electric, 🔮 Psychic, 🥊 Fighting, 🌑 Dark, ⚙️ Metal, 🐉 Dragon, ⭐ Colorless | Rarity: ● Common, ◆ Uncommon, ★ Rare, ★★ Double Rare | More rarity: ★★ Ultra Rare, ★ Illustration Rare, ★★ Special Illustration Rare, ★★★ Hyper Rare | Weakness and resistance: ×2 double weakness, –20 or –30 reduced damage (resistance)
 ----
 ----
