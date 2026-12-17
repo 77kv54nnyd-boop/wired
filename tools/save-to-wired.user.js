@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Save to Wired
-// @namespace    rnk4k5
+// @namespace    Robert J. Tomsons
 // @version      1.2
 // @description  Chevron button on every page: opens Wired with the page link
 // @match        https://*/*

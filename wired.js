@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.509";
+  const APP_VERSION = "0.1.510";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -3137,7 +3137,7 @@
     const modified = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
     // A comment in the package file: readers do not show it, it is the copyright mark of the file.
     // Comments cannot contain "--", so the text has none.
-    const mark = "<!-- Epub created with Wired " + APP_VERSION + " (c) by rnk4k5, " + new Date().getFullYear() + " -->\n";
+    const mark = "<!-- Epub created with Wired " + APP_VERSION + " (c) by Robert J. Tomsons, " + new Date().getFullYear() + " -->\n";
     // Apple Books needs an NCX table of contents next to the navigation document. Its uid is the same as the identifier.
     // Visible copyright page for the author. It shows the Rights field, or the standard line with the year and the author name.
     // The invisible copyright mark below is for the Wired export and is not shown to readers.
