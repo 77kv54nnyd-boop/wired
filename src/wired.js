@@ -130,6 +130,7 @@
   const mediaUrls = new Map(); // key -> Blob address (blob:) of the media, loaded at start and kept while the page is open
   const mediaInfo = new Map(); // Blob address -> { key, mime, blob }
   const pendingMedia = [];     // LainDB writes of new media; the posts are saved after they are done
+  let mediaWriteError = ""; // last IndexedDB error while saving media, for a useful restore failure message
   let mediaOk = false; // true once LainDB is open; until then media is stored inline, as before
   // The type of a data URL, a Blob address or a Blob
   function mimeOf(src) {
@@ -179,11 +180,16 @@
     const key = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const blob = dataUrlToBlob(src);
     addMedia(key, blob);
-    pendingMedia.push(sealedMedia(blob).then((record) => LainDB.put(key, record)).then(() => true, () => false));
+    pendingMedia.push(sealedMedia(blob).then((record) => LainDB.put(key, record)).then(() => true, (err) => {
+      mediaWriteError = (err && err.name) || "Error";
+      console.error("Could not save media in IndexedDB:", err);
+      return false;
+    }));
     return key;
   }
   // Waits for the media written so far. Resolves to false when one of them could not be saved.
   function flushMedia() {
+    mediaWriteError = "";
     return Promise.all(pendingMedia.splice(0)).then((oks) => oks.every(Boolean));
   }
   // LainFiles of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
@@ -357,7 +363,7 @@
           reloadPostsFromDb().catch(() => { /* the screen keeps the rolled back posts */ });
           return;
         }
-        setNotice(errorMsg, "failure", err.message === "media" ? t("errMedia")
+        setNotice(errorMsg, "failure", err.message === "media" ? t("errMedia") + (mediaWriteError ? " (" + mediaWriteError + ")" : "")
           : err.message === "seal" ? t("errSeal")
           : t("errStorage"));
       });
