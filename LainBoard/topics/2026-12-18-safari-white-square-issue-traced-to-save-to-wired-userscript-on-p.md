@@ -21,3 +21,11 @@
 - **Preservation:** The original input elements remain visually hidden without removing them from layout/accessibility behavior; no file-picker JavaScript or input markup was changed. The generated root stylesheet was restored to match `src/lain.css`.
 - **Validation:** Both CSS files were updated on `development`; source/root content will be re-fetched to verify they match. The separate Safari cleanup Preview deployment and owner iPhone test passed (run #26; white square gone and homepage normal). This CSS-only revert has not yet been deployed or separately re-tested on iPhone.
 - **Production:** No changes to `main` or production.
+
+### Follow-up — CSS revert deployed and iPhone file workflows passed (2026-12-18)
+
+- **Preview deployment:** Workflow run #27 completed successfully: https://github.com/77kv54nnyd-boop/wired-preview/actions/runs/50313824615. The deploy job, website artifact upload, and GitHub Pages deployment all succeeded.
+- **Exact development revision deployed:** The job log confirms checkout of Wired `development` at `757bd5568987b987748e64e3c4be6f4a3aadc713`, which includes the restoration of the original `.hiddenInput` CSS in both `src/lain.css` and generated `lain.css`.
+- **Owner's physical iPhone Safari test:** The owner tested all four workflows on Wired Preview and reported **1–4 passed**: photo upload, backup creation/restore, music upload/playback, and the general file picker.
+- **Result:** The CSS experiment is reverted and the tested file workflows remain functional on the deployed Preview. This is owner-reported device validation; the assistant verified the GitHub deployment and checked-out commit, not the physical device directly.
+- **Production:** No changes to `main` or production.
