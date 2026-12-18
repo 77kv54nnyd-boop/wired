@@ -23,7 +23,7 @@ const translate = (key) => messages[key];
 
 test("exports a frozen API with recovery and restore-summary helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["recoveryBytes", "recoveryText", "restoreSummaryText"]);
+  assert.deepEqual(Object.keys(api).sort(), ["convertLegacyEntry", "recoveryBytes", "recoveryText", "restoreSummaryText"]);
   for (const fn of Object.values(api)) assert.equal(typeof fn, "function");
 });
 
