@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.552";
+  const APP_VERSION = "0.1.553";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -24,7 +24,7 @@
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
-  const { visibleBody: visibleBodyOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
+  const { visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
   const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
@@ -1415,10 +1415,7 @@
     }
   }
   // The text a post shows: without its capsule line
-  function visibleText(text) {
-    const capsule = capsuleOf(text);
-    return capsule ? capsule.body : (text || "");
-  }
+  const visibleText = (text) => visibleTextOf(text, capsuleOf);
   // Every saved text: a page with every post that uses @name or #word, newest first.
   function openTagPage(sign, name) {
     const key = name.toLowerCase();
