@@ -12,3 +12,12 @@
 - **Validation boundary:** GitHub Actions deployment was independently verified from its run, job, artifact, and job logs. The visual Safari result is owner-reported; the assistant did not operate or visually inspect the owner's iPhone. The exact browser/extension rendering mechanism that produced the white square was not separately instrumented, but the userscript's unintended execution on Preview and the disappearance after adding the exclusion establish the practical cause and fix.
 - **Files changed for the fix:** `tools/save-to-wired.user.js` only. This LainBoard entry is a documentation update. No production branch or production deployment was changed.
 - **Status:** **Resolved on Wired Preview.** Keep both path exclusions in the userscript. If another hosted app path is added under the same GitHub Pages origin, review userscript match/exclude rules so it does not run on Wired pages unintentionally.
+
+
+### Follow-up — hidden-file-input experiment reverted (2026-12-18)
+
+- **Change:** Restored the original visually hidden file-input rule in both `src/lain.css` and generated `lain.css`: `.hiddenInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }`.
+- **Reason:** The temporary `display: none` experiment did not remove the Safari white square. The owner had already confirmed photo, backup, music, and general file-picker workflows still passed with the experiment, but there was no reason to retain an unrelated CSS change once the userscript exclusion resolved the symptom.
+- **Preservation:** The original input elements remain visually hidden without removing them from layout/accessibility behavior; no file-picker JavaScript or input markup was changed. The generated root stylesheet was restored to match `src/lain.css`.
+- **Validation:** Both CSS files were updated on `development`; source/root content will be re-fetched to verify they match. The separate Safari cleanup Preview deployment and owner iPhone test passed (run #26; white square gone and homepage normal). This CSS-only revert has not yet been deployed or separately re-tested on iPhone.
+- **Production:** No changes to `main` or production.
