@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.544";
+  const APP_VERSION = "0.1.545";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -143,7 +143,6 @@
   // Media of the posts (pictures, videos, music files, PDFs and their small pictures) is kept as Blobs in LainDB (IndexedDB).
   // The saved posts hold only a short reference to each one.
   const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), get: () => Promise.resolve(undefined), keys: () => Promise.resolve([]), move: () => Promise.resolve(), all: () => Promise.resolve([]) };
-  const VIDEO_REF = "lainDB:";
   const mediaUrls = new Map(); // key -> Blob address (blob:) of the media, loaded at start and kept while the page is open
   const mediaInfo = new Map(); // Blob address -> { key, mime, blob }
   const pendingMedia = [];     // LainDB writes of new media; the posts are saved after they are done
