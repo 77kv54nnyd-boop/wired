@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.545";
+  const APP_VERSION = "0.1.546";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -13,7 +13,7 @@
   const { makeZip, readZip } = LainZip;
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
-  const LainMedia = window.LainMedia;
+  const LainMedia = window.LainMedia;\n  const LainMail = window.LainMail;\n  const { mailLinkOf } = LainMail;
   const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf, resolveMediaRefs } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
