@@ -3769,7 +3769,6 @@
   }
   // Backup: every file of the user in one ZIP file, named lainBackup_DDMMYYYYHHMMSS.zip
   // The ZIP is written without compression (stored entries), so it is made in the browser with no library.
-  const makeZip = LainZip.makeZip;
   // The bytes of a picture, video, music file or PDF of a post, or of an uploaded media file: a Blob, a Blob address or a data URL
   async function bytesOf(src) {
     if (src instanceof Blob) return new Uint8Array(await src.arrayBuffer());
