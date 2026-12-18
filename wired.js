@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.543";
+  const APP_VERSION = "0.1.544";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -14,7 +14,7 @@
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
   const LainMedia = window.LainMedia;
-  const { MEDIA_FIELDS, mediaKeysIn, dataUrlBytes, mediaRefsOf } = LainMedia;
+  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
@@ -260,8 +260,8 @@
   // Removes the media that no post refers to any more, from the page and from LainDB
   function removeUnusedMedia() {
     const used = mediaKeysIn(postsCache);
-    for (const [key, url] of [...mediaUrls]) {
-      if (used.has(key)) continue;
+    for (const key of unusedMediaKeys(mediaUrls.keys(), used)) {
+      const url = mediaUrls.get(key);
       URL.revokeObjectURL(url);
       mediaInfo.delete(url);
       mediaUrls.delete(key);

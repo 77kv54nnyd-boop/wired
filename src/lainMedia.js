@@ -24,6 +24,11 @@
     return keys;
   }
 
+  // Return stored media keys that are not referenced by any post.
+  function unusedMediaKeys(keys, usedKeys) {
+    return [...keys].filter((key) => !usedKeys.has(key));
+  }
+
   // Decode the base64 payload of a data URL into its original bytes.
   function dataUrlBytes(url) {
     const raw = atob(url.slice(url.indexOf(",") + 1));
@@ -44,7 +49,7 @@
     return out;
   }
 
-  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, dataUrlBytes, mediaRefsOf });
+  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainMedia = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
