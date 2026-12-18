@@ -121,3 +121,8 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 ### Backup media filename extensions
 
 - `extOf()` lives in `src/lainMedia.js`; it derives the backup filename extension from the existing MIME lookup callback supplied by `wired.js`, preserving JPEG, QuickTime, and MPEG aliases and caller-provided fallbacks.
+
+
+### Editor header detection
+
+- `headerPresent()` lives in `src/lainScript.js` and receives the existing blog, mail, and metadata parsers as dependencies. It preserves parser short-circuiting and the fallback for partially entered `Author:` or `To:` headers; editor UI and insertion remain in `wired.js`.
