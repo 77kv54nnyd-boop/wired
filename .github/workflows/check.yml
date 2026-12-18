@@ -2,7 +2,7 @@ name: Check the published copies
 
 on:
   push:
-    branches: [main]
+    branches: [main, development]
     paths-ignore: ['feed.xml']
   pull_request:
 
@@ -19,3 +19,5 @@ jobs:
           node-version: 24
       - name: The root copies match src/ and no root page uses a ../ path
         run: node tools/syncRoot.js --check
+      - name: Check JavaScript syntax
+        run: git ls-files -z -- '*.js' '*.mjs' | xargs -0 -r -n1 node --check
