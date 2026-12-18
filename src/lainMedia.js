@@ -29,6 +29,21 @@
     return [...keys].filter((key) => !usedKeys.has(key));
   }
 
+
+  // Replace known LainDB media references with their current browser media addresses.
+  // Missing keys remain references so they are preserved if the post is saved.
+  function resolveMediaRefs(list, mediaUrls) {
+    for (const entry of list) {
+      for (const field of MEDIA_FIELDS) {
+        if (typeof entry[field] === "string" && entry[field].startsWith(VIDEO_REF)) {
+          const url = mediaUrls.get(entry[field].slice(VIDEO_REF.length));
+          if (url) entry[field] = url;
+        }
+      }
+    }
+    return list;
+  }
+
   // Decode the base64 payload of a data URL into its original bytes.
   function dataUrlBytes(url) {
     const raw = atob(url.slice(url.indexOf(",") + 1));
@@ -49,7 +64,7 @@
     return out;
   }
 
-  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf });
+  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, resolveMediaRefs, dataUrlBytes, mediaRefsOf });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainMedia = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
