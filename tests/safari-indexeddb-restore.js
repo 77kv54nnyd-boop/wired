@@ -17,14 +17,13 @@ const { Builder, By, until } = require("selenium-webdriver");
 const root = path.join(__dirname, "..");
 const wired = fs.readFileSync(path.join(root, "src/wired.js"), "utf8");
 const lain = fs.readFileSync(path.join(root, "src/lain.js"), "utf8");
+const lainZip = fs.readFileSync(path.join(root, "src/lainZip.js"), "utf8");
 function section(source, start, end) {
   const a = source.indexOf(start);
   const b = source.indexOf(end, a);
   assert.ok(a >= 0 && b > a, "source section exists: " + start);
   return source.slice(a, b);
 }
-const zipSource = section(wired, "  function buildZip(entries) {", "  // Text, Word and EPUB exports.");
-const readSource = section(wired, "  async function readZip(bytes, limit) {", "  // Builds the posts that have a picture, video, sound or PDF, in id order");
 const restoreSource = section(wired, "  async function buildMixedPosts(mixed) {", '  document.getElementById("restoreBtn")');
 
 const server = http.createServer((req, res) => {
@@ -33,8 +32,13 @@ const server = http.createServer((req, res) => {
     res.end(lain);
     return;
   }
+  if (req.url === "/lainZip.js") {
+    res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" });
+    res.end(lainZip);
+    return;
+  }
   res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-  res.end('<!doctype html><meta charset="utf-8"><title>Wired Safari IndexedDB tests</title><script src="/lain.js"></script><main id="result">ready</main>');
+  res.end('<!doctype html><meta charset="utf-8"><title>Wired Safari IndexedDB tests</title><script src="/lain.js"></script><script src="/lainZip.js"></script><main id="result">ready</main>');
 });
 
 (async () => {
@@ -45,7 +49,7 @@ const server = http.createServer((req, res) => {
     driver = await new Builder().forBrowser("safari").build();
     await driver.get(`http://127.0.0.1:${address.port}/`);
     await driver.wait(async () => driver.executeScript("return !!(window.LainDB && window.LainDB.ready)"), 10000);
-    const results = await driver.executeAsyncScript(function (zipCode, readCode, restoreCode, done) {
+    const results = await driver.executeAsyncScript(function (restoreCode, done) {
       (async () => {
         const check = (condition, message) => { if (!condition) throw new Error(message); };
         const db = window.LainDB;
@@ -72,22 +76,23 @@ const server = http.createServer((req, res) => {
           await db.put("list.v", 0, "posts");
         };
         const rows = async (store) => db.all(store);
-        const makeZip = new Function(zipCode + readCode + "return buildZip;")();
+        const makeZip = window.LainZip.makeZip;
+        const readZip = window.LainZip.readZip;
         const enc = (value) => new TextEncoder().encode(value);
         const zip = (items) => makeZip(items.map(([name, value]) => ({
-          name, bytes: typeof value === "string" ? enc(value) : new Uint8Array(value)
+          name, data: typeof value === "string" ? enc(value) : new Uint8Array(value)
         })));
         const notices = [];
         const posts = [];
         const mediaUrls = new Map();
         const mediaInfo = new Map();
         const restoreFactory = new Function(
-          "LainDB", "mediaUrls", "mediaInfo", "t", "loadEntries", "openText",
+          "makeZip", "readZip", "LainDB", "mediaUrls", "mediaInfo", "t", "loadEntries", "openText",
           "textEndingOf", "now", "bytesToDataUrl", "backupMime", "sniffMime",
           "mediaEndingOf", "sealedMedia", "sealStored", "isEncryptedBackup",
           "askPasswordAndDecrypt", "showNotice", "renderList", "restoreSummaryText",
           "saveEntries",
-          zipCode + readCode + restoreCode + "return { buildZip, restoreBackup };"
+          restoreCode + "return { buildZip: makeZip, restoreBackup };"
         );
         const saveEntries = (entries, onFail, onDone) => {
           db.get("list.v", "posts")
@@ -100,7 +105,7 @@ const server = http.createServer((req, res) => {
           return true;
         };
         const restore = restoreFactory(
-          db, mediaUrls, mediaInfo, (key) => key, () => posts.slice(),
+          makeZip, readZip, db, mediaUrls, mediaInfo, (key) => key, () => posts.slice(),
           async (value) => value, () => ".ltext", (value) => value || new Date("2026-12-18T12:00:00Z"),
           async (bytes, mime) => "data:" + mime + ";base64," + btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join("")),
           (name) => ({ jpg: "image/jpeg", pdf: "application/pdf" }[name.split(".").pop()] || "application/octet-stream"),
@@ -110,7 +115,7 @@ const server = http.createServer((req, res) => {
           (postCount, fileCount, skipped) => [postCount, fileCount, skipped].join("/"),
           saveEntries
         );
-        const backupFile = (bytes) => ({ size: bytes.byteLength, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
+        const backupFile = (blob) => ({ size: blob.size, arrayBuffer: async () => blob.arrayBuffer() });
         const resetMemory = () => { posts.length = 0; notices.length = 0; mediaUrls.clear(); mediaInfo.clear(); };
 
         // 1. Successful mixed post: native Safari IndexedDB commits the post list.
@@ -197,7 +202,7 @@ const server = http.createServer((req, res) => {
           }
         })
       );
-    }, zipSource, readSource, restoreSource);
+    }, restoreSource);
     if (!results.ok) {
       const failure = results.error || {};
       throw new Error(
