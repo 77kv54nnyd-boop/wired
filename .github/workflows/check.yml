@@ -49,8 +49,12 @@ jobs:
         run: node --test tests/lainExport.test.js
       - name: Run browser-independent LainScript parsing tests
         run: node --test tests/lainScript.test.js
+      - name: Run browser-independent visible-body tests
+        run: node --test tests/lainScript-visibleBody.test.js
       - name: Run browser-independent code block parser tests
         run: node --test tests/lainScript-codeBlocks.test.js
+      - name: Run browser-independent visible-body tests
+        run: node --test tests/lainScript-visibleBody.test.js
       - name: Run browser-independent recovery and restore-summary tests
         run: node --test tests/lainRecovery.test.js
       - name: Run browser-independent encrypted-backup detection tests
