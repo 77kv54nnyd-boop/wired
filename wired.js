@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.546";
+  const APP_VERSION = "0.1.547";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -16,6 +16,8 @@
   const LainMedia = window.LainMedia;
   const LainMail = window.LainMail;
   const { mailLinkOf } = LainMail;
+  // mailOf is provided by tools/lainRegex.js, loaded before this script in wired.html.
+  const mailOf = window.mailOf;
   const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf, resolveMediaRefs } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
