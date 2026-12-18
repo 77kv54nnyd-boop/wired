@@ -12,7 +12,7 @@ const { findNextCodeClosers, collectFootnotes, parseMoodRun, classifyLainScriptL
 
 test("exports a frozen API with seven pure helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["classifyLainScriptLine", "codeBlocksOf", "collectFootnotes", "findNextCodeClosers", "headerPresent", "parseMoodRun", "visibleBody"]);
+  assert.deepEqual(Object.keys(api).sort(), ["classifyLainScriptLine", "codeBlocksOf", "collectFootnotes", "findNextCodeClosers", "headerPresent", "parseMoodRun", "visibleBody", "visibleText"]);
 });
 test("finds the next closing code delimiter", () => {
   assert.deepEqual(findNextCodeClosers(["{{", "one", "}}", "{{", "two"]), [2, 2, -1, -1, -1]);
