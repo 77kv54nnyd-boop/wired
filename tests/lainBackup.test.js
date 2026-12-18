@@ -312,7 +312,7 @@ async function makeIndexedDBRestoreHarness(options = {}) {
     // Same optimistic post-list transaction used by saveEntries, backed by the real
     // LainDB.compareAndPut implementation and a real IndexedDB readwrite transaction.
     saveEntries(entries, onFail, onDone) {
-      LainDB.compareAndPut("list", entries, "posts", 0).then((version) => {
+      LainDB.get("list.v", "posts").then((versionNow) => LainDB.compareAndPut("list", entries, "posts", versionNow || 0)).then((version) => {
         if (version === null) { if (onFail) onFail(); return; }
         posts.splice(0, posts.length, ...entries);
         if (onDone) onDone();
@@ -390,6 +390,7 @@ test("real IndexedDB: a failed post-list transaction rolls back staged files and
   try {
     // Prime the current post list with the pre-existing item using the real DB.
     await h.db.compareAndPut("list", [existing], "posts", 0);
+    h.posts.push(existing);
     const zip = indexedDBBackup([
       ["posts/post_0001.ltext", "New post"],
       ["ScriptFiles/scripts/new.ltext", "new script"]
