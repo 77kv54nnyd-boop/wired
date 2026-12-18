@@ -33,6 +33,8 @@ jobs:
         run: node --test tests/lainRecovery.test.js
       - name: Run browser-independent file validation and media-type tests
         run: node --test tests/lainFiles.test.js
+      - name: Run browser-independent text and utility helper tests
+        run: node --test tests/lainUtils.test.js
       - name: Run browser-independent export formatting tests
         run: node --test tests/lainExport.test.js
       - name: Run browser-independent LainScript parsing tests
@@ -60,6 +62,8 @@ jobs:
           node-version: 24
       - name: Run browser-independent file validation and media-type tests
         run: node --test tests/lainFiles.test.js
+      - name: Run browser-independent text and utility helper tests
+        run: node --test tests/lainUtils.test.js
       - name: Enable Safari WebDriver
         run: sudo safaridriver --enable
       - name: Install Safari WebDriver client

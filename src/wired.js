@@ -1,7 +1,9 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.529";
+  const APP_VERSION = "0.1.530";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
+  const LainUtils = window.LainUtils;
+  const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
   const { findNextCodeClosers, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
   const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
   const KEY = "wired_chat";
@@ -861,19 +863,8 @@
   }
 
   // The normalized address when it parses as an http or https address, otherwise an empty text
-  function safeWebUrl(text) {
-    try {
-      const url = new URL(text);
-      return url.protocol === "https:" ? url.href : "";
-    } catch (err) {
-      return "";
-    }
-  }
   // LainScript for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
   // Plain text only: (c), (r) and (tm) show as the copyright, registered and trademark signs
-  function symbolsText(text) {
-    return text.replace(/\((c|r|tm)\)/gi, (match, name) => ({ c: "\u00A9", r: "\u00AE", tm: "\u2122" })[name.toLowerCase()]);
-  }
   function addInlineLainScript(parent, source) {
     // Security note (CWE-1333): the link label and the address are both limited in length, so a line of many "[" or
     // "[a](https://" without a closing bracket or space cannot make the scan quadratic. Longer links show as plain text.
@@ -3731,11 +3722,6 @@
       meter.hidden = false;
     } catch { /* the meter is optional */ }
   }
-  function sizeText(bytes) {
-    if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + " GB";
-    if (bytes >= 1e6) return (bytes / 1e6).toFixed(1) + " MB";
-    return Math.max(1, Math.round(bytes / 1e3)) + " KB";
-  }
   function syncSettingsState() {
     if (!settingsView.hidden) updateStorageMeter();
     try {
@@ -3768,9 +3754,6 @@
   const scriptsList = document.getElementById("scriptsList");
   const scriptsMsg = document.getElementById("scriptsMsg");
   // The name as a sortable text: year, month, day, time
-  function lsSortKey(name) {
-    return name.slice(4, 8) + name.slice(2, 4) + name.slice(0, 2) + name.slice(8);
-  }
   const MAX_TXT_BYTES = 1024 * 1024; // 1 MB of text
   const MAX_PIC_BYTES = 1.5 * 1024 * 1024;
   // The endings of the older files: .ls and .lt become .ltext (a mail or web card becomes .lmail or .lweb), .lc becomes .lcode.
