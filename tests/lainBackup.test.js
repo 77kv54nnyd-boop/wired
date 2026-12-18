@@ -190,6 +190,7 @@ function makeRestoreHarness(options = {}) {
       }
     },
     LainDB: db, mediaUrls, mediaInfo,
+    readZip: (bytes, limit) => LainZip.readZip(bytes, limit, (key) => key),
     t: (key) => key,
     loadEntries: () => posts.slice(),
     openText: async (value) => value,
@@ -316,6 +317,7 @@ async function makeIndexedDBRestoreHarness(options = {}) {
       }
     },
     LainDB, mediaUrls, mediaInfo,
+    readZip: (bytes, limit) => LainZip.readZip(bytes, limit, (key) => key),
     t: (key) => key,
     loadEntries: () => posts.slice(),
     openText: async (value) => value,
