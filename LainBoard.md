@@ -16,6 +16,12 @@ These are quick-jump filters for the topic catalogue below. Select a category to
 
 Status labels describe the evidence recorded in each topic. “Emulation-tested” is not the same as physical iPhone validation.
 
+## Latest topics — maximum 20
+
+The category and status views below show only the **20 newest topic entries**. When a new topic would make 21, move the oldest topic page from `LainBoard/topics/` into `LainBoard/archive/topics/`, remove it from every current category/status list, and add it to the [Archived topics index](LainBoard/archive/topics/README.md). Never delete the page or its history. The project-history page remains the complete chronological index.
+
+**Current latest-topic count:** 19 of 20.
+
 ## Topics by category
 
 ### Safari & iOS
@@ -113,9 +119,10 @@ Retained for context; later entries record the outcome or superseding work.
 1. Start here and use the category or status quick-jump links to narrow the topic list.
 2. Before changing Wired, read [AI handover and working rules](LainBoard/AI-HANDOVER.md) and [Architecture](LainBoard/architecture.md).
 3. Open the relevant topic page before investigating a related bug or feature.
-4. Add new work as a new dated topic page under `LainBoard/topics/`, then add it to the appropriate category and status sections here and to the project-history index. Keep newest topics first within categories.
-5. Update a topic's status only when new evidence supports it; preserve earlier test limitations and owner/device validation distinctions.
-6. Never delete historical topics when a fix is complete. Record follow-ups as new dated entries.
+4. Add each new topic as a dated page under `LainBoard/topics/`, then add it to the category/status views here and the complete project-history index. Keep newest first.
+5. Keep no more than 20 topic pages in the current front-page category/status views. When adding topic 21, move the oldest current topic page into `LainBoard/archive/topics/`, remove it from current views, and add it to the [Archived topics index](LainBoard/archive/topics/README.md). Update the current count.
+6. Update a topic's status only when new evidence supports it; preserve earlier test limitations and owner/device validation distinctions.
+7. Never delete historical topics when a fix is complete. Archive old topic pages intact; the complete history remains accessible.
 
 ## Important project boundaries
 
