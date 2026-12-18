@@ -14,7 +14,7 @@
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
   const LainMedia = window.LainMedia;
-  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf } = LainMedia;
+  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf, resolveMediaRefs } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
@@ -244,18 +244,7 @@
     if (oldName) LainDB.move(oldName, "scripts", "LainArchive").catch(() => { /* the old file stays where it is */ });
     if (entry.ls) sealStored(entry.text).then((text) => LainDB.put(entry.ls, text, "scripts")).catch(() => { /* the post itself is saved */ });
   }
-  // A reference is replaced by its media address; one that cannot be found stays a reference, so it is kept on save
-  function resolveMedia(list) {
-    for (const entry of list) {
-      for (const field of MEDIA_FIELDS) {
-        if (typeof entry[field] === "string" && entry[field].startsWith(VIDEO_REF)) {
-          const url = mediaUrls.get(entry[field].slice(VIDEO_REF.length));
-          if (url) entry[field] = url;
-        }
-      }
-    }
-    return list;
-  }
+
   // The media of a post is kept in LainDB; the post keeps a short reference to each one. Returns the entry with references.
   // Removes the media that no post refers to any more, from the page and from LainDB
   function removeUnusedMedia() {
@@ -328,10 +317,10 @@
     postsBackend = "db";
   }
   function loadEntries() {
-    if (postsBackend === "db") return resolveMedia(postsCache.map((entry) => Object.assign({}, entry)));
+    if (postsBackend === "db") return resolveMediaRefs(postsCache.map((entry) => Object.assign({}, entry)), mediaUrls);
     if (postsBackend === "none") return [];
     try {
-      return resolveMedia(readLocalPosts());
+      return resolveMediaRefs(readLocalPosts(), mediaUrls);
     } catch {
       storageUnreadable = true;
       setNotice(errorMsg, "failure", t("savedUnreadable"));
