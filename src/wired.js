@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.519";
+  const APP_VERSION = "0.1.520";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2601,9 +2601,18 @@
     // Save keeps the edit page open: the saved post is opened again, so the editor shows its saved state (time, pictures,
     // files) and a second Save updates the same post. saveText clears the composer and editIndex, so the index is kept first.
     const savedIndex = editIndex;
+    const note = notificationOf(/** @type {HTMLInputElement} */ (editArea).value);
     /** @type {HTMLInputElement} */ (messageBox).value = /** @type {HTMLInputElement} */ (editArea).value;
     if (!saveText()) return;
-    showSaveToast();
+    // A Notification whose time is now or past is shown at once; a later one shows "Saved" now and the notification at its time.
+    // Wired must stay open for a later notification: it is not an operating-system notification and is not kept after a reload.
+    if (note && (!note.when || note.when.getTime() <= Date.now())) showSaveToast("savedToast", note.text, 2600);
+    else {
+      showSaveToast();
+      if (note && note.when.getTime() - Date.now() < 2147483000) {
+        setTimeout(() => showSaveToast("savedToast", note.text, 2600), note.when.getTime() - Date.now());
+      }
+    }
     closeEditMenu();
     if (savedIndex !== null && loadEntries()[savedIndex]) editEntry(savedIndex);
     else closeEditor();
@@ -2611,12 +2620,30 @@
   // A short line that fades out by itself after a save. No button: the user only sees that the text was saved.
   const saveToast = document.getElementById("saveToast");
   let saveToastTimer = 0;
-  function showSaveToast(key = "savedToast") {
+  function showSaveToast(key = "savedToast", text = "", ms = 1400) {
     if (!saveToast) return;
-    saveToast.textContent = t(key);
+    saveToast.textContent = text || t(key);
     saveToast.classList.add("show");
     clearTimeout(saveToastTimer);
-    saveToastTimer = window.setTimeout(() => saveToast.classList.remove("show"), 1400);
+    saveToastTimer = window.setTimeout(() => saveToast.classList.remove("show"), ms);
+  }
+  // A Notification header (the Notification package): "Notification: ..." with optional "Date:" and "Time:" lines.
+  // Returns the text and the moment to show it, or null when the header has no Notification line.
+  function notificationOf(text) {
+    const head = /^\s*-{2,}\s*\n([\s\S]*?)\n\s*-{2,}/.exec(text || "");
+    if (!head) return null;
+    const fields = {};
+    for (const line of head[1].split("\n")) {
+      const m = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(line);
+      if (m) fields[m[1].toLowerCase()] = m[2];
+    }
+    if (!fields.notification) return null;
+    let when = null;
+    if (fields.date) {
+      const d = new Date(fields.date + "T" + (fields.time || "00:00") + ":00");
+      if (!isNaN(d.getTime())) when = d;
+    }
+    return { text: fields.notification, when };
   }
   // The gear opens the menu; File opens its sub menu. Only Save has a function for now; the other items are disabled.
   const editGear = document.getElementById("editGear");
