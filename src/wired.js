@@ -658,7 +658,7 @@
   // Pure music metadata and byte helpers are shared with browser-independent Node tests.
   const audioHelpers = window.LainAudio;
   const audioBytesToDataUrl = audioHelpers.bytesToDataUrl;
-  const durationText = audioHelpers.durationText;
+  const audioDurationText = audioHelpers.durationText;
   const audioFieldsOf = audioHelpers.audioFieldsOf;
   const audioMimeForExtension = audioHelpers.audioMimeForExtension;
   // The pure parser is shared with Node tests through src/lainID3.js.
@@ -751,7 +751,7 @@
     meta.className = "audioMeta";
     // The title, then the artist, album and year in one row (the artist's size), then the length
     const artistRow = [entry.audioArtist, entry.audioAlbum, entry.audioYear].filter(Boolean).join(", ");
-    [[entry.audioTitle || entry.audioName || t("music"), "audioTitle"], [artistRow, "audioArtist"], [durationText(entry.audioDuration), "audioInfo"]].forEach(([text, cls]) => {
+    [[entry.audioTitle || entry.audioName || t("music"), "audioTitle"], [artistRow, "audioArtist"], [audioDurationText(entry.audioDuration), "audioInfo"]].forEach(([text, cls]) => {
       if (!text) return;
       const line = document.createElement("div");
       line.className = cls;
