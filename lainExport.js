@@ -10,7 +10,7 @@
 (function (root) {
   "use strict";
   const PAGE_BREAK = "---page---";
-  const PDF_PAGE_BREAK = "\\f";
+  const PDF_PAGE_BREAK = "\f";
 
   function exportBaseName(blog) {
     return blog && blog.file ? blog.file : "wired-article";
