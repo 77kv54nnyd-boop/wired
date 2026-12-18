@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.550";
+  const APP_VERSION = "0.1.551";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -20,7 +20,7 @@
   const mailOf = window.mailOf;
   const blogOf = window.blogOf;
   const metaBodyOf = window.metaBodyOf;
-  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue } = LainMedia;
+  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, extOf: extOfValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
@@ -158,6 +158,8 @@
   const mimeOf = (src) => mimeOfValue(src, mediaInfo);
   // A data URL as a Blob; MIME lookup remains wired to the current media metadata.
   const dataUrlToBlob = (dataUrl) => dataUrlToBlobValue(dataUrl, mimeOf);
+  // Backup file extensions use the same MIME lookup as media previews and stored Blob URLs.
+  const extOf = (src, fallback) => extOfValue(src, fallback, mimeOf);
   // Media is encrypted in LainDB with the same key as the posts. Store ciphertext as an ArrayBuffer:
   // Safari can fail while preparing Blob/File values for IndexedDB. Older Blob records remain readable.
   const MEDIA_AD = new TextEncoder().encode("media");
@@ -3730,13 +3732,6 @@
   async function bytesOf(src) {
     if (src instanceof Blob) return new Uint8Array(await src.arrayBuffer());
     return new Uint8Array(await (await fetch(src)).arrayBuffer());
-  }
-  // A file ending from the type of a media value, for example image/jpeg gives .jpg
-  function extOf(src, fallback) {
-    const mime = mimeOf(src);
-    if (!mime) return fallback;
-    const sub = mime.split("/")[1] || "bin";
-    return "." + sub.replace("jpeg", "jpg").replace("quicktime", "mov").replace("mpeg", "mp3");
   }
   // Every file the user made: the text posts, the photos, videos and PDFs of the posts, and the Files.
   // The backup entries of one post (its text, picture, video, sound and PDF), and how many of its media cannot be found.
