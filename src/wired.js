@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.547";
+  const APP_VERSION = "0.1.548";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -18,11 +18,13 @@
   const { mailLinkOf } = LainMail;
   // mailOf is provided by tools/lainRegex.js, loaded before this script in wired.html.
   const mailOf = window.mailOf;
+  const blogOf = window.blogOf;
+  const metaBodyOf = window.metaBodyOf;
   const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf, resolveMediaRefs } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
-  const { findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
+  const { visibleBody: visibleBodyOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
   const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
@@ -2413,14 +2415,7 @@
   // What a reader sees of a post's text. A blog or email header is shown as its card, so only its body is
   // rendered. A header block of meta data (even with empty values) is never shown. Other text is shown as it is.
   // Safe: this only chooses which text is rendered; the renderer builds nodes and never uses raw HTML.
-  function visibleBody(text) {
-    const blog = blogOf(text);
-    if (blog) return blog.body;
-    const mail = mailOf(text);
-    if (mail) return mail.body;
-    const meta = metaBodyOf(text);
-    return meta !== null ? meta : text;
-  }
+  const visibleBody = (text) => visibleBodyOf(text, blogOf, mailOf, metaBodyOf);
   function renderEditPreview() {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     // An Openmon card in the editor shows its picture as a tall column with the whole card visible (CSS: cardPreview)
