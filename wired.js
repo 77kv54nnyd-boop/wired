@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.536";
+  const APP_VERSION = "0.1.537";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -10,7 +10,7 @@
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
   const LainMedia = window.LainMedia;
-  const { MEDIA_FIELDS, mediaKeysIn } = LainMedia;
+  const { MEDIA_FIELDS, mediaKeysIn, dataUrlBytes } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
@@ -2924,12 +2924,6 @@
   const MEDIA_EXTENSIONS = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "video/mp4": "mp4",
     "video/quicktime": "mov", "video/webm": "webm", "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/aac": "aac", "audio/wav": "wav",
     "audio/ogg": "ogg", "application/pdf": "pdf" };
-  function dataUrlBytes(url) {
-    const raw = atob(url.slice(url.indexOf(",") + 1));
-    const bytes = new Uint8Array(raw.length);
-    for (let index = 0; index < raw.length; index++) bytes[index] = raw.charCodeAt(index);
-    return bytes;
-  }
   // A ZIP file without compression ("stored" entries), with CRC-32 checksums, as the ZIP format describes it
   function buildZip(entries) {
     const crcTable = [];
