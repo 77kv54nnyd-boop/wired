@@ -1,10 +1,12 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.534";
+  const APP_VERSION = "0.1.535";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
   const LainNotifications = window.LainNotifications;
   const LainTime = window.LainTime;
+  const LainRecovery = window.LainRecovery;
+  const { restoreSummaryText } = LainRecovery;
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
   const { monthOfTime, durationText, clockText } = LainTime;
@@ -4262,15 +4264,6 @@
     }
     return list;
   }
-  // The one-line summary of a restore: the posts, the files and the skipped items
-  function restoreSummaryText(posts, files, skipped) {
-    const parts = [];
-    parts.push(t(posts === 1 ? "restoredPostOne" : "restoredPostMany").replace("{n}", posts));
-    parts.push(t(files === 1 ? "restoredFileOne" : "restoredFileMany").replace("{n}", files));
-    if (skipped) parts.push(t(skipped === 1 ? "skippedOne" : "skippedMany").replace("{n}", skipped));
-    return parts.join(", ") + ".";
-  }
-
   async function restoreBackup(file) {
     const restoreWrites = [];
     const mediaKeysBefore = new Set(mediaUrls.keys());
@@ -4381,7 +4374,7 @@
         if (!saved) throw new Error(t("restoreCommitFailed")); // roll back files staged earlier in this restore
         renderList();
       }
-      await showNotice("done", restoreSummaryText(fresh.length, restoredFiles, skipped));
+      await showNotice("done", restoreSummaryText(t, fresh.length, restoredFiles, skipped));
     } catch (err) {
       // Restore writes are additive. Reverse only records created by this attempt; never delete
       // or replace content that was already present before the restore began.

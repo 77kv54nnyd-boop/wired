@@ -29,7 +29,7 @@ jobs:
         run: node --test tests/lainAudio.test.js
       - name: Run browser-independent QR transfer protocol tests
         run: node --test tests/lainTransfer.test.js
-      - name: Run browser-independent recovery-key tests
+      - name: Run browser-independent recovery and restore-summary tests
         run: node --test tests/lainRecovery.test.js
       - name: Run browser-independent file validation and media-type tests
         run: node --test tests/lainFiles.test.js
@@ -45,6 +45,8 @@ jobs:
         run: node --test tests/lainScript.test.js
       - name: Run browser-independent code block parser tests
         run: node --test tests/lainScript-codeBlocks.test.js
+      - name: Run browser-independent recovery and restore-summary tests
+        run: node --test tests/lainRecovery.test.js
       - name: Run browser-independent time formatting tests
         run: node --test tests/lainTime.test.js
       - name: Run browser-independent time formatting tests
