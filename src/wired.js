@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.522";
+  const APP_VERSION = "0.1.523";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -653,15 +653,14 @@
   }
 
   // ---- Music files (mp3 and similar): the ID3 tags give the title, artist, album, year and cover picture ----
-  const AUDIO_MIME = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg" };
   const AUDIO_ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19"/></svg>';
   const AUDIO_ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
-  // Bytes as a data URL of the given type
-  function bytesToDataUrl(bytes, mime) {
-    let text = "";
-    for (let key = 0; key < bytes.length; key += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(key, key + 0x8000));
-    return "data:" + mime + ";base64," + btoa(text);
-  }
+  // Pure music metadata and byte helpers are shared with browser-independent Node tests.
+  const audioHelpers = window.LainAudio;
+  const bytesToDataUrl = audioHelpers.bytesToDataUrl;
+  const durationText = audioHelpers.durationText;
+  const audioFieldsOf = audioHelpers.audioFieldsOf;
+  const audioMimeForExtension = audioHelpers.audioMimeForExtension;
   // The pure parser is shared with Node tests through src/lainID3.js.
   const readId3 = window.LainID3.readId3;
   // The length of a music file in seconds (0 when the browser cannot tell)
@@ -676,15 +675,6 @@
       setTimeout(() => done(0), 5000);
       audio.src = url;
     });
-  }
-  function durationText(seconds) {
-    if (!seconds || !isFinite(seconds)) return "";
-    return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
-  }
-  // The fields a post keeps for its music file (empty when it has none)
-  function audioFieldsOf(audio, meta) {
-    if (!audio || !meta) return { audio: null, audioName: "", audioTitle: "", audioArtist: "", audioAlbum: "", audioYear: "", audioDuration: 0, audioCover: null };
-    return { audio: audio, audioName: meta.name, audioTitle: meta.title, audioArtist: meta.artist, audioAlbum: meta.album, audioYear: meta.year, audioDuration: meta.duration, audioCover: meta.cover };
   }
   // Shows the attached music file in the text box: its cover (when it has one), its title and its artist
   function showAudioPreview(meta) {
@@ -706,7 +696,7 @@
       const tags = readId3(buf);
       const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
       // The later bytesToDataUrl below is asynchronous, so it is awaited here; without it the value is a Promise, which LainDB cannot save
-      const dataUrl = await bytesToDataUrl(new Uint8Array(buf), AUDIO_MIME[ext] || file.type || "audio/mpeg");
+      const dataUrl = await bytesToDataUrl(new Uint8Array(buf), audioMimeForExtension(ext, file.type));
       const cover = tags.cover ? await scaleTo(await bytesToDataUrl(tags.cover.bytes, tags.cover.mime), 480).catch(() => null) : null;
       const duration = await audioLength(file);
       currentAudio = dataUrl;
