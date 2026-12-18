@@ -25,6 +25,8 @@ jobs:
         run: node --test tests/lainRegex.test.js
       - name: Install IndexedDB test implementation
         run: npm install --no-save --no-package-lock --ignore-scripts fake-indexeddb@6.2.4
+      - name: Run LainDB integration tests
+        run: node --test tests/lainDB.test.js
       - name: Run ZIP and encrypted-backup regression tests
         run: node --test tests/lainBackup.test.js
 
