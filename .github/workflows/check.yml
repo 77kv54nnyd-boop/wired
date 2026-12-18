@@ -27,6 +27,8 @@ jobs:
         run: node --test tests/stats.test.js
       - name: Run browser-independent RSS feed tests
         run: node --test tests/lainFeed.test.js
+      - name: Run browser-independent GIF generation tests
+        run: node --test tests/lainGif.test.js
       - name: Install IndexedDB test implementation
         run: npm install --no-save --no-package-lock --ignore-scripts fake-indexeddb@6.2.4
       - name: Run LainDB integration tests
