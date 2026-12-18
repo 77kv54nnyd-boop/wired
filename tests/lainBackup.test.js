@@ -174,6 +174,14 @@ function makeRestoreHarness(options = {}) {
   const context = vm.createContext({
     TextEncoder, TextDecoder, DataView, Uint8Array, Uint32Array, ArrayBuffer,
     Map, Set, Date, Blob, Promise, DecompressionStream, URL: { revokeObjectURL() {} },
+    FileReader: class {
+      readAsDataURL(blob) {
+        blob.arrayBuffer().then((bytes) => {
+          this.result = "data:" + blob.type + ";base64," + Buffer.from(bytes).toString("base64");
+          this.onload();
+        }, (error) => { this.error = error; this.onerror(); });
+      }
+    },
     LainDB: db, mediaUrls, mediaInfo,
     t: (key) => key,
     loadEntries: () => posts.slice(),
