@@ -28,7 +28,7 @@ function section(start, end) {
 
 const zipSource = section("  function buildZip(entries) {", "  // Text, Word and EPUB exports.");
 const readSource = section("  async function readZip(bytes, limit) {", "  // Builds the posts that have a picture, video, sound or PDF, in id order");
-const cryptoSource = section("  const BACKUP_MAGIC = \"LAINENC1\";", "  // A dialog with an optional checkbox and password fields.");
+const cryptoSource = section("  async function deriveBackupKey(password, salt, iterations, usage) {", "  // A dialog with an optional checkbox and password fields.");
 
 function makeContext(extra = {}) {
   const context = vm.createContext({
