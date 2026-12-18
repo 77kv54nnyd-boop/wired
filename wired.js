@@ -3182,7 +3182,7 @@
     return lines.join("\n").trim();
   }
   async function epubToLainText(file) {
-    const files = await readZip(new Uint8Array(await file.arrayBuffer()), IMPORT_EXPANDED);
+    const files = await readZip(new Uint8Array(await file.arrayBuffer()), IMPORT_EXPANDED, t);
     const read = (name) => {
       const data = files.get(name);
       if (!data) throw new Error("missing part");
