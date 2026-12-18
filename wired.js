@@ -1137,7 +1137,6 @@
     if (!first) throw new Error("no-prf");
     return crypto.subtle.importKey("raw", first, "AES-GCM", false, ["encrypt", "decrypt"]);
   }
-  const LainFiles = window.LainFiles;
   const { signatureMatches, mediaEndingOf, fileKind, sniffMime, backupMime } = LainFiles;
   const recoveryText = LainRecovery.recoveryText;
   const recoveryBytes = LainRecovery.recoveryBytes;
