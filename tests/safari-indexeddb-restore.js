@@ -119,7 +119,7 @@ const server = http.createServer((req, res) => {
           ["posts/post_0001_picture.jpg", [255, 216, 255, 1]]
         ])));
         const saved = await db.get("list", "posts");
-        check(saved.length === 1 && saved[0].text === "Safari mixed post", "mixed post was not committed to native IndexedDB");
+        check(saved && saved.length === 1 && saved[0].text === "Safari mixed post", "mixed post was not committed to native IndexedDB; saved=" + JSON.stringify(saved) + "; memoryPosts=" + JSON.stringify(posts) + "; notices=" + JSON.stringify(notices));
         check(saved[0].photo.startsWith("data:image/jpeg;base64,"), "mixed image was not restored");
         check(notices.at(-1)[0] === "done", "successful restore did not report done");
 
