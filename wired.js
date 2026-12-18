@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.551";
+  const APP_VERSION = "0.1.552";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -24,7 +24,7 @@
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
-  const { visibleBody: visibleBodyOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
+  const { visibleBody: visibleBodyOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
   const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
@@ -2334,11 +2334,6 @@
   function blogDateTime(blog) {
     return blog.time ? blog.date + " " + blog.time : blog.date;
   }
-  // A header counts as present when it is complete, or when its first lines are already there (even if still empty)
-  function headerPresent(text) {
-    // A meta-data block (for example one from a package's Include LainScript) counts as a header too, so a second one is refused
-    return !!(blogOf(text) || mailOf(text) || metaBodyOf(text) !== null || /^\s*[-\u2014]{2,}\s*\n\s*(author|to)\s*:/i.test(text));
-  }
   // Writes a header at the very top of the text, with the text after it following an empty line
   function insertHeaderAtTop(head, cursorLabel) {
     const fmtField = /** @type {HTMLTextAreaElement} */ (editArea);
@@ -2408,6 +2403,7 @@
   // rendered. A header block of meta data (even with empty values) is never shown. Other text is shown as it is.
   // Safe: this only chooses which text is rendered; the renderer builds nodes and never uses raw HTML.
   const visibleBody = (text) => visibleBodyOf(text, blogOf, mailOf, metaBodyOf);
+  const headerPresent = (text) => headerPresentOf(text, blogOf, mailOf, metaBodyOf);
   function renderEditPreview() {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     // An Openmon card in the editor shows its picture as a tall column with the whole card visible (CSS: cardPreview)
