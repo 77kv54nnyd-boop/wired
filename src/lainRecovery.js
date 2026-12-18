@@ -34,7 +34,17 @@
     return new Uint8Array(out);
   }
 
-  const api = Object.freeze({ recoveryText, recoveryBytes });
+
+  // Builds the one-line summary of a restore using the caller's translation function.
+  function restoreSummaryText(translate, posts, files, skipped) {
+    const parts = [];
+    parts.push(translate(posts === 1 ? "restoredPostOne" : "restoredPostMany").replace("{n}", posts));
+    parts.push(translate(files === 1 ? "restoredFileOne" : "restoredFileMany").replace("{n}", files));
+    if (skipped) parts.push(translate(skipped === 1 ? "skippedOne" : "skippedMany").replace("{n}", skipped));
+    return parts.join(", ") + ".";
+  }
+
+  const api = Object.freeze({ recoveryText, recoveryBytes, restoreSummaryText });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainRecovery = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
