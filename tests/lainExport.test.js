@@ -38,7 +38,7 @@ test("formats article metadata and rendered body blocks as plain lines", () => {
   const rendered = [["first", "second"], ["third"]];
   assert.deepEqual(exportPlainLines(body, blog, rendered, "18 December 2026"), [
     "A title", "@writer · 18 December 2026", "",
-    "first", "second", PDF_PAGE_BREAK, "third"
+    "first", "", "second", PDF_PAGE_BREAK, "third"
   ]);
 });
 
@@ -63,7 +63,7 @@ test("escapes HTML and XML text characters in the established order", () => {
 
 test("wraps lines, collapses whitespace, and preserves blank lines and page breaks", () => {
   assert.deepEqual(wrapPdfLines(["  alpha   beta  ", "", "one two three", PDF_PAGE_BREAK], 8), [
-    "alpha", "beta", "one two", "three", PDF_PAGE_BREAK
+    "alpha", "beta", "", "one two", "three", PDF_PAGE_BREAK
   ]);
 });
 
