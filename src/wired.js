@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.541";
+  const APP_VERSION = "0.1.542";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -14,7 +14,7 @@
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
   const LainMedia = window.LainMedia;
-  const { MEDIA_FIELDS, mediaKeysIn, dataUrlBytes } = LainMedia;
+  const { MEDIA_FIELDS, mediaKeysIn, dataUrlBytes, mediaRefsOf } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
@@ -257,15 +257,6 @@
     return list;
   }
   // The media of a post is kept in LainDB; the post keeps a short reference to each one. Returns the entry with references.
-  function mediaRefsOf(entry) {
-    let out = entry;
-    for (const field of MEDIA_FIELDS) {
-      const src = entry[field];
-      if (typeof src !== "string" || !(src.startsWith("data:") || mediaInfo.has(src))) continue;
-      out = Object.assign({}, out, { [field]: VIDEO_REF + keyForMedia(src) });
-    }
-    return out;
-  }
   // Removes the media that no post refers to any more, from the page and from LainDB
   function removeUnusedMedia() {
     const used = mediaKeysIn(postsCache);
@@ -311,7 +302,7 @@
     const fromLocal = !Array.isArray(list);
     if (fromLocal) list = readLocalPosts();
     const before = list;
-    if (mediaOk) list = list.map((entry) => mediaRefsOf(entry));
+    if (mediaOk) list = list.map((entry) => mediaRefsOf(entry, (src) => mediaInfo.has(src), keyForMedia));
     const moved = list.some((entry, index) => entry !== before[index]);
     // Posts that are still plain text (from localStorage or an older version) are saved sealed
     const plain = list.some((entry) => entry.text && !isDbSealed(entry.text) && !isSealed(entry.text));
