@@ -1,0 +1,1 @@
+Temporary fixture used only to verify that pull requests targeting development trigger the native Safari IndexedDB GitHub Actions check. This file is not part of the application or production build and will be removed when the verification pull request is closed.
