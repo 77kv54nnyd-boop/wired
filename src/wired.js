@@ -1,10 +1,12 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.533";
+  const APP_VERSION = "0.1.534";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
   const LainNotifications = window.LainNotifications;
   const LainTime = window.LainTime;
+  const LainFiles = window.LainFiles;
+  const { fileIconOf } = LainFiles;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
@@ -4449,11 +4451,6 @@
   };
   // The icon of each group of the index, and of a file by its ending
   const GROUP_ICON = { archive: "archive", blog: "blog", codes: "code", mail: "mail", mods: "mods", music: "music", pdf: "pdf", pictures: "picture", texts: "text", video: "video", web: "web" };
-  function fileIconOf(name) {
-    const ending = /\.(lmail|lblog|lweb|lcode|ltext|lpdf|lpic|lvideo|lmusic)$/.exec(name);
-    const kind = { lmail: "mail", lblog: "blog", lweb: "web", lcode: "code", ltext: "text", lpdf: "pdf", lpic: "picture", lvideo: "video", lmusic: "music" };
-    return kind[ending ? ending[1] : ""] || "archive";
-  }
   function iconSpan(kind) {
     const icon = document.createElement("span");
     icon.className = "fileIcon";
