@@ -36,6 +36,8 @@ function makeContext(extra = {}) {
     Map, Blob, DecompressionStream, crypto: webcrypto,
     t: (key) => key,
     ...LainBackup,
+    BACKUP_MIN_ITERATIONS: 100000,
+    BACKUP_MAX_ITERATIONS: 2000000,
     ...extra
   });
   vm.runInContext(zipSource + readSource + cryptoSource
