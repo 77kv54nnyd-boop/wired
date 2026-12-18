@@ -246,3 +246,18 @@ test("a failed later file write rolls back earlier restore writes", async () => 
   assert.equal(harness.posts.length, 0);
   assert.equal(harness.notices.at(-1)[0], "failure");
 });
+
+
+test("a failed post-list commit rolls back files staged by the restore", async () => {
+  const existing = { time: new Date("2026-01-01T00:00:00Z"), text: "Existing post", ls: "01012026000000.ltext" };
+  const harness = makeRestoreHarness({ posts: [existing], failPosts: true });
+  const zip = restoreZip([
+    ["posts/post_0001.ltext", "New mixed post"],
+    ["ScriptFiles/scripts/notes.ltext", "New script"]
+  ]);
+  await harness.api.restoreBackup(backupFile(zip));
+  assert.equal(harness.stores.get("scripts").size, 0);
+  assert.equal(harness.posts.length, 1);
+  assert.equal(harness.posts[0].text, "Existing post");
+  assert.equal(harness.notices.at(-1)[0], "failure");
+});
