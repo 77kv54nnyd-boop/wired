@@ -378,6 +378,9 @@ test("real IndexedDB: a failed post-list transaction rolls back staged files and
   const h = await makeIndexedDBRestoreHarness();
   const existing = { time: new Date("2026-01-01T00:00:00Z"), text: "Keep me", ls: "01012026000000.ltext" };
   await h.db.put("existing.ltext", "old script", "scripts");
+  // Prime the current post list before enabling the transaction failpoint.
+  await h.db.compareAndPut("list", [existing], "posts", 0);
+  h.posts.push(existing);
   const originalPut = IDBObjectStore.prototype.put;
   let failed = false;
   IDBObjectStore.prototype.put = function (value, key) {
@@ -388,9 +391,6 @@ test("real IndexedDB: a failed post-list transaction rolls back staged files and
     return originalPut.call(this, value, key);
   };
   try {
-    // Prime the current post list with the pre-existing item using the real DB.
-    await h.db.compareAndPut("list", [existing], "posts", 0);
-    h.posts.push(existing);
     const zip = indexedDBBackup([
       ["posts/post_0001.ltext", "New post"],
       ["ScriptFiles/scripts/new.ltext", "new script"]
