@@ -15,6 +15,11 @@
     const meta = metaBodyOf(text);
     return meta !== null ? meta : text;
   }
+  // Return the readable post body without its optional time-capsule line.
+  function visibleText(text, capsuleOf) {
+    const capsule = capsuleOf(text);
+    return capsule ? capsule.body : (text || "");
+  }
   // A header is present when a blog, mail, or metadata parser recognizes it, or its opening fields have begun.
   function headerPresent(text, blogOf, mailOf, metaBodyOf) {
     return !!(blogOf(text) || mailOf(text) || metaBodyOf(text) !== null || /^\s*[-\u2014]{2,}\s*\n\s*(author|to)\s*:/i.test(text));
@@ -106,7 +111,7 @@
     }
     return { type: "line", classes, text };
   }
-  const api = Object.freeze({ visibleBody, headerPresent, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine });
+  const api = Object.freeze({ visibleBody, visibleText, headerPresent, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainScript = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
