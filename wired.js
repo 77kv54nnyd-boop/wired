@@ -1,5 +1,7 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.526";
+  const APP_VERSION = "0.1.527";
+  const ExportFormatting = window.LainExport;
+  const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2863,11 +2865,6 @@
   });
   refreshPackageButtons();
   document.getElementById("lpmClose").addEventListener("click", () => { lpmPanel.hidden = true; });
-  // The export name is the File: line of the blog header (for example hello-lain gives hello-lain.md, .html, .pdf).
-  // Without a File: line the name is wired-article. The header parser already keeps only safe characters.
-  function exportBaseName(blog) {
-    return blog && blog.file ? blog.file : "wired-article";
-  }
   function saveExport(blob, name) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -2879,50 +2876,22 @@
     setTimeout(() => URL.revokeObjectURL(url), 300000);
   }
   // The article as plain text, for the PDF: the blog title and the author and date, then the body
-  // A line with exactly this text starts a new page in the PDF export. The HTML export leaves the line out.
-  const PAGE_BREAK = "---page---";
-  const PDF_PAGE_BREAK = "\f";
-  // The text as lines for the PDF. A line with ---page--- becomes a page break between two parts of the text.
+  // The LainScript renderer remains in the browser; only its resulting text blocks are passed to the pure formatter.
   function exportPlainLines(text, blog) {
-    const lines = [];
-    if (blog) lines.push(blog.title, blog.author + " · " + blogDateTime(blog), "");
-    const parts = [[]];
-    for (const row of visibleBody(text).split("\n")) {
-      if (row.trim() === PAGE_BREAK) parts.push([]);
-      else parts[parts.length - 1].push(row);
+    const bodyText = visibleBody(text);
+    const pageParts = [[]];
+    for (const row of bodyText.split("\n")) {
+      if (row.trim() === PAGE_BREAK) pageParts.push([]);
+      else pageParts[pageParts.length - 1].push(row);
     }
-    parts.forEach((rows, n) => {
-      if (n > 0) lines.push(PDF_PAGE_BREAK);
+    const renderedParts = pageParts.map((rows) => {
       const body = document.createElement("div");
       renderLainScript(body, rows.join("\n"));
-      // One block (paragraph, list, code box) per group of lines, with a blank line between blocks
+      // One block (paragraph, list, code box) per group of lines, with a blank line between blocks.
       const blocks = body.children.length ? [...body.children] : [body];
-      blocks.forEach((block, i) => {
-        if (i > 0) lines.push("");
-        lines.push(...block.textContent.split("\n"));
-      });
+      return blocks.map((block) => block.textContent);
     });
-    return lines;
-  }
-  function escapeExportHtml(value) {
-    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-  // Wraps text lines at about 88 characters, so they fit the page width of the PDF
-  function wrapPdfLines(lines, width) {
-    const out = [];
-    for (const line of lines) {
-      if (line === PDF_PAGE_BREAK) { out.push(line); continue; } // a page break is kept as it is
-      let rest = line.replace(/\s+/g, " ").trim();
-      if (!rest) { out.push(""); continue; }
-      while (rest.length > width) {
-        let cut = rest.lastIndexOf(" ", width);
-        if (cut <= 0) cut = width;
-        out.push(rest.slice(0, cut));
-        rest = rest.slice(cut).trim();
-      }
-      out.push(rest);
-    }
-    return out;
+    return ExportFormatting.exportPlainLines(bodyText, blog, renderedParts, blog ? blogDateTime(blog) : "");
   }
   // A plain PDF with one font (Helvetica, WinAnsi encoding) and A4 pages; characters outside Latin-1 become "?"
   // Builds the PDF. An optional picture (JPEG bytes, pixel size) is drawn at the top of the first page, and the text starts below it.
@@ -3080,10 +3049,6 @@
   // Both are written with buildZip, which stores every entry, so no library is needed. The picture is a JPEG.
   const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const DOCX_PICTURE_MAX = 5486400; // 6 inches in EMU (914400 per inch); a picture is never wider than that
-  function docxParagraph(line) {
-    if (line === PDF_PAGE_BREAK) return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
-    return '<w:p><w:r><w:t xml:space="preserve">' + escapeExportHtml(line) + '</w:t></w:r></w:p>';
-  }
   // The picture as an inline drawing, scaled down to the page width if it is wider
   function docxPicture(picture) {
     const width = picture.width * 9525, height = picture.height * 9525; // pixels to EMU
