@@ -4503,6 +4503,15 @@
   }
 
   async function restoreBackup(file) {
+    const restoreWrites = [];
+    const mediaKeysBefore = new Set(mediaUrls.keys());
+    const putRestoreIfAbsent = async (key, value, store) => {
+      const previous = await LainDB.get(key, store);
+      if (previous !== undefined) return false;
+      await LainDB.put(key, value, store);
+      restoreWrites.push({ key: key, store: store, previous: previous });
+      return true;
+    };
     try {
       // Check the compressed input before allocating its ArrayBuffer (important on mobile devices).
       // Keep the compressed backup itself modest to avoid large transient allocations on iPhone.
@@ -4569,8 +4578,8 @@
       // Security note (CWE-312): the text of a restored post, time capsules included, is sealed with the same key as the
       // posts before it is written, so no plaintext copy is left in the scripts store. The alert quoting the older line is outdated.
       for (const [file, text] of textFiles) {
-        await LainDB.put(file, await sealStored(text), "scripts");
-        restoredFiles += 1;
+        if (await putRestoreIfAbsent(file, await sealStored(text), "scripts")) restoredFiles += 1;
+        else skipped += 1;
       }
       for (const [name, store, bytes] of archiveRows) {
         let target = name;
@@ -4582,13 +4591,12 @@
           if (!ext) continue;
           target = name.slice(0, name.lastIndexOf(".")) + ext;
         }
-        const had = await LainDB.get(target, store).catch(() => undefined);
-        if (had !== undefined) continue;
         if (store === "lm") {
           const mime = sniffMime(bytes) || backupMime(name);
-          await LainDB.put(target, await sealedMedia(new Blob([bytes], { type: mime })), "lm");
-        } else await LainDB.put(target, await sealStored(dec.decode(bytes)), store);
-        restoredFiles += 1;
+          if (await putRestoreIfAbsent(target, await sealedMedia(new Blob([bytes], { type: mime })), "lm")) restoredFiles += 1;
+          else skipped += 1;
+        } else if (await putRestoreIfAbsent(target, await sealStored(dec.decode(bytes)), store)) restoredFiles += 1;
+        else skipped += 1;
       }
       const fresh = [...textPosts, ...mixedPosts];
       if (fresh.length > 0) {
@@ -4601,11 +4609,30 @@
           }, () => resolve(true));
           if (!accepted) resolve(false);
         });
-        if (!saved) return; // saveEntries has already displayed the storage error
+        if (!saved) throw new Error(t("restoreCommitFailed")); // roll back files staged earlier in this restore
         renderList();
       }
       await showNotice("done", restoreSummaryText(fresh.length, restoredFiles, skipped));
     } catch (err) {
+      // Restore writes are additive. Reverse only records created by this attempt; never delete
+      // or replace content that was already present before the restore began.
+      for (const write of restoreWrites.reverse()) {
+        try {
+          if (write.previous === undefined) await LainDB.del(write.key, write.store);
+          else await LainDB.put(write.key, write.previous, write.store);
+        } catch { /* keep rolling back the remaining records */ }
+      }
+      // saveEntries may have staged new post media before its post-list commit failed.
+      for (const key of mediaUrls.keys()) {
+        if (mediaKeysBefore.has(key)) continue;
+        const url = mediaUrls.get(key);
+        if (url) {
+          URL.revokeObjectURL(url);
+          mediaInfo.delete(url);
+        }
+        mediaUrls.delete(key);
+        try { await LainDB.del(key); } catch { /* best-effort rollback */ }
+      }
       await showNotice("failure", t("restoreFailed") + (err && err.message ? err.message : err));
     }
   }
