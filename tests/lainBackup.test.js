@@ -261,3 +261,147 @@ test("a failed post-list commit rolls back files staged by the restore", async (
   assert.equal(harness.posts[0].text, "Existing post");
   assert.equal(harness.notices.at(-1)[0], "failure");
 });
+
+ 
+// These integration tests use fake-indexeddb's IndexedDB implementation and the
+// production LainDB wrapper. Failpoints abort actual readwrite transactions.
+const { IDBFactory, IDBObjectStore } = require("fake-indexeddb");
+const lainDBSource = "/*\n * Lain License 1.0\n * Copyright (c) 2026 Robert J. Tomsons. All rights reserved.\n * Free for non-commercial use and sharing. Modified versions for private use only.\n * Commercial use requires written permission. See LICENSE.\n * Provided AS IS, without warranty.\n */\n// “the philosophy of firing the experts and YOLOing AI into everything while hoping shit doesn’t break is now the explicit strategy of our entire economy and our entire government.”\n/*\n * LainDB: a small wrapper around the browser's IndexedDB.\n * Stores in the database \"LainDB\":\n *   files       videos (data URLs), kept by key\n *   scripts     LainFiles (name like 30112026101907.ls -> text)\n *   LainArchive old versions of scripts, kept for later\n *   posts       the saved post list (one record, key \"list\")\n *   lm          LainMedia files (.lm): { mime, data } records (videos, PDFs, pictures)\n * window.LainDB.ready resolves to the video records as [key, value] pairs, to null when IndexedDB does not exist,\n *   or to { error } with the browser error name when IndexedDB exists but cannot be used.\n */\n(function () {\n  \"use strict\";\n  const NAME = \"LainDB\";\n  const VERSION = 4;\n  const STORES = [\"files\", \"scripts\", \"LainArchive\", \"posts\", \"lm\"];\n  let dbPromise = null;\n\n  function open() {\n    if (dbPromise) return dbPromise;\n    dbPromise = new Promise((resolve, reject) => {\n      if (typeof indexedDB === \"undefined\") return reject(new Error(\"no IndexedDB\"));\n      const req = indexedDB.open(NAME, VERSION);\n      req.onupgradeneeded = () => {\n        for (const name of STORES) {\n          if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);\n        }\n      };\n      req.onsuccess = () => resolve(req.result);\n      req.onerror = () => reject(req.error);\n      req.onblocked = () => reject(new Error(\"blocked\"));\n    });\n    return dbPromise;\n  }\n\n  // Runs one request in one store and resolves with its result\n  function run(mode, store, action) {\n    return open().then((db) => new Promise((resolve, reject) => {\n      const tx = db.transaction(store, mode);\n      const req = action(tx.objectStore(store));\n      tx.oncomplete = () => resolve(req.result);\n      tx.onerror = () => reject(tx.error || req.error || new Error(\"IndexedDB transaction error\"));\n      tx.onabort = () => reject(tx.error || req.error || new Error(\"IndexedDB transaction aborted\"));\n    }));\n  }\n\n  // All records of a store as [key, value] pairs\n  function all(store) {\n    return open().then((db) => new Promise((resolve, reject) => {\n      const tx = db.transaction(store, \"readonly\");\n      const s = tx.objectStore(store);\n      const keysReq = s.getAllKeys();\n      const valsReq = s.getAll();\n      tx.oncomplete = () => resolve(keysReq.result.map((k, i) => [k, valsReq.result[i]]));\n      tx.onerror = () => reject(tx.error);\n      tx.onabort = () => reject(tx.error);\n    }));\n  }\n\n  // Moves one record from one store to another in one transaction\n  function move(key, from, to) {\n    return open().then((db) => new Promise((resolve, reject) => {\n      const tx = db.transaction([from, to], \"readwrite\");\n      const get = tx.objectStore(from).get(key);\n      get.onsuccess = () => {\n        if (get.result !== undefined) {\n          tx.objectStore(to).put(get.result, key);\n          tx.objectStore(from).delete(key);\n        }\n      };\n      tx.oncomplete = () => resolve();\n      tx.onerror = () => reject(tx.error);\n      tx.onabort = () => reject(tx.error);\n    }));\n  }\n\n  const LainDB = {\n    // Errors are not hidden as \"no IndexedDB\": a broken database returns \"error\", so posts are never kept in another place\n    ready: open().then(() => all(\"files\")).catch((error) => (typeof indexedDB === \"undefined\" ? null : { error: (error && error.name) || \"Error\" })),\n    put: (key, value, store = \"files\") => run(\"readwrite\", store, (s) => s.put(value, key)),\n    // Writes value only when the record's version is still expected; the check and the write are one transaction.\n    // Resolves with the new version, or null when another tab changed the record first.\n    compareAndPut: (key, value, store, expected) => open().then((db) => new Promise((resolve, reject) => {\n      const tx = db.transaction(store, \"readwrite\");\n      const s = tx.objectStore(store);\n      const vKey = key + \".v\";\n      let next = null;\n      const get = s.get(vKey);\n      get.onsuccess = () => {\n        const current = get.result === undefined ? 0 : get.result;\n        if (current !== expected) return;\n        next = current + 1;\n        s.put(value, key);\n        s.put(next, vKey);\n      };\n      tx.oncomplete = () => resolve(next);\n      tx.onerror = () => reject(tx.error);\n      tx.onabort = () => reject(tx.error);\n    })),\n    del: (key, store = \"files\") => run(\"readwrite\", store, (s) => s.delete(key)),\n    get: (key, store = \"files\") => run(\"readonly\", store, (s) => s.get(key)),\n    keys: (store) => open().then((db) => new Promise((resolve, reject) => {\n      const tx = db.transaction(store, \"readonly\");\n      const req = tx.objectStore(store).getAllKeys();\n      tx.oncomplete = () => resolve(req.result);\n      tx.onerror = () => reject(tx.error);\n    })),\n    move: move,\n    all: all,\n    version: \"2\"\n  };\n  if (typeof window !== \"undefined\") window.LainDB = LainDB;\n})();\n";
+const realRestoreSection = section("  async function buildMixedPosts(mixed) {", "  document.getElementById(\"restoreBtn\")");
+const dbZipApi = makeContext();
+
+async function makeIndexedDBRestoreHarness(options = {}) {
+  const factory = new IDBFactory();
+  const context = vm.createContext({
+    indexedDB: factory,
+    window: {},
+    Promise, Map, Set, Date, TextEncoder, TextDecoder, DataView,
+    Uint8Array, Uint32Array, ArrayBuffer, Blob, DecompressionStream,
+    URL: { revokeObjectURL() {} },
+    crypto: webcrypto
+  });
+  vm.runInContext(lainDBSource, context, { filename: "src/lain.js (IndexedDB)" });
+  const LainDB = context.window.LainDB;
+  await LainDB.ready;
+  await LainDB.put("list", [], "posts");
+  await LainDB.put("list.v", 0, "posts");
+  const mediaUrls = new Map();
+  const mediaInfo = new Map();
+  const notices = [];
+  const posts = [];
+  const testContext = vm.createContext({
+    TextEncoder, TextDecoder, DataView, Uint8Array, Uint32Array, ArrayBuffer,
+    Map, Set, Date, Blob, Promise, DecompressionStream, URL: { revokeObjectURL() {} },
+    LainDB, mediaUrls, mediaInfo,
+    t: (key) => key,
+    loadEntries: () => posts.slice(),
+    openText: async (value) => value,
+    textEndingOf: () => ".ltext",
+    now: (value) => value || new Date("2026-12-18T12:00:00Z"),
+    bytesToDataUrl: async (bytes, mime) => "data:" + mime + ";base64," + Array.from(bytes).join("."),
+    backupMime: (name) => ({ jpg: "image/jpeg", pdf: "application/pdf" }[name.split(".").pop()] || "application/octet-stream"),
+    sniffMime: () => null,
+    mediaEndingOf: () => ".bin",
+    sealedMedia: async (blob) => ({ mime: blob.type, data: await blob.arrayBuffer() }),
+    sealStored: async (value) => value,
+    isEncryptedBackup: () => false,
+    askPasswordAndDecrypt: async () => null,
+    showNotice: async (...args) => notices.push(args),
+    renderList() {},
+    restoreSummaryText: (postCount, fileCount, skipped) => [postCount, fileCount, skipped].join("/"),
+    // Same optimistic post-list transaction used by saveEntries, backed by the real
+    // LainDB.compareAndPut implementation and a real IndexedDB readwrite transaction.
+    saveEntries(entries, onFail, onDone) {
+      LainDB.compareAndPut("list", entries, "posts", 0).then((version) => {
+        if (version === null) { if (onFail) onFail(); return; }
+        posts.splice(0, posts.length, ...entries);
+        if (onDone) onDone();
+      }).catch(() => { if (onFail) onFail(); });
+      return true;
+    }
+  });
+  vm.runInContext(zipSource + readSource + realRestoreSection
+    + "\\nthis.restoreApi = { buildZip, restoreBackup };", testContext, { filename: "src/wired.js (IndexedDB restore)" });
+  return { api: testContext.restoreApi, db: LainDB, factory, posts, notices };
+}
+
+function indexedDBBackup(entries) {
+  return dbZipApi.buildZip(entries.map(([name, value]) => ({
+    name, bytes: typeof value === "string" ? enc(value) : new Uint8Array(value)
+  })));
+}
+async function readAll(db, store) {
+  return db.all(store);
+}
+
+test("real IndexedDB: mixed post media and post list commit successfully", async () => {
+  const h = await makeIndexedDBRestoreHarness();
+  const zip = indexedDBBackup([
+    ["posts/post_0001.ltext", "Mixed post"],
+    ["posts/post_0001_picture.jpg", [0xff, 0xd8, 0xff, 0x01]]
+  ]);
+  await h.api.restoreBackup(backupFile(zip));
+  assert.equal((await h.db.get("list", "posts")).length, 1);
+  assert.equal((await readAll(h.db, "lm")).length, 0, "inline post image is embedded as data URL");
+  assert.equal(h.posts.length, 1);
+  assert.equal(h.notices.at(-1)[0], "done");
+});
+
+test("real IndexedDB: a failed later file transaction rolls back prior writes", async () => {
+  const h = await makeIndexedDBRestoreHarness();
+  const originalPut = IDBObjectStore.prototype.put;
+  let failed = false;
+  IDBObjectStore.prototype.put = function (...args) {
+    if (!failed && this.name === "LainArchive") {
+      failed = true;
+      throw new DOMException("simulated quota failure", "QuotaExceededError");
+    }
+    return originalPut.apply(this, args);
+  };
+  try {
+    const zip = indexedDBBackup([
+      ["posts/01012026000000.ltext", "A post"],
+      ["ScriptFiles/scripts/note.ltext", "script body"],
+      ["ScriptFiles/LainArchive/old.ltext", "archive body"]
+    ]);
+    await h.api.restoreBackup(backupFile(zip));
+  } finally {
+    IDBObjectStore.prototype.put = originalPut;
+  }
+  assert.equal((await readAll(h.db, "scripts")).length, 0, "earlier committed script write was removed");
+  assert.equal((await readAll(h.db, "LainArchive")).length, 0);
+  assert.equal((await h.db.get("list", "posts")).length, 0);
+  assert.equal(h.notices.at(-1)[0], "failure");
+});
+
+test("real IndexedDB: a failed post-list transaction rolls back staged files and preserves existing data", async () => {
+  const h = await makeIndexedDBRestoreHarness();
+  const existing = { time: new Date("2026-01-01T00:00:00Z"), text: "Keep me", ls: "01012026000000.ltext" };
+  await h.db.put("existing.ltext", "old script", "scripts");
+  const originalPut = IDBObjectStore.prototype.put;
+  let failed = false;
+  IDBObjectStore.prototype.put = function (value, key) {
+    if (!failed && this.name === "posts" && key === "list.v") {
+      failed = true;
+      throw new DOMException("simulated transaction failure", "QuotaExceededError");
+    }
+    return originalPut.call(this, value, key);
+  };
+  try {
+    // Prime the current post list with the pre-existing item using the real DB.
+    await h.db.compareAndPut("list", [existing], "posts", 0);
+    const zip = indexedDBBackup([
+      ["posts/post_0001.ltext", "New post"],
+      ["ScriptFiles/scripts/new.ltext", "new script"]
+    ]);
+    await h.api.restoreBackup(backupFile(zip));
+  } finally {
+    IDBObjectStore.prototype.put = originalPut;
+  }
+  assert.equal((await h.db.get("existing.ltext", "scripts")), "old script");
+  assert.equal((await h.db.get("new.ltext", "scripts")), undefined);
+  const storedPosts = await h.db.get("list", "posts");
+  assert.equal(storedPosts.length, 1);
+  assert.equal(storedPosts[0].text, "Keep me");
+  assert.equal(h.notices.at(-1)[0], "failure");
+});
