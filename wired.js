@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.524";
+  const APP_VERSION = "0.1.525";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1079,7 +1079,6 @@
   // Mode in the keys store: missing or "off" (default), "pending" (turning on: data moves to the passkey key),
   // "on" (locked by the passkey), "pendingOff" (turning off: data moves back to the standard key).
   const PRF_SALT = new TextEncoder().encode("wired-data-key-v1");
-  const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   const lockOverlay = document.getElementById("lockOverlay");
   async function keysRead(name) {
     const db = await openKeyDb();
@@ -1137,26 +1136,8 @@
     if (!first) throw new Error("no-prf");
     return crypto.subtle.importKey("raw", first, "AES-GCM", false, ["encrypt", "decrypt"]);
   }
-  // A 16-byte recovery key, written as 26 letters and digits in groups of four
-  function recoveryText(bytes) {
-    let bits = 0, value = 0, out = "";
-    for (const byte of bytes) {
-      value = (value << 8) | byte; bits += 8;
-      while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
-    }
-    if (bits > 0) out += B32[(value << (5 - bits)) & 31];
-    return out.match(/.{1,4}/g).join("-");
-  }
-  function recoveryBytes(text) {
-    const text2 = String(text).toUpperCase().replace(/[^A-Z2-7]/g, "");
-    const out = [];
-    let bits = 0, value = 0;
-    for (const ch of text2) {
-      value = (value << 5) | B32.indexOf(ch); bits += 5;
-      if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
-    }
-    return new Uint8Array(out);
-  }
+  const recoveryText = LainRecovery.recoveryText;
+  const recoveryBytes = LainRecovery.recoveryBytes;
   async function recoveryWrapKey(bytes) {
     const base = await crypto.subtle.importKey("raw", bytes, "HKDF", false, ["deriveKey"]);
     return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: new TextEncoder().encode("wired-recovery-v1") }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
