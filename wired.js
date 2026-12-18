@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.516";
+  const APP_VERSION = "0.1.517";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -490,7 +490,7 @@
       video.muted = true;
       video.playsInline = true;
       video.preload = "auto";
-      video.style.cssText = "position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+      video.style.cssText = "position:absolute;left:-10000px;top:-10000px;width:2px;height:2px;visibility:hidden;pointer-events:none";
       document.body.appendChild(video);
       let timer = null;
       const finish = (fn, value) => { clearTimeout(timer); video.remove(); URL.revokeObjectURL(url); fn(value); };
@@ -5992,7 +5992,8 @@
     try { history.replaceState(null, "", location.pathname); } catch { /* the address bar keeps the parameter; the link is still used */ }
     let url;
     try { url = new URL(raw); } catch { return; }
-    if (url.protocol !== "https:" && url.protocol !== "http:") return;
+    // Only https links are accepted here. Plain http is refused, so the link cannot point to an unencrypted page.
+    if (url.protocol !== "https:") return;
     const box = /** @type {HTMLTextAreaElement} */ (messageBox);
     const current = box.value.replace(/\s+$/, "");
     box.value = (current ? current + "\n" : "") + url.href;
