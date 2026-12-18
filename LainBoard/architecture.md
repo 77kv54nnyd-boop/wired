@@ -27,6 +27,7 @@ The synchronization utility is `tools/syncRoot.js`. It copies eligible HTML, JS,
 | `src/wired.html` | Main app page and its UI markup; root `wired.html` is the published copy. |
 | `src/wired.js` | Main application logic: posts, editor, attachments, search, settings, backup and restore; root `wired.js` is generated from it. |
 | `src/lain.js` | LainDB wrapper around browser IndexedDB; root `lain.js` is generated from it. |
+| `src/lainBackup.js` | Pure encrypted-backup format detection; root `lainBackup.js` is generated from it. |
 | `src/lain.css` | Shared styles and light/dark theme tokens; root `lain.css` is the published copy. |
 | `src/lainTheme.js` | Applies the theme early to avoid a flash of the wrong theme. |
 | `src/lai18n.js` | Application translations/localization. |

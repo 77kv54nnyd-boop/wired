@@ -14,6 +14,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { webcrypto } = require("node:crypto");
+const LainBackup = require("../src/lainBackup.js");
 
 const source = fs.readFileSync(path.join(__dirname, "../src/wired.js"), "utf8");
 
@@ -27,13 +28,17 @@ function section(start, end) {
 
 const zipSource = section("  function buildZip(entries) {", "  // Text, Word and EPUB exports.");
 const readSource = section("  async function readZip(bytes, limit) {", "  // Builds the posts that have a picture, video, sound or PDF, in id order");
-const cryptoSource = section("  const BACKUP_MAGIC = \"LAINENC1\";", "  // A dialog with an optional checkbox and password fields.");
+const cryptoSource = section("  async function deriveBackupKey(password, salt, iterations, usage) {", "  // A dialog with an optional checkbox and password fields.");
 
 function makeContext(extra = {}) {
   const context = vm.createContext({
     TextEncoder, TextDecoder, DataView, Uint8Array, Uint32Array, ArrayBuffer,
     Map, Blob, DecompressionStream, crypto: webcrypto,
     t: (key) => key,
+    ...LainBackup,
+    BACKUP_ITERATIONS: 600000,
+    BACKUP_MIN_ITERATIONS: 100000,
+    BACKUP_MAX_ITERATIONS: 2000000,
     ...extra
   });
   vm.runInContext(zipSource + readSource + cryptoSource

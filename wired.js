@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.538";
+  const APP_VERSION = "0.1.539";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -7,6 +7,8 @@
   const LainTime = window.LainTime;
   const LainRecovery = window.LainRecovery;
   const { restoreSummaryText, convertLegacyEntry } = LainRecovery;
+  const LainBackup = window.LainBackup;
+  const { BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup } = LainBackup;
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
   const LainMedia = window.LainMedia;
@@ -3896,15 +3898,9 @@
   // Encrypted backups: PBKDF2-SHA256 turns the password into an AES-256-GCM key; GCM also checks the file.
   // File layout: "LAINENC1" (8 bytes), iterations (4 bytes, big-endian), salt (16), IV (12), then the encrypted ZIP
   // with its 16-byte tag. The first 40 bytes are used as authenticated data, so a changed header fails too.
-  const BACKUP_MAGIC = "LAINENC1";
-  const BACKUP_HEADER = 40;
   const BACKUP_ITERATIONS = 600000;
   const BACKUP_MIN_ITERATIONS = 100000;
   const BACKUP_MAX_ITERATIONS = 2000000;
-  function isEncryptedBackup(bytes) {
-    if (bytes.length < BACKUP_HEADER + 16) return false;
-    return new TextDecoder().decode(bytes.subarray(0, 8)) === BACKUP_MAGIC;
-  }
   async function deriveBackupKey(password, salt, iterations, usage) {
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
     return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, [usage]);

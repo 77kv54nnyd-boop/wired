@@ -43,3 +43,7 @@
 10. Release to production only after the owner explicitly authorizes it. Use the established PR/release process and verify the production deployment separately.
 
 ---
+
+## AI handover log
+
+- **2026-12-18 — Encrypted-backup detection extraction (OpenAI assistant):** PR branch `test/is-encrypted-backup-20261218`; extracted `isEncryptedBackup()` and its format constants into `src/lainBackup.js`, added focused Node tests, updated the existing backup regression harness, loaded the module from Wired, synchronized published root files, and added the detector test to both required PR jobs. CI pending. No `main` or production changes.
