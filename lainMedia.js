@@ -60,6 +60,11 @@
     return bytes;
   }
 
+  // Convert a data URL into a Blob, keeping MIME lookup supplied by the caller.
+  function dataUrlToBlob(dataUrl, mimeOf) {
+    return new Blob([dataUrlBytes(dataUrl)], { type: mimeOf(dataUrl) });
+  }
+
   // Replace inline media values and known Blob URLs with LainDB references.
   // The callbacks keep browser-owned URL/key handling outside this module.
   function mediaRefsOf(entry, isMediaInfo, keyForMedia) {
@@ -72,7 +77,7 @@
     return out;
   }
 
-  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, resolveMediaRefs, dataUrlBytes, mediaRefsOf, mimeOf });
+  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, resolveMediaRefs, dataUrlBytes, dataUrlToBlob, mediaRefsOf, mimeOf });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainMedia = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
