@@ -18,9 +18,9 @@ const ascii = (value, length = 16) => {
   return out;
 };
 
-test("exports a frozen API with the five file helpers", () => {
+test("exports a frozen API with the six file helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["backupMime", "fileKind", "mediaEndingOf", "signatureMatches", "sniffMime"]);
+  assert.deepEqual(Object.keys(api).sort(), ["backupMime", "fileIconOf", "fileKind", "mediaEndingOf", "signatureMatches", "sniffMime"]);
   for (const fn of Object.values(api)) assert.equal(typeof fn, "function");
 });
 
