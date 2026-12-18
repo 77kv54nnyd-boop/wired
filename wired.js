@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.545";
+  const APP_VERSION = "0.1.546";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -14,6 +14,8 @@
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
   const LainMedia = window.LainMedia;
+  const LainMail = window.LainMail;
+  const { mailLinkOf } = LainMail;
   const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf, resolveMediaRefs } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
@@ -2006,9 +2008,6 @@
   }
 
   const MAIL_LIMIT = 2000; // the longest mail link that the mail app reliably opens, counted with its encoding
-  function mailLinkOf(mail) {
-    return "mailto:" + encodeURIComponent(mail.to) + "?subject=" + encodeURIComponent(mail.subject) + "&body=" + encodeURIComponent(mail.body);
-  }
   // The send button in the post header, next to the other buttons. Only for a mail the mail app can open.
   function mailHeaderButton(text) {
     const mail = mailOf(text);
