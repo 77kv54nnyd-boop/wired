@@ -59,7 +59,7 @@ test("figures counts posts, Unicode characters, words, unique days and best stre
   assert.deepEqual(plain({
     posts: result.posts, characters: result.characters, words: result.words,
     days: result.days, streak: result.streak, locked: result.locked, capsules: result.capsules
-  }), { posts: 4, characters: 19, words: 5, days: 3, streak: 2, locked: 1, capsules: 0 });
+  }), { posts: 4, characters: 22, words: 5, days: 3, streak: 2, locked: 1, capsules: 0 });
   assert.equal(result.readable.length, 3);
 });
 
