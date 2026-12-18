@@ -32,7 +32,7 @@
     if (mime === "image/png") return hex(0, [0x89, 0x50, 0x4e, 0x47]);
     if (mime === "image/gif") return text(0, "GIF8");
     if (mime === "image/webp") return text(0, "RIFF") && text(8, "WEBP");
-    if (mime === "image/heic") return text(4, "ftyp");
+    if (mime === "image/heic") return text(4, "ftyp") && ["heic", "heix", "hevc", "hevx", "mif1", "msf1"].some((brand) => text(8, brand));
     if (mime === "application/pdf") return text(0, "%PDF");
     if (mime === "video/webm") return hex(0, [0x1a, 0x45, 0xdf, 0xa3]);
     if (mime.startsWith("video/")) return ["ftyp", "moov", "mdat", "wide", "free"].some((value) => text(4, value));
