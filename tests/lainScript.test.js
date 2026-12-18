@@ -10,7 +10,7 @@ const assert = require("node:assert/strict");
 const api = require("../src/lainScript.js");
 const { findNextCodeClosers, collectFootnotes, parseMoodRun, classifyLainScriptLine } = api;
 
-test("exports a frozen API with five pure helpers", () => {
+test("exports a frozen API with seven pure helpers", () => {
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), ["classifyLainScriptLine", "codeBlocksOf", "collectFootnotes", "findNextCodeClosers", "headerPresent", "parseMoodRun", "visibleBody"]);
 });
