@@ -20,7 +20,7 @@ test("exports a frozen API with both recovery-key helpers", () => {
 
 test("formats a 16-byte recovery key in four-character groups", () => {
   const key = Uint8Array.from({ length: 16 }, (_, i) => i);
-  assert.equal(recoveryText(key), "AAaq-eayb-aafa-yda-ocaj-bifq");
+  assert.equal(recoveryText(key), "AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B4");
   assert.equal(recoveryText(new Uint8Array()), "");
 });
 
