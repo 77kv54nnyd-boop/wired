@@ -58,8 +58,8 @@ test("mailOf parses valid mail headers and trims the body", () => {
   assert.equal(parsers.mailOf(validMail.replace("reader@example.com", "a@b")), null);
   assert.equal(parsers.mailOf(validMail.replace("subject: Hello\n", "")), null);
   assert.equal(parsers.mailOf("not a header"), null);
-  assert.equal(parsers.mailOf(validMail.replace("-----\n\nMessage", "-----\n\n\n  Message")), {
-    to: "reader@example.com", subject: "Hello", body: "Message"
+  assert.deepEqual(plain(parsers.mailOf(validMail.replace(/\n/g, "\r\n"))), {
+    to: "reader@example.com", subject: "Hello", body: "Message body"
   });
 });
 
