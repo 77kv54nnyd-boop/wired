@@ -21,3 +21,5 @@ jobs:
         run: node tools/syncRoot.js --check
       - name: Check maintained JavaScript syntax
         run: find src tools -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -r -n1 node --check
+      - name: Run browser-independent parser tests
+        run: node --test tests/lainRegex.test.js
