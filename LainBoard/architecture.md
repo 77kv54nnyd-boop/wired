@@ -10,6 +10,10 @@ The app includes posts and editing, attachments (photos, video, audio/music, and
 
 This is not a cloud-synced service. Clearing browser/site data can remove the user's local content. Do not imply that GitHub or the project repository contains the user's posts or media.
 
+### Mail post parsing
+
+- `mailOf()` remains implemented in `tools/lainRegex.js`; `wired.js` binds it explicitly from `window.mailOf` after the classic parser script is loaded. Keep the parser behavior and its `tests/lainRegex.test.js` coverage unchanged when refactoring callers.
+
 ---
 
 
