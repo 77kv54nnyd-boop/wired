@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.517";
+  const APP_VERSION = "0.1.518";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -917,7 +917,7 @@
   function safeWebUrl(text) {
     try {
       const url = new URL(text);
-      return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+      return url.protocol === "https:" ? url.href : "";
     } catch (err) {
       return "";
     }
@@ -953,11 +953,11 @@
       else if (time.startsWith("~~")) { el = document.createElement("s"); el.textContent = time.slice(2, -2); }
       else if (time.startsWith("{{")) { el = document.createElement("code"); el.textContent = time.slice(2, -2); }
       else if (time.startsWith("[")) {
-        const parts = time.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+        const parts = time.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
         const safe = parts ? safeWebUrl(parts[2]) : "";
         if (safe) {
           el = document.createElement("a");
-          el.href = safe; // the normalized address, only after it was parsed as http or https
+          el.href = safe; // the normalized address, only after it was parsed as https
           el.target = "_blank";
           el.rel = "noopener noreferrer";
           el.textContent = parts[1];
