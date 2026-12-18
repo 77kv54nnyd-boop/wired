@@ -1,6 +1,8 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.527";
+  const APP_VERSION = "0.1.528";
   const ExportFormatting = window.LainExport;
+  const LainScript = window.LainScript;
+  const { findNextCodeClosers, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
   const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
@@ -1954,35 +1956,10 @@
   }
   function renderLainScript(parent, source) {
     const lines = source.split("\n");
-    // The line of the next "}}" after each line (-1 when there is none), found in one pass, so many "{{" lines cost little
-    // Security (CWE-407): the old code searched the rest of the text for every "{{" line, which is quadratic
-    // with many such lines and no "}}". Now the closing lines are found in one backward pass, so the cost is linear.
-    // False positive for the current code, which no longer scans per line.
-    const nextClose = new Array(lines.length);
-    let closeAt = -1;
-    for (let position = lines.length - 1; position >= 0; position--) {
-      nextClose[position] = closeAt;
-      if (lines[position].trim() === "}}") closeAt = position;
-    }
+    // Parsing is kept pure in LainScript; this function owns DOM rendering only.
+    const nextClose = findNextCodeClosers(lines);
     let moodShown = false;
-    // Footnotes: "[^id]: text" defines a note. Indented lines after it (and blank lines between them) are more paragraphs of the note.
-    // Notes are not shown where they are written; they are collected and shown at the bottom of the text.
-    const noteText = new Map();
-    const skipLine = new Array(lines.length).fill(false);
-    for (let k = 0; k < lines.length; k++) {
-      const found = /^\[\^([^\s\]]+)\]:[ \t]*(.*)$/.exec(lines[k]);
-      if (!found || noteText.has(found[1])) continue;
-      const paragraphs = [found[2]];
-      skipLine[k] = true;
-      let current = "";
-      for (let q = k + 1; q < lines.length && (/^(?: {4}|\t)/.test(lines[q]) || lines[q].trim() === ""); q++) {
-        skipLine[q] = true;
-        if (lines[q].trim() === "") { if (current) { paragraphs.push(current); current = ""; } }
-        else current = current ? current + " " + lines[q].trim() : lines[q].trim();
-      }
-      if (current) paragraphs.push(current);
-      noteText.set(found[1], paragraphs);
-    }
+    const { noteText, skipLine } = collectFootnotes(lines);
     // A reference "[^id]" becomes a button with the note number; numbers follow the order of the references in the text.
     const noteNumber = new Map();
     const noteOrder = [];
@@ -2025,47 +2002,22 @@
           continue;
         }
       }
-      // Mood tracker: consecutive "day mood" lines such as "1 H" (days 1-31, letters A W S N F D H)
-      const moodLine = /^\s*(\d{1,2})\s+([AWSNFDH])\s*$/;
-      if (moodLine.test(line) && Number(moodLine.exec(line)[1]) >= 1 && Number(moodLine.exec(line)[1]) <= 31) {
-        const days = [];
-        let next = index;
-        while (next < lines.length && moodLine.test(lines[next])) {
-          const found = moodLine.exec(lines[next]);
-          const day = Number(found[1]);
-          if (day < 1 || day > 31) break;
-          days.push({ day: day, mood: found[2] });
-          next++;
-        }
-        parent.appendChild(moodGrid(days));
+      // Mood tracker parsing is browser-independent; rendering remains here.
+      const moodRun = parseMoodRun(lines, index);
+      if (moodRun) {
+        parent.appendChild(moodGrid(moodRun.days));
         moodShown = true;
-        index = next - 1;
+        index = moodRun.nextIndex - 1;
         continue;
       }
-      // A horizontal line: three or more - or * (or _) on their own line, spaces allowed
-      if (/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)) { parent.appendChild(document.createElement("hr")).className = "md-rule"; continue; }
+      const parsedLine = classifyLainScriptLine(line);
+      if (parsedLine.type === "rule") {
+        parent.appendChild(document.createElement("hr")).className = parsedLine.classes[0];
+        continue;
+      }
       const row = document.createElement("div");
-      row.className = "md-line";
-      let rest = line;
-      let match2;
-      if ((match2 = /^(#{1,4})\s+(.*)$/.exec(line))) { row.classList.add("md-heading", "md-h" + match2[1].length); rest = match2[2]; }
-      else if ((match2 = /^((?:>\s?)+)(.*)$/.exec(line))) {
-        // One ">" per level: ">> text" is a quote inside a quote
-        const level = Math.min(4, (match2[1].match(/>/g) || []).length);
-        row.classList.add("md-quote", "md-quote-" + level);
-        rest = match2[2];
-      }
-      else {
-        // Leading spaces or a tab indent the line (two spaces or one tab per level, up to four levels)
-        const lead = /^([ \t]*)(.*)$/.exec(line);
-        const depth = Math.min(4, Math.floor(lead[1].replace(/\t/g, "  ").length / 2));
-        if (depth > 0) row.classList.add("md-indent-" + depth);
-        rest = lead[2];
-        // Bullets: "* ", "- " or "+ " start a list item (the marker is shown as a dot)
-        if ((match2 = /^[-*+]\s+(.*)$/.exec(rest))) { rest = "\u2022 " + match2[1]; row.classList.add("md-item"); }
-        // Numbered items: "1. " or "1) " keep the number as it was typed (shown as "1. ")
-        else if ((match2 = /^(\d{1,3})[.)]\s+(.*)$/.exec(rest))) { rest = match2[1] + ". " + match2[2]; row.classList.add("md-item"); }
-      }
+      row.classList.add(...parsedLine.classes);
+      const rest = parsedLine.text;
       appendWithNotes(row, rest);
       parent.appendChild(row);
     }
