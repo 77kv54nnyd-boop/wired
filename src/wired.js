@@ -1,9 +1,11 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.532";
+  const APP_VERSION = "0.1.533";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
   const LainNotifications = window.LainNotifications;
+  const LainTime = window.LainTime;
+  const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
   const { findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
@@ -4895,14 +4897,6 @@
   document.getElementById("capsuleBtn").addEventListener("click", openCapsuleDialog);
 
   // Monthly book: the posts of one month, printed to a PDF with the browser's print dialog (Save as PDF)
-  const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  // The month and year of a post, read from its time text such as "Sat 5. Dec 2026 @ 10:00 AM"
-  function monthOfTime(time) {
-    const match = /^\w+ (\d{1,2})\. (\w+) (\d{4}) @/.exec(time || "");
-    if (!match) return null;
-    const month = MONTH_NAMES.findIndex((name) => name.slice(0, 3) === match[2].slice(0, 3));
-    return month < 0 ? null : { year: +match[3], month: month };
-  }
   function bookEl(tag, cls, text) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -4998,17 +4992,6 @@
   const TRANSFER_GIF_SCALE = 4; // pixels per module of a QR code in the GIF
   const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
   const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
-  // A time in words, for example "about 2 hours 5 minutes", from a number of seconds
-  function durationText(seconds) {
-    const seconds2 = Math.max(0, Math.round(seconds));
-    if (seconds2 < 60) return t("lessThanMinute");
-    const height = Math.floor(seconds2 / 3600);
-    const match = Math.round((seconds2 % 3600) / 60);
-    const pick = (count, one, many) => (count === 1 ? t(one) : t(many)).replace("{n}", count);
-    if (height === 0) return pick(match, "aboutMinuteOne", "aboutMinuteMany");
-    const hm = match === 60 ? [height + 1, 0] : [height, match];
-    return pick(hm[0], "aboutHourOne", "aboutHourMany") + (hm[1] ? " " + pick(hm[1], "minuteOne", "minuteMany") : "");
-  }
   // The backup of this device, zipped and encrypted with the password, with a random session name of six characters
   async function sealBackup(password, files) {
     const zip = makeZip(files.map(([name, data]) => ({ name, data })));
@@ -5026,14 +5009,6 @@
     for (const code of codes) largest = Math.max(largest, makeQr(code).getModuleCount());
     /** @type {any} */ (codes).typeNumber = (largest - 17) / 4;
     return codes;
-  }
-  // A time in the form "9 min 13 sec", from a number of seconds
-  function clockText(seconds) {
-    const seconds2 = Math.max(0, Math.round(seconds));
-    const match = Math.floor(seconds2 / 60);
-    const rest = seconds2 % 60;
-    if (match === 0) return t("secOnly").replace("{s}", String(rest));
-    return t("minSec").replace("{m}", String(match)).replace("{s}", String(rest));
   }
   // typeNumber is the size of the code (1 to 40). 0 lets the library choose the smallest that fits.
   function makeQr(bytes, typeNumber = 0) {
@@ -5101,7 +5076,7 @@
     const made = await makeTransferCodes(choice.password, pick);
     if (!made) return;
     const { sealed, codes } = made;
-    if (codes.length > 400 && !(await showNotice("confirm", t("confirmTransfer").replace("{n}", String(codes.length)).replace("{t}", durationText(codes.length / TRANSFER_START_FPS))))) return;
+    if (codes.length > 400 && !(await showNotice("confirm", t("confirmTransfer").replace("{n}", String(codes.length)).replace("{t}", durationText(codes.length / TRANSFER_START_FPS, t))))) return;
     scriptsOverlay.hidden = true; // the Files list is above the transfer screen, so it closes first
     const view = document.getElementById("transferView");
     const img = document.getElementById("transferImg");
@@ -5127,9 +5102,9 @@
       return images.get(index);
     };
     const render = () => {
-      count.textContent = t("frameLine").replace("{i}", String(index + 1)).replace("{n}", String(current.length)).replace("{kb}", (fps * avgKb).toFixed(1)).replace("{t}", clockText(current.length / fps));
+      count.textContent = t("frameLine").replace("{i}", String(index + 1)).replace("{n}", String(current.length)).replace("{kb}", (fps * avgKb).toFixed(1)).replace("{t}", clockText(current.length / fps, t));
       fpsValue.textContent = fps + " fps";
-      estimate.textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(codes.length / fps)).replace("{n}", String(codes.length));
+      estimate.textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(codes.length / fps, t)).replace("{n}", String(codes.length));
       if (testStep >= 0) testInfo.textContent = t("testStep").replace("{k}", String(testStep + 1)).replace("{n}", String(TEST_SPEEDS.length)).replace("{f}", String(fps));
     };
     const show = (index2) => {
@@ -5442,7 +5417,7 @@
       parts.set(index, Uint8Array.from(frame.subarray(codeHeader.header.length)));
       if (parts.size === 1) startedAt = Date.now();
       const elapsed = (Date.now() - startedAt) / 1000;
-      const eta = parts.size >= 3 && parts.size < count ? " " + t("aboutLeft").replace("{t}", durationText((count - parts.size) * elapsed / parts.size)) : "";
+      const eta = parts.size >= 3 && parts.size < count ? " " + t("aboutLeft").replace("{t}", durationText((count - parts.size) * elapsed / parts.size, t)) : "";
       status.textContent = t("receivedText").replace("{k}", String(parts.size)).replace("{n}", String(count)) + eta;
       // With "only measure" checked, the backup is not restored, and the view stays open
       if (parts.size === count && !/** @type {HTMLInputElement} */ (document.getElementById("receiveMeasure")).checked) finish();
