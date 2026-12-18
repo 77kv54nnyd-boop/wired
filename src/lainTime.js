@@ -14,7 +14,7 @@
 
   // Read a month and year from post time text such as "Sat 5. Dec 2026 @ 10:00 AM".
   function monthOfTime(time) {
-    const match = /^\\w+ (\\d{1,2})\\. (\\w+) (\\d{4}) @/.exec(time || "");
+    const match = /^\w+ (\d{1,2})\\. (\w+) (\d{4}) @/.exec(time || "");
     if (!match) return null;
     const month = MONTH_NAMES.findIndex((name) => name.slice(0, 3) === match[2].slice(0, 3));
     return month < 0 ? null : { year: +match[3], month };
