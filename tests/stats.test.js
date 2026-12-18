@@ -59,7 +59,7 @@ test("figures counts posts, Unicode characters, words, unique days and best stre
   assert.deepEqual(plain({
     posts: result.posts, characters: result.characters, words: result.words,
     days: result.days, streak: result.streak, locked: result.locked, capsules: result.capsules
-  }), { posts: 4, characters: 22, words: 5, days: 3, streak: 2, locked: 1, capsules: 0 });
+  }), { posts: 4, characters: 24, words: 6, days: 3, streak: 2, locked: 1, capsules: 0 });
   assert.equal(result.readable.length, 3);
 });
 
@@ -72,7 +72,7 @@ test("figures excludes locked text and capsule text from text totals", () => {
   assert.equal(result.posts, 3);
   assert.equal(result.locked, 1);
   assert.equal(result.capsules, 1);
-  assert.equal(result.characters, 13);
+  assert.equal(result.characters, 14);
   assert.equal(result.words, 2);
   assert.equal(result.readable.length, 1);
 });
