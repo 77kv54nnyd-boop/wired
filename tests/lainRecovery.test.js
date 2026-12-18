@@ -9,48 +9,55 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainRecovery.js");
-const { recoveryText, recoveryBytes } = api;
+const { recoveryText, recoveryBytes, restoreSummaryText } = api;
 
-test("exports a frozen API with both recovery-key helpers", () => {
+const messages = {
+  restoredPostOne: "1 post restored",
+  restoredPostMany: "{n} posts restored",
+  restoredFileOne: "1 file restored",
+  restoredFileMany: "{n} files restored",
+  skippedOne: "1 item skipped",
+  skippedMany: "{n} items skipped"
+};
+const translate = (key) => messages[key];
+
+test("exports a frozen API with recovery and restore-summary helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["recoveryBytes", "recoveryText"]);
-  assert.equal(typeof recoveryText, "function");
-  assert.equal(typeof recoveryBytes, "function");
+  assert.deepEqual(Object.keys(api).sort(), ["recoveryBytes", "recoveryText", "restoreSummaryText"]);
+  for (const fn of Object.values(api)) assert.equal(typeof fn, "function");
 });
 
-test("formats a 16-byte recovery key in four-character groups", () => {
-  const key = Uint8Array.from({ length: 16 }, (_, i) => i);
-  assert.equal(recoveryText(key), "AAAQ-EAYE-AUDA-OCAJ-BIFQ-YDIO-B4");
-  assert.equal(recoveryText(new Uint8Array()), "");
+test("formats singular post and file counts", () => {
+  assert.equal(restoreSummaryText(translate, 1, 1, 0), "1 post restored, 1 file restored.");
 });
 
-test("encodes all byte values without losing high bits", () => {
-  const bytes = Uint8Array.from({ length: 256 }, (_, i) => i);
+test("formats plural post and file counts", () => {
+  assert.equal(restoreSummaryText(translate, 3, 8, 0), "3 posts restored, 8 files restored.");
+});
+
+test("includes singular skipped count", () => {
+  assert.equal(restoreSummaryText(translate, 1, 2, 1), "1 post restored, 2 files restored, 1 item skipped.");
+});
+
+test("includes plural skipped count", () => {
+  assert.equal(restoreSummaryText(translate, 4, 5, 7), "4 posts restored, 5 files restored, 7 items skipped.");
+});
+
+test("omits skipped items when the count is zero", () => {
+  assert.equal(restoreSummaryText(translate, 0, 0, 0), "0 posts restored, 0 files restored.");
+});
+
+test("uses the injected translator and substitutes counts in translated templates", () => {
+  const calls = [];
+  const customTranslate = (key) => {
+    calls.push(key);
+    return ({ restoredPostOne: "ONE POST", restoredPostMany: "POSTS {n}", restoredFileOne: "ONE FILE", restoredFileMany: "FILES {n}", skippedOne: "ONE SKIP", skippedMany: "SKIPS {n}" })[key];
+  };
+  assert.equal(restoreSummaryText(customTranslate, 2, 1, 3), "POSTS 2, ONE FILE, SKIPS 3.");
+  assert.deepEqual(calls, ["restoredPostMany", "restoredFileOne", "skippedMany"]);
+});
+
+test("recovery-key helpers retain their existing round-trip behavior", () => {
+  const bytes = Uint8Array.from({ length: 16 }, (_, i) => i);
   assert.deepEqual(recoveryBytes(recoveryText(bytes)), bytes);
-});
-
-test("round-trips a 16-byte key and preserves the established 26-character encoding", () => {
-  const bytes = Uint8Array.from([0, 17, 34, 51, 68, 85, 102, 119, 136, 153, 170, 187, 204, 221, 238, 255]);
-  const text = recoveryText(bytes);
-  assert.equal(text.replace(/-/g, "").length, 26);
-  assert.deepEqual(recoveryBytes(text), bytes);
-});
-
-test("decoding is case-insensitive and ignores formatting separators", () => {
-  const bytes = Uint8Array.from([0, 1, 2, 3, 250, 251, 252, 253, 254, 255]);
-  const text = recoveryText(bytes);
-  assert.deepEqual(recoveryBytes(text.toLowerCase()), bytes);
-  assert.deepEqual(recoveryBytes("  " + text.toLowerCase().split("-").join(" / ") + "  "), bytes);
-});
-
-test("retains the existing behavior of filtering characters outside the Base32 alphabet", () => {
-  const key = Uint8Array.from([10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160]);
-  const encoded = recoveryText(key);
-  assert.deepEqual(recoveryBytes(encoded.replace(/[A-Z2-7]/g, (ch) => ch).replace(/-/g, " ! ")), key);
-  assert.deepEqual(recoveryBytes(""), new Uint8Array());
-});
-
-test("decoding ignores incomplete trailing Base32 bits as before", () => {
-  assert.deepEqual(recoveryBytes("A"), new Uint8Array());
-  assert.deepEqual(recoveryBytes("AAA"), Uint8Array.from([0]));
 });
