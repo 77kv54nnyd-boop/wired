@@ -19,7 +19,8 @@
       while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
     }
     if (bits > 0) out += B32[(value << (5 - bits)) & 31];
-    return out.match(/.{1,4}/g).join("-");
+    const groups = out.match(/.{1,4}/g);
+    return groups ? groups.join("-") : "";
   }
 
   function recoveryBytes(text) {
