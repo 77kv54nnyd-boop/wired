@@ -55,6 +55,8 @@ jobs:
         run: node --test tests/lainBackup-isEncryptedBackup.test.js
       - name: Run browser-independent ZIP archive writer tests
         run: node --test tests/lainZip.test.js
+      - name: Run browser-independent ZIP archive reader tests
+        run: node --test tests/lainZip-readZip.test.js
       - name: Run browser-independent time formatting tests
         run: node --test tests/lainTime.test.js
       - name: Run browser-independent time formatting tests
@@ -98,6 +100,8 @@ jobs:
         run: node --test tests/lainBackup-isEncryptedBackup.test.js
       - name: Run browser-independent ZIP archive writer tests
         run: node --test tests/lainZip.test.js
+      - name: Run browser-independent ZIP archive reader tests
+        run: node --test tests/lainZip-readZip.test.js
       - name: Enable Safari WebDriver
         run: sudo safaridriver --enable
       - name: Install Safari WebDriver client
