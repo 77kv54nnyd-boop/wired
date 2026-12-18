@@ -85,12 +85,12 @@ test("writes commit title, permalink, GUID, description and UTC dates", t => {
 
 test("escapes XML metacharacters in commit titles and descriptions", t => {
   const cwd = makeRepo(t);
-  commit(cwd, 'Fix <search> & "quotes" and apostrophe \\'', 'Use <safe> & "quoted" \\'text\\'.');
+  commit(cwd, "Fix <search> & \\"quotes\\" and apostrophe '", "Use <safe> & \\"quoted\\" 'text'.");
   const xml = generate(cwd);
   assert.ok(xml.includes("<title>Fix &lt;search&gt; &amp; &quot;quotes&quot; and apostrophe &apos;</title>"));
   assert.ok(xml.includes("Use &amp;lt;safe&amp;gt; &amp;amp; &amp;quot;quoted&amp;quot; &amp;apos;text&amp;apos;"));
   const [item] = items(xml);
-  assert.equal(tag(item, "title"), 'Fix <search> & "quotes" and apostrophe \\'');
+  assert.equal(tag(item, "title"), "Fix <search> & \\"quotes\\" and apostrophe '");
   assert.equal(tag(item, "description"), "Use <safe> & \\"quoted\\" 'text'.");
 });
 
