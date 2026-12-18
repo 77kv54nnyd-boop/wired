@@ -26,7 +26,7 @@ function section(start, end) {
 }
 
 const zipSource = section("  function buildZip(entries) {", "  // Text, Word and EPUB exports.");
-const readSource = section("  async function readZip(bytes, limit) {", "  const BACKUP_MIME =");
+const readSource = section("  async function readZip(bytes, limit) {", "  // Encrypted backups:");
 const cryptoSource = section("  const BACKUP_MAGIC = \"LAINENC1\";", "  // A dialog with an optional checkbox and password fields.");
 
 function makeContext(extra = {}) {
