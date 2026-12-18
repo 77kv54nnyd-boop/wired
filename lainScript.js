@@ -16,6 +16,21 @@
     }
     return nextClose;
   }
+  function codeBlocksOf(text) {
+    const lines = String(text || "").split("\n");
+    const blocks = [];
+    // Find all closing delimiters in one backward pass, keeping parsing linear in input size.
+    const nextClose = findNextCodeClosers(lines);
+    for (let index = 0; index < lines.length; index++) {
+      if (lines[index].trim() !== "{{") continue;
+      const end = nextClose[index];
+      if (end > index) {
+        blocks.push(lines.slice(index + 1, end).join("\n"));
+        index = end;
+      }
+    }
+    return blocks;
+  }
   function collectFootnotes(lines) {
     const noteText = new Map();
     const skipLine = new Array(lines.length).fill(false);
@@ -79,7 +94,7 @@
     }
     return { type: "line", classes, text };
   }
-  const api = Object.freeze({ findNextCodeClosers, collectFootnotes, parseMoodRun, classifyLainScriptLine });
+  const api = Object.freeze({ findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainScript = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
