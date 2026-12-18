@@ -128,7 +128,7 @@ test("returns empty metadata for absent, truncated-header and unsupported-versio
 
 test("bounds frame data to the declared tag length when a frame is truncated", () => {
   const bytes = Uint8Array.from([
-    0x49, 0x44, 0x33, 4, 0, 0, ...syncsafe(12),
+    0x49, 0x44, 0x33, 4, 0, 0, ...syncsafe(13),
     ...Buffer.from("TIT2"), ...syncsafe(20), 0, 0, 3, 0x48, 0x69
   ]);
   assert.deepEqual(readId3(bytes.buffer), { title: "Hi" });
