@@ -381,3 +381,10 @@ The `development` branch may have advanced since the SHA above. Always inspect t
 - **Open:** The tap-jump issue in LainEdit is fixed per the owner's preview and production iPhone checks (see the entries above). The white-square diagnostic commit on development is temporary and should be removed once the owner has reported the result.
 - **Not tested on iPhone:** the https-only link changes, the notification package and save-time notice, and the offline list.
 
+### 2026-12-18 — Notification header hidden in posts (Claude Haiku 5.5, Claude Code)
+
+- **Bug:** a post made with the Notification package showed its header (Date, Time, Notification) in the post view.
+- **Cause:** the list of header keys in `tools/lainRegex.js` did not include "notification".
+- **Fix:** added "notification" to the list; root copy synced; version 0.1.521.
+- **Tests run (Chromium phone emulation):** a post with the header shows only its note. No page errors. Not tested on iPhone.
+
