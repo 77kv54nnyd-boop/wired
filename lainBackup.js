@@ -18,7 +18,19 @@
     return new TextDecoder().decode(bytes.subarray(0, 8)) === BACKUP_MAGIC;
   }
 
-  const api = Object.freeze({ BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup });
+  // Encode binary bytes as base64 without changing their byte values.
+  function bytesToB64(bytes) {
+    let text = "";
+    for (const byte of bytes) text += String.fromCharCode(byte);
+    return btoa(text);
+  }
+
+  // Decode base64 into a byte array.
+  function b64ToBytes(text) {
+    return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
+  }
+
+  const api = Object.freeze({ BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup, bytesToB64, b64ToBytes });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainBackup = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

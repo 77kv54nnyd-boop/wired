@@ -26,6 +26,24 @@ function section(source, start, end) {
 }
 const restoreSource = section(wired, "  async function buildMixedPosts(mixed) {", '  document.getElementById("restoreBtn")');
 
+// Safari can occasionally time out while its Web Inspector process starts on a fresh
+// macOS runner. Retry session creation before treating that runner hiccup as a test failure.
+async function buildSafariDriver(maxAttempts = 3) {
+  let lastError;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await new Builder().forBrowser("safari").build();
+    } catch (error) {
+      lastError = error;
+      console.warn(`Safari WebDriver startup attempt ${attempt}/${maxAttempts} failed: ${error.message}`);
+      if (attempt < maxAttempts) {
+        await new Promise((resolve) => setTimeout(resolve, attempt * 5000));
+      }
+    }
+  }
+  throw lastError;
+}
+
 const server = http.createServer((req, res) => {
   if (req.url === "/lain.js") {
     res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" });
@@ -46,7 +64,7 @@ const server = http.createServer((req, res) => {
   try {
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = server.address();
-    driver = await new Builder().forBrowser("safari").build();
+    driver = await buildSafariDriver();
     await driver.get(`http://127.0.0.1:${address.port}/`);
     await driver.wait(async () => driver.executeScript("return !!(window.LainDB && window.LainDB.ready)"), 10000);
     const results = await driver.executeAsyncScript(function (restoreCode, done) {

@@ -46,6 +46,8 @@
 
 ## AI handover log
 
+- **2026-12-18 — Encrypted-backup base64 helper extraction (OpenAI assistant):** PR #36 extracts `bytesToB64()` and `b64ToBytes()` into `src/lainBackup.js`, adds Node round-trip coverage, moves Wired callsites to the shared module, synchronizes published assets, and runs the tests in both required PR jobs. Reconciled with the media-reference extraction from PR #37. `main` and production unchanged.
+
 - **2026-12-18 — Encrypted-backup detection extraction (OpenAI assistant):** PR branch `test/is-encrypted-backup-20261218`; extracted `isEncryptedBackup()` and its format constants into `src/lainBackup.js`, added focused Node tests, updated the existing backup regression harness, loaded the module from Wired, synchronized published root files, and added the detector test to both required PR jobs. CI pending. No `main` or production changes.
 
 - **2026-12-18 — ZIP archive writer extraction (OpenAI assistant):** PR branch `test/make-zip-20261218`; extracted `makeZip()` into `src/lainZip.js`, added Node tests for empty and multi-entry archives, UTF-8 names, stored data and CRC-32, and added the test to both required PR jobs. No `main` or production changes.

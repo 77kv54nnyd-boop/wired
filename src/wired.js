@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.542";
+  const APP_VERSION = "0.1.543";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -9,7 +9,7 @@
   const { restoreSummaryText, convertLegacyEntry } = LainRecovery;
   const LainBackup = window.LainBackup;
   const LainZip = window.LainZip;
-  const { BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup } = LainBackup;
+  const { BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup, bytesToB64, b64ToBytes } = LainBackup;
   const { makeZip, readZip } = LainZip;
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
@@ -966,14 +966,6 @@
       })().catch((err) => { capsuleKeyPromise = null; throw err; });
     }
     return capsuleKeyPromise;
-  }
-  function bytesToB64(bytes) {
-    let text = "";
-    for (const byte of bytes) text += String.fromCharCode(byte);
-    return btoa(text);
-  }
-  function b64ToBytes(text) {
-    return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
   }
   // A sealed text: the capsule line, a newline, the mark, then iv (12 bytes) and ciphertext in base64
   function isSealed(text) {
