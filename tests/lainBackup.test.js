@@ -321,7 +321,7 @@ async function makeIndexedDBRestoreHarness(options = {}) {
     }
   });
   vm.runInContext(zipSource + readSource + realRestoreSection
-    + "\\nthis.restoreApi = { buildZip, restoreBackup };", testContext, { filename: "src/wired.js (IndexedDB restore)" });
+    + "\nthis.restoreApi = { buildZip, restoreBackup };", testContext, { filename: "src/wired.js (IndexedDB restore)" });
   return { api: testContext.restoreApi, db: LainDB, factory, posts, notices };
 }
 
