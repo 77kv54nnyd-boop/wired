@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.528";
+  const APP_VERSION = "0.1.529";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const { findNextCodeClosers, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
@@ -1140,7 +1140,8 @@
     if (!first) throw new Error("no-prf");
     return crypto.subtle.importKey("raw", first, "AES-GCM", false, ["encrypt", "decrypt"]);
   }
-  const { signatureMatches, mediaEndingOf, fileKind, sniffMime } = LainMedia;
+  const LainFiles = window.LainFiles;
+  const { signatureMatches, mediaEndingOf, fileKind, sniffMime, backupMime } = LainFiles;
   const recoveryText = LainRecovery.recoveryText;
   const recoveryBytes = LainRecovery.recoveryBytes;
   async function recoveryWrapKey(bytes) {
@@ -4248,11 +4249,6 @@
     }
     if (pos !== centralOffset + centralSize) throw new Error(t("zipDamaged"));
     return out;
-  }
-  const BACKUP_MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", pdf: "application/pdf" };
-  function backupMime(name) {
-    const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
-    return BACKUP_MIME[ext] || "application/octet-stream";
   }
   function bytesToDataUrl(bytes, mime) {
     return new Promise((resolve, reject) => {
