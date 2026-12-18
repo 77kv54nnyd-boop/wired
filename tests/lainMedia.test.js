@@ -65,3 +65,46 @@ test("exposes an immutable field list and frozen API", () => {
   assert.equal(Object.isFrozen(MEDIA_FIELDS), true);
   assert.deepEqual(MEDIA_FIELDS, ["photo", "videoThumb", "video", "pdf", "audio", "audioCover"]);
 });
+
+ 
+test("converts inline data URLs into LainDB references", () => {
+  const { mediaRefsOf } = require("../src/lainMedia.js");
+  const entry = { text: "post", photo: "data:image/png;base64,abc", video: null };
+  const calls = [];
+  const result = mediaRefsOf(entry, () => false, (src) => { calls.push(src); return "new-key"; });
+  assert.deepEqual(result, { text: "post", photo: "lainDB:new-key", video: null });
+  assert.deepEqual(calls, ["data:image/png;base64,abc"]);
+  assert.notEqual(result, entry);
+  assert.equal(entry.photo, "data:image/png;base64,abc");
+});
+
+test("converts known Blob URLs and leaves unknown Blob URLs unchanged", () => {
+  const { mediaRefsOf } = require("../src/lainMedia.js");
+  const entry = { photo: "blob:known", video: "blob:unknown" };
+  const result = mediaRefsOf(entry, (src) => src === "blob:known", () => "stored-key");
+  assert.deepEqual(result, { photo: "lainDB:stored-key", video: "blob:unknown" });
+});
+
+test("converts every supported field and preserves unrelated properties", () => {
+  const { MEDIA_FIELDS, mediaRefsOf } = require("../src/lainMedia.js");
+  const entry = Object.fromEntries(MEDIA_FIELDS.map((field, index) => [field, "data:application/octet-stream," + index]));
+  entry.text = "kept";
+  let index = 0;
+  const result = mediaRefsOf(entry, () => false, () => "key-" + index++);
+  assert.deepEqual(MEDIA_FIELDS.map((field) => result[field]), MEDIA_FIELDS.map((_, i) => "lainDB:key-" + i));
+  assert.equal(result.text, "kept");
+});
+
+test("returns the original entry when no media value needs conversion", () => {
+  const { mediaRefsOf } = require("../src/lainMedia.js");
+  const entry = { photo: "blob:unknown", video: "lainDB:already-stored", text: "plain" };
+  assert.equal(mediaRefsOf(entry, () => false, () => assert.fail("keyForMedia must not be called")), entry);
+});
+
+test("preserves field order and converts repeated values independently", () => {
+  const { mediaRefsOf } = require("../src/lainMedia.js");
+  const entry = { photo: "data:image/png,a", videoThumb: "data:image/png,a" };
+  let count = 0;
+  const result = mediaRefsOf(entry, () => false, () => "key-" + ++count);
+  assert.deepEqual(result, { photo: "lainDB:key-1", videoThumb: "lainDB:key-2" });
+});
