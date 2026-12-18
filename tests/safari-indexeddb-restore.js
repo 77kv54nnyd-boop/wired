@@ -107,7 +107,8 @@ const server = http.createServer((req, res) => {
           () => null, () => ".bin", async (blob) => ({ mime: blob.type, data: await blob.arrayBuffer() }),
           async (value) => value, () => false, async () => null,
           async (...args) => notices.push(args), () => {},
-          (postCount, fileCount, skipped) => [postCount, fileCount, skipped].join("/")
+          (postCount, fileCount, skipped) => [postCount, fileCount, skipped].join("/"),
+          saveEntries
         );
         const backupFile = (bytes) => ({ size: bytes.byteLength, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
         const resetMemory = () => { posts.length = 0; notices.length = 0; mediaUrls.clear(); mediaInfo.clear(); };
