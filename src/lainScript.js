@@ -7,6 +7,14 @@
  */
 (function (root) {
   "use strict";
+  function visibleBody(text, blogOf, mailOf, metaBodyOf) {
+    const blog = blogOf(text);
+    if (blog) return blog.body;
+    const mail = mailOf(text);
+    if (mail) return mail.body;
+    const meta = metaBodyOf(text);
+    return meta !== null ? meta : text;
+  }
   function findNextCodeClosers(lines) {
     const nextClose = new Array(lines.length);
     let closeAt = -1;
@@ -94,7 +102,7 @@
     }
     return { type: "line", classes, text };
   }
-  const api = Object.freeze({ findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine });
+  const api = Object.freeze({ visibleBody, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainScript = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
