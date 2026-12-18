@@ -111,3 +111,8 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 ### Media MIME type lookup
 
 - `mimeOf()` lives in `src/lainMedia.js`; it receives the current Blob-URL metadata map from `wired.js` and preserves Blob, known-URL, data-URL, and empty fallback behavior.
+
+
+### Data URL to Blob conversion
+
+- `dataUrlToBlob()` lives in `src/lainMedia.js`; it reuses `dataUrlBytes()` and receives the existing MIME lookup callback from `wired.js`, keeping browser metadata outside the pure helper.
