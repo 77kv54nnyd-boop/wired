@@ -43,6 +43,10 @@ jobs:
         run: node --test tests/lainScript.test.js
       - name: Run browser-independent code block parser tests
         run: node --test tests/lainScript-codeBlocks.test.js
+      - name: Run browser-independent time formatting tests
+        run: node --test tests/lainTime.test.js
+      - name: Run browser-independent time formatting tests
+        run: node --test tests/lainTime.test.js
       - name: Run browser-independent statistics tests
         run: node --test tests/stats.test.js
       - name: Run browser-independent RSS feed tests
