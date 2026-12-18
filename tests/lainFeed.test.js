@@ -52,13 +52,15 @@ function decodeXml(value) {
     .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
 }
 function tag(item, name) {
-  const match = item.match(new RegExp("<" + name + ">([\\s\\S]*?)</" + name + ">"));
+  const match = item.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">"));
   assert.ok(match, "expected <" + name + "> in RSS item");
   return decodeXml(match[1]);
 }
 
-test("writes a valid empty RSS 2.0 feed when the repository has no commits", t => {
-  const xml = generate(makeRepo(t));
+test("writes a valid empty RSS 2.0 feed when history has no feedable commits", t => {
+  const cwd = makeRepo(t);
+  commit(cwd, "Updated the RSS feed", "Generated feed.");
+  const xml = generate(cwd);
   assert.match(xml, /^<\?xml version="1\.0" encoding="UTF-8"\?><rss version="2\.0">/);
   assert.ok(xml.includes("<channel><title>Wired</title>"));
   assert.ok(xml.includes("<link>" + repoUrl + "</link>"));
