@@ -27,6 +27,8 @@ jobs:
         run: node --test tests/lainID3.test.js
       - name: Run browser-independent music helper tests
         run: node --test tests/lainAudio.test.js
+      - name: Run browser-independent QR transfer protocol tests
+        run: node --test tests/lainTransfer.test.js
       - name: Run browser-independent statistics tests
         run: node --test tests/stats.test.js
       - name: Run browser-independent RSS feed tests
