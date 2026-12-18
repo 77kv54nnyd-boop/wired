@@ -78,7 +78,7 @@
 
   // The icon category for a file in the Files index, based on its Wired file ending.
   function fileIconOf(name) {
-    const ending = /\\.(lmail|lblog|lweb|lcode|ltext|lpdf|lpic|lvideo|lmusic)$/.exec(name);
+    const ending = /\.(lmail|lblog|lweb|lcode|ltext|lpdf|lpic|lvideo|lmusic)$/.exec(name);
     const kind = { lmail: "mail", lblog: "blog", lweb: "web", lcode: "code", ltext: "text", lpdf: "pdf", lpic: "picture", lvideo: "video", lmusic: "music" };
     return kind[ending ? ending[1] : ""] || "archive";
   }
