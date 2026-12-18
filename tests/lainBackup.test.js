@@ -219,7 +219,7 @@ test("restore rebuilds a mixed post with its media before saving the post list",
     ["posts/post_0001_picture.jpg", [0xff, 0xd8, 0xff, 0x00]]
   ]);
   await harness.api.restoreBackup(backupFile(zip));
-  assert.equal(harness.posts.length, 1);
+  assert.equal(harness.posts.length, 1, "restore notice: " + JSON.stringify(harness.notices));
   assert.equal(harness.posts[0].text, "A post with a photo");
   assert.ok(harness.posts[0].photo.startsWith("data:image/jpeg;base64,"));
   assert.equal(harness.notices.at(-1)[0], "done");
