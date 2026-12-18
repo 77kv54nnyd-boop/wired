@@ -2008,9 +2008,6 @@
   }
 
   const MAIL_LIMIT = 2000; // the longest mail link that the mail app reliably opens, counted with its encoding
-  function mailLinkOf(mail) {
-    return "mailto:" + encodeURIComponent(mail.to) + "?subject=" + encodeURIComponent(mail.subject) + "&body=" + encodeURIComponent(mail.body);
-  }
   // The send button in the post header, next to the other buttons. Only for a mail the mail app can open.
   function mailHeaderButton(text) {
     const mail = mailOf(text);
