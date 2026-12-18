@@ -32,7 +32,19 @@
     return bytes;
   }
 
-  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, dataUrlBytes });
+  // Replace inline media values and known Blob URLs with LainDB references.
+  // The callbacks keep browser-owned URL/key handling outside this module.
+  function mediaRefsOf(entry, isMediaInfo, keyForMedia) {
+    let out = entry;
+    for (const field of MEDIA_FIELDS) {
+      const src = entry[field];
+      if (typeof src !== "string" || !(src.startsWith("data:") || isMediaInfo(src))) continue;
+      out = Object.assign({}, out, { [field]: VIDEO_REF + keyForMedia(src) });
+    }
+    return out;
+  }
+
+  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, dataUrlBytes, mediaRefsOf });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainMedia = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
