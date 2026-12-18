@@ -14,6 +14,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { webcrypto } = require("node:crypto");
+const LainBackup = require("../src/lainBackup.js");
 
 const source = fs.readFileSync(path.join(__dirname, "../src/wired.js"), "utf8");
 
@@ -34,6 +35,7 @@ function makeContext(extra = {}) {
     TextEncoder, TextDecoder, DataView, Uint8Array, Uint32Array, ArrayBuffer,
     Map, Blob, DecompressionStream, crypto: webcrypto,
     t: (key) => key,
+    ...LainBackup,
     ...extra
   });
   vm.runInContext(zipSource + readSource + cryptoSource
