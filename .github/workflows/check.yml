@@ -33,6 +33,8 @@ jobs:
         run: node --test tests/lainRecovery.test.js
       - name: Run browser-independent media identification tests
         run: node --test tests/lainMedia.test.js
+      - name: Run browser-independent export formatting tests
+        run: node --test tests/lainExport.test.js
       - name: Run browser-independent statistics tests
         run: node --test tests/stats.test.js
       - name: Run browser-independent RSS feed tests
