@@ -23,6 +23,8 @@ jobs:
         run: find src tools -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -r -n1 node --check
       - name: Run browser-independent parser tests
         run: node --test tests/lainRegex.test.js
+      - name: Run browser-independent ID3 metadata tests
+        run: node --test tests/lainID3.test.js
       - name: Run browser-independent statistics tests
         run: node --test tests/stats.test.js
       - name: Run browser-independent RSS feed tests
