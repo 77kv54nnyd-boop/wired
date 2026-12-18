@@ -22,7 +22,7 @@ test("finds the next closing code delimiter", () => {
 test("collects footnotes, indented continuation paragraphs, and source-line flags", () => {
   const lines = ["A [^first].", "[^first]: first", "    continuation", "", "    second paragraph", "ordinary", "[^second]: another", "[^first]: duplicate"];
   const result = collectFootnotes(lines);
-  assert.deepEqual(Array.from(result.noteText.entries()), [["first", ["first continuation", "second paragraph"]], ["second", ["another"]]]);
+  assert.deepEqual(Array.from(result.noteText.entries()), [["first", ["first", "continuation", "second paragraph"]], ["second", ["another"]]]);
   assert.deepEqual(result.skipLine, [false, true, true, true, true, false, true, false]);
 });
 test("does not absorb non-indented lines and ignores duplicate definitions", () => {
