@@ -13,7 +13,9 @@
   const { makeZip, readZip } = LainZip;
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
-  const LainMedia = window.LainMedia;\n  const LainMail = window.LainMail;\n  const { mailLinkOf } = LainMail;
+  const LainMedia = window.LainMedia;
+  const LainMail = window.LainMail;
+  const { mailLinkOf } = LainMail;
   const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf, resolveMediaRefs } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
