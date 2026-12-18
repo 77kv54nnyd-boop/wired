@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.548";
+  const APP_VERSION = "0.1.549";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -20,7 +20,7 @@
   const mailOf = window.mailOf;
   const blogOf = window.blogOf;
   const metaBodyOf = window.metaBodyOf;
-  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf, resolveMediaRefs } = LainMedia;
+  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
@@ -154,13 +154,8 @@
   const pendingMedia = [];     // LainDB writes of new media; the posts are saved after they are done
   let mediaWriteError = ""; // last IndexedDB error while saving media, for a useful restore failure message
   let mediaOk = false; // true once LainDB is open; until then media is stored inline, as before
-  // The type of a data URL, a Blob address or a Blob
-  function mimeOf(src) {
-    if (src instanceof Blob) return src.type;
-    if (mediaInfo.has(src)) return mediaInfo.get(src).mime;
-    const match = /^data:([^;,]+)/.exec(String(src));
-    return match ? match[1] : "";
-  }
+  // The type of a data URL, a Blob address or a Blob is handled by LainMedia.
+  const mimeOf = (src) => mimeOfValue(src, mediaInfo);
   // A data URL as a Blob
   function dataUrlToBlob(dataUrl) {
     const raw = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));

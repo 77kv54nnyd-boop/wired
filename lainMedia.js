@@ -44,6 +44,14 @@
     return list;
   }
 
+  // Return the MIME type of a Blob, known Blob URL, or data URL.
+  function mimeOf(src, mediaInfo) {
+    if (typeof Blob !== "undefined" && src instanceof Blob) return src.type;
+    if (mediaInfo && mediaInfo.has(src)) return mediaInfo.get(src).mime;
+    const match = /^data:([^;,]+)/.exec(String(src));
+    return match ? match[1] : "";
+  }
+
   // Decode the base64 payload of a data URL into its original bytes.
   function dataUrlBytes(url) {
     const raw = atob(url.slice(url.indexOf(",") + 1));
@@ -64,7 +72,7 @@
     return out;
   }
 
-  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, resolveMediaRefs, dataUrlBytes, mediaRefsOf });
+  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, resolveMediaRefs, dataUrlBytes, mediaRefsOf, mimeOf });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainMedia = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -107,3 +107,7 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 - Offline behavior, service-worker caches, cache-busting version query strings, and root/source synchronization can interact. When changing a published asset, inspect version references and cache invalidation.
 
 ---
+
+### Media MIME type lookup
+
+- `mimeOf()` lives in `src/lainMedia.js`; it receives the current Blob-URL metadata map from `wired.js` and preserves Blob, known-URL, data-URL, and empty fallback behavior.
