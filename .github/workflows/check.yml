@@ -47,6 +47,8 @@ jobs:
         run: node --test tests/lainNotifications.test.js
       - name: Run browser-independent LainScript header-presence tests
         run: node --test tests/lainScript-headerPresent.test.js
+      - name: Run browser-independent LainScript visible-text tests
+        run: node --test tests/lainScript-visibleText.test.js
       - name: Run browser-independent export formatting tests
         run: node --test tests/lainExport.test.js
       - name: Run browser-independent LainScript parsing tests
@@ -108,6 +110,8 @@ jobs:
         run: node --test tests/lainNotifications.test.js
       - name: Run browser-independent LainScript header-presence tests
         run: node --test tests/lainScript-headerPresent.test.js
+      - name: Run browser-independent LainScript visible-text tests
+        run: node --test tests/lainScript-visibleText.test.js
       - name: Run browser-independent code block parser tests
         run: node --test tests/lainScript-codeBlocks.test.js
       - name: Run browser-independent legacy-entry conversion tests
