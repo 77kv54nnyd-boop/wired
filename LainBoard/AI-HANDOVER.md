@@ -46,6 +46,8 @@
 
 ## AI handover log
 
+- **2026-12-19 — Visible post-body selection extraction (OpenAI assistant):** PR branch `refactor/visible-body-20261219`; moves `visibleBody()` into `src/lainScript.js` with injected blog, mail, and metadata parsers, preserving parser precedence and original-text fallback. Adds focused Node tests and runs them in both required PR jobs. Published root copies synchronized; `main` and production unchanged.
+
 - **2026-12-19 — Mail-link formatting extraction (OpenAI assistant):** PR branch `test/mail-link-of-20261219`; moves the pure `mailLinkOf()` URL formatter into `src/lainMail.js`, adds Node tests for encoding, Unicode, empty fields, and frozen exports, and integrates the test into both required PR jobs. Browser UI and mail-length handling remain in `wired.js`. `main` and production unchanged.
 
 
