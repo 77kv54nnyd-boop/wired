@@ -1,12 +1,12 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.537";
+  const APP_VERSION = "0.1.538";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
   const LainNotifications = window.LainNotifications;
   const LainTime = window.LainTime;
   const LainRecovery = window.LainRecovery;
-  const { restoreSummaryText } = LainRecovery;
+  const { restoreSummaryText, convertLegacyEntry } = LainRecovery;
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
   const LainMedia = window.LainMedia;
@@ -135,17 +135,6 @@
 
   // Posts of the first test versions were saved under this key
   const LEGACY_KEY = "kurznachrichten_test";
-  // Converts a post saved under the legacy key into the current format
-  function convertLegacyEntry(entry) {
-    return {
-      time: entry.time,
-      text: entry.text,
-      emojis: entry.emojis || [],
-      photo: entry.photo || null,
-      video: entry.video || null,
-      edited: !!entry.edited
-    };
-  }
 
   // Media of the posts (pictures, videos, music files, PDFs and their small pictures) is kept as Blobs in LainDB (IndexedDB).
   // The saved posts hold only a short reference to each one.
