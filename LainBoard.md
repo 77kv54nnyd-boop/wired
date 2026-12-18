@@ -10,7 +10,7 @@
 **Production app:** https://77kv54nnyd-boop.github.io/wired/wired.html  
 **Preview app:** https://77kv54nnyd-boop.github.io/wired-preview/wired.html  
 **Production application version after PR #9:** `0.1.517` (Layer:01)
-**Development application version (latest):** `0.1.520` (Layer:01)
+**Development application version (latest):** `0.1.521` (Layer:01)
 
 ---
 
@@ -365,18 +365,18 @@ The `development` branch may have advanced since the SHA above. Always inspect t
 
 ### 2026-12-18 — Notification package added (Claude Haiku 5.5, Claude Code)
 
-- **Change:** New package `mods/notification.lpm` with Date and Time header lines, "Notification: please stay liquid", and the note "Drink more water 💦". Added to `mods/index.txt` and to the offline file list in `src/sw.js`. Version 0.1.520.
+- **Change:** New package `mods/notification.lpm` with Date and Time header lines, "Notification: please stay liquid", and the note "Drink more water 💦". Added to `mods/index.txt` and to the offline file list in `src/sw.js`. Version 0.1.521.
 - **Tests run (Chromium phone emulation):** package appears in the list, installs, opens its page, and Include LainScript inserts the header with today's date and time and the note. No page errors. Not tested on iPhone.
 - **Known gap (not changed):** `openmon.lpm` and `links.lpm` are also missing from the offline file list in `src/sw.js`, which the comment there says must include every package.
 
 ### 2026-12-18 — Notification header notices in LainEdit; offline list complete (Claude Haiku 5.5, Claude Code)
 
-- **Change:** A post whose header has a `Notification:` line shows that text as a short notice when saved in LainEdit. If `Date:` and `Time:` are given and are in the future, "Saved" shows first and the notice appears at that time. Wired must stay open for a later notice; it is not an operating-system notification and is not kept after a reload. `openmon.lpm` and `links.lpm` added to the offline file list in `src/sw.js`. Version 0.1.520.
+- **Change:** A post whose header has a `Notification:` line shows that text as a short notice when saved in LainEdit. If `Date:` and `Time:` are given and are in the future, "Saved" shows first and the notice appears at that time. Wired must stay open for a later notice; it is not an operating-system notification and is not kept after a reload. `openmon.lpm` and `links.lpm` added to the offline file list in `src/sw.js`. Version 0.1.521.
 - **Tests run (Chromium phone emulation):** immediate notice (past date) shows at save; a notice about 75 seconds ahead shows "Saved" first and then the notice at its time. No page errors. Not tested on iPhone.
 
 ### 2026-12-18 — LainBoard status update and version correction (Claude Haiku 5.5, Claude Code)
 
-- **Correction:** Version bump commits (0.1.517 to 0.1.520) had also changed version numbers in older LainBoard entries. Those historical lines were restored: production is 0.1.517 after PR #9; development is 0.1.520 at this update.
+- **Correction:** Version bump commits (0.1.517 to 0.1.521) had also changed version numbers in older LainBoard entries. Those historical lines were restored: production is 0.1.517 after PR #9; development is 0.1.521 at this update.
 - **Current state (development):** Shared links and LainScript links accept https only. Lorem ipsum tool page in tools/. Notification package with a save-time notice in LainEdit. openmon.lpm and links.lpm are in the offline file list. Production has not been updated since PR #9.
 - **Open:** The tap-jump issue in LainEdit is fixed per the owner's preview and production iPhone checks (see the entries above). The white-square diagnostic commit on development is temporary and should be removed once the owner has reported the result.
 - **Not tested on iPhone:** the https-only link changes, the notification package and save-time notice, and the offline list.
