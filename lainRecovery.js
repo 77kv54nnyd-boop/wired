@@ -1,0 +1,39 @@
+/*
+ * Lain License 1.0
+ * Copyright (c) 2026 Robert J. Tomsons. All rights reserved.
+ * Free for non-commercial use and sharing. Modified versions for private use only.
+ * Commercial use requires written permission. See LICENSE.
+ * Provided AS IS, without warranty.
+ */
+
+// Pure recovery-key encoding and decoding, shared by Wired and Node tests.
+(function (root) {
+  "use strict";
+  const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+  // A 16-byte recovery key, written as 26 letters and digits in groups of four.
+  function recoveryText(bytes) {
+    let bits = 0, value = 0, out = "";
+    for (const byte of bytes) {
+      value = (value << 8) | byte; bits += 8;
+      while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
+    }
+    if (bits > 0) out += B32[(value << (5 - bits)) & 31];
+    return out.match(/.{1,4}/g).join("-");
+  }
+
+  function recoveryBytes(text) {
+    const text2 = String(text).toUpperCase().replace(/[^A-Z2-7]/g, "");
+    const out = [];
+    let bits = 0, value = 0;
+    for (const ch of text2) {
+      value = (value << 5) | B32.indexOf(ch); bits += 5;
+      if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
+    }
+    return new Uint8Array(out);
+  }
+
+  const api = Object.freeze({ recoveryText, recoveryBytes });
+  if (typeof module === "object" && module.exports) module.exports = api;
+  if (root) root.LainRecovery = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
