@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.535";
+  const APP_VERSION = "0.1.536";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -9,6 +9,8 @@
   const { restoreSummaryText } = LainRecovery;
   const LainFiles = window.LainFiles;
   const { fileIconOf } = LainFiles;
+  const LainMedia = window.LainMedia;
+  const { MEDIA_FIELDS, mediaKeysIn } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
@@ -149,7 +151,6 @@
   // The saved posts hold only a short reference to each one.
   const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), get: () => Promise.resolve(undefined), keys: () => Promise.resolve([]), move: () => Promise.resolve(), all: () => Promise.resolve([]) };
   const VIDEO_REF = "lainDB:";
-  const MEDIA_FIELDS = ["photo", "videoThumb", "video", "pdf", "audio", "audioCover"];
   const mediaUrls = new Map(); // key -> Blob address (blob:) of the media, loaded at start and kept while the page is open
   const mediaInfo = new Map(); // Blob address -> { key, mime, blob }
   const pendingMedia = [];     // LainDB writes of new media; the posts are saved after they are done
@@ -271,16 +272,6 @@
       out = Object.assign({}, out, { [field]: VIDEO_REF + keyForMedia(src) });
     }
     return out;
-  }
-  // The keys of the media that the posts refer to
-  function mediaKeysIn(list) {
-    const keys = new Set();
-    for (const entry of list) {
-      for (const field of MEDIA_FIELDS) {
-        if (typeof entry[field] === "string" && entry[field].startsWith(VIDEO_REF)) keys.add(entry[field].slice(VIDEO_REF.length));
-      }
-    }
-    return keys;
   }
   // Removes the media that no post refers to any more, from the page and from LainDB
   function removeUnusedMedia() {
