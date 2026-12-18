@@ -116,3 +116,8 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 ### Data URL to Blob conversion
 
 - `dataUrlToBlob()` lives in `src/lainMedia.js`; it reuses `dataUrlBytes()` and receives the existing MIME lookup callback from `wired.js`, keeping browser metadata outside the pure helper.
+
+
+### Backup media filename extensions
+
+- `extOf()` lives in `src/lainMedia.js`; it derives the backup filename extension from the existing MIME lookup callback supplied by `wired.js`, preserving JPEG, QuickTime, and MPEG aliases and caller-provided fallbacks.
