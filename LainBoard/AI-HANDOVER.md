@@ -46,6 +46,9 @@
 
 ## AI handover log
 
+- **2026-12-19 — Mail-link formatting extraction (OpenAI assistant):** PR branch `test/mail-link-of-20261219`; moves the pure `mailLinkOf()` URL formatter into `src/lainMail.js`, adds Node tests for encoding, Unicode, empty fields, and frozen exports, and integrates the test into both required PR jobs. Browser UI and mail-length handling remain in `wired.js`. `main` and production unchanged.
+
+
 - **2026-12-19 — Media-reference URL resolution extraction (OpenAI assistant):** PR branch `test/resolve-media-refs-20261219`; moves the browser-independent `resolveMediaRefs()` mapping into `src/lainMedia.js`. It receives the existing URL map as an argument; Blob URL creation/revocation and IndexedDB remain in `wired.js`. Adds Node coverage for mapped/missing keys, all media fields, non-reference values, and map preservation; integrates the test into both required PR jobs. `main` and production unchanged.
 
 - **2026-12-19 — Unused media-key selection extraction (OpenAI assistant):** PR branch `test/unused-media-keys-20261219`; extracts the pure `unusedMediaKeys()` filter into `src/lainMedia.js`, leaves Blob URL revocation and IndexedDB deletion in `wired.js`, adds Node tests, and integrates them into both required PR jobs. `main` and production unchanged.
