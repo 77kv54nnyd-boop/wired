@@ -24,7 +24,7 @@ test("parses English post month and year from the displayed timestamp", () => {
 });
 
 test("rejects malformed and unknown-month timestamps", () => {
-  for (const value of ["", null, undefined, "5. Dec 2026", "Sat 5. Xxx 2026 @ 10:00 AM", "Saturday 5. December @ 10:00 AM"]) {
+  for (const value of ["", null, undefined, "5. Dec 2026", "Sat 5. Xxx 2026 @ 10:00 AM", "Sat 5 December 2026 @ 10:00 AM"]) {
     assert.equal(monthOfTime(value), null);
   }
 });
