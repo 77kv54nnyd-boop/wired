@@ -34,7 +34,7 @@ test("matches JPEG, PNG, GIF and WebP signatures", () => {
 });
 
 test("matches HEIC, PDF, WebM and ISO base media signatures", () => {
-  const heic = new Uint8Array(16); heic.set(ascii("ftyp", 4), 4);
+  const heic = new Uint8Array(16); heic.set(ascii("ftyp", 4), 4); heic.set(ascii("heic", 4), 8);
   assert.equal(signatureMatches(heic, "image/heic"), true);
   assert.equal(signatureMatches(ascii("%PDF-1.7"), "application/pdf"), true);
   assert.equal(signatureMatches(bytes(0x1a, 0x45, 0xdf, 0xa3), "video/webm"), true);
@@ -84,7 +84,7 @@ test("sniffs supported media from bytes and returns null for unknown content", (
   assert.equal(sniffMime(bytes(0x89, 0x50, 0x4e, 0x47)), "image/png");
   assert.equal(sniffMime(ascii("%PDF-1.7")), "application/pdf");
   assert.equal(sniffMime(bytes(0x1a, 0x45, 0xdf, 0xa3)), "video/webm");
-  const mp4 = new Uint8Array(24); mp4.set(ascii("ftyp", 4), 4);
+  const mp4 = new Uint8Array(24); mp4.set(ascii("ftyp", 4), 4); mp4.set(ascii("isom", 4), 8);
   assert.equal(sniffMime(mp4), "video/mp4");
   assert.equal(sniffMime(bytes(1, 2, 3, 4)), null);
   assert.equal(sniffMime(null), null);
