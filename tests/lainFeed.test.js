@@ -91,7 +91,7 @@ test("escapes XML metacharacters in commit titles and descriptions", t => {
   assert.ok(xml.includes("Use &amp;lt;safe&amp;gt; &amp;amp; &amp;quot;quoted&amp;quot; &amp;apos;text&amp;apos;"));
   const [item] = items(xml);
   assert.equal(tag(item, "title"), "Fix <search> & \"quotes\" and apostrophe '");
-  assert.equal(tag(item, "description"), "Use <safe> & \"quoted\" 'text'.");
+  assert.equal(tag(item, "description"), "Use &lt;safe&gt; &amp; &quot;quoted&quot; &apos;text&apos;.");
 });
 
 test("converts HTTPS Markdown links to escaped HTML inside the RSS description", t => {
