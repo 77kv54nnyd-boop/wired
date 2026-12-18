@@ -36,7 +36,7 @@ jobs:
       - name: Run browser-independent file icon classification tests
         run: node --test tests/lainFiles-fileIconOf.test.js
       - name: Run browser-independent media reference key and data URL byte tests
-        run: node --test tests/lainMedia.test.js
+        run: node --test tests/lainMedia.test.js tests/lainMedia-dataUrlBytes.test.js
       - name: Run browser-independent text and utility helper tests
         run: node --test tests/lainUtils.test.js
       - name: Run browser-independent notification helper tests
