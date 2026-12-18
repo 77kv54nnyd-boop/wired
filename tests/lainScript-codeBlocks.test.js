@@ -48,5 +48,5 @@ test("handles empty, nullish, and non-string inputs consistently", () => {
 test("handles large input with many unmatched openers", () => {
   const source = Array.from({ length: 20000 }, (_, index) => index % 2 ? "{{" : "payload").join("\n");
   assert.deepEqual(codeBlocksOf(source), []);
-  assert.deepEqual(codeBlocksOf(source + "\n}}"), [source.slice(source.indexOf("\n") + 1)]);
+  assert.deepEqual(codeBlocksOf(source + "\n}}"), [source.split("\n").slice(2).join("\n")]);
 });
