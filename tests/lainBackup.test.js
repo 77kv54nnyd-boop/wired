@@ -146,3 +146,103 @@ test("encrypted backup detection rejects short and unrelated files", () => {
   assert.equal(api.isEncryptedBackup(new Uint8Array(40)), false);
   assert.equal(api.isEncryptedBackup(enc("not an encrypted backup file")), false);
 });
+
+
+// Restore-path regression tests execute the real restore functions with an isolated
+// in-memory LainDB. This verifies ordering and rollback without a browser or IndexedDB.
+const restoreSection = section("  async function buildMixedPosts(mixed) {", "  document.getElementById(\"restoreBtn\")");
+function makeRestoreHarness(options = {}) {
+  const stores = new Map(["scripts", "LainArchive", "lm", "posts"].map((name) => [name, new Map()]));
+  const initial = options.initial || {};
+  for (const [store, rows] of Object.entries(initial)) {
+    for (const [key, value] of Object.entries(rows)) stores.get(store).set(key, value);
+  }
+  const posts = (options.posts || []).slice();
+  const notices = [];
+  let putCount = 0;
+  const db = {
+    async get(key, store = "files") { return stores.get(store).get(key); },
+    async put(key, value, store = "files") {
+      putCount++;
+      if (options.failPutAt === putCount) throw new Error("simulated-write-failure");
+      stores.get(store).set(key, value);
+    },
+    async del(key, store = "files") { stores.get(store).delete(key); }
+  };
+  const mediaUrls = new Map();
+  const mediaInfo = new Map();
+  const context = vm.createContext({
+    TextEncoder, TextDecoder, DataView, Uint8Array, Uint32Array, ArrayBuffer,
+    Map, Set, Date, Blob, Promise, DecompressionStream, URL: { revokeObjectURL() {} },
+    LainDB: db, mediaUrls, mediaInfo,
+    t: (key) => key,
+    loadEntries: () => posts.slice(),
+    openText: async (value) => value,
+    textEndingOf: () => ".ltext",
+    now: (value) => value || new Date("2026-12-18T12:00:00Z"),
+    bytesToDataUrl: async (bytes, mime) => "data:" + mime + ";base64," + Buffer.from(bytes).toString("base64"),
+    backupMime: (name) => ({ jpg: "image/jpeg", pdf: "application/pdf" }[name.split(".").pop()] || "application/octet-stream"),
+    sniffMime: () => null,
+    mediaEndingOf: () => ".bin",
+    sealedMedia: async (blob) => ({ mime: blob.type, data: await blob.arrayBuffer() }),
+    sealStored: async (value) => value,
+    isEncryptedBackup: () => false,
+    askPasswordAndDecrypt: async () => null,
+    showNotice: async (...args) => notices.push(args),
+    renderList() {},
+    restoreSummaryText: (postCount, fileCount, skipped) => [postCount, fileCount, skipped].join("/"),
+    saveEntries(entries, onFail, onDone) {
+      if (options.failPosts) { onFail(); return true; }
+      posts.splice(0, posts.length, ...entries);
+      onDone();
+      return true;
+    }
+  });
+  vm.runInContext(zipSource + readSource + restoreSection
+    + "\nthis.restoreApi = { buildZip, restoreBackup };", context, { filename: "src/wired.js (restore path)" });
+  return { api: context.restoreApi, stores, posts, notices };
+}
+function backupFile(zip) {
+  const bytes = zip instanceof Uint8Array ? zip : new Uint8Array(zip);
+  return { size: bytes.length, arrayBuffer: async () => bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) };
+}
+function restoreZip(entries) {
+  return makeRestoreHarness().api.buildZip(entries.map(([name, value]) => ({
+    name, bytes: typeof value === "string" ? enc(value) : new Uint8Array(value)
+  })));
+}
+
+test("restore rebuilds a mixed post with its media before saving the post list", async () => {
+  const harness = makeRestoreHarness();
+  const zip = restoreZip([
+    ["posts/post_0001.ltext", "A post with a photo"],
+    ["posts/post_0001_picture.jpg", [0xff, 0xd8, 0xff, 0x00]]
+  ]);
+  await harness.api.restoreBackup(backupFile(zip));
+  assert.equal(harness.posts.length, 1);
+  assert.equal(harness.posts[0].text, "A post with a photo");
+  assert.match(harness.posts[0].photo, /^data:image\\/jpeg;base64,/);
+  assert.equal(harness.notices.at(-1)[0], "done");
+});
+
+test("restore keeps an existing text post and does not add a duplicate", async () => {
+  const existing = { time: new Date("2026-01-01T00:00:00Z"), text: "Keep this version", ls: "01012026000000.ltext" };
+  const harness = makeRestoreHarness({ posts: [existing] });
+  const zip = restoreZip([["posts/01012026000000.ltext", "Backup's duplicate version"]]);
+  await harness.api.restoreBackup(backupFile(zip));
+  assert.equal(harness.posts.length, 1);
+  assert.equal(harness.posts[0].text, "Keep this version");
+  assert.equal(harness.notices.at(-1)[0], "done");
+});
+
+test("a failed later file write rolls back earlier restore writes", async () => {
+  const harness = makeRestoreHarness({ failPutAt: 2 });
+  const zip = restoreZip([
+    ["posts/01012026000000.ltext", "New text post"],
+    ["ScriptFiles/scripts/notes.ltext", "New script"]
+  ]);
+  await harness.api.restoreBackup(backupFile(zip));
+  assert.equal(harness.stores.get("scripts").size, 0);
+  assert.equal(harness.posts.length, 0);
+  assert.equal(harness.notices.at(-1)[0], "failure");
+});
