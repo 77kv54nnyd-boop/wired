@@ -185,9 +185,26 @@ const server = http.createServer((req, res) => {
             "post-list transaction abort rolls back staged files and preserves existing data"
           ]
         };
-      })().then((value) => done({ ok: true, value }), (error) => done({ ok: false, error: error && (error.stack || error.message) || String(error) }));
+      })().then(
+        (value) => done({ ok: true, value }),
+        (error) => done({
+          ok: false,
+          error: {
+            name: error && error.name || "Error",
+            message: error && error.message || String(error),
+            stack: error && error.stack || ""
+          }
+        })
+      );
     }, zipSource, readSource, restoreSource);
-    if (!results.ok) throw new Error(results.error);
+    if (!results.ok) {
+      const failure = results.error || {};
+      throw new Error(
+        "Safari browser test failed [" + (failure.name || "Error") + "]: " +
+        (failure.message || "Unknown browser-side failure") +
+        (failure.stack ? "\nBrowser stack:\n" + failure.stack : "")
+      );
+    }
     for (const name of results.value.tests) console.log("PASS Safari IndexedDB: " + name);
     console.log("Verified browser: " + results.value.browser + " (" + results.value.indexedDB + ")");
   } finally {
