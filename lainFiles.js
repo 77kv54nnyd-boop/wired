@@ -6,7 +6,7 @@
  * Provided AS IS, without warranty.
  */
 
-// Pure media signature detection and file classification, shared by Wired and Node tests.
+// Pure file validation and media-type helpers, shared by Wired and Node tests.
 (function (root) {
   "use strict";
 
@@ -16,6 +16,7 @@
   const MAX_PDF_BYTES = 1 * 1024 * 1024;
   const TEXT_ENDINGS = ["txt", "md"];
   const CODE_ENDINGS = ["json", "css", "html", "htm", "xml", "js"];
+  const BACKUP_MIME = Object.freeze({ jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", pdf: "application/pdf" });
   const MEDIA_MIME = Object.freeze({
     mp4: "video/mp4", m4v: "video/x-m4v", mov: "video/quicktime",
     webm: "video/webm", pdf: "application/pdf", jpg: "image/jpeg",
@@ -69,7 +70,13 @@
       .find((mime) => signatureMatches(head, mime)) || null;
   }
 
-  const api = Object.freeze({ signatureMatches, mediaEndingOf, fileKind, sniffMime });
+  // MIME fallback for media recovered from older backups, based on the stored filename.
+  function backupMime(name) {
+    const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
+    return BACKUP_MIME[ext] || "application/octet-stream";
+  }
+
+  const api = Object.freeze({ signatureMatches, mediaEndingOf, fileKind, sniffMime, backupMime });
   if (typeof module === "object" && module.exports) module.exports = api;
-  if (root) root.LainMedia = api;
+  if (root) root.LainFiles = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

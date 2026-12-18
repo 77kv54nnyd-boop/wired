@@ -26,7 +26,7 @@ function section(start, end) {
 }
 
 const zipSource = section("  function buildZip(entries) {", "  // Text, Word and EPUB exports.");
-const readSource = section("  async function readZip(bytes, limit) {", "  const BACKUP_MIME =");
+const readSource = section("  async function readZip(bytes, limit) {", "  // Builds the posts that have a picture, video, sound or PDF, in id order");
 const cryptoSource = section("  const BACKUP_MAGIC = \"LAINENC1\";", "  // A dialog with an optional checkbox and password fields.");
 
 function makeContext(extra = {}) {
@@ -174,6 +174,14 @@ function makeRestoreHarness(options = {}) {
   const context = vm.createContext({
     TextEncoder, TextDecoder, DataView, Uint8Array, Uint32Array, ArrayBuffer,
     Map, Set, Date, Blob, Promise, DecompressionStream, URL: { revokeObjectURL() {} },
+    FileReader: class {
+      readAsDataURL(blob) {
+        blob.arrayBuffer().then((bytes) => {
+          this.result = "data:" + blob.type + ";base64," + Buffer.from(bytes).toString("base64");
+          this.onload();
+        }, (error) => { this.error = error; this.onerror(); });
+      }
+    },
     LainDB: db, mediaUrls, mediaInfo,
     t: (key) => key,
     loadEntries: () => posts.slice(),
@@ -219,7 +227,7 @@ test("restore rebuilds a mixed post with its media before saving the post list",
     ["posts/post_0001_picture.jpg", [0xff, 0xd8, 0xff, 0x00]]
   ]);
   await harness.api.restoreBackup(backupFile(zip));
-  assert.equal(harness.posts.length, 1);
+  assert.equal(harness.posts.length, 1, "restore notice: " + JSON.stringify(harness.notices));
   assert.equal(harness.posts[0].text, "A post with a photo");
   assert.ok(harness.posts[0].photo.startsWith("data:image/jpeg;base64,"));
   assert.equal(harness.notices.at(-1)[0], "done");
@@ -292,6 +300,14 @@ async function makeIndexedDBRestoreHarness(options = {}) {
   const testContext = vm.createContext({
     TextEncoder, TextDecoder, DataView, Uint8Array, Uint32Array, ArrayBuffer,
     Map, Set, Date, Blob, Promise, DecompressionStream, URL: { revokeObjectURL() {} },
+    FileReader: class {
+      readAsDataURL(blob) {
+        blob.arrayBuffer().then((bytes) => {
+          this.result = "data:" + blob.type + ";base64," + Buffer.from(bytes).toString("base64");
+          this.onload();
+        }, (error) => { this.error = error; this.onerror(); });
+      }
+    },
     LainDB, mediaUrls, mediaInfo,
     t: (key) => key,
     loadEntries: () => posts.slice(),

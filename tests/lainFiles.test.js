@@ -8,8 +8,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const api = require("../src/lainMedia.js");
-const { signatureMatches, mediaEndingOf, fileKind, sniffMime } = api;
+const api = require("../src/lainFiles.js");
+const { signatureMatches, mediaEndingOf, fileKind, sniffMime, backupMime } = api;
 
 const bytes = (...values) => Uint8Array.from(values);
 const ascii = (value, length = 16) => {
@@ -18,9 +18,9 @@ const ascii = (value, length = 16) => {
   return out;
 };
 
-test("exports a frozen API with the four media helpers", () => {
+test("exports a frozen API with the five file helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["fileKind", "mediaEndingOf", "signatureMatches", "sniffMime"]);
+  assert.deepEqual(Object.keys(api).sort(), ["backupMime", "fileKind", "mediaEndingOf", "signatureMatches", "sniffMime"]);
   for (const fn of Object.values(api)) assert.equal(typeof fn, "function");
 });
 
@@ -88,4 +88,14 @@ test("sniffs supported media from bytes and returns null for unknown content", (
   assert.equal(sniffMime(mp4), "video/mp4");
   assert.equal(sniffMime(bytes(1, 2, 3, 4)), null);
   assert.equal(sniffMime(null), null);
+});
+
+test("maps backup media extensions to MIME types", () => {
+  assert.equal(backupMime("photo.JPG"), "image/jpeg");
+  assert.equal(backupMime("clip.MP4"), "video/mp4");
+  assert.equal(backupMime("movie.mov"), "video/quicktime");
+  assert.equal(backupMime("sound.MP3"), "audio/mpeg");
+  assert.equal(backupMime("recording.ogg"), "audio/ogg");
+  assert.equal(backupMime("scan.pdf"), "application/pdf");
+  assert.equal(backupMime("unknown.bin"), "application/octet-stream");
 });

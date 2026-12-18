@@ -24,7 +24,7 @@ function section(source, start, end) {
   return source.slice(a, b);
 }
 const zipSource = section(wired, "  function buildZip(entries) {", "  // Text, Word and EPUB exports.");
-const readSource = section(wired, "  async function readZip(bytes, limit) {", "  const BACKUP_MIME =");
+const readSource = section(wired, "  async function readZip(bytes, limit) {", "  // Builds the posts that have a picture, video, sound or PDF, in id order");
 const restoreSource = section(wired, "  async function buildMixedPosts(mixed) {", '  document.getElementById("restoreBtn")');
 
 const server = http.createServer((req, res) => {
