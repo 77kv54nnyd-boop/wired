@@ -33,6 +33,8 @@ jobs:
         run: node --test tests/lainRecovery.test.js
       - name: Run browser-independent legacy-entry conversion tests
         run: node --test tests/lainRecovery-convertLegacyEntry.test.js
+      - name: Run browser-independent parser tests
+        run: node --test tests/lainRegex.test.js
       - name: Run browser-independent file validation and media-type tests
         run: node --test tests/lainFiles.test.js
       - name: Run browser-independent file icon classification tests
