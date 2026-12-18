@@ -31,8 +31,8 @@ jobs:
         run: node --test tests/lainTransfer.test.js
       - name: Run browser-independent recovery-key tests
         run: node --test tests/lainRecovery.test.js
-      - name: Run browser-independent media identification tests
-        run: node --test tests/lainMedia.test.js
+      - name: Run browser-independent file validation and media-type tests
+        run: node --test tests/lainFiles.test.js
       - name: Run browser-independent export formatting tests
         run: node --test tests/lainExport.test.js
       - name: Run browser-independent LainScript parsing tests
@@ -58,6 +58,8 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
+      - name: Run browser-independent file validation and media-type tests
+        run: node --test tests/lainFiles.test.js
       - name: Enable Safari WebDriver
         run: sudo safaridriver --enable
       - name: Install Safari WebDriver client
