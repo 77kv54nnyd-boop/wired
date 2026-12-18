@@ -24,7 +24,15 @@
     return keys;
   }
 
-  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn });
+  // Decode the base64 payload of a data URL into its original bytes.
+  function dataUrlBytes(url) {
+    const raw = atob(url.slice(url.indexOf(",") + 1));
+    const bytes = new Uint8Array(raw.length);
+    for (let index = 0; index < raw.length; index++) bytes[index] = raw.charCodeAt(index);
+    return bytes;
+  }
+
+  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, dataUrlBytes });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainMedia = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
