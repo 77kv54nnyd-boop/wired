@@ -1,0 +1,15 @@
+----
+Name: Notification
+Developer: @Robert_J_Tomsons
+Date: 2026-12-18
+Version: 1.0
+Icon: note
+Description: A short reminder with a date, a time and a note.
+Example: Please stay liquid | Note: Drink more water 💦
+----
+----
+Date: 
+Time: 
+Notification: please stay liquid
+----
+Note: Drink more water 💦
