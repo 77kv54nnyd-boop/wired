@@ -46,6 +46,8 @@
 
 ## AI handover log
 
+- **2026-12-19 — Media-reference URL resolution extraction (OpenAI assistant):** PR branch `test/resolve-media-refs-20261219`; moves the browser-independent `resolveMediaRefs()` mapping into `src/lainMedia.js`. It receives the existing URL map as an argument; Blob URL creation/revocation and IndexedDB remain in `wired.js`. Adds Node coverage for mapped/missing keys, all media fields, non-reference values, and map preservation; integrates the test into both required PR jobs. `main` and production unchanged.
+
 - **2026-12-19 — Unused media-key selection extraction (OpenAI assistant):** PR branch `test/unused-media-keys-20261219`; extracts the pure `unusedMediaKeys()` filter into `src/lainMedia.js`, leaves Blob URL revocation and IndexedDB deletion in `wired.js`, adds Node tests, and integrates them into both required PR jobs. `main` and production unchanged.
 
 - **2026-12-18 — Encrypted-backup base64 helper extraction (OpenAI assistant):** PR #36 extracts `bytesToB64()` and `b64ToBytes()` into `src/lainBackup.js`, adds Node round-trip coverage, moves Wired callsites to the shared module, synchronizes published assets, and runs the tests in both required PR jobs. Reconciled with the media-reference extraction from PR #37. `main` and production unchanged.
