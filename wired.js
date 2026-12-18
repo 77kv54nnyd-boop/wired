@@ -657,7 +657,7 @@
   const AUDIO_ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
   // Pure music metadata and byte helpers are shared with browser-independent Node tests.
   const audioHelpers = window.LainAudio;
-  const bytesToDataUrl = audioHelpers.bytesToDataUrl;
+  const audioBytesToDataUrl = audioHelpers.bytesToDataUrl;
   const durationText = audioHelpers.durationText;
   const audioFieldsOf = audioHelpers.audioFieldsOf;
   const audioMimeForExtension = audioHelpers.audioMimeForExtension;
@@ -696,8 +696,8 @@
       const tags = readId3(buf);
       const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
       // The later bytesToDataUrl below is asynchronous, so it is awaited here; without it the value is a Promise, which LainDB cannot save
-      const dataUrl = await bytesToDataUrl(new Uint8Array(buf), audioMimeForExtension(ext, file.type));
-      const cover = tags.cover ? await scaleTo(await bytesToDataUrl(tags.cover.bytes, tags.cover.mime), 480).catch(() => null) : null;
+      const dataUrl = await audioBytesToDataUrl(new Uint8Array(buf), audioMimeForExtension(ext, file.type));
+      const cover = tags.cover ? await scaleTo(await audioBytesToDataUrl(tags.cover.bytes, tags.cover.mime), 480).catch(() => null) : null;
       const duration = await audioLength(file);
       currentAudio = dataUrl;
       currentAudioMeta = {
