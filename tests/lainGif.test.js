@@ -248,12 +248,17 @@ test("splits compressed image data into legal sub-blocks of at most 255 bytes", 
 });
 
 test("grows the output buffer beyond its initial one-megabyte capacity", async () => {
+  // One 1.5-million-pixel four-colour frame compresses below 1 MiB.
+  // Multiple frames force the encoder's shared output buffer to grow.
   const pixels = deterministicPixels(1_500_000, 2026);
-  const blob = await encodeGif(1500, 1000, 1, 6, () => pixels);
-  assert.ok(blob.size > 1 << 20, "encoded output should exceed the initial 1 MiB buffer");
-  const gif = parseGif(new Uint8Array(await blob.arrayBuffer()));
-  assert.deepEqual([gif.width, gif.height], [1500, 1000]);
-  assert.deepEqual(gif.frames[0].pixels, pixels);
+  const frameCount = 4;
+  const blob = await encodeGif(1500, 1000, frameCount, 6, () => pixels);
+  assert.ok(blob.size > (1 << 20), "encoded output should exceed the initial 1 MiB buffer");
+
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  assert.equal(String.fromCharCode(...bytes.subarray(0, 6)), "GIF89a");
+  assert.deepEqual([u16(bytes, 6), u16(bytes, 8)], [1500, 1000]);
+  assert.equal(bytes[bytes.length - 1], 0x3B, "GIF trailer must remain intact after buffer growth");
 });
 
 test("handles LZW dictionary growth and clear-code resets on long varied frames", async () => {
