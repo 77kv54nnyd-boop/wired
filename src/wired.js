@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.525";
+  const APP_VERSION = "0.1.526";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -1136,6 +1136,7 @@
     if (!first) throw new Error("no-prf");
     return crypto.subtle.importKey("raw", first, "AES-GCM", false, ["encrypt", "decrypt"]);
   }
+  const { signatureMatches, mediaEndingOf, fileKind, sniffMime } = LainMedia;
   const recoveryText = LainRecovery.recoveryText;
   const recoveryBytes = LainRecovery.recoveryBytes;
   async function recoveryWrapKey(bytes) {
@@ -3854,41 +3855,6 @@
   }
   const MAX_TXT_BYTES = 1024 * 1024; // 1 MB of text
   const MAX_PIC_BYTES = 1.5 * 1024 * 1024;
-  const TEXT_ENDINGS = ["txt", "md"];                                  // LainText (.ltext)
-  const CODE_ENDINGS = ["json", "css", "html", "htm", "xml", "js"];    // LainCode (.lcode)
-  const MEDIA_MIME = { mp4: "video/mp4", m4v: "video/x-m4v", mov: "video/quicktime", webm: "video/webm", pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", heic: "image/heic" };
-  // Checks the first bytes of a media upload against its type, so a file renamed to .jpg is not stored as a picture
-  function signatureMatches(head, mime) {
-    const hex = (offset, arr) => arr.every((value, key) => head[offset + key] === value);
-    const text = (offset, text) => [...text].every((char, key) => head[offset + key] === char.charCodeAt(0));
-    if (mime === "image/jpeg") return hex(0, [0xff, 0xd8, 0xff]);
-    if (mime === "image/png") return hex(0, [0x89, 0x50, 0x4e, 0x47]);
-    if (mime === "image/gif") return text(0, "GIF8");
-    if (mime === "image/webp") return text(0, "RIFF") && text(8, "WEBP");
-    if (mime === "image/heic") return text(4, "ftyp");
-    if (mime === "application/pdf") return text(0, "%PDF");
-    if (mime === "video/webm") return hex(0, [0x1a, 0x45, 0xdf, 0xa3]);
-    if (mime.startsWith("video/")) return ["ftyp", "moov", "mdat", "wide", "free"].some((text2) => text(4, text2));
-    return false;
-  }
-  // The ending of a media file by its type: .lpdf, .lpic, .lvideo or .lmusic. Null for any other type.
-  function mediaEndingOf(mime) {
-    if (mime === "application/pdf") return ".lpdf";
-    if (mime.startsWith("image/")) return ".lpic";
-    if (mime.startsWith("video/")) return ".lvideo";
-    if (mime.startsWith("audio/")) return ".lmusic";
-    return null;
-  }
-  // What kind of file is uploaded, from its ending: text, code or media (.lpdf, .lpic or .lvideo). Null when it cannot be uploaded.
-  function fileKind(file) {
-    const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
-    if (TEXT_ENDINGS.includes(ext)) return { ext: ".ltext", mime: "text/plain", max: MAX_TXT_BYTES, text: true };
-    if (CODE_ENDINGS.includes(ext)) return { ext: ".lcode", mime: "text/plain", max: MAX_TXT_BYTES, text: true };
-    const mime = MEDIA_MIME[ext];
-    if (!mime) return null;
-    const max = mime === "application/pdf" ? MAX_PDF_BYTES : mime.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_PIC_BYTES;
-    return { ext: mediaEndingOf(mime), mime: mime, max: max, text: false };
-  }
   // The endings of the older files: .ls and .lt become .ltext (a mail or web card becomes .lmail or .lweb), .lc becomes .lcode.
   // The posts and the files are renamed together; the old copies are removed last.
   async function renameLsFiles(list) {
@@ -4367,12 +4333,6 @@
     return out;
   }
   const BACKUP_MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", pdf: "application/pdf" };
-  // The type of a file from its first bytes, with the same checks as at upload; null when none matches
-  function sniffMime(bytes) {
-    const head = bytes.subarray(0, 16);
-    return ["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "application/pdf", "video/webm", "video/mp4"]
-      .find((mime) => signatureMatches(head, mime)) || null;
-  }
   function backupMime(name) {
     const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
     return BACKUP_MIME[ext] || "application/octet-stream";
