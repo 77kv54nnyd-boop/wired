@@ -3,6 +3,8 @@
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
+  const LainNotifications = window.LainNotifications;
+  const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
   const { findNextCodeClosers, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
   const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
@@ -2500,22 +2502,6 @@
   }
   // A Notification header (the Notification package): "Notification: ..." with optional "Date:" and "Time:" lines.
   // Returns the text and the moment to show it, or null when the header has no Notification line.
-  function notificationOf(text) {
-    const head = /^\s*-{2,}\s*\n([\s\S]*?)\n\s*-{2,}/.exec(text || "");
-    if (!head) return null;
-    const fields = {};
-    for (const line of head[1].split("\n")) {
-      const m = /^\s*([A-Za-z]+)\s*:\s*(.*?)\s*$/.exec(line);
-      if (m) fields[m[1].toLowerCase()] = m[2];
-    }
-    if (!fields.notification) return null;
-    let when = null;
-    if (fields.date) {
-      const d = new Date(fields.date + "T" + (fields.time || "00:00") + ":00");
-      if (!isNaN(d.getTime())) when = d;
-    }
-    return { text: fields.notification, when };
-  }
   // The gear opens the menu; File opens its sub menu. Only Save has a function for now; the other items are disabled.
   const editGear = document.getElementById("editGear");
   const editMenu = document.getElementById("editMenu");
