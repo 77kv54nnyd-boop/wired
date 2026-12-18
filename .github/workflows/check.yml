@@ -21,8 +21,6 @@ jobs:
         run: node tools/syncRoot.js --check
       - name: Check maintained JavaScript syntax
         run: find src tools -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -r -n1 node --check
-      - name: Run browser-independent parser tests
-        run: node --test tests/lainRegex.test.js
       - name: Run browser-independent ID3 metadata tests
         run: node --test tests/lainID3.test.js
       - name: Run browser-independent music helper tests
@@ -88,6 +86,8 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
+      - name: Run browser-independent parser tests
+        run: node --test tests/lainRegex.test.js
       - name: Run browser-independent file validation and media-type tests
         run: node --test tests/lainFiles.test.js
       - name: Run browser-independent file icon classification tests
