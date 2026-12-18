@@ -52,5 +52,5 @@ test("retains the existing behavior of filtering characters outside the Base32 a
 
 test("decoding ignores incomplete trailing Base32 bits as before", () => {
   assert.deepEqual(recoveryBytes("A"), new Uint8Array());
-  assert.deepEqual(recoveryBytes("AAA"), Uint8Array.from([0, 0]));
+  assert.deepEqual(recoveryBytes("AAA"), Uint8Array.from([0]));
 });
