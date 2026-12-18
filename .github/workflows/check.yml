@@ -37,6 +37,8 @@ jobs:
         run: node --test tests/lainUtils.test.js
       - name: Run browser-independent notification helper tests
         run: node --test tests/lainNotifications.test.js
+      - name: Run browser-independent code block parser tests
+        run: node --test tests/lainScript-codeBlocks.test.js
       - name: Run browser-independent export formatting tests
         run: node --test tests/lainExport.test.js
       - name: Run browser-independent LainScript parsing tests
