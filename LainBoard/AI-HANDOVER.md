@@ -46,6 +46,8 @@
 
 ## AI handover log
 
+- **2026-12-19 — Data URL to Blob conversion extraction (OpenAI assistant):** Extracts the browser-independent `dataUrlToBlob()` conversion into `src/lainMedia.js`, reuses `dataUrlBytes()`, and injects the existing MIME lookup callback from `wired.js`. Adds focused Node tests and includes them in both required PR jobs. Published root copies and cache-busting references updated; `main` and production unchanged.
+
 - **2026-12-19 — Media MIME type lookup extraction (OpenAI assistant):** PR branch `refactor/mime-of-20261219`; extracts `mimeOf()` into `src/lainMedia.js` with the current media metadata map injected by `wired.js`. Focused Node tests cover Blob MIME types, known Blob URLs, data URLs, and fallbacks; both required PR checks include the new suite. Main and production unchanged.
 
 

@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.549";
+  const APP_VERSION = "0.1.550";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -20,7 +20,7 @@
   const mailOf = window.mailOf;
   const blogOf = window.blogOf;
   const metaBodyOf = window.metaBodyOf;
-  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue } = LainMedia;
+  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue } = LainMedia;
   const { monthOfTime, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
@@ -156,13 +156,8 @@
   let mediaOk = false; // true once LainDB is open; until then media is stored inline, as before
   // The type of a data URL, a Blob address or a Blob is handled by LainMedia.
   const mimeOf = (src) => mimeOfValue(src, mediaInfo);
-  // A data URL as a Blob
-  function dataUrlToBlob(dataUrl) {
-    const raw = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
-    const bytes = new Uint8Array(raw.length);
-    for (let index = 0; index < raw.length; index++) bytes[index] = raw.charCodeAt(index);
-    return new Blob([bytes], { type: mimeOf(dataUrl) });
-  }
+  // A data URL as a Blob; MIME lookup remains wired to the current media metadata.
+  const dataUrlToBlob = (dataUrl) => dataUrlToBlobValue(dataUrl, mimeOf);
   // Media is encrypted in LainDB with the same key as the posts. Store ciphertext as an ArrayBuffer:
   // Safari can fail while preparing Blob/File values for IndexedDB. Older Blob records remain readable.
   const MEDIA_AD = new TextEncoder().encode("media");

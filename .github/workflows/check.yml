@@ -37,8 +37,8 @@ jobs:
         run: node --test tests/lainFiles.test.js
       - name: Run browser-independent file icon classification tests
         run: node --test tests/lainFiles-fileIconOf.test.js
-      - name: Run browser-independent media reference, unused-key, URL resolution and data URL byte tests
-        run: node --test tests/lainMedia.test.js tests/lainMedia-unusedMediaKeys.test.js tests/lainMedia-resolveMediaRefs.test.js tests/lainMedia-dataUrlBytes.test.js tests/lainMedia-mimeOf.test.js
+      - name: Run browser-independent media reference, URL resolution, data URL byte and Blob conversion tests
+        run: node --test tests/lainMedia.test.js tests/lainMedia-unusedMediaKeys.test.js tests/lainMedia-resolveMediaRefs.test.js tests/lainMedia-dataUrlBytes.test.js tests/lainMedia-mimeOf.test.js tests/lainMedia-dataUrlToBlob.test.js
       - name: Run browser-independent mail-link helper tests
         run: node --test tests/lainMail.test.js
       - name: Run browser-independent text and utility helper tests
@@ -96,8 +96,8 @@ jobs:
         run: node --test tests/lainFiles.test.js
       - name: Run browser-independent file icon classification tests
         run: node --test tests/lainFiles-fileIconOf.test.js
-      - name: Run browser-independent media reference, unused-key, URL resolution and data URL byte tests
-        run: node --test tests/lainMedia.test.js tests/lainMedia-unusedMediaKeys.test.js tests/lainMedia-resolveMediaRefs.test.js tests/lainMedia-dataUrlBytes.test.js tests/lainMedia-mimeOf.test.js
+      - name: Run browser-independent media reference, URL resolution, data URL byte and Blob conversion tests
+        run: node --test tests/lainMedia.test.js tests/lainMedia-unusedMediaKeys.test.js tests/lainMedia-resolveMediaRefs.test.js tests/lainMedia-dataUrlBytes.test.js tests/lainMedia-mimeOf.test.js tests/lainMedia-dataUrlToBlob.test.js
       - name: Run browser-independent mail-link helper tests
         run: node --test tests/lainMail.test.js
       - name: Run browser-independent text and utility helper tests
