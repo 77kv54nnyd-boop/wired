@@ -44,7 +44,19 @@
     return parts.join(", ") + ".";
   }
 
-  const api = Object.freeze({ recoveryText, recoveryBytes, restoreSummaryText });
+    // Converts a post saved under the legacy key into the current format.
+  function convertLegacyEntry(entry) {
+    return {
+      time: entry.time,
+      text: entry.text,
+      emojis: entry.emojis || [],
+      photo: entry.photo || null,
+      video: entry.video || null,
+      edited: !!entry.edited
+    };
+  }
+
+  const api = Object.freeze({ recoveryText, recoveryBytes, restoreSummaryText, convertLegacyEntry });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainRecovery = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
