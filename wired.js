@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.523";
+  const APP_VERSION = "0.1.524";
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -661,6 +661,11 @@
   const audioDurationText = audioHelpers.durationText;
   const audioFieldsOf = audioHelpers.audioFieldsOf;
   const audioMimeForExtension = audioHelpers.audioMimeForExtension;
+  // Pure QR transfer framing and parsing are shared with browser-independent Node tests.
+  const transferHelpers = window.LainTransfer;
+  const buildTransferFrames = transferHelpers.buildTransferFrames;
+  const joinCodeParts = transferHelpers.joinCodeParts;
+  const parseCodeHeader = transferHelpers.parseCodeHeader;
   // The pure parser is shared with Node tests through src/lainID3.js.
   const readId3 = window.LainID3.readId3;
   // The length of a music file in seconds (0 when the browser cannot tell)
@@ -5182,7 +5187,7 @@
 
   // Device transfer: the encrypted backup is shown as QR codes, one at a time, and the other device reads them with its camera.
   // Each code holds WIRED1|session|index|count|data, where data is a part of the base64 text of the encrypted backup.
-  const TRANSFER_CHUNK = 976; // bytes of backup per code: with the header a code stays at 1000 bytes, which reads reliably
+  const TRANSFER_CHUNK = window.LainTransfer.TRANSFER_CHUNK; // bytes of backup per code: with the header a code stays at 1000 bytes, which reads reliably
   const TEST_SPEEDS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]; // the speeds of a speed test, one full pass each
   const TRANSFER_VIDEO_SCALE = 6; // pixels per module of a QR code in the video
   const SCAN_INTERVAL_MS = 40; // the other device looks at the camera this often (about 25 times a second)
@@ -5214,19 +5219,7 @@
   // A speed test code starts with WIRED3|session|index|count|fps|, so the other device knows the speed of its pass.
   function buildCodes(sealed, fps) {
     const { bytes, session } = sealed;
-    const count = Math.max(1, Math.ceil(bytes.length / TRANSFER_CHUNK));
-    const codes = [];
-    for (let index = 0; index < count; index++) {
-      const text = fps === null
-        ? "WIRED2|" + session + "|" + (index + 1) + "|" + count + "|"
-        : "WIRED3|" + session + "|" + (index + 1) + "|" + count + "|" + fps + "|";
-      const head = new TextEncoder().encode(text);
-      const part = bytes.subarray(index * TRANSFER_CHUNK, (index + 1) * TRANSFER_CHUNK);
-      const frame = new Uint8Array(head.length + part.length);
-      frame.set(head, 0);
-      frame.set(part, head.length);
-      codes.push(frame);
-    }
+    const codes = buildTransferFrames(bytes, session, fps);
     // Every code of a set has the same size: the largest code's size is used for all of them, so the pictures match
     let largest = 0;
     for (const code of codes) largest = Math.max(largest, makeQr(code).getModuleCount());
@@ -5530,25 +5523,7 @@
     show(0);
     start();
   }
-  // Reads the codes with the camera. When all of them are here, the backup is restored like a backup file.
-  // Joins the received parts of a transfer, in index order, into one byte array
-  function joinCodeParts(parts) {
-    const pieces = [...parts.keys()].sort((first, byte) => first - byte).map((index) => parts.get(index));
-    const bytes = new Uint8Array(pieces.reduce((count, part) => count + part.length, 0));
-    let at = 0;
-    for (const part2 of pieces) { bytes.set(part2, at); at += part2.length; }
-    return bytes;
-  }
-  // Reads the text header of a code: WIRED2|session|index|count| or WIRED3|session|index|count|fps|.
-  // Returns null when the code is not a transfer code.
-  function parseCodeHeader(frame) {
-    const head = new TextDecoder().decode(frame.subarray(0, 48));
-    const m2 = /^WIRED2\|([a-z0-9]{6})\|(\d+)\|(\d+)\|/.exec(head);
-    const m3 = /^WIRED3\|([a-z0-9]{6})\|(\d+)\|(\d+)\|(\d+)\|/.exec(head);
-    const match = m2 || m3;
-    if (!match) return null;
-    return { header: match[0], session: match[1], index: +match[2], total: +match[3], fps: m3 ? +match[4] : null };
-  }
+  // The pure transfer protocol helpers are shared through src/lainTransfer.js.
 
   async function openReceiveDevice() {
     closeSettings();
