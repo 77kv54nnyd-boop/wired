@@ -420,8 +420,9 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
       segments.push(field);
     }
     const next=u32(ifd+2+count*12);
-    for(const target of pointers){visit(target,depth+1);if(errors.length)break;}
-    if(!errors.length)for(const target of subIfdPointers){visit(target,depth+1);if(errors.length)break;}
+    for(const target of pointers){visit(target,depth+1,false);if(errors.length)break;}
+    if(!errors.length)for(const target of gpsPointers){visit(target,depth+1,true);if(errors.length)break;}
+    if(!errors.length)for(const target of subIfdPointers){visit(target,depth+1,false);if(errors.length)break;}
     if(!errors.length&&next)visit(next,depth+1);
     active.delete(ifd);
   }
