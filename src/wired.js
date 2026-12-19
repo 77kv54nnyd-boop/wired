@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.562";
+  const APP_VERSION = "0.1.563";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -21,7 +21,7 @@
   const blogOf = window.blogOf;
   const metaBodyOf = window.metaBodyOf;
   const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, extOf: extOfValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue, mediaValue: mediaValueOf } = LainMedia;
-  const { monthOfTime, timeOnScreen: timeOnScreenValue, durationText, clockText } = LainTime;
+  const { monthOfTime, timeOnScreen: timeOnScreenValue, durationText, clockText, MONTHS_EN, isEnglish: isEnglishValue, now: nowValue, dateTextOnScreen: dateTextOnScreenValue, monthOnScreen: monthOnScreenValue, dayOnScreen: dayOnScreenValue } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
   const { blogDateTime, visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
@@ -3376,37 +3376,13 @@
     messageBox.classList.toggle("hasVideo", currentVideo !== null);
   }
 
-  function now(when) {
-    const date = when || new Date();
-    // Format like "Fri 13. Nov 2026 @ 07:59 AM"
-    const weekday = date.toLocaleDateString("en-GB", { weekday: "short" });
-    const month = date.toLocaleDateString("en-GB", { month: "short" });
-    const clock = date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
-    return weekday + " " + date.getDate() + ". " + month + " " + date.getFullYear() + " @ " + clock;
-  }
-
-  // The dates on screen follow the chosen language. The stored time text stays in English.
-  const DATE_LOCALES = { en: "en-GB", es: "es-ES", fr: "fr-FR", de: "de-DE", pt: "pt-PT", nl: "nl-NL" };
-  const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const isEnglish = () => !window.wiredLang || window.wiredLang === "en";
-  function dateLocale() { return DATE_LOCALES[window.wiredLang] || "en-GB"; }
-  // A date and time as text: the English form as before, or the chosen language
-  function dateTextOnScreen(date) {
-    if (isEnglish()) return now(date);
-    return new Intl.DateTimeFormat(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
-  }
-  // Stored timestamps are interpreted by LainTime with the current locale dependencies.
+  // Date formatting stays in LainTime; Wired supplies the currently selected language.
+  const now = (when) => nowValue(when);
+  const isEnglish = () => isEnglishValue(window.wiredLang);
+  const dateTextOnScreen = (date) => dateTextOnScreenValue(date, window.wiredLang);
   const timeOnScreen = (text) => timeOnScreenValue(text, isEnglish, MONTHS_EN, dateTextOnScreen);
-  // The name of a month, starting with a capital letter
-  function monthOnScreen(index) {
-    if (isEnglish()) return MONTH_NAMES[index];
-    return capitalized(new Intl.DateTimeFormat(dateLocale(), { month: "long" }).format(new Date(2026, index, 1)));
-  }
-  // A day and month, for example "2 Dec", in the chosen language
-  function dayOnScreen(year, match, date) {
-    if (isEnglish()) return date + " " + MONTHS_EN[match - 1];
-    return new Intl.DateTimeFormat(dateLocale(), { day: "numeric", month: "short" }).format(new Date(year, match - 1, date));
-  }
+  const monthOnScreen = (index) => monthOnScreenValue(index, window.wiredLang, capitalized);
+  const dayOnScreen = (year, match, date) => dayOnScreenValue(year, match, date, window.wiredLang);
   // Shrink the photo so it fits into storage
   function shrinkPhoto(file) {
     return new Promise((resolve, reject) => {

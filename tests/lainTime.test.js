@@ -11,10 +11,10 @@ const assert = require("node:assert/strict");
 const api = require("../src/lainTime.js");
 const { monthOfTime, timeOnScreen, durationText, clockText } = api;
 
-test("exports a frozen API with the three time helpers", () => {
+test("exports a frozen API with the date and duration helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["clockText", "durationText", "monthOfTime", "timeOnScreen"]);
-  for (const fn of [monthOfTime, timeOnScreen, durationText, clockText]) assert.equal(typeof fn, "function");
+  assert.deepEqual(Object.keys(api).sort(), ["MONTHS_EN", "clockText", "dateLocale", "dateTextOnScreen", "dayOnScreen", "durationText", "isEnglish", "monthOfTime", "monthOnScreen", "now", "timeOnScreen"]);
+  for (const fn of [monthOfTime, timeOnScreen, durationText, clockText, api.isEnglish, api.dateLocale, api.now, api.dateTextOnScreen, api.monthOnScreen, api.dayOnScreen]) assert.equal(typeof fn, "function");
 });
 
 test("parses English post month and year from the displayed timestamp", () => {

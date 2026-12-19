@@ -102,3 +102,5 @@
 
 
 - **2026-12-19 — Export credit formatting extraction (OpenAI assistant):** Moves the pure `exportCredit()` formatter into `src/lainExport.js`, with an optional injected year for deterministic Node tests. Wired export output remains unchanged; the focused test is added to both required PR jobs. App/cache version advanced to `0.1.561`; source and published root copies are synchronized. Target is `development`; `main` and production unchanged.
+
+- **2026-12-19 — Date display formatting extraction (OpenAI assistant):** Moves stored timestamp formatting, locale selection, date-time display, month names, and day/month labels from `src/wired.js` into the existing `src/lainTime.js`. Wired supplies the selected language and capitalization callback; timestamp parsing and duration helpers remain compatible. Adds focused Node tests to both required PR checks. App/cache version advanced to `0.1.563`; root published copies synchronized. Target is `development`; `main` and production unchanged. CI result: pending PR checks.

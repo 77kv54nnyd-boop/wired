@@ -14,6 +14,10 @@ This is not a cloud-synced service. Clearing browser/site data can remove the us
 
 - `isDbSealed()` lives in `src/lainRecovery.js` and checks the existing `⁣db1:` prefix on string values. Encryption, decryption, and storage operations remain in `wired.js`.
 
+### Date and time formatting
+
+- Stored English timestamps and localized date, month, and day labels are formatted by `src/lainTime.js`. `wired.js` supplies the selected language and the existing capitalization helper; locale selection and formatting rules are covered by Node tests.
+
 ### Blog date-time formatting
 
 - `blogDateTime()` lives in `src/lainScript.js`; it combines the existing blog date and optional time without changing either stored value. Blog parsing and date localization remain in their existing callers.
