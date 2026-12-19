@@ -243,7 +243,8 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
   const u16=p=>p+2<=tiff.length?(little?tiff.readUInt16LE(p):tiff.readUInt16BE(p)):null;
   const u32=p=>p+4<=tiff.length?(little?tiff.readUInt32LE(p):tiff.readUInt32BE(p)):null;
   if(u16(2)!==42){errors.push("INVALID_"+prefix+"_MAGIC");return;}
-  const visited=new Set(),active=new Set(),knownTextTags=new Set([0x010e,0x0131,0x013b,0x8298,0x0001,0x0002,0x9286]),sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8,13:4};
+  // Track the semantic role of each IFD. A shared ordinary/GPS offset is ambiguous.
+  const visited=new Map(),active=new Set(),knownTextTags=new Set([0x010e,0x0131,0x013b,0x8298,0x0001,0x0002,0x9286]),sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8,13:4};
   // Bound graph traversal independently of file size: malicious SubIFD graphs
   // must not cause unbounded recursion or quadratic revisiting.
   const MAX_IFD_DEPTH=8,MAX_IFDS=256,MAX_TOTAL_ENTRIES=16384,MAX_SUBIFD_OFFSETS=1024;
@@ -251,11 +252,14 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
   function visit(ifd,depth,isGpsIfd=false){
     if(!ifd)return;
     if(active.has(ifd)){errors.push("TIFF_IFD_CYCLE");return;}
-    if(visited.has(ifd))return;
+    if(visited.has(ifd)){
+      if(visited.get(ifd)!==isGpsIfd)errors.push("TIFF_IFD_ROLE_CONFLICT");
+      return;
+    }
     if(depth>MAX_IFD_DEPTH){errors.push("TIFF_IFD_DEPTH_LIMIT_EXCEEDED");return;}
     if(visited.size>=MAX_IFDS){errors.push("TIFF_IFD_COUNT_LIMIT_EXCEEDED");return;}
     if(ifd<8||(ifd&1)!==0||ifd+2>tiff.length){errors.push((ifd&1)?"MISALIGNED_"+prefix+"_IFD_OFFSET":"INVALID_"+prefix+"_IFD_OFFSET");return;}
-    visited.add(ifd);active.add(ifd);
+    visited.set(ifd,isGpsIfd);active.add(ifd);
     const count=u16(ifd);
     if(count===null||count===0||count>4096||ifd+2+count*12+4>tiff.length){errors.push(count===0?"EMPTY_"+prefix+"_IFD":"INVALID_"+prefix+"_IFD_BOUNDS");active.delete(ifd);return;}
     totalEntries+=count;
