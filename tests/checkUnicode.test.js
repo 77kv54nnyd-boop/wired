@@ -87,17 +87,26 @@ function makeTiffWithGpsUserComment(hidden) {
   b.write("II",0,"ascii");w16(2,42);w32(4,8);w16(8,1);w16(10,0x8825);w16(12,4);w32(14,1);w32(18,26);w32(22,0);
   w16(26,1);w16(28,0x001b);w16(30,7);w32(32,8+hidden.length);w32(36,56);w32(40,0);Buffer.from("ASCII\0\0\0").copy(b,56);hidden.copy(b,64);return b.subarray(0,64+hidden.length);
 }
+
+function makeTiffTextField(tag,type,fieldBytes) {
+  const b=Buffer.alloc(26+fieldBytes.length);
+  b.write("II",0,"ascii");b.writeUInt16LE(42,2);b.writeUInt32LE(8,4);
+  b.writeUInt16LE(1,8);b.writeUInt16LE(tag,10);b.writeUInt16LE(type,12);
+  b.writeUInt32LE(fieldBytes.length,14);b.writeUInt32LE(26,18);b.writeUInt32LE(0,22);
+  fieldBytes.copy(b,26);return b;
+}
+
 function makeIccMluc(hidden) {
   const le=Buffer.from(hidden.toString("utf8"),"utf16le"),text=Buffer.alloc(le.length);for(let i=0;i<le.length;i+=2){text[i]=le[i+1];text[i+1]=le[i];}const tag=Buffer.alloc(28+text.length);tag.write("mluc",0,"ascii");tag.writeUInt32BE(1,8);tag.writeUInt32BE(12,12);tag.write("enUS",16,"ascii");tag.writeUInt32BE(text.length,20);tag.writeUInt32BE(28,24);text.copy(tag,28);
   const p=Buffer.alloc(144+tag.length);p.writeUInt32BE(p.length,0);p.write("acsp",36,"ascii");p.writeUInt32BE(1,128);p.write("cprt",132,"ascii");p.writeUInt32BE(144,136);p.writeUInt32BE(tag.length,140);tag.copy(p,144);return p;
 }
-function makeIccDesc(ascii,unicode) {
+function makeIccDesc(ascii,unicode,scriptBytes=Buffer.alloc(67)) {
   const asciiBytes=Buffer.from(ascii+"\0","ascii");
   const unicodeLe=Buffer.from(unicode,"utf16le"),unicodeBe=Buffer.alloc(unicodeLe.length);
   for(let i=0;i<unicodeLe.length;i+=2){unicodeBe[i]=unicodeLe[i+1];unicodeBe[i+1]=unicodeLe[i];}
-  const tag=Buffer.alloc(20+asciiBytes.length+unicodeBe.length);
+  const tag=Buffer.alloc(20+asciiBytes.length+unicodeBe.length+70);
   tag.write("desc",0,"ascii");tag.writeUInt32BE(asciiBytes.length,8);asciiBytes.copy(tag,12);
-  const u=12+asciiBytes.length;tag.writeUInt32BE(0x656e5553,u);tag.writeUInt32BE(unicode.length,u+4);unicodeBe.copy(tag,u+8);
+  const u=12+asciiBytes.length;tag.writeUInt32BE(0x656e5553,u);tag.writeUInt32BE(unicode.length,u+4);unicodeBe.copy(tag,u+8);scriptBytes.copy(tag,u+8+unicodeBe.length+3,0,67);
   const profile=Buffer.alloc(144+tag.length);profile.writeUInt32BE(profile.length,0);profile.write("acsp",36,"ascii");
   profile.writeUInt32BE(1,128);profile.write("desc",132,"ascii");profile.writeUInt32BE(144,136);profile.writeUInt32BE(tag.length,140);tag.copy(profile,144);
   return profile;
@@ -1140,4 +1149,60 @@ test("PDF decodes UTF-16 XMP metadata streams and rejects trailing Flate bytes",
  assert.ok(scanBinaryUnicode(pdf,"utf16-xmp.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
  const trailing=Buffer.concat([compressed,Buffer.from([0x41])]),bad=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Type /Metadata /Subtype /XML /Length "+trailing.length+" /Filter /FlateDecode >>\nstream\n"),trailing,Buffer.from("\nendstream\n%%EOF")]);
  assert.ok(scanBinaryUnicode(bad,"trailing-xmp.pdf",".pdf").some(x=>x.codePoint==="INVALID_PDF_METADATA_COMPRESSION_OR_BUDGET"));
+});
+
+
+test("TIFF scans arbitrary ASCII metadata tags and Windows XP UTF-16 fields",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const ascii=makeTiffTextField(0x010d,2,Buffer.concat([Buffer.from("Document "),hidden,Buffer.from([0])]));
+ const xpText=Buffer.from("XP comment "+String.fromCodePoint(0x200b),"utf16le");
+ const xp=makeTiffTextField(0x9c9c,1,xpText);
+ for(const [label,tiff] of [["document-name",ascii],["xp-comment",xp]]){
+  const png=makePng([["IHDR",Buffer.alloc(13)],["eXIf",tiff],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+  assert.ok(scanBinaryUnicode(png,label+".png",".png").some(x=>x.codePoint==="U+200B"),label);
+ }
+});
+
+test("PDF decodes escaped metadata names before matching text keys",()=>{
+ const hidden=String.fromCodePoint(0x200b);
+ const pdf=Buffer.from("%PDF-1.7\n/Tit#6ce (title "+hidden+") /Actu#61lText <"+Buffer.from(hidden).toString("hex")+">\n%%EOF");
+ assert.ok(scanBinaryUnicode(pdf,"escaped-metadata.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+ const malformed=Buffer.from("%PDF-1.7\n/Tit#6xle (hidden)\n");
+ assert.ok(scanBinaryUnicode(malformed,"bad-name-escape.pdf",".pdf").some(x=>x.codePoint==="INVALID_PDF_NAME_ESCAPE"));
+});
+
+test("PNG fails closed on unknown ancillary chunks carrying hidden Unicode",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const png=makePng([["IHDR",Buffer.alloc(13)],["vpAg",hidden],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(png,"unknown-private-chunk.png",".png").some(x=>x.codePoint==="UNSCANNED_PNG_CHUNK"));
+});
+
+test("ZIP recursively scans nested PNG metadata entries",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const inner=makePng([["IHDR",Buffer.alloc(13)],["tEXt",Buffer.concat([Buffer.from("Comment\0"),hidden])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const outer=makeZip(Buffer.from("assets/inner.png"),inner,{flags:0x0800,method:8});
+ assert.ok(scanBinaryUnicode(outer,"nested-image.zip",".zip").some(x=>x.codePoint==="U+200B"));
+});
+
+test("JPEG scans Photoshop APP13 Pascal names and XMP resource 0x0424",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const xmp=Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>");
+ const name=Buffer.from([4,0x4e,0x61,0x6d,0x65,0]);
+ const resource=Buffer.alloc(16+xmp.length);
+ resource.write("8BIM",0,"ascii");resource.writeUInt16BE(0x0424,4);
+ name.copy(resource,6);resource.writeUInt32BE(xmp.length,12);xmp.copy(resource,16);
+ const app13=Buffer.concat([Buffer.from("Photoshop 3.0\0"),resource]);
+ const jpeg=Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xed,app13),Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])]);
+ assert.ok(scanBinaryUnicode(jpeg,"photoshop-xmp.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+});
+
+test("ICC desc scans legacy ScriptCode bytes and rejects unexplained trailing bytes",()=>{
+ const script=Buffer.alloc(67);Buffer.from(String.fromCodePoint(0x200b),"utf8").copy(script,0);
+ const profile=makeIccDesc("Visible","Unicode fallback",script);
+ const png=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(png,"icc-script-hidden.png",".png").some(x=>x.codePoint==="U+200B"));
+ const malformed=Buffer.from(profile);
+ malformed.writeUInt32BE(malformed.readUInt32BE(0)+1,0);
+ const badPng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(malformed)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(badPng,"icc-desc-trailing.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PROFILE"));
 });
