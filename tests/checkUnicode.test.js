@@ -1007,6 +1007,26 @@ test("GIF rejects unknown extension labels with hidden Unicode while scanning kn
  assert.ok(scanBinaryUnicode(unknown,"unknown-extension.gif",".gif").some(x=>x.codePoint==="UNSCANNED_GIF_EXTENSION"));
 });
 
+test("GIF validates exact NETSCAPE2.0 and ANIMEXTS1.0 loop-extension payloads",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ for(const app of ["NETSCAPE2.0","ANIMEXTS1.0"]) {
+  const valid=makeGifApplication(app,Buffer.from([1,0,0]));
+  assert.deepEqual(scanBinaryUnicode(valid,app+".gif",".gif"),[],app+" valid loop block");
+  const malformedPayload=makeGifApplication(app,Buffer.concat([Buffer.from([1,0,0]),hidden]));
+  assert.ok(scanBinaryUnicode(malformedPayload,app+"-hidden-in-loop.gif",".gif")
+    .some(x=>x.codePoint==="INVALID_GIF_LOOP_EXTENSION"),app+" hidden bytes in oversized loop block");
+  const wrongFunction=makeGifApplication(app,Buffer.from([2,0,0]));
+  assert.ok(scanBinaryUnicode(wrongFunction,app+"-wrong-function.gif",".gif")
+    .some(x=>x.codePoint==="INVALID_GIF_LOOP_EXTENSION"),app+" unsupported loop function");
+  const extraBlock=Buffer.concat([
+   Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0,0x21,0xff,11]),Buffer.from(app,"ascii"),
+   Buffer.from([3,1,0,0,hidden.length]),hidden,Buffer.from([0,0x3b])
+  ]);
+  assert.ok(scanBinaryUnicode(extraBlock,app+"-extra-block.gif",".gif")
+    .some(x=>x.codePoint==="INVALID_GIF_LOOP_EXTENSION"),app+" unexpected additional data sub-block");
+ }
+});
+
 test("GIF rejects malformed Graphic Control and Application Extension block sizes",()=>{
  const makeGif=extension=>Buffer.concat([Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0]),extension,Buffer.from([0x3b])]);
  const gceBadSize=makeGif(Buffer.from([0x21,0xf9,3,0,0,0,0,0x21,0xfe,1,0x41,0]));
