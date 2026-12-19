@@ -600,7 +600,7 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
         "XYZ ","curv","para","sf32","uf32","ui08","ui16","ui32","ui64","sig ",
         "meas","view","mft1","mft2","mAB ","mBA ","chrm","clro","clrt",
         "cicp","mpet","ncol","samp","dtim","devs","bfd ","crdi","adgc",
-        "hagc","matf","mat2","vcgt"
+        "hagc","matf","mat2","vcgt","rcs2","scrn","spmd"
       ]);
       if(!knownBinaryTypes.has(kind)){
         errors.push("UNSUPPORTED_"+prefix+"_UNKNOWN_TAG_TYPE");return;
