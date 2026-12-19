@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const { scanText } = require("../tools/checkUnicode.js");
 
 test("accepts ordinary ASCII, international text, and emoji variation selectors", () => {
-  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — 👩‍💻", "sample.txt"), []);
+  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — ⚙️", "sample.txt"), []);
 });
 
 test("rejects zero-width spaces, joiners, and bidi formatting controls", () => {
