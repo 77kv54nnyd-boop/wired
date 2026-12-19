@@ -604,7 +604,17 @@ function extractZipText(bytes, segments, errors) {
       errors.push("ZIP_ENTRY_SIZE_OR_CRC_MISMATCH"); return;
     }
     zipTextBudget.remaining-=entryText.length;
-    if(entryText.length) segments.push(entryText);
+    // ZIP entries may contain images or arbitrary binary blobs. Scan the
+    // decompressed bytes only when they form strict, NUL-free UTF-8 text;
+    // otherwise binary payload bytes are not interpreted as characters.
+    if(entryText.length&&!entryText.includes(0)) {
+      try {
+        new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(entryText);
+        segments.push(entryText);
+      } catch {
+        // Invalid UTF-8 is expected in binary entries and is not text metadata.
+      }
+    }
     const localName=bytes.subarray(local+30,local+30+localNameLen);
     const localExtra=bytes.subarray(local+30+localNameLen,dataStart);
     if(!localName.equals(name)) { errors.push("ZIP_LOCAL_CENTRAL_NAME_MISMATCH"); return; }
