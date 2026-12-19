@@ -1167,6 +1167,9 @@ function maskPdfCommentsAndStrings(raw) {
 }
 
 function parsePdfStreamDictionary(dict) {
+  // The scanner's dictionary slice also includes whitespace before `stream`.
+  // Normalize that suffix so the top-level loop stops at the actual closing `>>`.
+  dict=dict.trimEnd();
   const critical=new Set(["Length","Type","Subtype","Filter","FontFile","FontFile2","FontFile3","Length1","Length2","Length3"]);
   const entries=new Map();
   let p=2;
@@ -1254,11 +1257,11 @@ function parsePdfStreamDictionary(dict) {
   while(p<dict.length-2) {
     skipSpace();
     if(p>=dict.length-2)break;
-    if(dict[p]!=="/")return {error:"INVALID_PDF_STREAM_DICTIONARY_AT_"+p+"_"+JSON.stringify(dict.slice(0,p+30))};
+    if(dict[p]!=="/")return {error:"INVALID_PDF_STREAM_DICTIONARY"};
     const key=readName();
     if(key===null)return {error:"INVALID_PDF_NAME_ESCAPE"};
     const value=readValue();
-    if(!value)return {error:"INVALID_PDF_STREAM_DICTIONARY_VALUE_AT_"+p+"_"+JSON.stringify(dict.slice(0,p+30))};
+    if(!value)return {error:"INVALID_PDF_STREAM_DICTIONARY"};
     if(critical.has(key)&&entries.has(key))return {error:"AMBIGUOUS_PDF_STREAM_DICTIONARY_KEY"};
     if(critical.has(key))entries.set(key,value);
   }
