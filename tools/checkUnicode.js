@@ -1170,30 +1170,48 @@ function parsePdfStreamDictionary(dict) {
   const critical=new Set(["Length","Type","Subtype","Filter","FontFile","FontFile2","FontFile3","Length1","Length2","Length3"]);
   const entries=new Map();
   let p=2;
-  const ws=c=>c===" "||c==="\\t"||c==="\\r"||c==="\\n"||c==="\\f"||c==="\\0";
-  const skipSpace=()=>{while(p<dict.length&&ws(dict[p]))p++;};
+  const ws=c=>c===" "||c==="\t"||c==="\r"||c==="\n"||c==="\f"||c==="\0";
+  const skipSpace=()=>{
+    while(p<dict.length) {
+      if(ws(dict[p])){p++;continue;}
+      if(dict[p]==="%"){while(p<dict.length&&dict[p]!=="\r"&&dict[p]!=="\n")p++;continue;}
+      break;
+    }
+  };
   const readName=()=>{
     if(dict[p]!=="/")return null;
     const start=++p;
     while(p<dict.length&&!ws(dict[p])&&!"()<>[]{}/%".includes(dict[p]))p++;
-    const decoded=decodePdfName(Buffer.from(dict.slice(start,p),"latin1"));
-    return decoded;
+    return decodePdfName(Buffer.from(dict.slice(start,p),"latin1"));
   };
-  const skipComposite=(open,close)=>{
-    p+=open==="<<"?2:1;
+  const skipLiteral=()=>{
+    p++;let depth=1;
+    while(p<dict.length&&depth) {
+      const c=dict[p++];
+      if(c==="\\"){if(p<dict.length){if(dict[p]==="\r"&&dict[p+1]==="\n")p+=2;else p++;}}
+      else if(c==="(")depth++;
+      else if(c===")")depth--;
+    }
+    return depth===0;
+  };
+  const skipHex=()=>{
+    p++;
+    while(p<dict.length&&dict[p]!==">")p++;
+    if(p>=dict.length)return false;
+    p++;return true;
+  };
+  const skipComposite=(kind)=>{
+    if(kind==="dict")p+=2;else p++;
     let depth=1;
-    while(p<dict.length&&depth){
-      if(dict[p]==="%"){while(p<dict.length&&dict[p]!=="\\r"&&dict[p]!=="\\n")p++;continue;}
-      if(dict[p]==="("){
-        p++;let nested=1;
-        while(p<dict.length&&nested){const c=dict[p++];if(c==="\\\\"){if(p<dict.length)p++;}else if(c==="(")nested++;else if(c===")")nested--;}
-        continue;
-      }
-      if(open==="<<"&&dict[p]==="<"&&dict[p+1]==="<"){depth++;p+=2;continue;}
-      if(open==="<<"&&dict[p]===">"&&dict[p+1]===">"){depth--;p+=2;continue;}
-      if(open==="["&&dict[p]==="["){depth++;p++;continue;}
-      if(open==="["&&dict[p]==="]"){depth--;p++;continue;}
-      if(dict[p]==="<"&&dict[p+1]!=="<"){p++;while(p<dict.length&&dict[p]!==">")p++;if(p<dict.length)p++;continue;}
+    while(p<dict.length&&depth) {
+      if(ws(dict[p])){p++;continue;}
+      if(dict[p]==="%"){while(p<dict.length&&dict[p]!=="\r"&&dict[p]!=="\n")p++;continue;}
+      if(dict[p]==="("){if(!skipLiteral())return false;continue;}
+      if(dict[p]==="<"&&dict[p+1]==="<"&&kind==="dict"){depth++;p+=2;continue;}
+      if(dict[p]===">"&&dict[p+1]===">"&&kind==="dict"){depth--;p+=2;continue;}
+      if(dict[p]==="["&&kind==="array"){depth++;p++;continue;}
+      if(dict[p]==="]"&&kind==="array"){depth--;p++;continue;}
+      if(dict[p]==="<"&&dict[p+1]!=="<"){if(!skipHex())return false;continue;}
       p++;
     }
     return depth===0;
@@ -1201,16 +1219,18 @@ function parsePdfStreamDictionary(dict) {
   const readValue=()=>{
     skipSpace();
     if(p>=dict.length-2)return null;
-    if(dict[p]==="<"&&dict[p+1]==="<"){const start=p;if(!skipComposite("<<",">>"))return null;return {kind:"composite",raw:dict.slice(start,p)};}
-    if(dict[p]==="["){const start=p;if(!skipComposite("[","]"))return null;return {kind:"array",raw:dict.slice(start,p)};}
+    if(dict[p]==="<"&&dict[p+1]==="<"){const at=p;if(!skipComposite("dict"))return null;return {kind:"composite",raw:dict.slice(at,p)};}
+    if(dict[p]==="["){const at=p;if(!skipComposite("array"))return null;return {kind:"array",raw:dict.slice(at,p)};}
+    if(dict[p]==="("){if(!skipLiteral())return null;return {kind:"string"};}
+    if(dict[p]==="<"){if(!skipHex())return null;return {kind:"string"};}
     if(dict[p]==="/"){const name=readName();return name===null?null:{kind:"name",value:name};}
-    const start=p;
+    const at=p;
     while(p<dict.length-2&&!ws(dict[p])&&!"()<>[]{}/%".includes(dict[p]))p++;
-    if(start===p)return null;
-    return {kind:"word",value:dict.slice(start,p)};
+    if(at===p)return null;
+    return {kind:"word",value:dict.slice(at,p)};
   };
   if(!dict.startsWith("<<")||!dict.trimEnd().endsWith(">>"))return {error:"INVALID_PDF_STREAM_DICTIONARY"};
-  while(p<dict.length-2){
+  while(p<dict.length-2) {
     skipSpace();
     if(p>=dict.length-2)break;
     if(dict[p]!=="/")return {error:"INVALID_PDF_STREAM_DICTIONARY"};
@@ -1290,8 +1310,6 @@ function extractPdfText(bytes, segments, errors, context={depth:0,budget:{remain
     if(c===0x73&&hasAscii(bytes,p,"stream")&&isDelim(bytes[p-1])&&isDelim(bytes[p+6])) {
       segments.push(bytes.subarray(segmentStart,p));
       let dict=lastDictStart>=0&&bytes.subarray(lastDictEnd,p).toString("latin1").trim()===""?bytes.subarray(lastDictStart,p).toString("latin1"):"";
-      dict=maskPdfCommentsAndStrings(dict);
-      dict=dict.replace(/#([0-9a-f]{2})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));if(/#(?![0-9a-f]{2})/i.test(dict)){errors.push("INVALID_PDF_NAME_ESCAPE");return;}
       const parsed=parsePdfStreamDictionary(dict);
       if(parsed.error){errors.push(parsed.error);return;}
       const entries=parsed.entries;
