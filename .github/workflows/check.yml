@@ -33,8 +33,12 @@ jobs:
         run: node --test tests/lainRecovery-convertLegacyEntry.test.js
       - name: Run browser-independent database-sealed marker tests
         run: node --test tests/lainRecovery.test.js
+      - name: Verify pinned Unicode Emoji source and generated variation-base projection
+        run: node tools/generateEmojiVariationBases.js --check
       - name: Reject unapproved invisible Unicode in tracked text files
         run: node tools/checkUnicode.js
+      - name: Test Unicode Emoji variation projection generator
+        run: node --test tests/generateEmojiVariationBases.test.js
       - name: Test invisible Unicode source guard
         run: node --test tests/checkUnicode.test.js
       - name: Run browser-independent parser tests
@@ -120,8 +124,12 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
+      - name: Verify pinned Unicode Emoji source and generated variation-base projection
+        run: node tools/generateEmojiVariationBases.js --check
       - name: Reject unapproved invisible Unicode in tracked text files
         run: node tools/checkUnicode.js
+      - name: Test Unicode Emoji variation projection generator
+        run: node --test tests/generateEmojiVariationBases.test.js
       - name: Test invisible Unicode source guard
         run: node --test tests/checkUnicode.test.js
       - name: Run browser-independent parser tests
