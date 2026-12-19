@@ -1275,6 +1275,7 @@ function binaryTextRanges(bytes, extension, context={depth:0,budget:{remaining:1
   else if(extension===".pdf") extractPdfText(bytes,segments,errors);
   else if(extension===".zip") extractZipText(bytes,segments,errors,context);
   else if(extension===".ico") extractIcoText(bytes,segments,errors);
+  else if(extension===".tif"||extension===".tiff") extractTiffText(bytes,segments,errors);
   else errors.push("UNSCANNED_BINARY_FORMAT");
   return {segments,errors};
 }
