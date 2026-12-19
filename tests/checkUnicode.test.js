@@ -121,6 +121,52 @@ function makeTiffGpsSharedReference(tag,byteOrder="II") {
  return b;
 }
 
+function makeTiffGpsCoordinates(byteOrder="II") {
+ const little=byteOrder==="II",gpsOffset=26,latitudeOffset=80,longitudeOffset=104;
+ const b=Buffer.alloc(128);
+ const w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p);
+ const w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
+ b.write(byteOrder,0,"ascii");w16(2,42);w32(4,8);
+ // Root IFD points to the dedicated GPS IFD.
+ w16(8,1);w16(10,0x8825);w16(12,4);w32(14,1);w32(18,gpsOffset);w32(22,0);
+ // GPSLatitudeRef, GPSLatitude, GPSLongitudeRef, GPSLongitude.
+ w16(gpsOffset,4);
+ const entries=[
+  [0x0001,2,2,Buffer.from("N\0","ascii")],
+  [0x0002,5,3,latitudeOffset],
+  [0x0003,2,2,Buffer.from("W\0","ascii")],
+  [0x0004,5,3,longitudeOffset]
+ ];
+ entries.forEach(([tag,type,count,value],i)=>{
+  const p=gpsOffset+2+i*12;
+  w16(p,tag);w16(p+2,type);w32(p+4,count);
+  if(Buffer.isBuffer(value))value.copy(b,p+8);
+  else w32(p+8,value);
+ });
+ w32(gpsOffset+2+4*12,0);
+ const rationals=[[19,1],[25,1],[0,1],[99,1],[8,1],[0,1]];
+ rationals.forEach(([numerator,denominator],i)=>{
+  w32(latitudeOffset+i*8,numerator);w32(latitudeOffset+i*8+4,denominator);
+ });
+ return b;
+}
+
+function makeTiffGpsFirstSharedReference(byteOrder="II") {
+ const little=byteOrder==="II",gpsOffset=26,dataOffset=44;
+ const field=Buffer.concat([Buffer.from("ASCII\0\0\0","binary"),Buffer.from("OK","ascii")]);
+ const b=Buffer.alloc(dataOffset+field.length);
+ const w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p);
+ const w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
+ b.write(byteOrder,0,"ascii");w16(2,42);w32(4,8);
+ // GPS is visited first; the root's next-IFD link reaches the same offset
+ // later with the ordinary metadata role.
+ w16(8,1);w16(10,0x8825);w16(12,4);w32(14,1);w32(18,gpsOffset);w32(22,gpsOffset);
+ w16(gpsOffset,1);w16(gpsOffset+2,0x001b);w16(gpsOffset+4,7);
+ w32(gpsOffset+6,field.length);w32(gpsOffset+10,dataOffset);w32(gpsOffset+14,0);
+ field.copy(b,dataOffset);
+ return b;
+}
+
 function makeTiffFields(fields) {
  const tableEnd=8+2+fields.length*12+4,parts=[],entries=[];
  let offset=tableEnd;
@@ -1480,12 +1526,29 @@ test("TIFF rejects ASCII-typed GPS text fields in valid GPS IFDs before generic 
    "GPS tag "+tag+" in GPSInfoIFD must reject TIFF ASCII type in "+order+" byte order");
  }
 });
+test("TIFF preserves valid GPSLatitude and GPSLongitude RATIONAL fields in both byte orders",()=>{
+ for(const order of ["II","MM"]){
+  const coordinates=makeTiffGpsCoordinates(order);
+  assert.deepEqual(scanBinaryUnicode(coordinates,"gps-rational-coordinates-"+order+".tif",".tif"),[],
+   "valid GPS coordinate RATIONAL fields must not be treated as text in "+order+" byte order");
+ }
+});
+
 test("TIFF rejects IFD offsets shared between ordinary and GPS traversal in both byte orders",()=>{
  for(const tag of [0x001b,0x001c])for(const order of ["II","MM"]){
   const shared=makeTiffGpsSharedReference(tag,order);
   const findings=scanBinaryUnicode(shared,"gps-shared-"+tag+"-"+order+".tif",".tif");
   assert.ok(findings.some(x=>x.codePoint==="TIFF_IFD_ROLE_CONFLICT"),
    "shared ordinary/GPS IFD must not be silently skipped for tag "+tag+" in "+order+" byte order");
+ }
+});
+
+test("TIFF detects GPS-first shared IFD references reached later as ordinary metadata",()=>{
+ for(const order of ["II","MM"]){
+  const shared=makeTiffGpsFirstSharedReference(order);
+  const findings=scanBinaryUnicode(shared,"gps-first-shared-"+order+".tif",".tif");
+  assert.ok(findings.some(x=>x.codePoint==="TIFF_IFD_ROLE_CONFLICT"),
+   "GPS-first shared IFD must not be silently reused as an ordinary IFD in "+order+" byte order");
  }
 });
 
