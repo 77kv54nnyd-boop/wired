@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.566";
+  const APP_VERSION = "0.1.567";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -11,7 +11,7 @@
   const { DB_MARK, restoreSummaryText, convertLegacyEntry, isDbSealed } = LainRecovery;
   const LainBackup = window.LainBackup;
   const LainZip = window.LainZip;
-  const { BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup, bytesToB64, b64ToBytes, mixedPostOf } = LainBackup;
+  const { BACKUP_MAGIC, BACKUP_HEADER, BACKUP_ITERATIONS, BACKUP_MIN_ITERATIONS, BACKUP_MAX_ITERATIONS, isEncryptedBackup, encryptBackup, decryptBackup, bytesToB64, b64ToBytes, mixedPostOf } = LainBackup;
   const { makeZip, readZip } = LainZip;
   const LainFiles = window.LainFiles;
   const { fileIconOf, previewOf } = LainFiles;
@@ -3523,44 +3523,7 @@
     }
     return { files: files, missing: missing, missingAt: missingAt };
   }
-  // Encrypted backups: PBKDF2-SHA256 turns the password into an AES-256-GCM key; GCM also checks the file.
-  // File layout: "LAINENC1" (8 bytes), iterations (4 bytes, big-endian), salt (16), IV (12), then the encrypted ZIP
-  // with its 16-byte tag. The first 40 bytes are used as authenticated data, so a changed header fails too.
-  const BACKUP_ITERATIONS = 600000;
-  const BACKUP_MIN_ITERATIONS = 100000;
-  const BACKUP_MAX_ITERATIONS = 2000000;
-  async function deriveBackupKey(password, salt, iterations, usage) {
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, [usage]);
-  }
-  async function encryptBackup(bytes, password) {
-    const header = new Uint8Array(BACKUP_HEADER);
-    header.set(new TextEncoder().encode(BACKUP_MAGIC), 0);
-    new DataView(header.buffer).setUint32(8, BACKUP_ITERATIONS, false);
-    crypto.getRandomValues(header.subarray(12, 28));
-    crypto.getRandomValues(header.subarray(28, 40));
-    const key = await deriveBackupKey(password, header.subarray(12, 28), BACKUP_ITERATIONS, "encrypt");
-    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: header.subarray(28, 40), additionalData: header, tagLength: 128 }, key, bytes));
-    const out = new Uint8Array(BACKUP_HEADER + cipher.length);
-    out.set(header, 0);
-    out.set(cipher, BACKUP_HEADER);
-    return out;
-  }
-  async function decryptBackup(bytes, password) {
-    if (!isEncryptedBackup(bytes)) throw new Error(t("notEncryptedBackup"));
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const iterations = view.getUint32(8, false);
-    if (iterations < BACKUP_MIN_ITERATIONS || iterations > BACKUP_MAX_ITERATIONS) throw new Error(t("backupDamaged"));
-    const header = bytes.subarray(0, BACKUP_HEADER);
-    const key = await deriveBackupKey(password, bytes.subarray(12, 28), iterations, "decrypt");
-    try {
-      return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(28, 40), additionalData: header, tagLength: 128 }, key, bytes.subarray(BACKUP_HEADER)));
-    } catch {
-      const err = new Error(t("wrongPassword"));
-      /** @type {any} */ (err).wrongPassword = true;
-      throw err;
-    }
-  }
+  // Encrypted-backup cryptography lives in the browser-independent LainBackup module.
   // A dialog with an optional checkbox and password fields. Resolves to null when cancelled,
   // otherwise to { password, encrypt }.
   function askDialog(cfg) {
@@ -3704,7 +3667,7 @@
       const choice = await askDialog({ title: t("encryptedBackupTitle"), text: t("enterPasswordRestore"), checkLabel: null, passTwice: false, okLabel: t("restore"), cancel: true, minLength: 1, tooShort: t("enterPassword"), error: error });
       if (!choice) return null;
       try {
-        return await decryptBackup(bytes, choice.password);
+        return await decryptBackup(bytes, choice.password, { messages: { notEncryptedBackup: t("notEncryptedBackup"), backupDamaged: t("backupDamaged"), wrongPassword: t("wrongPassword") } });
       } catch (err) {
         if (!err.wrongPassword) throw err;
         error = err.message;
