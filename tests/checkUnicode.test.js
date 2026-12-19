@@ -2205,7 +2205,7 @@ test("ICC sig tags validate the embedded signature and reserved bytes",()=>{
   .some(x=>x.codePoint==="INVALID_PNG_ICC_SIG_TAG"));
  const nonAscii=Buffer.from([0x54,0x45,0x80,0x54]);
  assert.ok(scanBinaryUnicode(wrapIccInPng(makeSig(0,nonAscii)),"bad-icc-sig-payload.png",".png")
-  .some(x=>x.codePoint==="INVALID_ICC_SIG_TAG"));
+  .some(x=>x.codePoint==="INVALID_PNG_ICC_SIG_TAG"));
 });
 
 test("ICC v2 and v4 profiles accept aligned tag gaps and trailing extension bytes while scanning gaps",()=>{
