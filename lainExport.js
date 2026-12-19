@@ -224,6 +224,57 @@
     return buildZip(entries);
   }
 
+
+  // Browser-independent EPUB 3 package generator; environment-specific inputs are injectable for tests.
+  function buildEpub(lines, picture, blog, base, options = {}) {
+    const epub = blog && blog.epub ? blog.epub : {};
+    const lang = epub.language || (options.documentLanguage || "en").replace(/[^A-Za-z-]/g, "") || "en";
+    const title = escapeExportHtml(blog ? blog.title : base);
+    const author = blog && blog.author ? escapeExportHtml(blog.author.replace(/^@/, "")) : "";
+    const paragraphs = lines.map((line) => (line === PDF_PAGE_BREAK ? '<div class="pagebreak"></div>' : line.trim() ? "<p>" + escapeExportHtml(line) + "</p>" : "")).join("\n");
+    const image = picture ? '<p><img src="image.jpeg" alt=""/></p>\n' : "";
+    const chapter = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>' + title
+      + '</title><style>body{writing-mode:horizontal-tb;font-family:serif;line-height:1.5}img{max-width:100%;height:auto}.pagebreak{page-break-before:always}</style></head>\n<body>\n' + image + paragraphs + '\n</body>\n</html>\n';
+    const nav = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>' + title
+      + '</title></head>\n<body><nav epub:type="toc" id="toc"><ol><li><a href="copyright.xhtml">Copyright</a></li><li><a href="text.xhtml">' + title + '</a></li></ol></nav></body>\n</html>\n';
+    const now = options.now === undefined ? new Date() : new Date(options.now);
+    const cryptoApi = typeof globalThis !== "undefined" ? globalThis.crypto : null;
+    const id = epub.isbn ? "urn:isbn:" + epub.isbn : "urn:uuid:" + (options.identifier || (cryptoApi && cryptoApi.randomUUID
+      ? cryptoApi.randomUUID() : now.getTime().toString(16) + "-" + Math.random().toString(16).slice(2)));
+    const modified = now.toISOString().replace(/\.\d{3}Z$/, "Z");
+    const appVersion = options.appVersion || "unknown";
+    const mark = "<!-- Epub created with Wired " + appVersion + " (c) by Robert J. Tomsons, " + now.getFullYear() + " -->\n";
+    const rawAuthor = blog && blog.author ? blog.author.replace(/^@/, "") : "";
+    const rightsText = epub.rights || ("Copyright \u00A9 " + now.getFullYear() + (rawAuthor ? " " + rawAuthor : "") + ". All rights reserved.");
+    const copyrightPage = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>Copyright</title>'
+      + '<style>body{writing-mode:horizontal-tb;font-family:serif;line-height:1.5}</style></head>\n<body>\n<section epub:type="copyright-page"><p>' + escapeExportHtml(rightsText) + '</p></section>\n</body>\n</html>\n';
+    const ncx = XML_HEAD + '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="' + escapeExportHtml(id) + '"/></head>'
+      + '<docTitle><text>' + title + '</text></docTitle><navMap><navPoint id="np0" playOrder="1"><navLabel><text>Copyright</text></navLabel><content src="copyright.xhtml"/></navPoint><navPoint id="np1" playOrder="2"><navLabel><text>' + title + '</text></navLabel><content src="text.xhtml"/></navPoint></navMap></ncx>\n';
+    const opf = XML_HEAD + mark + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="' + lang + '">\n'
+      + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">' + id + '</dc:identifier><dc:title id="maintitle">' + title + '</dc:title>'
+      + (epub.subtitle ? '<dc:title id="subtitle">' + escapeExportHtml(epub.subtitle) + '</dc:title><meta refines="#subtitle" property="title-type">subtitle</meta>' : '')
+      + '<dc:language>' + lang + '</dc:language>' + (author ? '<dc:creator>' + author + '</dc:creator>' : '')
+      + (epub.publisher ? '<dc:publisher>' + escapeExportHtml(epub.publisher) + '</dc:publisher>' : '')
+      + (epub.description ? '<dc:description>' + escapeExportHtml(epub.description) + '</dc:description>' : '')
+      + [epub.category].concat(epub.keywords || []).filter(Boolean).map((s) => '<dc:subject>' + escapeExportHtml(s) + '</dc:subject>').join('')
+      + (epub.rights ? '<dc:rights>' + escapeExportHtml(epub.rights) + '</dc:rights>' : '')
+      + (epub.originalDate ? '<dc:date>' + escapeExportHtml(epub.originalDate) + '</dc:date>' : '')
+      + '<meta property="dcterms:modified">' + modified + '</meta></metadata>\n<manifest>'
+      + '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
+      + '<item id="copyright" href="copyright.xhtml" media-type="application/xhtml+xml"/>'
+      + '<item id="text" href="text.xhtml" media-type="application/xhtml+xml"/>'
+      + '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>'
+      + (picture ? '<item id="image" href="image.jpeg" media-type="image/jpeg" properties="cover-image"/>' : '')
+      + '</manifest>\n<spine toc="ncx"><itemref idref="copyright"/><itemref idref="text"/></spine>\n</package>\n';
+    const container = XML_HEAD + '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>'
+      + '<rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
+    const enc = (text) => new TextEncoder().encode(text);
+    const entries = [{ name: "mimetype", bytes: enc("application/epub+zip") }, { name: "META-INF/container.xml", bytes: enc(container) },
+      { name: "OEBPS/content.opf", bytes: enc(opf) }, { name: "OEBPS/nav.xhtml", bytes: enc(nav) }, { name: "OEBPS/toc.ncx", bytes: enc(ncx) }, { name: "OEBPS/copyright.xhtml", bytes: enc(copyrightPage) }, { name: "OEBPS/text.xhtml", bytes: enc(chapter) }];
+    if (picture) entries.push({ name: "OEBPS/image.jpeg", bytes: picture.bytes });
+    return buildZip(entries);
+  }
+
   const api = Object.freeze({
     PAGE_BREAK,
     PDF_PAGE_BREAK,
@@ -237,7 +288,8 @@
     docxParagraph,
     buildPdf,
     buildZip,
-    buildDocx
+    buildDocx,
+    buildEpub
   });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainExport = api;
