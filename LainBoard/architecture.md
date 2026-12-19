@@ -10,6 +10,10 @@ The app includes posts and editing, attachments (photos, video, audio/music, and
 
 This is not a cloud-synced service. Clearing browser/site data can remove the user's local content. Do not imply that GitHub or the project repository contains the user's posts or media.
 
+### Database-sealed marker detection
+
+- `isDbSealed()` lives in `src/lainRecovery.js` and checks the existing `⁣db1:` prefix on string values. Encryption, decryption, and storage operations remain in `wired.js`.
+
 ### Visible post body selection
 
 - `visibleBody()` lives in `src/lainScript.js` and receives the existing blog, mail, and metadata parsers as dependencies. It preserves the established priority: blog body, mail body, metadata body, then original text. Parser implementations remain in `tools/lainRegex.js`.
@@ -36,6 +40,7 @@ The synchronization utility is `tools/syncRoot.js`. It copies eligible HTML, JS,
 | `src/wired.js` | Main application logic: posts, editor, attachments, search, settings, backup and restore; root `wired.js` is generated from it. |
 | `src/lain.js` | LainDB wrapper around browser IndexedDB; root `lain.js` is generated from it. |
 | `src/lainMail.js` | Pure `mailto:` URL formatting helper; root `lainMail.js` is the published copy. |
+| `src/lainRecovery.js` | Pure recovery-key, restore-summary, legacy-entry, and database-sealed marker helpers; root `lainRecovery.js` is generated from it. |
 | `src/lainScript.js` | Pure LainScript parsing and visible-post-body selection helpers; root `lainScript.js` is the published copy. |\n| `src/lainMail.js` | Pure `mailto:` URL formatting helper; root `lainMail.js` is the published copy. |
 | `src/lainMedia.js` | Pure media helpers for collecting referenced LainDB keys, selecting unused stored keys, resolving known LainDB media references to browser URLs, converting data URL bytes, and mapping inline/known Blob media values to LainDB references; root `lainMedia.js` is generated from it. |\n| `src/lainBackup.js` | Pure encrypted-backup format detection and base64 byte conversion helpers; root `lainBackup.js` is generated from it. |
 | `src/lainZip.js` | ZIP archive writer and defensive backup ZIP reader; root `lainZip.js` is generated from it. |
