@@ -340,14 +340,16 @@ function extractGifText(bytes, segments, errors) {
       } else {
         if(label===0xff) {
           if(p>=bytes.length) { errors.push("TRUNCATED_GIF_APPLICATION_HEADER"); return; }
-          const n=bytes[p++];if(p+n>bytes.length){errors.push("TRUNCATED_GIF_APPLICATION_HEADER");return;}const app=bytes.subarray(p,p+n).toString("ascii");p+=n;const block=readSubBlocks(bytes,p,true);if(!block.ok){errors.push("TRUNCATED_GIF_APPLICATION_DATA");return;}if(app==="XMP DataXMP"){const raw=block.data.length&&block.data[block.data.length-1]===1?block.data.subarray(0,-1):block.data;const d=decodeMetadataText(raw);if(!d){errors.push("UNSCANNED_GIF_XMP_ENCODING");return;}segments.push(d);}else if(app!=="NETSCAPE2.0"&&app!=="ANIMEXTS1.0"){errors.push("UNSCANNED_GIF_APPLICATION_EXTENSION");return;}p=block.next;continue;
+          const n=bytes[p++];if(n!==11){errors.push("INVALID_GIF_APPLICATION_HEADER_SIZE");return;}if(p+n>bytes.length){errors.push("TRUNCATED_GIF_APPLICATION_HEADER");return;}const app=bytes.subarray(p,p+n).toString("ascii");p+=n;const block=readSubBlocks(bytes,p,true);if(!block.ok){errors.push("TRUNCATED_GIF_APPLICATION_DATA");return;}if(app==="XMP DataXMP"){const raw=block.data.length&&block.data[block.data.length-1]===1?block.data.subarray(0,-1):block.data;const d=decodeMetadataText(raw);if(!d){errors.push("UNSCANNED_GIF_XMP_ENCODING");return;}segments.push(d);}else if(app!=="NETSCAPE2.0"&&app!=="ANIMEXTS1.0"){errors.push("UNSCANNED_GIF_APPLICATION_EXTENSION");return;}p=block.next;continue;
         } else if(label===0xf9) {
           if(p>=bytes.length) { errors.push("TRUNCATED_GIF_GRAPHIC_CONTROL"); return; }
-          const n=bytes[p++]; if(p+n>bytes.length) { errors.push("TRUNCATED_GIF_GRAPHIC_CONTROL"); return; }
+          const n=bytes[p++]; if(n!==4){errors.push("INVALID_GIF_GRAPHIC_CONTROL_SIZE");return;}
+          if(p+n>=bytes.length) { errors.push("TRUNCATED_GIF_GRAPHIC_CONTROL"); return; }
           p+=n;
+          if(bytes[p]!==0){errors.push("INVALID_GIF_GRAPHIC_CONTROL_TERMINATOR");return;}
+          p++;
+          continue;
         }
-        const block=readSubBlocks(bytes,p,false);
-        if(!block.ok) { errors.push("TRUNCATED_GIF_EXTENSION_DATA"); return; }
         p=block.next;
       }
     } else { errors.push("INVALID_GIF_BLOCK"); return; }
@@ -370,10 +372,11 @@ function extractPngText(bytes, segments, errors, budget={remaining:4*1024*1024})
     else if(sawIdat && type!=="IEND") idatEnded=true;
     if(type==="eXIf"){extractTiffText(data,segments,errors,"PNG_EXIF");if(errors.length)return;}else if(type==="iCCP"){const z=data.indexOf(0);if(z<1||z+2>data.length||data[z+1]!==0){errors.push("INVALID_PNG_iCCP");return;}try{if(budget.remaining<=0)throw new Error("budget");const input=data.subarray(z+2),r=zlib.inflateSync(input,{maxOutputLength:Math.min(4*1024*1024,budget.remaining),info:true});if(r.engine.bytesWritten!==input.length)throw new Error("trailing");budget.remaining-=r.buffer.length;extractIccText(r.buffer,segments,errors,"PNG_ICC");if(errors.length)return;}catch{errors.push("INVALID_PNG_iCCP_COMPRESSION_OR_BUDGET");return;}}else if(type==="tEXt") {
       const z=data.indexOf(0); if(z<1) { errors.push("INVALID_PNG_TEXt"); return; }
-      segments.push(data.subarray(z+1));
+      segments.push(data.subarray(0,z),data.subarray(z+1));
     } else if(type==="zTXt") {
       const z=data.indexOf(0);
       if(z<1||z+2>data.length||data[z+1]!==0) { errors.push("INVALID_PNG_zTXt"); return; }
+      segments.push(data.subarray(0,z));
       try{if(budget.remaining<=0)throw new Error("PNG text budget exhausted");const input=data.subarray(z+2),r=zlib.inflateSync(input,{maxOutputLength:budget.remaining,info:true});if(r.engine.bytesWritten!==input.length)throw new Error("trailing");budget.remaining-=r.buffer.length;segments.push(r.buffer);}catch{errors.push("INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET");return;}
     } else if(type==="iTXt") {
       const k=data.indexOf(0);
@@ -384,6 +387,7 @@ function extractPngText(bytes, segments, errors, budget={remaining:4*1024*1024})
       if(langEnd<0) { errors.push("INVALID_PNG_iTXt_LANGUAGE"); return; }
       const translatedEnd=data.indexOf(0,langEnd+1);
       if(translatedEnd<0) { errors.push("INVALID_PNG_iTXt_KEYWORD"); return; }
+      segments.push(data.subarray(0,k));
       const text=data.subarray(translatedEnd+1);
       if(flag===1) {
         try{if(budget.remaining<=0)throw new Error("PNG text budget exhausted");const r=zlib.inflateSync(text,{maxOutputLength:budget.remaining,info:true});if(r.engine.bytesWritten!==text.length)throw new Error("trailing");budget.remaining-=r.buffer.length;segments.push(r.buffer);}catch{errors.push("INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET");return;}
