@@ -2203,6 +2203,17 @@ test("TIFF EXIF ASCII UserComment validates bytes and preserves compatible comme
  const control=makeComment(Buffer.from([0x41,0x1b,0x42]));
  assert.ok(scanBinaryUnicode(control,"control-ascii-usercomment.tif",".tif")
   .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_ASCII"));
+ const loneCr=makeComment(Buffer.from([0x41,0x0d]));
+ assert.ok(scanBinaryUnicode(loneCr,"cr-ascii-usercomment.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_ASCII"));
+ const crlf=makeComment(Buffer.from([0x41,0x0d,0x0a]));
+ assert.deepEqual(scanBinaryUnicode(crlf,"crlf-ascii-usercomment.tif",".tif"),[]);
+ const wrongType=makeTiffFields([{tag:0x9286,type:2,data:Buffer.concat([ascii,Buffer.from("ordinary\\0")])}]);
+ assert.ok(scanBinaryUnicode(wrongType,"wrong-type-usercomment.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_TYPE"));
+ const validUtf8Hidden=makeComment(Buffer.concat([Buffer.from("visible "),Buffer.from(String.fromCodePoint(0x200b),"utf8")]));
+ assert.ok(scanBinaryUnicode(validUtf8Hidden,"utf8-hidden-usercomment.tif",".tif")
+  .some(x=>x.codePoint==="U+200B"));
 });
 
 test("nested ZIP TIFF and TIFF UserComment hidden Unicode are scanned",()=>{
