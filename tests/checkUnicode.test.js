@@ -1299,8 +1299,8 @@ test("ICC mluc rejects hidden Unicode in languageCode and countryCode",()=>{
  assert.deepEqual(scanBinaryUnicode(wrap(valid),"valid-mluc-locale.png",".png"),[]);
  // U+200B encoded as one UTF-16BE code unit in each two-byte locale field.
  for(const [field,offset,expected] of [
-  ["languageCode",160,"INVALID_PNG_MLUC_LANGUAGE_CODE"],
-  ["countryCode",162,"INVALID_PNG_MLUC_COUNTRY_CODE"]
+  ["languageCode",160,"INVALID_PNG_ICC_MLUC_LANGUAGE_CODE"],
+  ["countryCode",162,"INVALID_PNG_ICC_MLUC_COUNTRY_CODE"]
  ]){
   const malformed=Buffer.from(valid);
   malformed[ offset ]=0x20;malformed[offset+1]=0x0b;
