@@ -318,3 +318,13 @@ test("PDF scans UTF-8 bytes encoded in hex strings and fails closed on inline im
   const inline=Buffer.from("%PDF-1.7\nBI /W 1 /H 1 ID abc EI\n");
   assert.ok(scanBinaryUnicode(inline,"inline-image.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_INLINE_IMAGE"));
 });
+
+
+test("ICO validates image extents and rejects appended hidden payloads", () => {
+  const valid=Buffer.alloc(62);
+  valid.writeUInt16LE(0,0);valid.writeUInt16LE(1,2);valid.writeUInt16LE(1,4);
+  valid.writeUInt32LE(40,14);valid.writeUInt32LE(22,18);valid.writeUInt32LE(40,22);
+  assert.deepEqual(scanBinaryUnicode(valid,"icon.ico",".ico"),[]);
+  const appended=Buffer.concat([valid,Buffer.from(String.fromCodePoint(0x200b),"utf8")]);
+  assert.ok(scanBinaryUnicode(appended,"spoofed-icon.ico",".ico").some(x=>x.codePoint==="TRAILING_ICO_DATA"));
+});
