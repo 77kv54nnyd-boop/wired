@@ -339,8 +339,11 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
         try{field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(field),"utf8");}
         catch{errors.push("INVALID_"+prefix+"_XP_TEXT_ENCODING");active.delete(ifd);return;}
       }else if(tag===0x9286){
+        // EXIF UserComment is defined as UNDEFINED (TIFF type 7). Do not
+        // reinterpret a differently typed field as a character-code designator.
+        if(type!==7){errors.push("INVALID_"+prefix+"_USERCOMMENT_TYPE");active.delete(ifd);return;}
         if(field.length<8){errors.push("INVALID_"+prefix+"_USERCOMMENT_PREFIX");active.delete(ifd);return;}
-        if(field.subarray(0,8).equals(Buffer.from("ASCII\\0\\0\\0"))){
+        if(field.subarray(0,8).equals(Buffer.from("ASCII\0\0\0"))){
           field=field.subarray(8);
           // The EXIF ASCII designator is a byte-level promise. Reject high-bit
           // bytes, embedded NULs, and control bytes that could conceal UTF-16
@@ -349,7 +352,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
           let end=field.length;
           while(end>0&&field[end-1]===0)end--;
           const ascii=field.subarray(0,end);
-          if(ascii.some(byte=>byte<0x20&&byte!==0x09&&byte!==0x0a&&byte!==0x0d)){
+          if(ascii.some(byte=>byte<0x20&&byte!==0x09&&byte!==0x0a)){
             errors.push("INVALID_"+prefix+"_USERCOMMENT_ASCII");active.delete(ifd);return;
           }
           // Some legacy writers place UTF-8 text after the EXIF ASCII
