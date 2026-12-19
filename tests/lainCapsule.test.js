@@ -33,6 +33,38 @@ test("public API and codec are frozen", async () => {
   assert.deepEqual(Object.keys(codec).sort(), ["isSealed", "openAny", "openText", "sealAny", "sealText"].sort());
 });
 
+test("opens deterministic legacy-format fixtures from the pre-extraction codec", async () => {
+  const raw = new Uint8Array(32).fill(0x42);
+  const key = await webcrypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+  const codec = LainCapsule.create({
+    capsuleRe: CAPSULE_RE, sealMark: SEAL_MARK, dbMark: DB_MARK,
+    getKey: async () => key,
+    decrypt: (params, data) => webcrypto.subtle.decrypt(params, key, data),
+    bytesToB64, b64ToBytes, crypto: webcrypto
+  });
+  const encoder = new TextEncoder();
+  const capsuleHead = "[capsule 2030-01-02 03:04]";
+  const capsuleIv = new Uint8Array(12).fill(0x11);
+  const capsuleCipher = new Uint8Array(await webcrypto.subtle.encrypt(
+    { name: "AES-GCM", iv: capsuleIv, additionalData: encoder.encode(capsuleHead), tagLength: 128 },
+    key, encoder.encode("legacy capsule body")
+  ));
+  const capsulePayload = new Uint8Array(12 + capsuleCipher.length);
+  capsulePayload.set(capsuleIv); capsulePayload.set(capsuleCipher, 12);
+  const oldCapsule = capsuleHead + "\\n" + SEAL_MARK + bytesToB64(capsulePayload);
+  assert.equal(await codec.openText(oldCapsule), capsuleHead + "\\nlegacy capsule body");
+
+  const postIv = new Uint8Array(12).fill(0x22);
+  const postCipher = new Uint8Array(await webcrypto.subtle.encrypt(
+    { name: "AES-GCM", iv: postIv, additionalData: encoder.encode("post"), tagLength: 128 },
+    key, encoder.encode("legacy database post")
+  ));
+  const postPayload = new Uint8Array(12 + postCipher.length);
+  postPayload.set(postIv); postPayload.set(postCipher, 12);
+  const oldPost = DB_MARK + bytesToB64(postPayload);
+  assert.equal(await codec.openAny(oldPost), "legacy database post");
+});
+
 test("capsule format round-trips and preserves its readable date line", async () => {
   const { codec } = await fixture();
   const plain = "[capsule 2031-04-05 09:30]\nprivate body\nwith Unicode 🧪";
