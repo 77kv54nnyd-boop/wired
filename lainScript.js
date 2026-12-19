@@ -7,6 +7,10 @@
  */
 (function (root) {
   "use strict";
+  // Formats a blog date with its optional time, preserving the stored date text.
+  function blogDateTime(blog) {
+    return blog.time ? blog.date + " " + blog.time : blog.date;
+  }
   function visibleBody(text, blogOf, mailOf, metaBodyOf) {
     const blog = blogOf(text);
     if (blog) return blog.body;
@@ -111,7 +115,7 @@
     }
     return { type: "line", classes, text };
   }
-  const api = Object.freeze({ visibleBody, visibleText, headerPresent, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine });
+  const api = Object.freeze({ blogDateTime, visibleBody, visibleText, headerPresent, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainScript = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
