@@ -1147,7 +1147,7 @@ function maskPdfCommentsAndStrings(raw) {
       }
       continue;
     }
-    // Preserve both bytes of PDF dictionary delimiters. Otherwise the second
+    // Keep dictionary delimiters atomic while masking PDF string data. Otherwise the second
     // '<' in '<<' is mistaken for a hex string and masks the rest of the dict.
     if((chars[p]==="<"&&chars[p+1]==="<")||(chars[p]===">"&&chars[p+1]===">")) {
       p+=2;
