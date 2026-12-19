@@ -613,6 +613,39 @@ test("JPEG rejects malformed ExifIFDPointer type, count, duplicate pointers, and
 });
 
 
+test("ZIP safely accepts common binary timestamp and Unix ownership extra fields in both headers",()=>{
+  const raw=Buffer.from("entry.txt"),data=Buffer.from("ordinary");
+  const extended=Buffer.from([0x55,0x54,5,0,0x07,1,2,3,4]); // mtime, atime, ctime
+  const ntfs=Buffer.alloc(4+4+24);ntfs.writeUInt16LE(0x0a,0);ntfs.writeUInt16LE(24,2);
+  ntfs.writeUInt16LE(1,8);ntfs.writeUInt16LE(24,10); // tag 1: three FILETIMEs
+  const unix=Buffer.from([0x75,0x78,7,0,1,1,0x2a,1,0x2b]); // UID=42, GID=43
+  const combined=Buffer.concat([extended,ntfs,unix]);
+  const central=makeZip(raw,data,{flags:0,extra:combined});
+  const local=addLocalZipExtra(makeZip(raw,data,{flags:0}),combined);
+  for(const [label,zip] of [["central",central],["local",local]]) {
+    assert.deepEqual(scanBinaryUnicode(zip,label+"-standard-extra.zip",".zip"),[],label);
+  }
+});
+
+test("ZIP rejects malformed supported binary metadata extra fields in either header",()=>{
+  const raw=Buffer.from("entry.txt"),data=Buffer.from("ordinary");
+  const malformed=[
+    Buffer.from([0x55,0x54,2,0,0x08,1]), // reserved timestamp flag
+    Buffer.from([0x55,0x54,1,0,0x01]), // missing mtime
+    Buffer.from([0x0a,0,5,0,0,0,0,0,1]), // truncated NTFS attribute header/value
+    Buffer.from([0x75,0x78,3,0,1,2,0x2a]), // truncated UID/GID
+    Buffer.from([0x75,0x78,3,0,2,1,0x2a]) // unsupported Unix extra version
+  ];
+  for(const [index,field] of malformed.entries()) {
+    const central=makeZip(raw,data,{flags:0,extra:field});
+    const local=addLocalZipExtra(makeZip(raw,data,{flags:0}),field);
+    for(const [where,zip] of [["central",central],["local",local]]) {
+      assert.ok(scanBinaryUnicode(zip,"bad-"+index+"-"+where+".zip",".zip")
+        .some(x=>x.codePoint==="UNSUPPORTED_ZIP_EXTRA_FIELD"),where+" "+index);
+    }
+  }
+});
+
 test("ZIP rejects unknown extra fields containing hidden Unicode in local and central headers",()=>{
   const raw=Buffer.from("entry.txt"),hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const unknown=Buffer.alloc(4+hidden.length);
