@@ -697,6 +697,51 @@ test("ZIP fails closed on NUL-obfuscated UTF-8 text entries that are not valid U
     .some(x=>x.codePoint==="UNSCANNABLE_NUL_TEXT_ZIP_ENTRY"));
 });
 
+test("ZIP rejects orphan local records containing hidden Unicode",()=>{
+  const base=makeZip(Buffer.from("visible.txt"),Buffer.from("visible"));
+  const orphan=makeZip(Buffer.from("orphan.txt"),Buffer.from("orphan "+String.fromCodePoint(0x200b)));
+  const baseEocd=base.length-22,orphanEocd=orphan.length-22;
+  const baseCd=base.readUInt32LE(baseEocd+16),orphanCd=orphan.readUInt32LE(orphanEocd+16);
+  const orphanRecord=orphan.subarray(0,orphanCd);
+  const mutated=Buffer.concat([base.subarray(0,baseCd),orphanRecord,base.subarray(baseCd)]);
+  const eocd=mutated.length-22;
+  mutated.writeUInt32LE(baseCd+orphanRecord.length,eocd+16);
+  assert.ok(scanBinaryUnicode(mutated,"orphan-hidden-local-record.zip",".zip")
+    .some(x=>x.codePoint==="UNREFERENCED_ZIP_LOCAL_DATA"));
+});
+
+test("ZIP rejects unreferenced gaps between referenced local records",()=>{
+  const archive=makeZipEntries([
+    {name:Buffer.from("first.txt"),data:Buffer.from("first")},
+    {name:Buffer.from("second.txt"),data:Buffer.from("second")}
+  ]);
+  const eocd=archive.length-22,cdOffset=archive.readUInt32LE(eocd+16);
+  const firstCentral=cdOffset,firstName=archive.readUInt16LE(firstCentral+28);
+  const firstExtra=archive.readUInt16LE(firstCentral+30),firstComment=archive.readUInt16LE(firstCentral+32);
+  const secondCentral=firstCentral+46+firstName+firstExtra+firstComment;
+  const secondLocal=archive.readUInt32LE(secondCentral+42);
+  const gap=Buffer.from("unparsed gap "+String.fromCodePoint(0x200b));
+  const mutated=Buffer.concat([archive.subarray(0,secondLocal),gap,archive.subarray(secondLocal)]);
+  const newEocd=mutated.length-22,newCd=cdOffset+gap.length;
+  mutated.writeUInt32LE(newCd,newEocd+16);
+  const newSecondCentral=newCd+46+firstName+firstExtra+firstComment;
+  mutated.writeUInt32LE(secondLocal+gap.length,newSecondCentral+42);
+  assert.ok(scanBinaryUnicode(mutated,"hidden-gap.zip",".zip")
+    .some(x=>x.codePoint==="UNREFERENCED_ZIP_LOCAL_DATA"));
+});
+
+test("ZIP explicitly rejects prepended self-extracting prefixes not covered by local records",()=>{
+  const base=makeZip(Buffer.from("entry.txt"),Buffer.from("visible"));
+  const prefix=Buffer.from("MZ stub "+String.fromCodePoint(0x200b));
+  const mutated=Buffer.concat([prefix,base]);
+  const eocd=mutated.length-22,cdOffset=mutated.readUInt32LE(eocd+16);
+  mutated.writeUInt32LE(cdOffset+prefix.length,eocd+16);
+  const central=cdOffset+prefix.length;
+  mutated.writeUInt32LE(prefix.length,central+42);
+  assert.ok(scanBinaryUnicode(mutated,"self-extracting-prefix.zip",".zip")
+    .some(x=>x.codePoint==="UNREFERENCED_ZIP_LOCAL_DATA"));
+});
+
 test("ZIP validates every local record before inflating any entry",()=>{
   const archive=makeZipEntries([
     {name:Buffer.from("first.txt"),data:Buffer.from("ordinary"),method:8},
