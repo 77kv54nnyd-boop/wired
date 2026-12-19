@@ -253,77 +253,149 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
     const next=u32(ifd+2+count*12);for(const target of pointers)visit(target,depth+1);if(next)visit(next,depth+1);}
   const first=u32(4);if(first===null||first===0){errors.push("INVALID_"+prefix+"_IFD_OFFSET");return;}visit(first,0);
 }
+function decodeIccUtf16Be(bytes, prefix, code) {
+  if(bytes.length%2)throw new Error("odd UTF-16BE length");
+  const little=Buffer.alloc(bytes.length);
+  for(let i=0;i<bytes.length;i+=2){little[i]=bytes[i+1];little[i+1]=bytes[i];}
+  try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(little),"utf8");}
+  catch{throw new Error(code);}
+}
+function extractIccMlucTag(tag,segments,errors,prefix){
+  const fail=code=>{errors.push("INVALID_"+prefix+"_MLUC_"+code);return false;};
+  if(tag.length<16)return fail("HEADER");
+  if(tag.readUInt32BE(4)!==0)return fail("RESERVED");
+  const count=tag.readUInt32BE(8),recordSize=tag.readUInt32BE(12);
+  if(count>4096||recordSize!==12||16+count*recordSize>tag.length)return fail("RECORDS");
+  const recordEnd=16+count*recordSize,ranges=[];
+  for(let i=0;i<count;i++){
+    const p=16+i*recordSize;
+    const a=tag[p],b=tag[p+1],c=tag[p+2],d=tag[p+3];
+    const letter=x=>(x>=0x41&&x<=0x5a)||(x>=0x61&&x<=0x7a);
+    if(!letter(a)||!letter(b))return fail("LANGUAGE_CODE");
+    if(!letter(c)||!letter(d))return fail("COUNTRY_CODE");
+    const language=String.fromCharCode(a,b).toLowerCase(),country=String.fromCharCode(c,d).toUpperCase();
+    if(!ICC_ISO639_1_CODES.has(language))return fail("LANGUAGE_CODE");
+    if(!ICC_ISO3166_1_ALPHA2_CODES.has(country)&&country!=="UK")return fail("COUNTRY_CODE");
+    const size=tag.readUInt32BE(p+4),offset=tag.readUInt32BE(p+8);
+    if((size&1)||offset<recordEnd||offset+size>tag.length)return fail("TEXT_BOUNDS");
+    ranges.push([offset,offset+size]);
+    try{segments.push(decodeIccUtf16Be(tag.subarray(offset,offset+size),prefix,"TEXT"));}
+    catch{return fail("TEXT");}
+  }
+  ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const unique=[];
+  for(const range of ranges){const previous=unique[unique.length-1];if(previous&&range[0]===previous[0]&&range[1]===previous[1])continue;unique.push(range);}
+  let covered=recordEnd;
+  for(const [a,b] of unique){if(a!==covered)return fail("UNACCOUNTED_DATA");covered=b;}
+  if(covered!==tag.length)return fail("UNACCOUNTED_DATA");
+  return true;
+}
+function extractIccDictTag(tag,segments,errors,prefix){
+  const fail=code=>{errors.push("INVALID_"+prefix+"_DICT_"+code);return false;};
+  if(tag.length<16||tag.readUInt32BE(4)!==0)return fail("HEADER");
+  const count=tag.readUInt32BE(8),recordSize=tag.readUInt32BE(12);
+  if(count>4096||![16,24,32].includes(recordSize)||16+count*recordSize>tag.length)return fail("RECORDS");
+  const storageStart=16+count*recordSize,ranges=[];
+  for(let i=0;i<count;i++){
+    const p=16+i*recordSize;
+    const fields=[];
+    for(let j=0;j<recordSize/8;j++)fields.push([tag.readUInt32BE(p+j*8),tag.readUInt32BE(p+j*8+4)]);
+    // Name is required; value is present even when it is a zero-length string.
+    if(!fields[0][1]||!fields[0][0]||!fields[1][0])return fail("REQUIRED_STRING");
+    for(let j=0;j<fields.length;j++){
+      const [offset,size]=fields[j];
+      if(!offset){if(size!==0)return fail("UNDEFINED_FIELD_SIZE");continue;}
+      if(offset<storageStart||offset%4!==0||offset+size>tag.length)return fail("STRING_BOUNDS");
+      if(j===0||j===1){
+        try{segments.push(decodeIccUtf16Be(tag.subarray(offset,offset+size),prefix,"STRING_ENCODING"));}
+        catch{return fail("STRING_ENCODING");}
+      }else{
+        if(size<28)return fail("MLUC_BOUNDS");
+        const nested=tag.subarray(offset,offset+size);
+        if(nested.toString("ascii",0,4)!=="mluc")return fail("MLUC_TYPE");
+        if(!extractIccMlucTag(nested,segments,errors,prefix))return false;
+      }
+      ranges.push([offset,offset+size]);
+    }
+  }
+  ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  const unique=[];
+  for(const range of ranges){const previous=unique[unique.length-1];if(previous&&range[0]===previous[0]&&range[1]===previous[1])continue;if(previous&&range[0]<previous[1])return fail("OVERLAPPING_STRINGS");unique.push(range);}
+  let covered=storageStart;
+  for(const [a,b] of unique){
+    const gap=tag.subarray(covered,a);
+    if(gap.length>3||gap.some(byte=>byte!==0))return fail("UNACCOUNTED_DATA");
+    covered=b;
+  }
+  const tail=tag.subarray(covered);
+  if(tail.length>3||tail.some(byte=>byte!==0))return fail("UNACCOUNTED_DATA");
+  return true;
+}
+function extractIccNcl2Tag(tag,segments,errors,prefix){
+  const fail=code=>{errors.push("INVALID_"+prefix+"_NCL2_"+code);return false;};
+  if(tag.length<116||tag.readUInt32BE(4)!==0)return fail("HEADER");
+  const count=tag.readUInt32BE(12),deviceCoordinates=tag.readUInt32BE(16);
+  if(count>4096||deviceCoordinates>15||116+count*(38+2*deviceCoordinates)!==tag.length)return fail("BOUNDS");
+  const scanName=(offset)=>{
+    const field=tag.subarray(offset,offset+32),nul=field.indexOf(0);
+    if(nul<0)return false;
+    for(let i=0;i<field.length;i++){
+      if(i<nul){if(field[i]<0x20||field[i]>0x7e)return false;}
+      else if(field[i]!==0)return false;
+    }
+    if(nul)segments.push(field.subarray(0,nul));
+    return true;
+  };
+  if(!scanName(20)||!scanName(52))return fail("ASCII");
+  let p=116;
+  for(let i=0;i<count;i++){
+    if(!scanName(p))return fail("ASCII");
+    p+=38+2*deviceCoordinates;
+  }
+  return true;
+}
 function extractIccText(profile,segments,errors,prefix="ICC"){
   if(profile.length<132||profile.readUInt32BE(0)!==profile.length||profile.toString("ascii",36,40)!=="acsp"){errors.push("INVALID_"+prefix+"_PROFILE");return;}
   const count=profile.readUInt32BE(128);if(count>4096||132+count*12>profile.length){errors.push("INVALID_"+prefix+"_TAG_TABLE");return;}
-  const textTags=new Set(["desc","cprt","dmnd","dmdd","mluc","text"]);
-  for(let i=0;i<count;i++){const p=132+i*12,sig=profile.toString("ascii",p,p+4),off=profile.readUInt32BE(p+4),len=profile.readUInt32BE(p+8);if(off<132+count*12||len<8||off+len>profile.length){errors.push("INVALID_"+prefix+"_TAG_BOUNDS");return;}if(!textTags.has(sig))continue;const tag=profile.subarray(off,off+len),kind=tag.toString("ascii",0,4);
-    if(kind==="mluc"){
-      if(len<16){errors.push("INVALID_"+prefix+"_MLUC_HEADER");return;}
-      if(tag.readUInt32BE(4)!==0){errors.push("INVALID_"+prefix+"_MLUC_RESERVED");return;}
-      const n=tag.readUInt32BE(8),rs=tag.readUInt32BE(12);
-      if(n>4096||rs!==12||16+n*rs>len){errors.push("INVALID_"+prefix+"_MLUC_RECORDS");return;}
-      const recordEnd=16+n*rs,ranges=[];
-      for(let j=0;j<n;j++){
-        const r=16+j*rs;
-        // Validate raw bytes before constructing strings: Buffer's "ascii"
-        // decoder masks high bits and can turn non-ASCII bytes into letters.
-        const languageFirst=tag[r],languageSecond=tag[r+1];
-        const countryFirst=tag[r+2],countrySecond=tag[r+3];
-        const asciiLetter=b=>(b>=0x41&&b<=0x5a)||(b>=0x61&&b<=0x7a);
-        if(!asciiLetter(languageFirst)||!asciiLetter(languageSecond)){errors.push("INVALID_"+prefix+"_MLUC_LANGUAGE_CODE");return;}
-        if(!asciiLetter(countryFirst)||!asciiLetter(countrySecond)){errors.push("INVALID_"+prefix+"_MLUC_COUNTRY_CODE");return;}
-        const languageCode=String.fromCharCode(languageFirst,languageSecond);
-        const countryCode=String.fromCharCode(countryFirst,countrySecond);
-        // ICC.1 defines these as ISO 639-1 (lowercase) and ISO 3166-1
-        // alpha-2 (uppercase) codes, not merely arbitrary two-letter strings.
-        if(!ICC_ISO639_1_CODES.has(languageCode.toLowerCase())){errors.push("INVALID_"+prefix+"_MLUC_LANGUAGE_CODE");return;}
-        if(!ICC_ISO3166_1_ALPHA2_CODES.has(countryCode.toUpperCase())&&countryCode.toUpperCase()!=="UK"){errors.push("INVALID_"+prefix+"_MLUC_COUNTRY_CODE");return;}
-        const l=tag.readUInt32BE(r+4),at=tag.readUInt32BE(r+8);
-        if((l&1)||at<recordEnd||at+l>len){errors.push("INVALID_"+prefix+"_MLUC_TEXT_BOUNDS");return;}
-        ranges.push([at,at+l]);
-        const b=Buffer.alloc(l);
-        for(let k=0;k<l;k+=2){b[k]=tag[at+k+1];b[k+1]=tag[at+k];}
-        try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(b),"utf8"));}
-        catch{errors.push("INVALID_"+prefix+"_MLUC_TEXT");return;}
-      }
-      // Identical ranges are valid: ICC permits records to share one stored
-      // string. Deduplicate those ranges, but reject partial overlap and gaps.
-      ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
-      const uniqueRanges=[];
-      for(const range of ranges){
-        const previous=uniqueRanges[uniqueRanges.length-1];
-        if(previous&&range[0]===previous[0]&&range[1]===previous[1])continue;
-        uniqueRanges.push(range);
-      }
-      let covered=recordEnd;
-      for(const [start,end] of uniqueRanges){
-        if(start!==covered){errors.push("INVALID_"+prefix+"_MLUC_UNACCOUNTED_DATA");return;}
-        covered=end;
-      }
-      if(covered!==len){errors.push("INVALID_"+prefix+"_MLUC_UNACCOUNTED_DATA");return;}
-    }
+  for(let i=0;i<count;i++){
+    const p=132+i*12,sig=profile.toString("ascii",p,p+4),off=profile.readUInt32BE(p+4),len=profile.readUInt32BE(p+8);
+    if(off<132+count*12||len<8||off+len>profile.length){errors.push("INVALID_"+prefix+"_TAG_BOUNDS");return;}
+    const tag=profile.subarray(off,off+len),kind=tag.toString("ascii",0,4);
+    if(sig==="meta"&&kind!=="dict"){errors.push("UNSUPPORTED_"+prefix+"_META_TAG_TYPE");return;}
+    if(sig==="ncl2"&&kind!=="ncl2"){errors.push("UNSUPPORTED_"+prefix+"_NCL2_TAG_TYPE");return;}
+    if(kind==="mluc"){if(!extractIccMlucTag(tag,segments,errors,prefix))return;}
+    else if(kind==="dict"){if(!extractIccDictTag(tag,segments,errors,prefix))return;}
+    else if(kind==="ncl2"){if(!extractIccNcl2Tag(tag,segments,errors,prefix))return;}
     else if(kind==="desc"){
       if(len<12){errors.push("INVALID_"+prefix+"_DESC");return;}
       const asciiCount=tag.readUInt32BE(8);
       if(asciiCount<1||asciiCount>len-12){errors.push("INVALID_"+prefix+"_DESC_BOUNDS");return;}
       segments.push(tag.subarray(12,12+asciiCount));
-      // ICC v2 'desc' tags carry a Unicode (UTF-16BE) fallback after the
-      // ASCII description: language code, character count, then UTF-16BE text.
       const unicodeHeader=12+asciiCount;
       if(unicodeHeader+8>len){errors.push("INVALID_"+prefix+"_DESC_UNICODE_HEADER");return;}
-      const unicodeCount=tag.readUInt32BE(unicodeHeader+4);
-      const unicodeStart=unicodeHeader+8,unicodeBytes=unicodeCount*2;
-      if(unicodeCount>Math.floor((len-unicodeStart-70)/2)||unicodeStart+unicodeBytes+70!==len){
-        errors.push("INVALID_"+prefix+"_DESC_UNICODE_BOUNDS");return;
-      }
-      const be=tag.subarray(unicodeStart,unicodeStart+unicodeBytes),le=Buffer.alloc(be.length);
-      for(let j=0;j<be.length;j+=2){le[j]=be[j+1];le[j+1]=be[j];}
-      try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(le),"utf8"));}
+      const unicodeCount=tag.readUInt32BE(unicodeHeader+4),unicodeStart=unicodeHeader+8,unicodeBytes=unicodeCount*2;
+      if(unicodeCount>Math.floor((len-unicodeStart-70)/2)||unicodeStart+unicodeBytes+70!==len){errors.push("INVALID_"+prefix+"_DESC_UNICODE_BOUNDS");return;}
+      try{segments.push(decodeIccUtf16Be(tag.subarray(unicodeStart,unicodeStart+unicodeBytes),prefix,"DESC_UNICODE_TEXT"));}
       catch{errors.push("INVALID_"+prefix+"_DESC_UNICODE_TEXT");return;}
-      const scriptCount=tag[unicodeStart+unicodeBytes+2];if(scriptCount>67){errors.push("INVALID_"+prefix+"_DESC_SCRIPT_CODE_COUNT");return;}segments.push(tag.subarray(unicodeStart+unicodeBytes+3,unicodeStart+unicodeBytes+70));
+      const scriptCount=tag[unicodeStart+unicodeBytes+2];if(scriptCount>67){errors.push("INVALID_"+prefix+"_DESC_SCRIPT_CODE_COUNT");return;}
+      segments.push(tag.subarray(unicodeStart+unicodeBytes+3,unicodeStart+unicodeBytes+70));
     }
-    else if(kind==="text")segments.push(tag.subarray(8));else{errors.push("UNSUPPORTED_"+prefix+"_TEXT_TAG_TYPE");return;}}
+    else if(kind==="text"){
+      if(tag.readUInt32BE(4)!==0){errors.push("INVALID_"+prefix+"_TEXT_RESERVED");return;}
+      segments.push(tag.subarray(8));
+    }
+    else if(kind==="data"){
+      if(len<12||tag.readUInt32BE(4)!==0){errors.push("INVALID_"+prefix+"_DATA_HEADER");return;}
+      const flag=tag.readUInt32BE(8),data=tag.subarray(12);
+      if(flag===0){
+        if(!data.length||data[data.length-1]!==0||data.some(byte=>byte>0x7f)){errors.push("INVALID_"+prefix+"_DATA_ASCII");return;}
+        segments.push(data.subarray(0,data.length-1));
+      }else if(flag!==1){errors.push("INVALID_"+prefix+"_DATA_FLAG");return;}
+    }
+    // Other ICC tag types are binary computational structures. Their
+    // registered text-bearing types above are parsed independent of tag
+    // signature, so private tags cannot hide text by using an unfamiliar name.
+  }
 }
 function extractJpegText(bytes, segments, errors) {
   if (!hasPrefix(bytes, [0xff, 0xd8])) { errors.push("MALFORMED_JPEG"); return; }
