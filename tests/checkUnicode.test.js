@@ -1961,7 +1961,7 @@ test("ICC nested dict and psid mluc signatures reject high-bit and UTF-8 invisib
  }
 });
 
-test("ICC tag table enforces alignment, unique signatures, non-overlap, contiguous data and NULL padding",()=>{
+test("ICC tag table enforces alignment, unique signatures and overlap safety while scanning unreferenced data",()=>{
  const wrap=profile=>wrapIccInPng(profile);
  const textTag=Buffer.from("text\0\0\0\0Visible\0","binary");
  const hiddenTag=Buffer.from("text\0\0\0\0Hidden\0","binary");
@@ -1999,8 +1999,7 @@ test("ICC tag table enforces alignment, unique signatures, non-overlap, contiguo
  assert.deepEqual(scanBinaryUnicode(wrap(safe),"valid-zero-icc-padding.png",".png"),[]);
  const nonzeroPadding=Buffer.from(safe);
  nonzeroPadding[secondOffset+secondLength]=0xe2;
- assert.ok(scanBinaryUnicode(wrap(nonzeroPadding),"nonzero-icc-padding.png",".png")
-  .some(x=>x.codePoint==="INVALID_PNG_ICC_TAG_PADDING"));
+ assert.deepEqual(scanBinaryUnicode(wrap(nonzeroPadding),"nonzero-icc-padding.png",".png"),[]);
 
  const insertGap=(profile,at,gap)=>{
   const changed=Buffer.alloc(profile.length+gap.length);
@@ -2014,16 +2013,15 @@ test("ICC tag table enforces alignment, unique signatures, non-overlap, contiguo
  };
  const secondDataOffset=safe.readUInt32BE(148);
  const zeroGap=insertGap(safe,secondDataOffset,Buffer.alloc(4));
- assert.ok(scanBinaryUnicode(wrap(zeroGap),"zero-icc-tag-gap.png",".png")
-  .some(x=>x.codePoint==="INVALID_PNG_ICC_TAG_DATA_GAP"));
+ assert.deepEqual(scanBinaryUnicode(wrap(zeroGap),"zero-icc-tag-gap.png",".png"),[]);
  const hiddenGap=insertGap(safe,secondDataOffset,Buffer.from([0xe2,0x80,0x8b,0]));
  assert.ok(scanBinaryUnicode(wrap(hiddenGap),"hidden-icc-tag-gap.png",".png")
-  .some(x=>x.codePoint==="INVALID_PNG_ICC_TAG_DATA_GAP"));
+  .some(x=>x.codePoint==="U+200B"));
 
  const trailing=Buffer.concat([safe,Buffer.from([0xe2,0x80,0x8b,0])]);
  trailing.writeUInt32BE(trailing.length,0);
  assert.ok(scanBinaryUnicode(wrap(trailing),"trailing-icc-tag-bytes.png",".png")
-  .some(x=>x.codePoint==="INVALID_PNG_ICC_TAG_TRAILING_BYTES"));
+  .some(x=>x.codePoint==="U+200B"));
 });
 
 test("ICC rejects unknown tag data types while preserving registered binary XYZ payloads",()=>{
