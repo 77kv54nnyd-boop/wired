@@ -723,7 +723,6 @@ test("ZIP rejects trailing bytes and concatenated streams after a valid Deflate 
 test("ICC desc scans UTF-16BE Unicode fallback as well as ASCII description",()=>{
  const hidden=String.fromCodePoint(0x200b);
  const safe=makeIccDesc("Visible ASCII","Unicode fallback");
- const safeSegments=[],safeErrors=[];binaryTextRanges;
  const safePng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(safe)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.deepEqual(scanBinaryUnicode(safePng,"safe-desc.png",".png"),[]);
  const malicious=makeIccDesc("Visible ASCII","Fallback "+hidden+" text");
