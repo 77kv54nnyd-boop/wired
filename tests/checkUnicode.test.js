@@ -179,7 +179,8 @@ function makeIccPseqTag(entries) {
   parts[0].write("pseq",0,"ascii");parts[0].writeUInt32BE(entries.length,8);
   for(const entry of entries){
     const fixed=Buffer.alloc(20);fixed.write(entry.manufacturer??"TEST",0,"ascii");fixed.write(entry.model??"MODL",4,"ascii");fixed.write(entry.technology??"",16,"ascii");
-    parts.push(fixed,padIccElement(entry.manufacturerDescription??makeIccMlucTag([])),padIccElement(entry.modelDescription??makeIccMlucTag([])));
+    const manufacturer=entry.manufacturerDescription??makeIccMlucTag([]),model=entry.modelDescription??makeIccMlucTag([]);
+    parts.push(fixed,manufacturer.subarray(0,4).toString("ascii")==="desc"?manufacturer:padIccElement(manufacturer),model.subarray(0,4).toString("ascii")==="desc"?model:padIccElement(model));
   }
   return Buffer.concat(parts);
 }
