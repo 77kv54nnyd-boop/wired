@@ -88,6 +88,25 @@ function makeTiffWithGpsUserComment(hidden) {
   w16(26,1);w16(28,0x001b);w16(30,7);w32(32,8+hidden.length);w32(36,56);w32(40,0);Buffer.from("ASCII\0\0\0").copy(b,56);hidden.copy(b,64);return b.subarray(0,64+hidden.length);
 }
 
+function makeTiffFields(fields) {
+ const tableEnd=8+2+fields.length*12+4,parts=[],entries=[];
+ let offset=tableEnd;
+ for(const field of fields){
+  const data=Buffer.from(field.data),entry={...field,data};
+  if(data.length>4){entry.offset=offset;parts.push(data);offset+=data.length;}
+  entries.push(entry);
+ }
+ const tiff=Buffer.alloc(offset);tiff.write("II",0,"ascii");tiff.writeUInt16LE(42,2);tiff.writeUInt32LE(8,4);
+ tiff.writeUInt16LE(entries.length,8);
+ entries.forEach((entry,i)=>{
+  const p=10+i*12;tiff.writeUInt16LE(entry.tag,p);tiff.writeUInt16LE(entry.type,p+2);
+  tiff.writeUInt32LE(entry.data.length,p+4);
+  if(entry.offset===undefined)entry.data.copy(tiff,p+8);
+  else tiff.writeUInt32LE(entry.offset,p+8);
+ });
+ let p=tableEnd;for(const part of parts){part.copy(tiff,p);p+=part.length;}
+ return tiff;
+}
 function makeTiffTextField(tag,type,fieldBytes) {
   const inline=fieldBytes.length<=4, dataOffset=26;
   const b=Buffer.alloc(inline?26:26+fieldBytes.length);
@@ -1852,4 +1871,64 @@ test("ICC tag table enforces alignment, unique signatures, non-overlap, contiguo
  trailing.writeUInt32BE(trailing.length,0);
  assert.ok(scanBinaryUnicode(wrap(trailing),"trailing-icc-tag-bytes.png",".png")
   .some(x=>x.codePoint==="INVALID_PNG_ICC_TAG_TRAILING_BYTES"));
+});
+
+test("ICC rejects unknown tag data types while preserving registered binary XYZ payloads",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const unknown=Buffer.concat([Buffer.from("zzzz"),Buffer.alloc(4),hidden]);
+ const rejected=scanBinaryUnicode(wrapIccInPng(makeIccProfile("priv",unknown)),"unknown-icc-type.png",".png");
+ assert.ok(rejected.some(x=>x.codePoint==="UNSUPPORTED_PNG_ICC_UNKNOWN_TAG_TYPE"));
+ // XYZ values are binary fixed-point numbers; bytes that happen to form a
+ // UTF-8 invisible sequence are not text and must not be decoded as such.
+ const xyz=Buffer.concat([Buffer.from("XYZ "),Buffer.alloc(4),hidden,Buffer.alloc(9)]);
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(makeIccProfile("wtpt",xyz)),"registered-icc-xyz.png",".png"),[]);
+});
+
+test("TIFF XMP tag 700 scans hidden Unicode and accepts valid UTF-8 metadata",()=>{
+ const hidden=Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>");
+ const safe=Buffer.from("<x>Visible</x>");
+ const wrap=data=>makeTiffFields([{tag:700,type:1,data}]);
+ assert.ok(scanBinaryUnicode(wrap(hidden),"tiff-xmp-hidden.tif",".tif").some(x=>x.codePoint==="U+200B"));
+ assert.deepEqual(scanBinaryUnicode(wrap(safe),"tiff-xmp-valid.tif",".tif"),[]);
+ const malformed=scanBinaryUnicode(wrap(Buffer.from([0xff,0xfe,0x00])),"tiff-xmp-invalid.tif",".tif");
+ assert.ok(malformed.some(x=>x.codePoint==="UNSCANNED_TIFF_XMP_ENCODING"));
+});
+
+test("TIFF ICC tag 34675 scans embedded profile text and preserves valid profiles",()=>{
+ const hidden=Buffer.from("Profile "+String.fromCodePoint(0x200b),"utf8");
+ const tag=Buffer.concat([Buffer.from("text"),Buffer.alloc(4),hidden,Buffer.from([0])]);
+ const profile=makeIccProfile("cprt",tag);
+ const wrap=data=>makeTiffFields([{tag:34675,type:7,data}]);
+ assert.ok(scanBinaryUnicode(wrap(profile),"tiff-icc-hidden.tif",".tif").some(x=>x.codePoint==="U+200B"));
+ const safeTag=Buffer.concat([Buffer.from("text"),Buffer.alloc(4),Buffer.from("Visible\0")]);
+ assert.deepEqual(scanBinaryUnicode(wrap(makeIccProfile("cprt",safeTag)),"tiff-icc-valid.tif",".tif"),[]);
+ assert.ok(scanBinaryUnicode(wrap(Buffer.from("not an ICC profile")),"tiff-icc-malformed.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_ICC_PROFILE"));
+});
+
+test("TIFF IPTC tag 33723 scans IIM datasets and validates extended lengths",()=>{
+ const hidden=Buffer.from("Caption "+String.fromCodePoint(0x200b),"utf8");
+ const dataset=(value)=>Buffer.concat([Buffer.from([0x1c,2,0x78,value.length>>8,value.length&0xff]),value]);
+ const wrap=data=>makeTiffFields([{tag:33723,type:7,data}]);
+ assert.ok(scanBinaryUnicode(wrap(dataset(hidden)),"tiff-iptc-hidden.tif",".tif").some(x=>x.codePoint==="U+200B"));
+ assert.deepEqual(scanBinaryUnicode(wrap(dataset(Buffer.from("Visible"))),"tiff-iptc-valid.tif",".tif"),[]);
+ const malformed=Buffer.from([0x1c,2,0x78,0,20,0x41]);
+ assert.ok(scanBinaryUnicode(wrap(malformed),"tiff-iptc-truncated.tif",".tif")
+  .some(x=>x.codePoint==="TRUNCATED_TIFF_IPTC_DATASET"));
+ const extended=Buffer.concat([Buffer.from([0x1c,2,0x78,0x80,0x01,0x00,0x03]),Buffer.from("OK!")]);
+ assert.deepEqual(scanBinaryUnicode(wrap(extended),"tiff-iptc-extended-valid.tif",".tif"),[]);
+});
+
+test("PNG EXIF TIFF metadata scans XMP, ICC and IPTC extension tags",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const xmp=makeTiffFields([{tag:700,type:1,data:Buffer.concat([Buffer.from("<x>"),hidden,Buffer.from("</x>")])}]);
+ const iptc=makeTiffFields([{tag:33723,type:7,data:Buffer.concat([Buffer.from([0x1c,2,0x78,0,hidden.length]),hidden])}]);
+ for(const [label,tiff] of [["xmp",xmp],["iptc",iptc]]){
+  const png=makePng([["IHDR",Buffer.alloc(13)],["eXIf",tiff],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+  assert.ok(scanBinaryUnicode(png,"png-exif-"+label+".png",".png").some(x=>x.codePoint==="U+200B"),label);
+ }
+ const profile=makeIccProfile("cprt",Buffer.concat([Buffer.from("text"),Buffer.alloc(4),Buffer.from("ICC "+String.fromCodePoint(0x200b)+"\0")]));
+ const icc=makeTiffFields([{tag:34675,type:7,data:profile}]);
+ const png=makePng([["IHDR",Buffer.alloc(13)],["eXIf",icc],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(png,"png-exif-icc.png",".png").some(x=>x.codePoint==="U+200B"));
 });
