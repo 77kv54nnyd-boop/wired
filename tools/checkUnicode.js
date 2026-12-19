@@ -643,11 +643,11 @@ function extractJpegText(bytes, segments, errors, depth=0) {
     // must not become an uninspected Unicode side channel.
     if(marker>=0xe0&&marker<=0xef){
       if(marker===0xe0){
-        if(payload.subarray(0,5).equals(Buffer.from("JFIF\\0","ascii"))){
+        if(payload.subarray(0,5).equals(Buffer.from("JFIF\0","ascii"))){
           if(payload.length<14){errors.push("INVALID_JPEG_JFIF_HEADER");return;}
           const width=payload[12],height=payload[13],expected=14+3*width*height;
           if(payload.length!==expected){errors.push("INVALID_JPEG_JFIF_THUMBNAIL_BOUNDS");return;}
-        }else if(payload.subarray(0,5).equals(Buffer.from("JFXX\\0","ascii"))){
+        }else if(payload.subarray(0,5).equals(Buffer.from("JFXX\0","ascii"))){
           if(payload.length<8){errors.push("INVALID_JPEG_JFXX_HEADER");return;}
           const kind=payload[5],width=payload[6],height=payload[7],pixels=width*height;
           if(kind===0x10){
