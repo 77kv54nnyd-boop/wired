@@ -9,12 +9,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainUtils.js");
-const { safeWebUrl, symbolsText, lsSortKey, sizeText } = api;
+const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = api;
 
 test("exports a frozen API with the four pure utility helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["lsSortKey", "safeWebUrl", "sizeText", "symbolsText"]);
-  for (const fn of [safeWebUrl, symbolsText, lsSortKey, sizeText]) assert.equal(typeof fn, "function");
+  assert.deepEqual(Object.keys(api).sort(), ["capitalized", "lsSortKey", "safeWebUrl", "sizeText", "symbolsText"]);
+  for (const fn of [safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized]) assert.equal(typeof fn, "function");
 });
 
 test("accepts and normalizes HTTPS URLs only", () => {
