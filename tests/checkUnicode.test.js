@@ -397,3 +397,37 @@ test("ZIP malformed extra fields and PDF unsupported stream filters fail closed"
   ]);
   assert.ok(scanBinaryUnicode(pdf,"unsupported-filter.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_STREAM_FILTER"));
 });
+
+
+test("PDF scans quote operators and UTF-16 literal metadata",()=>{
+ const hidden=String.fromCodePoint(0x200b);
+ for(const op of ["'",'"']){const body=Buffer.from("BT ("+hidden+") "+op+" ET");for(const [n,b] of [["plain",body],["flate",zlib.deflateSync(body)]]){const f=n==="flate"?" /Filter /FlateDecode":"";const pdf=Buffer.concat([Buffer.from("%PDF-1.7\\n<< /Length "+b.length+f+" >>\\nstream\\n"),b,Buffer.from("\\nendstream\\n")]);assert.ok(scanBinaryUnicode(pdf,"quote.pdf",".pdf").some(x=>x.codePoint==="U+200B"));}}
+ const pdf=Buffer.concat([Buffer.from("%PDF-1.7\\n<< /Title ("),Buffer.from([0xfe,0xff,0x20,0x0b]),Buffer.from(") /Author % intervening comment\\n <FEFF200B> >>")]);
+ assert.ok(scanBinaryUnicode(pdf,"literal.pdf",".pdf").filter(x=>x.codePoint==="U+200B").length>=2);
+});
+
+test("ZIP scans EOCD comments and Unicode Comment extra fields",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const base=makeZip(Buffer.from("entry.txt"),Buffer.from("data"),{flags:0x0800}),end=base.length-22,comment=Buffer.concat([Buffer.from("note"),hidden]);
+ const archive=Buffer.concat([base.subarray(0,end),base.subarray(end),comment]);archive.writeUInt16LE(comment.length,end+20);
+ assert.ok(scanBinaryUnicode(archive,"archive-comment.zip",".zip").some(x=>x.codePoint==="U+200B"));
+ const raw=Buffer.from(""),extra=Buffer.alloc(9+hidden.length);extra.writeUInt16LE(0x6375,0);extra.writeUInt16LE(5+hidden.length,2);extra[4]=1;extra.writeUInt32LE(testCrc32(raw),5);hidden.copy(extra,9);
+ const zip=makeZip(Buffer.from("entry.txt"),Buffer.from("data"),{flags:0x0800,extra});
+ assert.ok(scanBinaryUnicode(zip,"unicode-comment-extra.zip",".zip").some(x=>x.codePoint==="U+200B"));
+});
+
+test("PNG scans iTXt translated keywords for compressed and uncompressed records",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ for(const compressed of [false,true]){const text=Buffer.from("ok"),payload=compressed?zlib.deflateSync(text):text;
+ const data=Buffer.concat([Buffer.from("keyword\\0"),Buffer.from([compressed?1:0,0]),Buffer.from("en\\0"),Buffer.concat([Buffer.from("translated"),hidden]),Buffer.from([0]),payload]);
+ const png=makePng([["IHDR",Buffer.alloc(13)],["iTXt",data],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(png,"itxt.png",".png").some(x=>x.codePoint==="U+200B"));}
+});
+
+test("JPEG malformed EXIF and IPTC metadata fail closed and EXIF UTF-16 follows TIFF byte order",()=>{
+ const makeJ=(payload,marker=0xe1)=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(marker,payload),Buffer.from([0xff,0xda,0,2,0xff,0,0xff,0xd9])]);
+ const exif=Buffer.from("Exif\\0\\0"),bad=Buffer.alloc(8);bad.write("II");bad.writeUInt16LE(42,2);bad.writeUInt32LE(0xfffffff0,4);
+ assert.ok(scanBinaryUnicode(makeJ(Buffer.concat([exif,bad])),"bad-exif.jpg",".jpg").some(x=>x.codePoint==="INVALID_JPEG_EXIF_IFD_OFFSET"));
+ const badResource=Buffer.concat([Buffer.from("Photoshop 3.0\\0"),Buffer.from("8BIM"),Buffer.from([4,4,0,0,0,0,0,20])]);
+ assert.ok(scanBinaryUnicode(makeJ(badResource,0xed),"bad-iptc.jpg",".jpg").some(x=>x.codePoint==="INVALID_JPEG_PHOTOSHOP_RESOURCE_LENGTH"));
+});
