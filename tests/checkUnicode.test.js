@@ -1671,7 +1671,8 @@ test("JPEG recursively scans JFXX JPEG thumbnails and rejects malformed thumbnai
  ]);
  const jfxx=Buffer.concat([Buffer.from("JFXX\0","ascii"),Buffer.from([0x10]),inner]);
  const outer=Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe0,jfxx),Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])]);
- assert.ok(scanBinaryUnicode(outer,"jfxx-nested-hidden.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+ const nestedFindings=scanBinaryUnicode(outer,"jfxx-nested-hidden.jpg",".jpg");
+ assert.ok(nestedFindings.some(x=>x.codePoint==="U+200B"),JSON.stringify(nestedFindings));
  const badJfif=Buffer.from("JFIF\0","ascii");
  assert.ok(scanBinaryUnicode(Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe0,badJfif),Buffer.from([0xff,0xda,0,2,0xff,0xd9])]),
   "truncated-jfif.jpg",".jpg").some(x=>x.codePoint==="INVALID_JPEG_JFIF_HEADER"));
