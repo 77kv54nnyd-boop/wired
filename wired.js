@@ -955,17 +955,6 @@
   async function openText(text) { return capsuleCodec.openText(text); }
   async function sealAny(text) { return capsuleCodec.sealAny(text); }
   async function openAny(text) { return capsuleCodec.openAny(text); }
-  // Text files (posts as files, LainTexts, LainCodes and the rest) use the same codec.
-  function sealStored(text) {
-    return capsuleOf(text) ? sealText(text) : sealAny(text);
-  }
-  async function openStored(text) {
-    return openAny(await openText(text));
-  }
-  // The text as a backup holds it: plain, except a time capsule, which stays encrypted
-  async function exportTextOf(text) {
-    return sealText(await openStored(text));
-  }
   // Text files (posts as files, LainTexts, LainCodes and the rest) are sealed like the posts. A time capsule keeps its date line.
   function sealStored(text) {
     return capsuleOf(text) ? sealText(text) : sealAny(text);
