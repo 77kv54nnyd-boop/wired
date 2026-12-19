@@ -148,10 +148,30 @@ function readSubBlocks(bytes, offset, collect) {
 }
 
 function decodeMetadataText(bytes) {
-  if(bytes.length>=2&&bytes[0]===0xfe&&bytes[1]===0xff){if((bytes.length-2)%2)return null;const b=Buffer.alloc(bytes.length-2);for(let i=2;i+1<bytes.length;i+=2){b[i-2]=bytes[i+1];b[i-1]=bytes[i];}try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(b),"utf8");}catch{return null;}}
-  if(bytes.length>=2&&bytes[0]===0xff&&bytes[1]===0xfe){if((bytes.length-2)%2)return null;try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(bytes.subarray(2)),"utf8");}catch{return null;}}
-  if(bytes.length>=8&&bytes.length%2===0){const n=Math.min(bytes.length,4096),pairs=Math.floor(n/2);let e=0,o=0;for(let i=0;i<n;i++)if(bytes[i]===0){if(i&1)o++;else e++;}if(pairs>=4&&o/pairs>.30&&e/pairs<.10){try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(bytes),"utf8");}catch{return null;}}if(pairs>=4&&e/pairs>.30&&o/pairs<.10){const b=Buffer.alloc(bytes.length);for(let i=0;i<bytes.length;i+=2){b[i]=bytes[i+1];b[i+1]=bytes[i];}try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(b),"utf8");}catch{return null;}}}
+function decodeMetadataText(bytes) {
+  // ignoreBOM:true preserves U+FEFF as decoded text instead of silently
+  // consuming it as a transport signature; the Unicode scanner must see it.
+  if(bytes.length>=2&&bytes[0]===0xfe&&bytes[1]===0xff){
+    if((bytes.length-2)%2)return null;
+    const swapped=Buffer.alloc(bytes.length);
+    for(let i=0;i<bytes.length;i+=2){swapped[i]=bytes[i+1];swapped[i+1]=bytes[i];}
+    try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(swapped),"utf8");}catch{return null;}
+  }
+  if(bytes.length>=2&&bytes[0]===0xff&&bytes[1]===0xfe){
+    if((bytes.length-2)%2)return null;
+    try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(bytes),"utf8");}catch{return null;}
+  }
+  if(bytes.length>=8&&bytes.length%2===0){
+    const n=Math.min(bytes.length,4096),pairs=Math.floor(n/2);let e=0,o=0;
+    for(let i=0;i<n;i++)if(bytes[i]===0){if(i&1)o++;else e++;}
+    if(pairs>=4&&o/pairs>.30&&e/pairs<.10){try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(bytes),"utf8");}catch{return null;}}
+    if(pairs>=4&&e/pairs>.30&&o/pairs<.10){
+      const swapped=Buffer.alloc(bytes.length);for(let i=0;i<bytes.length;i+=2){swapped[i]=bytes[i+1];swapped[i+1]=bytes[i];}
+      try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(swapped),"utf8");}catch{return null;}
+    }
+  }
   try{new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes);return bytes;}catch{return null;}
+}
 }
 function extractTiffText(tiff,segments,errors,prefix="TIFF"){
   if(tiff.length<8){errors.push("TRUNCATED_"+prefix+"_HEADER");return;}
@@ -163,7 +183,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
   const visited=new Set(),tags=new Set([0x010e,0x0131,0x013b,0x8298,0x001b,0x001c,0x0001,0x0002,0x9286]),sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
   function visit(ifd,depth){if(!ifd)return;if(depth>5||visited.has(ifd)||ifd<8||ifd+2>tiff.length){errors.push("INVALID_"+prefix+"_IFD_OFFSET");return;}visited.add(ifd);const count=u16(ifd);if(count===null||count>4096||ifd+2+count*12+4>tiff.length){errors.push("INVALID_"+prefix+"_IFD_BOUNDS");return;}const pointers=[];
     for(let i=0;i<count;i++){const q=ifd+2+i*12,tag=u16(q),type=u16(q+2),n=u32(q+4),value=u32(q+8);if(tag===0x8769||tag===0x8825||tag===0xa005){if(type!==4||n!==1||value===null){errors.push("INVALID_"+prefix+"_IFD_POINTER");return;}pointers.push(value);continue;}if(!tags.has(tag)||!n)continue;const unit=sizes[type];if(!unit||n>Math.floor(tiff.length/unit)){errors.push("INVALID_"+prefix+"_TEXT_FIELD_TYPE");return;}const length=n*unit,at=length<=4?q+8:value;if(at<0||at+length>tiff.length){errors.push("INVALID_"+prefix+"_TEXT_FIELD_BOUNDS");return;}let field=tiff.subarray(at,at+length);
-      if(tag===0x9286){if(field.subarray(0,8).equals(Buffer.from("ASCII\0\0\0")))field=field.subarray(8);else if(field.subarray(0,8).equals(Buffer.from("UNICODE\0"))){field=field.subarray(8);if(field.length%2){errors.push("INVALID_"+prefix+"_UNICODE_LENGTH");return;}if(!little){const b=Buffer.alloc(field.length);for(let j=0;j<field.length;j+=2){b[j]=field[j+1];b[j+1]=field[j];}field=b;}try{field=Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(field),"utf8");}catch{errors.push("INVALID_"+prefix+"_UNICODE_TEXT");return;}}}
+      if(tag===0x9286){if(field.subarray(0,8).equals(Buffer.from("ASCII\0\0\0")))field=field.subarray(8);else if(field.subarray(0,8).equals(Buffer.from("UNICODE\0"))){field=field.subarray(8);if(field.length%2){errors.push("INVALID_"+prefix+"_UNICODE_LENGTH");return;}if(!little){const b=Buffer.alloc(field.length);for(let j=0;j<field.length;j+=2){b[j]=field[j+1];b[j+1]=field[j];}field=b;}try{field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(field),"utf8");}catch{errors.push("INVALID_"+prefix+"_UNICODE_TEXT");return;}}}
       else if(type===7){const d=decodeMetadataText(field);if(d)field=d;else if(tag===0x001b||tag===0x001c){errors.push("UNSUPPORTED_"+prefix+"_GPS_TEXT_ENCODING");return;}}
       else if(type!==2){errors.push("UNSUPPORTED_"+prefix+"_TEXT_ENCODING");return;}segments.push(field);}
     const next=u32(ifd+2+count*12);for(const target of pointers)visit(target,depth+1);if(next)visit(next,depth+1);}
@@ -174,7 +194,7 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
   const count=profile.readUInt32BE(128);if(count>4096||132+count*12>profile.length){errors.push("INVALID_"+prefix+"_TAG_TABLE");return;}
   const textTags=new Set(["desc","cprt","dmnd","dmdd","mluc","text"]);
   for(let i=0;i<count;i++){const p=132+i*12,sig=profile.toString("ascii",p,p+4),off=profile.readUInt32BE(p+4),len=profile.readUInt32BE(p+8);if(off<132+count*12||len<8||off+len>profile.length){errors.push("INVALID_"+prefix+"_TAG_BOUNDS");return;}if(!textTags.has(sig))continue;const tag=profile.subarray(off,off+len),kind=tag.toString("ascii",0,4);
-    if(kind==="mluc"){if(len<16){errors.push("INVALID_"+prefix+"_MLUC_HEADER");return;}const n=tag.readUInt32BE(8),rs=tag.readUInt32BE(12);if(n>4096||rs<12||16+n*rs>len){errors.push("INVALID_"+prefix+"_MLUC_RECORDS");return;}for(let j=0;j<n;j++){const r=16+j*rs,l=tag.readUInt32BE(r+4),at=tag.readUInt32BE(r+8);if((l&1)||at<16+n*rs||at+l>len){errors.push("INVALID_"+prefix+"_MLUC_TEXT_BOUNDS");return;}const b=Buffer.alloc(l);for(let k=0;k<l;k+=2){b[k]=tag[at+k+1];b[k+1]=tag[at+k];}try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(b),"utf8"));}catch{errors.push("INVALID_"+prefix+"_MLUC_TEXT");return;}}}
+    if(kind==="mluc"){if(len<16){errors.push("INVALID_"+prefix+"_MLUC_HEADER");return;}const n=tag.readUInt32BE(8),rs=tag.readUInt32BE(12);if(n>4096||rs<12||16+n*rs>len){errors.push("INVALID_"+prefix+"_MLUC_RECORDS");return;}for(let j=0;j<n;j++){const r=16+j*rs,l=tag.readUInt32BE(r+4),at=tag.readUInt32BE(r+8);if((l&1)||at<16+n*rs||at+l>len){errors.push("INVALID_"+prefix+"_MLUC_TEXT_BOUNDS");return;}const b=Buffer.alloc(l);for(let k=0;k<l;k+=2){b[k]=tag[at+k+1];b[k+1]=tag[at+k];}try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(b),"utf8"));}catch{errors.push("INVALID_"+prefix+"_MLUC_TEXT");return;}}}
     else if(kind==="desc"){
       if(len<12){errors.push("INVALID_"+prefix+"_DESC");return;}
       const asciiCount=tag.readUInt32BE(8);
@@ -191,7 +211,7 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
       }
       const be=tag.subarray(unicodeStart,unicodeStart+unicodeBytes),le=Buffer.alloc(be.length);
       for(let j=0;j<be.length;j+=2){le[j]=be[j+1];le[j+1]=be[j];}
-      try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(le),"utf8"));}
+      try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(le),"utf8"));}
       catch{errors.push("INVALID_"+prefix+"_DESC_UNICODE_TEXT");return;}
     }
     else if(kind==="text")segments.push(tag.subarray(8));else{errors.push("UNSUPPORTED_"+prefix+"_TEXT_TAG_TYPE");return;}}
@@ -268,7 +288,7 @@ function extractJpegText(bytes, segments, errors) {
                   else if(field.subarray(0,8).equals(unicode)) {
                     field=field.subarray(8);
                     if(field.length%2){errors.push("INVALID_JPEG_EXIF_UNICODE_LENGTH");return;}
-                    try{if(!little){const swapped=Buffer.alloc(field.length);for(let j=0;j<field.length;j+=2){swapped[j]=field[j+1];swapped[j+1]=field[j];}field=swapped;}field=Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(field),"utf8");}
+                    try{if(!little){const swapped=Buffer.alloc(field.length);for(let j=0;j<field.length;j+=2){swapped[j]=field[j+1];swapped[j+1]=field[j];}field=swapped;}field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(field),"utf8");}
                     catch{errors.push("INVALID_JPEG_EXIF_UNICODE");return;}
                   }
                   segments.push(field);
@@ -786,21 +806,21 @@ function extractZipText(bytes, segments, errors) {
     let decoded=null;
     if(entryText.length>=2&&entryText.length%2===0) {
       if(entryText[0]===0xfe&&entryText[1]===0xff) {
-        const body=entryText.subarray(2),swapped=Buffer.alloc(body.length);
-        for(let i=0;i<body.length;i+=2){swapped[i]=body[i+1];swapped[i+1]=body[i];}
-        try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(swapped);}catch{}
+        const swapped=Buffer.alloc(entryText.length);
+        for(let i=0;i<entryText.length;i+=2){swapped[i]=entryText[i+1];swapped[i+1]=entryText[i];}
+        try{decoded=new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(swapped);}catch{}
       } else if(entryText[0]===0xff&&entryText[1]===0xfe) {
-        try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(entryText.subarray(2));}catch{}
+        try{decoded=new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(entryText.subarray(2));}catch{}
       } else {
         let evenZero=0,oddZero=0,sample=Math.min(entryText.length,4096);
         for(let i=0;i<sample;i++){if(entryText[i]===0){if(i&1)oddZero++;else evenZero++;}}
         const pairs=Math.floor(sample/2);
         if(pairs>=4&&oddZero/pairs>0.30&&evenZero/pairs<0.10) {
-          try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(entryText);}catch{}
+          try{decoded=new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(entryText);}catch{}
         } else if(pairs>=4&&evenZero/pairs>0.30&&oddZero/pairs<0.10) {
           const swapped=Buffer.alloc(entryText.length);
           for(let i=0;i<entryText.length;i+=2){swapped[i]=entryText[i+1];swapped[i+1]=entryText[i];}
-          try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(swapped);}catch{}
+          try{decoded=new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(swapped);}catch{}
         }
       }
     }
