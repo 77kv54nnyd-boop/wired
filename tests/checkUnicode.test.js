@@ -2184,6 +2184,27 @@ test("TIFF rejects unknown field types and unsupported UserComment encodings",()
   .some(x=>x.codePoint==="UNSUPPORTED_TIFF_USERCOMMENT_ENCODING"));
 });
 
+test("TIFF EXIF ASCII UserComment validates bytes and preserves compatible comments",()=>{
+ const ascii=Buffer.from("ASCII\\0\\0\\0");
+ const makeComment=payload=>makeTiffFields([{tag:0x9286,type:7,data:Buffer.concat([ascii,payload])}]);
+ const ordinary=makeComment(Buffer.from("A visible ASCII comment"));
+ assert.deepEqual(scanBinaryUnicode(ordinary,"valid-ascii-usercomment.tif",".tif"),[]);
+ const padded=makeComment(Buffer.from([0x48,0x69,0x09,0x0a,0x00,0x00]));
+ assert.deepEqual(scanBinaryUnicode(padded,"padded-ascii-usercomment.tif",".tif"),[]);
+ const highBit=makeComment(Buffer.from([0x41,0x80,0x42]));
+ assert.ok(scanBinaryUnicode(highBit,"high-bit-ascii-usercomment.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_ASCII"));
+ const embeddedNul=makeComment(Buffer.from([0x41,0x00,0x42]));
+ assert.ok(scanBinaryUnicode(embeddedNul,"embedded-nul-ascii-usercomment.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_ASCII"));
+ const utf16Like=makeComment(Buffer.from([0x41,0x00,0x42,0x00]));
+ assert.ok(scanBinaryUnicode(utf16Like,"utf16-ascii-usercomment.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_ASCII"));
+ const control=makeComment(Buffer.from([0x41,0x1b,0x42]));
+ assert.ok(scanBinaryUnicode(control,"control-ascii-usercomment.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_ASCII"));
+});
+
 test("nested ZIP TIFF and TIFF UserComment hidden Unicode are scanned",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  const tiff=makeTiffFields([{tag:0x010e,type:7,data:Buffer.concat([Buffer.from("Visible "),hidden])}]);
