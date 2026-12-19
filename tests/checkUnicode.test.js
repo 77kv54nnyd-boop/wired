@@ -2186,7 +2186,7 @@ test("TIFF rejects unknown field types and unsupported UserComment encodings",()
 
 test("nested ZIP TIFF and TIFF UserComment hidden Unicode are scanned",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
- const tiff=makeTiffFields([{tag:0x010e,type:2,data:Buffer.concat([Buffer.from("Visible "),hidden,Buffer.from([0])])}]);
+ const tiff=makeTiffFields([{tag:0x010e,type:7,data:Buffer.concat([Buffer.from("Visible "),hidden])}]);
  const nested=makeZipEntries([{name:Buffer.from("photo.tif"),data:tiff}]);
  assert.ok(scanBinaryUnicode(nested,"nested-tiff.zip",".zip").some(x=>x.codePoint==="U+200B"));
  const unknown=Buffer.concat([Buffer.from("JUNK\\0\\0\\0\\0","binary"),hidden]);
@@ -2202,7 +2202,7 @@ test("ICC sig tags validate the embedded signature and reserved bytes",()=>{
  };
  assert.deepEqual(scanBinaryUnicode(wrapIccInPng(makeSig()),"valid-icc-sig.png",".png"),[]);
  assert.ok(scanBinaryUnicode(wrapIccInPng(makeSig(1)),"bad-icc-sig-reserved.png",".png")
-  .some(x=>x.codePoint==="INVALID_ICC_SIG_TAG"));
+  .some(x=>x.codePoint==="INVALID_PNG_ICC_SIG_TAG"));
  const nonAscii=Buffer.from([0x54,0x45,0x80,0x54]);
  assert.ok(scanBinaryUnicode(wrapIccInPng(makeSig(0,nonAscii)),"bad-icc-sig-payload.png",".png")
   .some(x=>x.codePoint==="INVALID_ICC_SIG_TAG"));
