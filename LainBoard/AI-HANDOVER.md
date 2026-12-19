@@ -107,3 +107,6 @@
 
 
 - **2026-12-19 — PDF generation extraction (OpenAI assistant):** Proposed implementation on branch `refactor/lain-export-build-pdf-20261219`. Moving the pure `buildPdf(lines, picture)` byte generator from `src/wired.js` into `src/lainExport.js`; browser image loading/canvas conversion remain in Wired. Adding Node regression coverage for pagination, explicit page breaks, PDF structure, text escaping, and JPEG embedding, and adding the test to both required PR jobs. App/cache references advance to `0.1.564`; published root copies are synchronized. Target `development`; `main` and production unchanged. CI status: pending.
+
+
+- **2026-12-19 — DOCX generation extraction (OpenAI assistant):** Working on branch `refactor/lain-export-build-docx-20261219`. Moving the browser-independent `buildDocx(lines, picture)` generator and its stored-ZIP writer from `src/wired.js` into `src/lainExport.js`; browser image loading/canvas conversion remain in Wired. Adding Node regression tests for DOCX package entries, XML relationships, text escaping, page breaks, and JPEG embedding, and adding the test to both required PR jobs. App/cache references advance to `0.1.565`; published root copies are synchronized. Target `development`; `main` and production unchanged. CI status: pending.

@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.564";
+  const APP_VERSION = "0.1.565";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -25,7 +25,7 @@
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
   const { blogDateTime, visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
-  const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, exportCredit: exportCreditText, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph, buildPdf } = ExportFormatting;
+  const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, exportCredit: exportCreditText, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph, buildPdf, buildZip, buildDocx } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2797,80 +2797,12 @@
     "video/quicktime": "mov", "video/webm": "webm", "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/aac": "aac", "audio/wav": "wav",
     "audio/ogg": "ogg", "application/pdf": "pdf" };
   // A ZIP file without compression ("stored" entries), with CRC-32 checksums, as the ZIP format describes it
-  function buildZip(entries) {
-    const crcTable = [];
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      crcTable[n] = c >>> 0;
-    }
-    const crc32 = (bytes) => { let c = 0xffffffff; for (const b of bytes) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-    const encoder = new TextEncoder();
-    const parts = [];
-    const central = [];
-    let offset = 0;
-    for (const entry of entries) {
-      const name = encoder.encode(entry.name);
-      const crc = crc32(entry.bytes);
-      const local = new DataView(new ArrayBuffer(30));
-      local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true);
-      local.setUint16(8, 0, true); local.setUint16(10, 0, true); local.setUint16(12, 0x21, true);
-      local.setUint32(14, crc, true); local.setUint32(18, entry.bytes.length, true); local.setUint32(22, entry.bytes.length, true);
-      local.setUint16(26, name.length, true); local.setUint16(28, 0, true);
-      parts.push(new Uint8Array(local.buffer), name, entry.bytes);
-      const head = new DataView(new ArrayBuffer(46));
-      head.setUint32(0, 0x02014b50, true); head.setUint16(4, 20, true); head.setUint16(6, 20, true); head.setUint16(8, 0x0800, true);
-      head.setUint16(10, 0, true); head.setUint16(12, 0, true); head.setUint16(14, 0x21, true);
-      head.setUint32(16, crc, true); head.setUint32(20, entry.bytes.length, true); head.setUint32(24, entry.bytes.length, true);
-      head.setUint16(28, name.length, true); head.setUint32(42, offset, true);
-      central.push(new Uint8Array(head.buffer), name);
-      offset += 30 + name.length + entry.bytes.length;
-    }
-    const centralSize = central.reduce((sum, part) => sum + part.length, 0);
-    const end = new DataView(new ArrayBuffer(22));
-    end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
-    end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
-    const all = [...parts, ...central, new Uint8Array(end.buffer)];
-    const out = new Uint8Array(all.reduce((sum, part) => sum + part.length, 0));
-    let at = 0;
-    for (const part of all) { out.set(part, at); at += part.length; }
-    return out;
-  }
   // Text, Word and EPUB exports. They use the same text lines as the PDF (exportPlainLines); "\f" is a page break.
   // A .docx is a ZIP of XML parts and an .epub is a ZIP whose first entry is "mimetype" (stored, not compressed).
   // Both are written with buildZip, which stores every entry, so no library is needed. The picture is a JPEG.
   const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const DOCX_PICTURE_MAX = 5486400; // 6 inches in EMU (914400 per inch); a picture is never wider than that
   // The picture as an inline drawing, scaled down to the page width if it is wider
-  function docxPicture(picture) {
-    const width = picture.width * 9525, height = picture.height * 9525; // pixels to EMU
-    const scale = Math.min(1, DOCX_PICTURE_MAX / width);
-    const cx = Math.round(width * scale), cy = Math.round(height * scale);
-    return '<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/>'
-      + '<wp:docPr id="1" name="Picture 1"/><wp:cNvGraphicFramePr/>'
-      + '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
-      + '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="image1.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>'
-      + '<pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
-      + '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
-      + '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
-  }
-  function buildDocx(lines, picture) {
-    const body = (picture ? docxPicture(picture) : "") + lines.map(docxParagraph).join("");
-    const docXml = XML_HEAD + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
-      + ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
-      + ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' + body
-      + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
-    const types = XML_HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
-      + (picture ? '<Default Extension="jpeg" ContentType="image/jpeg"/>' : '')
-      + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
-    const rootRels = XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
-    const docRels = XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.jpeg"/></Relationships>';
-    const enc = (text) => new TextEncoder().encode(text);
-    const entries = [{ name: "[Content_Types].xml", bytes: enc(types) }, { name: "_rels/.rels", bytes: enc(rootRels) }, { name: "word/document.xml", bytes: enc(docXml) }];
-    if (picture) entries.push({ name: "word/_rels/document.xml.rels", bytes: enc(docRels) }, { name: "word/media/image1.jpeg", bytes: picture.bytes });
-    return buildZip(entries);
-  }
   function buildEpub(lines, picture, blog, base) {
     const epub = blog && blog.epub ? blog.epub : {};
     const lang = epub.language || (document.documentElement.lang || "en").replace(/[^A-Za-z-]/g, "") || "en";

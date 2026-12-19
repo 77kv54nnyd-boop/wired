@@ -16,6 +16,7 @@ const vm = require("node:vm");
 const { webcrypto } = require("node:crypto");
 const LainBackup = require("../src/lainBackup.js");
 const LainZip = require("../src/lainZip.js");
+const LainExport = require("../src/lainExport.js");
 
 const source = fs.readFileSync(path.join(__dirname, "../src/wired.js"), "utf8");
 
@@ -27,7 +28,6 @@ function section(start, end) {
   return source.slice(from, to);
 }
 
-const zipSource = section("  function buildZip(entries) {", "  // Text, Word and EPUB exports.");
 
 const cryptoSource = section("  async function deriveBackupKey(password, salt, iterations, usage) {", "  // A dialog with an optional checkbox and password fields.");
 
@@ -37,13 +37,14 @@ function makeContext(extra = {}) {
     Map, Blob, DecompressionStream, crypto: webcrypto,
     t: (key) => key,
     ...LainBackup,
+    buildZip: LainExport.buildZip,
     readZip: (bytes, limit) => LainZip.readZip(bytes, limit, (key) => key),
     BACKUP_ITERATIONS: 600000,
     BACKUP_MIN_ITERATIONS: 100000,
     BACKUP_MAX_ITERATIONS: 2000000,
     ...extra
   });
-  vm.runInContext(zipSource + cryptoSource
+  vm.runInContext(cryptoSource
     + "\nthis.api = { buildZip, readZip, isEncryptedBackup, encryptBackup, decryptBackup, BACKUP_HEADER, BACKUP_MIN_ITERATIONS, BACKUP_MAX_ITERATIONS };",
     context, { filename: "src/wired.js (ZIP and backup helpers)" });
   return context.api;
@@ -189,7 +190,7 @@ function makeRestoreHarness(options = {}) {
         }, (error) => { this.error = error; this.onerror(); });
       }
     },
-    LainDB: db, mediaUrls, mediaInfo,
+    LainDB: db, mediaUrls, mediaInfo, buildZip: LainExport.buildZip,
     readZip: (bytes, limit) => LainZip.readZip(bytes, limit, (key) => key),
     t: (key) => key,
     loadEntries: () => posts.slice(),
@@ -215,7 +216,7 @@ function makeRestoreHarness(options = {}) {
       return true;
     }
   });
-  vm.runInContext(zipSource + restoreSection
+  vm.runInContext(restoreSection
     + "\nthis.restoreApi = { buildZip, restoreBackup };", context, { filename: "src/wired.js (restore path)" });
   return { api: context.restoreApi, stores, posts, notices };
 }
@@ -317,7 +318,7 @@ async function makeIndexedDBRestoreHarness(options = {}) {
         }, (error) => { this.error = error; this.onerror(); });
       }
     },
-    LainDB, mediaUrls, mediaInfo,
+    LainDB, mediaUrls, mediaInfo, buildZip: LainExport.buildZip,
     readZip: (bytes, limit) => LainZip.readZip(bytes, limit, (key) => key),
     t: (key) => key,
     loadEntries: () => posts.slice(),
@@ -347,7 +348,7 @@ async function makeIndexedDBRestoreHarness(options = {}) {
       return true;
     }
   });
-  vm.runInContext(zipSource + realRestoreSection
+  vm.runInContext(realRestoreSection
     + "\nthis.restoreApi = { buildZip, restoreBackup };", testContext, { filename: "src/wired.js (IndexedDB restore)" });
   return { api: testContext.restoreApi, db: LainDB, factory, posts, notices };
 }
