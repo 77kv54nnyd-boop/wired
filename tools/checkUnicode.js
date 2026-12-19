@@ -306,9 +306,13 @@ function extractJpegText(bytes, segments, errors) {
     if(marker===0xe1) {
       const xmp=Buffer.from("http://ns.adobe.com/xap/1.0/\0");
       const extended=Buffer.from("http://ns.adobe.com/xmp/extension/\0");
-      if(payload.subarray(0,xmp.length).equals(xmp)){const d=decodeMetadataText(payload.subarray(xmp.length));if(!d){errors.push("UNSCANNED_JPEG_XMP_ENCODING");return;}segments.push(d);}
-      else if(payload.subarray(0,extended.length).equals(extended)) errors.push("UNSCANNED_JPEG_EXTENDED_XMP");
       const exif=Buffer.from("Exif\0\0");
+      const recognizedXmp=payload.subarray(0,xmp.length).equals(xmp);
+      const recognizedExtended=payload.subarray(0,extended.length).equals(extended);
+      const recognizedExif=payload.subarray(0,exif.length).equals(exif);
+      if(!recognizedXmp&&!recognizedExtended&&!recognizedExif){errors.push("UNSCANNED_JPEG_APP1");return;}
+      if(recognizedXmp){const d=decodeMetadataText(payload.subarray(xmp.length));if(!d){errors.push("UNSCANNED_JPEG_XMP_ENCODING");return;}segments.push(d);}
+      else if(recognizedExtended){errors.push("UNSCANNED_JPEG_EXTENDED_XMP");return;}
       if(payload.subarray(0,exif.length).equals(exif)) {
         const tiff=payload.subarray(exif.length);
         extractTiffText(tiff,segments,errors,"JPEG_EXIF");if(errors.length)return;
@@ -360,7 +364,8 @@ function extractJpegText(bytes, segments, errors) {
         }
       }
     }
-    if(marker===0xed&&payload.subarray(0,14).toString("ascii")==="Photoshop 3.0\0"){
+    if(marker===0xed){
+      if(payload.subarray(0,14).toString("ascii")!=="Photoshop 3.0\0"){errors.push("UNSCANNED_JPEG_APP13");return;}
       let q=14;
       while(q<payload.length){
         if(q+8>payload.length||payload.toString("ascii",q,q+4)!=="8BIM"){errors.push("MALFORMED_JPEG_PHOTOSHOP_RESOURCE");return;}
@@ -736,7 +741,7 @@ function zipUnicodeExtra(extra, raw, wantedId, isCentral = false) {
 function zipUnicodePath(extra,raw,isCentral=false){return zipUnicodeExtra(extra,raw,0x7075,isCentral);}
 function zipUnicodeComment(extra,raw,isCentral=false){return zipUnicodeExtra(extra,raw,0x6375,isCentral);}
 
-function extractZipText(bytes, segments, errors, context={depth:0,remaining:16*1024*1024}) {
+function extractZipText(bytes, segments, errors, context={depth:0,budget:{remaining:16*1024*1024}}) {
   if(context.depth>3){errors.push("NESTED_ZIP_DEPTH_EXCEEDED");return;}
   let eocd=-1;
   const min=Math.max(0,bytes.length-65557);
@@ -853,7 +858,7 @@ function extractZipText(bytes, segments, errors, context={depth:0,remaining:16*1
   if(coveredUntil!==cdOffset) { errors.push("UNREFERENCED_ZIP_LOCAL_DATA"); return; }
 
   // Only structurally valid archives reach this phase.
-  const zipTextBudget=context,maxEntryText=4*1024*1024;
+  const zipTextBudget=context.budget,maxEntryText=4*1024*1024;
   const textExtension=/\.(?:txt|text|md|markdown|csv|tsv|json|jsonl|xml|html?|xhtml|css|js|mjs|cjs|ts|tsx|jsx|yaml|yml|toml|ini|cfg|conf|log|svg|sql|sh|py|rb|java|c|h|cpp|rs|go|properties)$/i;
   for(const entry of entries) {
     const {name,flags,method,centralCrc,compressed,uncompressed,dataStart,dataEnd}=entry;
@@ -912,7 +917,7 @@ function extractZipText(bytes, segments, errors, context={depth:0,remaining:16*1
     }
     const entryName=(flags&0x0800)?name.toString("utf8"):name.toString("latin1");
     const nestedExtension=path.extname(entryName).toLowerCase();
-    if([".png",".jpg",".jpeg",".gif",".pdf",".ico",".zip"].includes(nestedExtension)){const nested=binaryTextRanges(entryText,nestedExtension,{depth:context.depth+1,remaining:context.remaining});if(nested.errors.length){errors.push(...nested.errors.map(code=>"NESTED_"+code));return;}segments.push(...nested.segments);}
+    if([".png",".jpg",".jpeg",".gif",".pdf",".ico",".zip"].includes(nestedExtension)){const nested=binaryTextRanges(entryText,nestedExtension,{depth:context.depth+1,budget:context.budget});if(nested.errors.length){errors.push(...nested.errors.map(code=>"NESTED_"+code));return;}segments.push(...nested.segments);}
     else if(decoded!==null) {
       segments.push(Buffer.from(decoded,"utf8"));
     } else if(entryText.length&&!entryText.includes(0)) {
@@ -994,7 +999,7 @@ function extractIcoText(bytes,segments,errors){
   }
   if(coveredUntil!==bytes.length)errors.push("TRAILING_ICO_DATA");
 }
-function binaryTextRanges(bytes, extension, context={depth:0,remaining:16*1024*1024}) {
+function binaryTextRanges(bytes, extension, context={depth:0,budget:{remaining:16*1024*1024}}) {
   const segments=[], errors=[];
   if(extension===".jpg"||extension===".jpeg") extractJpegText(bytes,segments,errors);
   else if(extension===".gif") extractGifText(bytes,segments,errors);
