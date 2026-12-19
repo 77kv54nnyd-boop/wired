@@ -141,7 +141,7 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
   fs.writeFileSync(path.join(root, "invalid.txt"), Buffer.from([0xff, 0xfe]));
   fs.writeFileSync(path.join(root, "image.png"), Buffer.from([0x00, 0xff, 0x00]));
   fs.writeFileSync(path.join(root, "payload.png"), "plain text " + String.fromCodePoint(0x200b));
-  const realPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jk9sAAAAASUVORK5CYII=", "base64");
+  const realPng = makePng([["IHDR", Buffer.alloc(13)], ["IDAT", Buffer.from([0])], ["IEND", Buffer.alloc(0)]]);
   fs.writeFileSync(path.join(root, "real-image.png"), realPng);
   const hiddenUtf8 = Buffer.concat([
     Buffer.from([0xff, 0x00]),
@@ -154,7 +154,7 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
   const jpegComment = Buffer.alloc(4 + hiddenUtf8.length);
   jpegComment.set([0xff, 0xfe, 0x00, hiddenUtf8.length + 2], 0);
   hiddenUtf8.copy(jpegComment, 4);
-  fs.writeFileSync(path.join(root, "payload.jpg"), Buffer.concat([Buffer.from([0xff, 0xd8]), jpegComment, Buffer.from([0xff, 0xd9])]));
+  fs.writeFileSync(path.join(root, "payload.jpg"), Buffer.concat([Buffer.from([0xff, 0xd8]), jpegComment, Buffer.from([0xff, 0xda, 0x00, 0x02, 0xff, 0x00, 0xff, 0xd9])]));
   // Incidental UTF-8-shaped bytes in JPEG image data are not text metadata.
   fs.writeFileSync(path.join(root, "photo-data.jpg"), Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02]), hiddenUtf8, Buffer.from([0xff, 0xd9])]));
   fs.writeFileSync(path.join(root, "payload.gif"), Buffer.concat([
@@ -277,4 +277,20 @@ test("ZIP inspects UTF-8 central/local names across Deflate and data descriptors
 test("binary formats without a metadata parser fail closed instead of being silently skipped", () => {
   const webp=Buffer.from("RIFFxxxxWEBPdata");
   assert.ok(scanBinaryUnicode(webp,"unparsed.webp",".webp").some(x=>x.codePoint==="UNSCANNED_BINARY_FORMAT"));
+});
+
+
+test("ZIP scans CRC-validated Unicode Path extra fields even without the UTF-8 flag", () => {
+  const rawName=Buffer.from("entry.txt");
+  const unicode=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const extra=Buffer.alloc(4+5+unicode.length);
+  extra.writeUInt16LE(0x7075,0);extra.writeUInt16LE(5+unicode.length,2);
+  extra[4]=1;extra.writeUInt32LE(testCrc32(rawName),5);unicode.copy(extra,9);
+  const zip=makeZip(rawName,Buffer.from("data"),{flags:0,method:8,extra});
+  assert.ok(scanBinaryUnicode(zip,"unicode-path.zip",".zip").some(x=>x.codePoint==="U+200B"));
+});
+
+test("PDF reports unsupported indirect stream lengths instead of silently abandoning later objects", () => {
+  const pdf=Buffer.from("%PDF-1.7\n<< /Length 4 0 R >>\nstream\nabc\nendstream\n%%EOF\n");
+  assert.ok(scanBinaryUnicode(pdf,"indirect-length.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_STREAM_LENGTH"));
 });
