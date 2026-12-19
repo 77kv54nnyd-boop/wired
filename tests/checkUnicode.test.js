@@ -129,6 +129,69 @@ function makeIccMlucRecords(records, options={}) {
 function makeIccMluc(hidden) {
   return makeIccMlucRecords([{language:"en",country:"US",text:hidden.toString("utf8")}]);
 }
+
+function makeIccMlucTag(records) {
+  const recordEnd=16+records.length*12,parts=[],entries=[];
+  let offset=recordEnd;
+  for(const record of records){
+    const le=Buffer.from(record.text??"","utf16le"),be=Buffer.alloc(le.length);
+    for(let i=0;i<le.length;i+=2){be[i]=le[i+1];be[i+1]=le[i];}
+    entries.push({record,offset,size:be.length});parts.push(be);offset+=be.length;
+  }
+  const tag=Buffer.alloc(offset);tag.write("mluc",0,"ascii");tag.writeUInt32BE(0,4);
+  tag.writeUInt32BE(records.length,8);tag.writeUInt32BE(12,12);
+  entries.forEach(({record,offset,size},i)=>{
+    const p=16+i*12;Buffer.from(record.language??"en","ascii").copy(tag,p,0,2);
+    Buffer.from(record.country??"US","ascii").copy(tag,p+2,0,2);
+    tag.writeUInt32BE(size,p+4);tag.writeUInt32BE(offset,p+8);
+  });
+  let p=recordEnd;for(const part of parts){part.copy(tag,p);p+=part.length;}return tag;
+}
+function makeIccProfile(signature,tag) {
+  const profile=Buffer.alloc(144+tag.length);profile.writeUInt32BE(profile.length,0);
+  profile.write("acsp",36,"ascii");profile.writeUInt32BE(1,128);
+  profile.write(signature,132,"ascii");profile.writeUInt32BE(144,136);
+  profile.writeUInt32BE(tag.length,140);tag.copy(profile,144);return profile;
+}
+function utf16be(text) {
+  const le=Buffer.from(text,"utf16le"),be=Buffer.alloc(le.length);
+  for(let i=0;i<le.length;i+=2){be[i]=le[i+1];be[i+1]=le[i];}return be;
+}
+function makeIccDictTag(records) {
+  const recordSize=records.some(r=>r.displayName||r.displayValue)?32:16;
+  const storageStart=16+records.length*recordSize,parts=[],entries=[];
+  let offset=storageStart;
+  const append=bytes=>{
+    const pad=(4-(offset%4))%4;if(pad){parts.push(Buffer.alloc(pad));offset+=pad;}
+    const at=offset;parts.push(bytes);offset+=bytes.length;return [at,bytes.length];
+  };
+  for(const record of records){
+    const fields=[append(utf16be(record.name)),append(utf16be(record.value??""))];
+    if(recordSize===32){
+      fields.push(record.displayName?append(record.displayName):[0,0]);
+      fields.push(record.displayValue?append(record.displayValue):[0,0]);
+    }
+    entries.push(fields);
+  }
+  const tag=Buffer.alloc(offset);tag.write("dict",0,"ascii");tag.writeUInt32BE(0,4);
+  tag.writeUInt32BE(records.length,8);tag.writeUInt32BE(recordSize,12);
+  entries.forEach((fields,i)=>fields.forEach(([at,size],j)=>{
+    tag.writeUInt32BE(at,16+i*recordSize+j*8);tag.writeUInt32BE(size,20+i*recordSize+j*8);
+  }));
+  let p=storageStart;for(const part of parts){part.copy(tag,p);p+=part.length;}return tag;
+}
+function makeIccNcl2Tag({prefix="Brand",suffix="",name="Color",count=1,deviceCoordinates=0}={}) {
+  const tag=Buffer.alloc(116+count*(38+2*deviceCoordinates));
+  tag.write("ncl2",0,"ascii");tag.writeUInt32BE(0,4);tag.writeUInt32BE(0,8);
+  tag.writeUInt32BE(count,12);tag.writeUInt32BE(deviceCoordinates,16);
+  const writeName=(text,at)=>Buffer.from(text,"ascii").copy(tag,at,0,Math.min(31,text.length));
+  writeName(prefix,20);writeName(suffix,52);
+  let p=116;for(let i=0;i<count;i++){writeName(name,p);p+=38+2*deviceCoordinates;}
+  return tag;
+}
+function wrapIccInPng(profile) {
+  return makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+}
 function makeIccDesc(ascii,unicode,scriptBytes=Buffer.alloc(67)) {
   const asciiBytes=Buffer.from(ascii+"\0","ascii");
   const unicodeLe=Buffer.from(unicode,"utf16le"),unicodeBe=Buffer.alloc(unicodeLe.length);
