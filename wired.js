@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.555";
+  const APP_VERSION = "0.1.556";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -12,7 +12,7 @@
   const { BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup, bytesToB64, b64ToBytes } = LainBackup;
   const { makeZip, readZip } = LainZip;
   const LainFiles = window.LainFiles;
-  const { fileIconOf } = LainFiles;
+  const { fileIconOf, previewOf } = LainFiles;
   const LainMedia = window.LainMedia;
   const LainMail = window.LainMail;
   const { mailLinkOf } = LainMail;
@@ -4284,20 +4284,6 @@
     else /** @type {any} */ (box).__run();
     return box;
   }
-  // The first words of a file for the list: markup marks are left out; a media file shows its kind
-  function previewOf(name, value) {
-    if (typeof value === "object") {
-      const kind = String(value.mime || "");
-      return kind.startsWith("video/") ? t("kindVideo") : kind.startsWith("image/") ? t("kindPicture") : kind.startsWith("audio/") ? t("music") : "PDF";
-    }
-    const first = String(value).split("\n").map((line) => line.trim()).filter((line) => line && line !== "{{" && line !== "}}").join(" ")
-      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-      .replace(/\*\*|~~|\|\||\{\{|\}\}|\*/g, "")
-      .replace(/^[#>-]\s*/, "")
-      .trim();
-    const text = first || "(empty)";
-    return name.endsWith(".lcode") ? t("codeColon") + text : text;
-  }
   // The backup entries of every file of a group, for sending it to another device
   async function groupSendEntries(key) {
     const entries = [];
@@ -4377,7 +4363,7 @@
       });
       const preview = document.createElement("div");
       preview.className = "scriptPreview";
-      preview.textContent = previewOf(name, value);
+      preview.textContent = previewOf(name, value, t);
       const label = document.createElement("span");
       label.className = "scriptName";
       const fileName = document.createElement("span");
