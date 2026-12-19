@@ -1276,6 +1276,33 @@ test("ICC v2 pseq rejects malformed nested desc headers and lengths",()=>{
     assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("pseq",tag)),"malformed-legacy-pseq-"+name+".png",".png").some(x=>x.codePoint===expected),name);
   }
 });
+test("ICC tag-table and embedded type signatures reject high-bit and UTF-8 invisible bytes",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const attacks=[
+  ["high-bit",Buffer.from([0xc1,0x42,0x43,0x44])],
+  ["utf8-invisible",Buffer.concat([hidden,Buffer.from([0x41])])]
+ ];
+ for(const [label,bytes] of attacks){
+  const badTable=makeIccProfile("desc",makeIccMlucTag([{text:"visible"}]));
+  bytes.copy(badTable,132);
+  assert.ok(scanBinaryUnicode(wrapIccInPng(badTable),"bad-icc-table-signature-"+label+".png",".png")
+   .some(x=>x.codePoint==="INVALID_PNG_ICC_TAG_SIGNATURE"),label+" tag-table");
+
+  const badType=makeIccProfile("desc",makeIccMlucTag([{text:"visible"}]));
+  bytes.copy(badType,144);
+  assert.ok(scanBinaryUnicode(wrapIccInPng(badType),"bad-icc-type-signature-"+label+".png",".png")
+   .some(x=>x.codePoint==="INVALID_PNG_ICC_TYPE_SIGNATURE"),label+" embedded type");
+
+  const nested=makeIccPseqTag([{manufacturerDescription:makeIccMlucTag([]),modelDescription:makeIccMlucTag([])}]);
+  bytes.copy(nested,32);
+  const nestedProfile=makeIccProfile("pseq",nested);
+  assert.ok(scanBinaryUnicode(wrapIccInPng(nestedProfile),"bad-nested-icc-type-"+label+".png",".png")
+   .some(x=>x.codePoint==="INVALID_PNG_ICC_PSEQ_MLUC_BOUNDS"),label+" nested mluc");
+ }
+ const valid=makeIccProfile("desc",makeIccMlucTag([{text:"ordinary"}]));
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(valid),"valid-icc-signatures.png",".png"),[]);
+});
+
 test("ICC pseq validates manufacturer, model and technology signatures as raw ASCII",()=>{
  const safe=makeIccProfile("pseq",makeIccPseqTag([{
   manufacturer:"ACME",model:"MODL",technology:"CRT ",manufacturerDescription:makeIccMlucTag([]),modelDescription:makeIccMlucTag([])
