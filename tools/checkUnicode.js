@@ -326,7 +326,11 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
         errors.push("MISALIGNED_"+prefix+"_VALUE_OFFSET");active.delete(ifd);return;
       }
       const xpTextTag=tag>=0x9c9b&&tag<=0x9c9f;
-      if(!n||(!knownTextTags.has(tag)&&type!==2&&!xpTextTag))continue;
+      // Unknown UNDEFINED fields may still be text-bearing metadata. Decode
+      // recognizable UTF-8/UTF-16 payloads and scan their raw bytes otherwise;
+      // opaque non-text binary remains compatible with the existing scanner.
+      const inspectUndefined=type===7&&!knownTextTags.has(tag)&&!xpTextTag;
+      if(!n||(!knownTextTags.has(tag)&&type!==2&&!xpTextTag&&!inspectUndefined))continue;
       const unit=sizes[type];
       if(!unit||n>Math.floor(tiff.length/unit)){errors.push("INVALID_"+prefix+"_TEXT_FIELD_TYPE");active.delete(ifd);return;}
       const length=n*unit,at=length<=4?q+8:value;
@@ -624,6 +628,15 @@ function extractIccNcl2Tag(tag,segments,errors,prefix){
 }
 function extractIccText(profile,segments,errors,prefix="ICC"){
   if(profile.length<132||profile.readUInt32BE(0)!==profile.length||!profile.subarray(36,40).equals(Buffer.from("acsp"))){errors.push("INVALID_"+prefix+"_PROFILE");return;}
+  // ICC header fields that are four-byte signatures must be byte-validated
+  // before the tag table is trusted. All-zero values remain accepted for
+  // unspecified legacy/vendor fields; nonzero values must be printable ASCII.
+  for(const offset of [4,48,52,80]){
+    const field=profile.subarray(offset,offset+4);
+    if(!field.every(byte=>byte===0)&&!isPrintableIccSignature(profile,offset)){
+      errors.push("INVALID_"+prefix+"_HEADER_SIGNATURE");return;
+    }
+  }
   const count=profile.readUInt32BE(128);if(count>4096||132+count*12>profile.length){errors.push("INVALID_"+prefix+"_TAG_TABLE");return;}
   const tableEnd=132+count*12,entries=[],signatures=new Set();
   for(let i=0;i<count;i++){
@@ -999,12 +1012,12 @@ function normalizePdfTextBytes(value) {
     if(value.length%2)return null;
     const swapped=Buffer.alloc(value.length-2);
     for(let i=2;i<value.length;i+=2){swapped[i-2]=value[i+1];swapped[i-1]=value[i];}
-    try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(swapped),"utf8");}
+    try{return Buffer.concat([Buffer.from([0xef,0xbb,0xbf]),Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(swapped),"utf8")]);}
     catch{return null;}
   }
   if(value.length>=2&&value[0]===0xff&&value[1]===0xfe) {
     if(value.length%2)return null;
-    try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(value.subarray(2)),"utf8");}
+    try{return Buffer.concat([Buffer.from([0xef,0xbb,0xbf]),Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(value.subarray(2)),"utf8")]);}
     catch{return null;}
   }
   return value;
