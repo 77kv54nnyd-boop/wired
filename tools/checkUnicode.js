@@ -152,7 +152,18 @@ function scanBinaryUnicode(bytes, filePath) {
       offset++;
       continue;
     }
-    if (isInvisibleOrFormatting(cp)) {
+    const printableRunBefore = offset >= 2 &&
+      bytes[offset - 1] >= 0x20 && bytes[offset - 1] <= 0x7e &&
+      bytes[offset - 2] >= 0x20 && bytes[offset - 2] <= 0x7e;
+    const after = offset + length;
+    const printableRunAfter = after + 1 < bytes.length &&
+      bytes[after] >= 0x20 && bytes[after] <= 0x7e &&
+      bytes[after + 1] >= 0x20 && bytes[after + 1] <= 0x7e;
+    // Require text-like context so coincidental byte patterns in compressed
+    // media streams do not become false positives. Also catch a trailing
+    // hidden code point when it follows at least two printable UTF-8 bytes.
+    if (isInvisibleOrFormatting(cp) &&
+        (printableRunBefore && (printableRunAfter || after === bytes.length))) {
       findings.push(finding(filePath, 1, offset + 1, codePointLabel(cp)));
     }
     offset += length;
