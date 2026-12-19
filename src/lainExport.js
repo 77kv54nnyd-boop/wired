@@ -12,6 +12,28 @@
   const PAGE_BREAK = "---page---";
   const PDF_PAGE_BREAK = "\f";
 
+  // Returns the localized validation message for the selected EPUB store metadata.
+  // Translation stays with the caller so this helper remains browser-independent.
+  function epubProblem(blog, translate) {
+    if (!blog || !blog.epub) return translate("epubNeedsHeader");
+    const e = blog.epub;
+    const missing = [];
+    if (!e.store) missing.push("Store");
+    if (!e.language) missing.push("Language");
+    if (e.store === "apple" || e.store === "both") {
+      if (e.description.length < 50) missing.push("Description (50+ characters)");
+      if (!e.category) missing.push("Category");
+      if (!e.publisher) missing.push("Publisher");
+      if (!e.originalDate) missing.push("Originaldate");
+    }
+    if (e.store === "amazon" || e.store === "both") {
+      if (!e.description) missing.push("Description");
+      if (!e.category) missing.push("Category");
+    }
+    const unique = [...new Set(missing)];
+    return unique.length ? translate("epubMissingFields") + " " + unique.join(", ") : "";
+  }
+
   function exportBaseName(blog) {
     return blog && blog.file ? blog.file : "wired-article";
   }
@@ -71,6 +93,7 @@
     PAGE_BREAK,
     PDF_PAGE_BREAK,
     exportBaseName,
+    epubProblem,
     exportPlainLines,
     escapeExportHtml,
     wrapPdfLines,
