@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.571";
+  const APP_VERSION = "0.1.572";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -18,6 +18,7 @@
   const { fileIconOf, previewOf } = LainFiles;
   const LainMedia = window.LainMedia;
   const LainMediaStore = window.LainMediaStore;
+  const LainSearch = window.LainSearch;
   const LainMail = window.LainMail;
   const { mailLinkOf } = LainMail;
   // mailOf is provided by tools/lainRegex.js, loaded before this script in wired.html.
@@ -3067,19 +3068,16 @@
 
   function renderSearch() {
     stopAudioTrack();
-    const query = /** @type {HTMLInputElement} */ (searchField).value.trim().toLowerCase();
+    const query = LainSearch.normalizeQuery(/** @type {HTMLInputElement} */ (searchField).value);
     searchList.innerHTML = "";
     if (!query && !searchOnlyEdited) return;
-    const hits = loadEntries().map((entry, index) => ({ e: entry, i: index })).filter(({ e: entry }) => {
-      if (searchOnlyEdited && !entry.edited) return false;
-      if (capsuleLocked(entry.text)) return false;
-      if (!query) return true;
-      // A PDF post is found by its file name and by the words "pdf" and "open" (the words of its link)
-      const pdfWords = entry.pdf ? " open pdf " + (entry.pdfName || "") : "";
-      const audioWords = entry.audio ? " " + [entry.audioTitle, entry.audioArtist, entry.audioAlbum].filter(Boolean).join(" ") : "";
-      const content = ((entry.time || "") + " " + visibleText(entry.text) + " " + (entry.emojis || []).join(" ") + pdfWords + audioWords).toLowerCase();
-      return content.includes(query);
-    });
+    const hits = loadEntries().map((entry, index) => ({ e: entry, i: index })).filter(({ e: entry }) =>
+      LainSearch.matchesEntry(entry, query, {
+        onlyEdited: searchOnlyEdited,
+        isLocked: capsuleLocked,
+        visibleText
+      })
+    );
     if (hits.length === 0) {
       searchList.innerHTML = '<div class="empty">No matches</div>';
       return;
