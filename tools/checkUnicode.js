@@ -470,12 +470,10 @@ function extractZipText(bytes, segments, errors) {
     const unicode=zipUnicodePath(extra,name), localUnicode=zipUnicodePath(localExtra,localName);
     if(unicode) segments.push(unicode);
     if(localUnicode) segments.push(localUnicode);
-    if(entryComment.length) segments.push(entryComment);
+    if((flags&0x0800)&&entryComment.length) segments.push(entryComment);
     p=end; count++;
   }
   if(p!==eocd||count!==total) errors.push("ZIP_ENTRY_COUNT_MISMATCH");
-  const archiveComment=bytes.subarray(eocd+22);
-  if(archiveComment.length) segments.push(archiveComment);
 }
 
 function extractIcoText(bytes, segments, errors) {
