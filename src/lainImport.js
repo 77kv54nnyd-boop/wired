@@ -45,7 +45,7 @@
 
   function resolvePackageReference(packagePath, href) {
     if (typeof href !== "string" || !href.trim() || href.startsWith("/") ||
-        href.includes(String.fromCharCode(92)) || /[\\u0000-\\u001f\\u007f]/.test(href)) throw new Error("bad package reference");
+        href.includes(String.fromCharCode(92)) || /[\u0000-\u001f\u007f]/.test(href)) throw new Error("bad package reference");
     let url;
     try { url = new URL(href, "https://epub.invalid/" + packagePath); }
     catch { throw new Error("bad package reference"); }
@@ -57,7 +57,7 @@
       let part;
       try { part = decodeURIComponent(raw); } catch { throw new Error("bad path encoding"); }
       if (!part || part.includes("/") || part.includes(String.fromCharCode(92)) ||
-          /[\\u0000-\\u001f\\u007f]/.test(part)) throw new Error("bad package reference");
+          /[\u0000-\u001f\u007f]/.test(part)) throw new Error("bad package reference");
       if (part === ".") continue;
       if (part === "..") {
         if (!parts.length) throw new Error("path outside archive");
