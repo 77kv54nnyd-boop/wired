@@ -2179,7 +2179,7 @@ test("TIFF SubIFD graph traversal enforces depth and offset-count resource limit
 test("TIFF rejects unknown field types and unsupported UserComment encodings",()=>{
  const unknownType=makeTiffFields([{tag:0xc001,type:99,data:Buffer.from([0x41,0x42,0x43,0x44])}]);
  assert.ok(scanBinaryUnicode(unknownType,"unknown-tiff-field-type.tif",".tif")
-  .some(x=>x.codePoint==="UNSUPPORTED_TIFF_TIFF_FIELD_TYPE"));
+  .some(x=>x.codePoint==="UNSUPPORTED_TIFF_FIELD_TYPE"));
  const userComment=Buffer.concat([Buffer.from("JUNK\\0\\0\\0\\0","binary"),Buffer.from("hidden")]);
  const badComment=makeTiffFields([{tag:0x9286,type:7,data:userComment}]);
  assert.ok(scanBinaryUnicode(badComment,"unknown-usercomment-encoding.tif",".tif")
@@ -2225,6 +2225,6 @@ test("ICC v2 and v4 profiles accept aligned tag gaps and trailing extension byte
   const compatible=makeProfile(major,Buffer.from([0x41,0x42,0x43,0x44]),Buffer.from([0x45,0x46,0x47,0x48]));
   assert.deepEqual(scanBinaryUnicode(wrapIccInPng(compatible),"icc-v"+major+"-compatible.png",".png"),[]);
  }
- const hiddenGap=makeProfile(4,Buffer.concat([Buffer.from([0x41]),Buffer.from(String.fromCodePoint(0x200b),"utf8"),Buffer.from([0x42])]),Buffer.alloc(0));
+ const hiddenGap=makeProfile(4,Buffer.from([0x41,0xe2,0x80,0x8b,0x42,0x43,0x44,0x45]),Buffer.alloc(0));
  assert.ok(scanBinaryUnicode(wrapIccInPng(hiddenGap),"icc-hidden-gap.png",".png").some(x=>x.codePoint==="U+200B"));
 });
