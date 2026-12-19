@@ -492,11 +492,30 @@ function extractIccNcl2Tag(tag,segments,errors,prefix){
 function extractIccText(profile,segments,errors,prefix="ICC"){
   if(profile.length<132||profile.readUInt32BE(0)!==profile.length||!profile.subarray(36,40).equals(Buffer.from("acsp"))){errors.push("INVALID_"+prefix+"_PROFILE");return;}
   const count=profile.readUInt32BE(128);if(count>4096||132+count*12>profile.length){errors.push("INVALID_"+prefix+"_TAG_TABLE");return;}
+  const tableEnd=132+count*12,entries=[],signatures=new Set();
   for(let i=0;i<count;i++){
     const p=132+i*12,off=profile.readUInt32BE(p+4),len=profile.readUInt32BE(p+8);
     if(!isPrintableIccSignature(profile,p)){errors.push("INVALID_"+prefix+"_TAG_SIGNATURE");return;}
     const sig=profile.toString("latin1",p,p+4);
-    if(off<132+count*12||len<8||off+len>profile.length){errors.push("INVALID_"+prefix+"_TAG_BOUNDS");return;}
+    if(signatures.has(sig)){errors.push("INVALID_"+prefix+"_DUPLICATE_TAG_SIGNATURE");return;}
+    signatures.add(sig);
+    if(off%4!==0){errors.push("INVALID_"+prefix+"_TAG_ALIGNMENT");return;}
+    if(off<tableEnd||len<8||off>profile.length||len>profile.length-off){errors.push("INVALID_"+prefix+"_TAG_BOUNDS");return;}
+    entries.push({sig,off,len});
+  }
+  // ICC permits different tag signatures to share exactly the same tag-data
+  // block. Reject partial overlaps, which can make one tag reinterpret bytes
+  // belonging to another, while retaining exact shared ranges.
+  const ranges=entries.slice().sort((a,b)=>a.off-b.off||a.len-b.len);
+  let previous=null;
+  for(const entry of ranges){
+    if(previous&&entry.off<previous.off+previous.len&&
+       (entry.off!==previous.off||entry.len!==previous.len)){
+      errors.push("INVALID_"+prefix+"_TAG_OVERLAP");return;
+    }
+    if(!previous||entry.off!==previous.off||entry.len!==previous.len)previous=entry;
+  }
+  for(const {sig,off,len} of entries){
     const tag=profile.subarray(off,off+len);
     if(!isPrintableIccSignature(tag,0)){errors.push("INVALID_"+prefix+"_TYPE_SIGNATURE");return;}
     const kind=tag.toString("latin1",0,4);
