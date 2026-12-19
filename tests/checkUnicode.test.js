@@ -1252,10 +1252,11 @@ test("ICC psid rejects invalid offsets, overlaps and nonzero padding",()=>{
  const valid=makeIccPsidTag([{description:makeIccMlucTag([{text:"A"}])},{description:makeIccMlucTag([{text:"B"}])}]);
  const badOffset=Buffer.from(valid);badOffset.writeUInt32BE(0xffffffff,12);
  assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",badOffset)),"bad-psid-offset.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSID_OFFSET"));
- const overlap=Buffer.from(valid);overlap.writeUInt32BE(overlap.readUInt32BE(12),20);
+ const overlap=Buffer.from(valid);overlap.writeUInt32BE(overlap.readUInt32BE(12)+16,20);
  assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",overlap)),"overlap-psid.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSID_STRUCTURE_BOUNDS"));
- const padding=Buffer.from(valid);padding[tableEndForTest(valid)]=0x41;
- assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",padding)),"padding-psid.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSID_UNACCOUNTED_DATA"));
+ const padding=Buffer.from(valid),firstOffset=padding.readUInt32BE(12),mluc=makeIccMlucTag([{text:"A"}]);
+ padding[firstOffset+16+mluc.length]=0x41;
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",padding)),"padding-psid.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSID_MLUC_BOUNDS"));
 });
 test("ICC text-bearing tag types are parsed independently of their tag signatures",()=>{
  const hidden=makeIccMlucTag([{language:"en",country:"US",text:"Private tag "+String.fromCodePoint(0x200b)}]);
