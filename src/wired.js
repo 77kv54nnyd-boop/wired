@@ -6,7 +6,7 @@
   const LainNotifications = window.LainNotifications;
   const LainTime = window.LainTime;
   const LainRecovery = window.LainRecovery;
-  const { restoreSummaryText, convertLegacyEntry, isDbSealed } = LainRecovery;
+  const { DB_MARK, restoreSummaryText, convertLegacyEntry, isDbSealed } = LainRecovery;
   const LainBackup = window.LainBackup;
   const LainZip = window.LainZip;
   const { BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup, bytesToB64, b64ToBytes, mixedPostOf } = LainBackup;
