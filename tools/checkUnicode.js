@@ -309,13 +309,13 @@ function extractIccDictTag(tag,segments,errors,prefix){
       if(j===0||j===1){
         try{segments.push(decodeIccUtf16Be(tag.subarray(offset,offset+size),prefix,"STRING_ENCODING"));}
         catch{return fail("STRING_ENCODING");}
-      }else{
+      }else if(size!==0){
         if(size<28)return fail("MLUC_BOUNDS");
         const nested=tag.subarray(offset,offset+size);
         if(nested.toString("ascii",0,4)!=="mluc")return fail("MLUC_TYPE");
         if(!extractIccMlucTag(nested,segments,errors,prefix))return false;
       }
-      ranges.push([offset,offset+size]);
+      if(size)ranges.push([offset,offset+size]);
     }
   }
   ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
