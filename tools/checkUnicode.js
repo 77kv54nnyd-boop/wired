@@ -2,6 +2,7 @@
 "use strict";
 
 const { execFileSync } = require("node:child_process");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
@@ -35,11 +36,18 @@ const CONTROL_CHARACTER_EXEMPT_FILES = new Set(["lainpdf.worker.mjs"]);
 // Unicode 18.0.0 emoji variation bases are pinned in tools/data. This file is a
 // generated projection of the official emoji-variation-sequences.txt; it contains
 // only bases listed by Unicode, not a heuristic emoji range.
+const EMOJI_VARIATION_DATA_SHA256 = "fad82c34b4b0a3e370469a84d6e4483a8cf12db4fc546498f840475273fee9ca";
 const EMOJI_VARIATION_BASES = loadEmojiVariationBases();
 
-function loadEmojiVariationBases() {
-  const dataPath = path.join(__dirname, "data", "emoji-variation-bases-18.0.0.txt");
-  const rawData = fs.readFileSync(dataPath, "utf8");
+function loadEmojiVariationBases(rawData) {
+  if (rawData === undefined) {
+    const dataPath = path.join(__dirname, "data", "emoji-variation-bases-18.0.0.txt");
+    rawData = fs.readFileSync(dataPath, "utf8");
+  }
+  const actualDigest = crypto.createHash("sha256").update(rawData, "utf8").digest("hex");
+  if (actualDigest !== EMOJI_VARIATION_DATA_SHA256) {
+    throw new Error("Pinned Unicode emoji variation data SHA-256 mismatch");
+  }
   if (!rawData.startsWith("# Unicode Emoji 18.0.0 variation-sequence bases.")) {
     throw new Error("Unexpected pinned Unicode emoji variation data version");
   }
@@ -1112,4 +1120,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { isInvisibleOrFormatting, scanText, scanFilename, isKnownBinaryFile, binaryTextRanges, scanBinaryUnicode, scanRepository };
+module.exports = { isInvisibleOrFormatting, loadEmojiVariationBases, scanText, scanFilename, isKnownBinaryFile, binaryTextRanges, scanBinaryUnicode, scanRepository };
