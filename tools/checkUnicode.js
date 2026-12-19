@@ -420,7 +420,7 @@ function extractPdfText(bytes, segments, errors) {
     if(c===0x25) { while(p<bytes.length&&bytes[p]!==10&&bytes[p]!==13)p++; continue; }
     if(c===0x2f) { const nameStart=++p; while(p<bytes.length&&!isDelim(bytes[p]))p++; lastPdfName=bytes.subarray(nameStart,p).toString("latin1"); continue; }
     if(c===0x28) {
-      const literalStart=p;p++;let depth=1;const decoded=[];
+      p++;
       while(p<bytes.length&&depth){
         const v=bytes[p++];
         if(v===0x5c){if(p>=bytes.length)break;const e=bytes[p++];
@@ -430,9 +430,9 @@ function extractPdfText(bytes, segments, errors) {
         }else if(v===40){depth++;decoded.push(v);}else if(v===41){depth--;if(depth)decoded.push(v);}else decoded.push(v);
       }
       if(depth){errors.push("UNTERMINATED_PDF_STRING");return;}
-      const context=bytes.subarray(Math.max(0,literalStart-512),literalStart).toString("latin1").replace(/%[^\r\n]*/g,"").trimEnd();
+      if(/^(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)$/i.test(lastPdfName))segments.push(normalizePdfTextBytes(Buffer.from(decoded)));
       if(/\/(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)\s*$/i.test(context))segments.push(normalizePdfTextBytes(Buffer.from(decoded)));
-      continue;
+      lastPdfName="";continue;
     }
     if(c===0x3c&&bytes[p+1]===0x3c) { dictStack.push(p); p+=2; continue; }
     if(c===0x3e&&bytes[p+1]===0x3e) {
@@ -447,7 +447,7 @@ function extractPdfText(bytes, segments, errors) {
       if(p>=bytes.length) { errors.push("UNTERMINATED_PDF_HEX_STRING"); return; }
       const raw=bytes.subarray(hexStart,p).toString("ascii").replace(/\s/g,"");
       if(!/^[0-9a-f]*$/i.test(raw)) { errors.push("INVALID_PDF_HEX_STRING"); return; }
-      const context=bytes.subarray(Math.max(0,hexStart-512),hexStart-1).toString("latin1").replace(/%[^\r\n]*/g,"").trimEnd();
+      if(/^(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)$/i.test(lastPdfName)) {
       if(/\/(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)\s*$/i.test(context)) {
         const even=raw.length%2?raw+"0":raw;
         segments.push(Buffer.from(even,"hex"));
