@@ -226,10 +226,11 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
   const u16=p=>p+2<=tiff.length?(little?tiff.readUInt16LE(p):tiff.readUInt16BE(p)):null;
   const u32=p=>p+4<=tiff.length?(little?tiff.readUInt32LE(p):tiff.readUInt32BE(p)):null;
   if(u16(2)!==42){errors.push("INVALID_"+prefix+"_MAGIC");return;}
-  const visited=new Set(),tags=new Set([0x010e,0x0131,0x013b,0x8298,0x001b,0x001c,0x0001,0x0002,0x9286]),sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
+  const visited=new Set(),knownTextTags=new Set([0x010e,0x0131,0x013b,0x8298,0x001b,0x001c,0x0001,0x0002,0x9286]),sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
   function visit(ifd,depth){if(!ifd)return;if(depth>5||visited.has(ifd)||ifd<8||ifd+2>tiff.length){errors.push("INVALID_"+prefix+"_IFD_OFFSET");return;}visited.add(ifd);const count=u16(ifd);if(count===null||count>4096||ifd+2+count*12+4>tiff.length){errors.push("INVALID_"+prefix+"_IFD_BOUNDS");return;}const pointers=[];
-    for(let i=0;i<count;i++){const q=ifd+2+i*12,tag=u16(q),type=u16(q+2),n=u32(q+4),value=u32(q+8);if(tag===0x8769||tag===0x8825||tag===0xa005){if(type!==4||n!==1||value===null){errors.push("INVALID_"+prefix+"_IFD_POINTER");return;}pointers.push(value);continue;}if(!tags.has(tag)||!n)continue;const unit=sizes[type];if(!unit||n>Math.floor(tiff.length/unit)){errors.push("INVALID_"+prefix+"_TEXT_FIELD_TYPE");return;}const length=n*unit,at=length<=4?q+8:value;if(at<0||at+length>tiff.length){errors.push("INVALID_"+prefix+"_TEXT_FIELD_BOUNDS");return;}let field=tiff.subarray(at,at+length);
-      if(tag===0x9286){if(field.subarray(0,8).equals(Buffer.from("ASCII\0\0\0")))field=field.subarray(8);else if(field.subarray(0,8).equals(Buffer.from("UNICODE\0"))){field=field.subarray(8);if(field.length%2){errors.push("INVALID_"+prefix+"_UNICODE_LENGTH");return;}if(!little){const b=Buffer.alloc(field.length);for(let j=0;j<field.length;j+=2){b[j]=field[j+1];b[j+1]=field[j];}field=b;}try{field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(field),"utf8");}catch{errors.push("INVALID_"+prefix+"_UNICODE_TEXT");return;}}}
+    for(let i=0;i<count;i++){const q=ifd+2+i*12,tag=u16(q),type=u16(q+2),n=u32(q+4),value=u32(q+8);if(tag===0x8769||tag===0x8825||tag===0xa005){if(type!==4||n!==1||value===null){errors.push("INVALID_"+prefix+"_IFD_POINTER");return;}pointers.push(value);continue;}const xpTextTag=tag>=0x9c9b&&tag<=0x9c9f;if(!n||(!knownTextTags.has(tag)&&type!==2&&!xpTextTag))continue;const unit=sizes[type];if(!unit||n>Math.floor(tiff.length/unit)){errors.push("INVALID_"+prefix+"_TEXT_FIELD_TYPE");return;}const length=n*unit,at=length<=4?q+8:value;if(at<0||at+length>tiff.length){errors.push("INVALID_"+prefix+"_TEXT_FIELD_BOUNDS");return;}let field=tiff.subarray(at,at+length);
+      if(xpTextTag){if(type!==1&&type!==7){errors.push("INVALID_"+prefix+"_XP_TEXT_TYPE");return;}if(field.length%2){errors.push("INVALID_"+prefix+"_XP_TEXT_LENGTH");return;}try{field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(field),"utf8");}catch{errors.push("INVALID_"+prefix+"_XP_TEXT_ENCODING");return;}}
+      else if(tag===0x9286){if(field.subarray(0,8).equals(Buffer.from("ASCII\0\0\0")))field=field.subarray(8);else if(field.subarray(0,8).equals(Buffer.from("UNICODE\0"))){field=field.subarray(8);if(field.length%2){errors.push("INVALID_"+prefix+"_UNICODE_LENGTH");return;}if(!little){const b=Buffer.alloc(field.length);for(let j=0;j<field.length;j+=2){b[j]=field[j+1];b[j+1]=field[j];}field=b;}try{field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(field),"utf8");}catch{errors.push("INVALID_"+prefix+"_UNICODE_TEXT");return;}}}
       else if(type===7){const d=decodeMetadataText(field);if(d)field=d;else if(tag===0x001b||tag===0x001c){errors.push("UNSUPPORTED_"+prefix+"_GPS_TEXT_ENCODING");return;}}
       else if(type!==2){errors.push("UNSUPPORTED_"+prefix+"_TEXT_ENCODING");return;}segments.push(field);}
     const next=u32(ifd+2+count*12);for(const target of pointers)visit(target,depth+1);if(next)visit(next,depth+1);}
@@ -252,13 +253,14 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
       if(unicodeHeader+8>len){errors.push("INVALID_"+prefix+"_DESC_UNICODE_HEADER");return;}
       const unicodeCount=tag.readUInt32BE(unicodeHeader+4);
       const unicodeStart=unicodeHeader+8,unicodeBytes=unicodeCount*2;
-      if(unicodeCount>Math.floor((len-unicodeStart)/2)||unicodeStart+unicodeBytes>len){
+      if(unicodeCount>Math.floor((len-unicodeStart-70)/2)||unicodeStart+unicodeBytes+70!==len){
         errors.push("INVALID_"+prefix+"_DESC_UNICODE_BOUNDS");return;
       }
       const be=tag.subarray(unicodeStart,unicodeStart+unicodeBytes),le=Buffer.alloc(be.length);
       for(let j=0;j<be.length;j+=2){le[j]=be[j+1];le[j+1]=be[j];}
       try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(le),"utf8"));}
       catch{errors.push("INVALID_"+prefix+"_DESC_UNICODE_TEXT");return;}
+      const scriptCount=tag[unicodeStart+unicodeBytes+2];if(scriptCount>67){errors.push("INVALID_"+prefix+"_DESC_SCRIPT_CODE_COUNT");return;}segments.push(tag.subarray(unicodeStart+unicodeBytes+3,unicodeStart+unicodeBytes+70));
     }
     else if(kind==="text")segments.push(tag.subarray(8));else{errors.push("UNSUPPORTED_"+prefix+"_TEXT_TAG_TYPE");return;}}
 }
@@ -363,9 +365,10 @@ function extractJpegText(bytes, segments, errors) {
       while(q<payload.length){
         if(q+8>payload.length||payload.toString("ascii",q,q+4)!=="8BIM"){errors.push("MALFORMED_JPEG_PHOTOSHOP_RESOURCE");return;}
         const id=payload.readUInt16BE(q+4);q+=6;if(q>=payload.length){errors.push("TRUNCATED_JPEG_PHOTOSHOP_NAME");return;}
-        const nameLen=payload[q];q+=1+nameLen;if((1+nameLen)&1)q++;
+        const nameLen=payload[q++];if(q+nameLen>payload.length){errors.push("TRUNCATED_JPEG_PHOTOSHOP_NAME");return;}if(nameLen)segments.push(payload.subarray(q,q+nameLen));q+=nameLen;if((1+nameLen)&1)q++;
         if(q+4>payload.length){errors.push("TRUNCATED_JPEG_PHOTOSHOP_SIZE");return;}
         const size=payload.readUInt32BE(q);q+=4;if(q+size>payload.length){errors.push("INVALID_JPEG_PHOTOSHOP_RESOURCE_LENGTH");return;}
+        if(id===0x0424){const d=decodeMetadataText(payload.subarray(q,q+size));if(!d){errors.push("UNSCANNED_JPEG_PHOTOSHOP_XMP_ENCODING");return;}segments.push(d);}
         if(id===0x0404){let r=q;while(r<q+size){
           if(r+5>q+size||payload[r]!==0x1c){errors.push("MALFORMED_JPEG_IPTC_DATASET");return;}
           let n=payload.readUInt16BE(r+3),head=5;
@@ -467,6 +470,7 @@ function extractPngText(bytes, segments, errors, budget={remaining:4*1024*1024})
     if(crc32(Buffer.concat([typeBytes,data]))!==expected) { errors.push("PNG_CRC_MISMATCH"); return; }
     if(first && (type!=="IHDR"||n!==13)) { errors.push("INVALID_PNG_IHDR"); return; }
     first=false;
+    if(!new Set(["IHDR","PLTE","IDAT","IEND","eXIf","iCCP","tEXt","zTXt","iTXt","gAMA","cHRM","sRGB","pHYs","bKGD","tRNS","sBIT","hIST","sPLT","tIME"]).has(type)){errors.push("UNSCANNED_PNG_CHUNK");return;}
     if(type==="IDAT") { if(idatEnded) { errors.push("NONCONTIGUOUS_PNG_IDAT"); return; } sawIdat=true; }
     else if(sawIdat && type!=="IEND") idatEnded=true;
     if(type==="eXIf"){extractTiffText(data,segments,errors,"PNG_EXIF");if(errors.length)return;}else if(type==="iCCP"){const z=data.indexOf(0);if(z<1||z+2>data.length||data[z+1]!==0){errors.push("INVALID_PNG_iCCP");return;}try{if(budget.remaining<=0)throw new Error("budget");const input=data.subarray(z+2),r=zlib.inflateSync(input,{maxOutputLength:Math.min(4*1024*1024,budget.remaining),info:true});if(r.engine.bytesWritten!==input.length)throw new Error("trailing");budget.remaining-=r.buffer.length;extractIccText(r.buffer,segments,errors,"PNG_ICC");if(errors.length)return;}catch{errors.push("INVALID_PNG_iCCP_COMPRESSION_OR_BUDGET");return;}}else if(type==="tEXt") {
@@ -502,6 +506,9 @@ function extractPngText(bytes, segments, errors, budget={remaining:4*1024*1024})
   if(!sawIend) errors.push("MISSING_PNG_IEND");
 }
 
+function decodePdfName(raw) {
+  const out=[];for(let i=0;i<raw.length;i++){if(raw[i]===0x23){if(i+2>=raw.length||!/[0-9a-f]/i.test(String.fromCharCode(raw[i+1]))||!/[0-9a-f]/i.test(String.fromCharCode(raw[i+2])))return null;out.push(parseInt(raw.subarray(i+1,i+3).toString("ascii"),16));i+=2;}else out.push(raw[i]);}return Buffer.from(out).toString("latin1");
+}
 function normalizePdfTextBytes(value) {
   if(value.length>=2&&value[0]===0xfe&&value[1]===0xff) {
     const swapped=Buffer.alloc(value.length);
@@ -580,7 +587,7 @@ function extractPdfText(bytes, segments, errors) {
   while(p<bytes.length) {
     const c=bytes[p];
     if(c===0x25) { while(p<bytes.length&&bytes[p]!==10&&bytes[p]!==13)p++; continue; }
-    if(c===0x2f) { const nameStart=++p; while(p<bytes.length&&!isDelim(bytes[p]))p++; lastPdfName=bytes.subarray(nameStart,p).toString("latin1"); continue; }
+    if(c===0x2f) { const nameStart=++p;while(p<bytes.length&&!isDelim(bytes[p]))p++;const name=decodePdfName(bytes.subarray(nameStart,p));if(name===null){errors.push("INVALID_PDF_NAME_ESCAPE");return;}lastPdfName=name;continue;}
     if(c===0x28) {
       p++;let depth=1;const decoded=[];
       while(p<bytes.length&&depth){
@@ -621,7 +628,8 @@ function extractPdfText(bytes, segments, errors) {
     }
     if(c===0x73&&hasAscii(bytes,p,"stream")&&isDelim(bytes[p-1])&&isDelim(bytes[p+6])) {
       segments.push(bytes.subarray(segmentStart,p));
-      const dict=lastDictStart>=0&&bytes.subarray(lastDictEnd,p).toString("latin1").trim()===""?bytes.subarray(lastDictStart,p).toString("latin1"):"";
+      let dict=lastDictStart>=0&&bytes.subarray(lastDictEnd,p).toString("latin1").trim()===""?bytes.subarray(lastDictStart,p).toString("latin1"):"";
+      dict=dict.replace(/#([0-9a-f]{2})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));if(/#(?![0-9a-f]{2})/i.test(dict)){errors.push("INVALID_PDF_NAME_ESCAPE");return;}
       const m=dict.match(/\/Length\s+(\d+)\b(?!\s+\d+\s+R)/);
       if(!m) { errors.push("UNSCANNED_PDF_STREAM_LENGTH"); return; }
       const metadata=/\/Type\s*\/Metadata\b|\/Subtype\s*\/XML\b/.test(dict);
@@ -727,7 +735,8 @@ function zipUnicodeExtra(extra, raw, wantedId, isCentral = false) {
 function zipUnicodePath(extra,raw,isCentral=false){return zipUnicodeExtra(extra,raw,0x7075,isCentral);}
 function zipUnicodeComment(extra,raw,isCentral=false){return zipUnicodeExtra(extra,raw,0x6375,isCentral);}
 
-function extractZipText(bytes, segments, errors) {
+function extractZipText(bytes, segments, errors, context={depth:0,remaining:16*1024*1024}) {
+  if(context.depth>3){errors.push("NESTED_ZIP_DEPTH_EXCEEDED");return;}
   let eocd=-1;
   const min=Math.max(0,bytes.length-65557);
   for(let p=bytes.length-22;p>=min;p--) {
@@ -843,7 +852,7 @@ function extractZipText(bytes, segments, errors) {
   if(coveredUntil!==cdOffset) { errors.push("UNREFERENCED_ZIP_LOCAL_DATA"); return; }
 
   // Only structurally valid archives reach this phase.
-  const zipTextBudget={remaining:16*1024*1024},maxEntryText=4*1024*1024;
+  const zipTextBudget=context,maxEntryText=4*1024*1024;
   const textExtension=/\.(?:txt|text|md|markdown|csv|tsv|json|jsonl|xml|html?|xhtml|css|js|mjs|cjs|ts|tsx|jsx|yaml|yml|toml|ini|cfg|conf|log|svg|sql|sh|py|rb|java|c|h|cpp|rs|go|properties)$/i;
   for(const entry of entries) {
     const {name,flags,method,centralCrc,compressed,uncompressed,dataStart,dataEnd}=entry;
@@ -901,7 +910,9 @@ function extractZipText(bytes, segments, errors) {
       }
     }
     const entryName=(flags&0x0800)?name.toString("utf8"):name.toString("latin1");
-    if(decoded!==null) {
+    const nestedExtension=path.extname(entryName).toLowerCase();
+    if([".png",".jpg",".jpeg",".gif",".pdf",".ico",".zip"].includes(nestedExtension)){const nested=binaryTextRanges(entryText,nestedExtension,{depth:context.depth+1,remaining:context.remaining});if(nested.errors.length){errors.push(...nested.errors.map(code=>"NESTED_"+code));return;}segments.push(...nested.segments);}
+    else if(decoded!==null) {
       segments.push(Buffer.from(decoded,"utf8"));
     } else if(entryText.length&&!entryText.includes(0)) {
       try {
@@ -982,13 +993,13 @@ function extractIcoText(bytes,segments,errors){
   }
   if(coveredUntil!==bytes.length)errors.push("TRAILING_ICO_DATA");
 }
-function binaryTextRanges(bytes, extension) {
+function binaryTextRanges(bytes, extension, context={depth:0,remaining:16*1024*1024}) {
   const segments=[], errors=[];
   if(extension===".jpg"||extension===".jpeg") extractJpegText(bytes,segments,errors);
   else if(extension===".gif") extractGifText(bytes,segments,errors);
   else if(extension===".png") extractPngText(bytes,segments,errors);
   else if(extension===".pdf") extractPdfText(bytes,segments,errors);
-  else if(extension===".zip") extractZipText(bytes,segments,errors);
+  else if(extension===".zip") extractZipText(bytes,segments,errors,context);
   else if(extension===".ico") extractIcoText(bytes,segments,errors);
   else errors.push("UNSCANNED_BINARY_FORMAT");
   return {segments,errors};
