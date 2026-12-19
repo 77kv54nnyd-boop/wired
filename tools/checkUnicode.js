@@ -320,8 +320,17 @@ function extractIccPseqTag(tag,segments,errors,prefix){
   let p=12;
   for(let i=0;i<count;i++){
     if(p+20>tag.length)return fail("ENTRY_BOUNDS");
-    // The fixed manufacturer/model/attributes/technology fields are binary
-    // signatures and numeric values; both following elements are full mluc tags.
+    // ICC manufacturer, model, and technology fields are four-byte ASCII
+    // signatures. Validate their raw bytes (not Buffer's 7-bit-masked ASCII
+    // decoder) so UTF-8 encodings of invisible Unicode cannot pass unnoticed.
+    // An all-zero signature is retained for unspecified manufacturer/model
+    // values and the reserved/unspecified technology value.
+    for(const at of [p,p+4,p+16]){
+      const field=tag.subarray(at,at+4);
+      const unspecified=field.every(byte=>byte===0);
+      if(!unspecified&&field.some(byte=>byte<0x20||byte>0x7e))return fail("SIGNATURE_ASCII");
+    }
+    // The eight device-attributes bytes are binary, not text.
     p+=20;
     for(let j=0;j<2;j++){
       const size=readIccMlucElementLength(tag,p,tag.length,prefix,"PSEQ");
