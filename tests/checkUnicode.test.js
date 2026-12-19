@@ -772,7 +772,7 @@ test("ZIP preserves UTF-16LE and UTF-16BE BOMs for the Unicode guard",()=>{
 test("UTF-16 BOMs remain visible in JPEG, PDF, and ICC metadata fields",()=>{
   const marker=String.fromCodePoint(0xfeff);
   const xmp="<x>ordinary metadata</x>";
-  const makeJpeg=payload=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.concat([Buffer.from("http://ns.adobe.com/xap/1.0/\\0"),payload])),Buffer.from([0xff,0xda,0,2,0xff,0,0xff,0xd9])]);
+  const makeJpeg=payload=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.concat([Buffer.from("http://ns.adobe.com/xap/1.0/\0"),payload])),Buffer.from([0xff,0xda,0,2,0xff,0,0xff,0xd9])]);
   const utf16le=Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from(xmp,"utf16le")]);
   const utf16be=Buffer.concat([Buffer.from([0xfe,0xff]),Buffer.from(xmp,"utf16le").swap16()]);
   for(const [label,payload] of [["jpeg-le",utf16le],["jpeg-be",utf16be]]){
@@ -781,16 +781,16 @@ test("UTF-16 BOMs remain visible in JPEG, PDF, and ICC metadata fields",()=>{
 
   for(const [label,payload] of [["pdf-le",utf16le],["pdf-be",utf16be]]){
     const compressed=zlib.deflateSync(payload);
-    const pdf=Buffer.concat([Buffer.from("%PDF-1.7\\n<< /Type /Metadata /Subtype /XML /Length "+compressed.length+" /Filter /FlateDecode >>\\nstream\\n"),compressed,Buffer.from("\\nendstream\\n%%EOF")]);
+    const pdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Type /Metadata /Subtype /XML /Length "+compressed.length+" /Filter /FlateDecode >>\nstream\n"),compressed,Buffer.from("\nendstream\n%%EOF")]);
     assert.ok(scanBinaryUnicode(pdf,label+".pdf",".pdf").some(x=>x.codePoint==="U+FEFF"),label);
   }
 
   const mluc=makeIccMluc(Buffer.from(marker+"ICC text","utf8"));
-  const pngMluc=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(mluc)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+  const pngMluc=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(mluc)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
   assert.ok(scanBinaryUnicode(pngMluc,"icc-mluc-bom.png",".png").some(x=>x.codePoint==="U+FEFF"),"ICC mluc");
 
   const desc=makeIccDesc("Visible ASCII",marker+"ICC fallback");
-  const pngDesc=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(desc)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+  const pngDesc=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(desc)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
   assert.ok(scanBinaryUnicode(pngDesc,"icc-desc-bom.png",".png").some(x=>x.codePoint==="U+FEFF"),"ICC desc");
 });
 
