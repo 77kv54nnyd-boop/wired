@@ -36,3 +36,5 @@ The guard scans tracked files only. It does not detect encoded payloads assemble
 The binary metadata parsers enforce per-file decompression limits and fail closed on malformed JPEG EXIF/IPTC structures, unsupported PDF structures, and malformed ZIP metadata.
 
 <!-- Parser security regression suite updated with adversarial PDF, ZIP, JPEG, and PNG fixtures. -->
+
+Parser coverage includes PDF literal and hex metadata values with intervening comments.
