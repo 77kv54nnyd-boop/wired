@@ -4,6 +4,7 @@
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const zlib = require("node:zlib");
 
 const INVISIBLE_SEPARATOR = String.fromCodePoint(0x2063);
 const ALLOWED_LINES = Object.freeze({
@@ -125,163 +126,362 @@ function isWellFormedPng(bytes) {
   return false;
 }
 
-function binaryTextRanges(bytes, extension) {
-  const ranges = [];
-  const add = (start, end) => { if (end > start && end <= bytes.length) ranges.push([start, end]); };
-  if (extension === ".jpg" || extension === ".jpeg") {
-    if (!hasPrefix(bytes, [0xff, 0xd8])) return ranges;
-    let offset = 2;
-    while (offset + 4 <= bytes.length && bytes[offset] === 0xff) {
-      while (bytes[offset] === 0xff) offset++;
-      const marker = bytes[offset++];
-      if (marker === 0xda || marker === 0xd9) break;
-      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
-      if (offset + 2 > bytes.length) break;
-      const length = bytes.readUInt16BE(offset);
-      if (length < 2 || offset + length > bytes.length) break;
-      if (marker === 0xfe) add(offset + 2, offset + length);
-      if (marker === 0xe1) {
-        const payload = bytes.subarray(offset + 2, offset + length);
-        const xmp = Buffer.from("http://ns.adobe.com/xap/1.0/\0");
-        if (payload.subarray(0, xmp.length).equals(xmp)) add(offset + 2 + xmp.length, offset + length);
-      }
-      offset += length;
-    }
-  } else if (extension === ".gif") {
-    if (!(hasAscii(bytes, 0, "GIF87a") || hasAscii(bytes, 0, "GIF89a")) || bytes.length < 13) return ranges;
-    let offset = 13;
-    const packed = bytes[10];
-    if (packed & 0x80) offset += 3 * (1 << ((packed & 7) + 1));
-    while (offset < bytes.length) {
-      const introducer = bytes[offset++];
-      if (introducer === 0x3b) break;
-      if (introducer === 0x2c) {
-        if (offset + 9 > bytes.length) break;
-        const flags = bytes[offset + 8];
-        offset += 9;
-        if (flags & 0x80) offset += 3 * (1 << ((flags & 7) + 1));
-        if (offset >= bytes.length) break;
-        offset++;
-        while (offset < bytes.length) { const n = bytes[offset++]; if (!n) break; offset += n; }
-      } else if (introducer === 0x21) {
-        if (offset >= bytes.length) break;
-        const label = bytes[offset++];
-        if (label === 0xfe) {
-          while (offset < bytes.length) {
-            const n = bytes[offset++];
-            if (!n) break;
-            add(offset, offset + n);
-            offset += n;
-          }
-        } else {
-          if (label === 0x01) offset += 12;
-          if (label === 0xff) offset += 12;
-          while (offset < bytes.length) { const n = bytes[offset++]; if (!n) break; offset += n; }
-        }
-      } else break;
-    }
-  } else if (extension === ".png") {
-    if (!hasPrefix(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return ranges;
-    let offset = 8;
-    while (offset + 12 <= bytes.length) {
-      const length = bytes.readUInt32BE(offset);
-      const type = bytes.toString("ascii", offset + 4, offset + 8);
-      const end = offset + 12 + length;
-      if (end > bytes.length) break;
-      if (type === "tEXt" && length > 0) {
-        const zero = bytes.indexOf(0, offset + 8);
-        if (zero >= 0 && zero < offset + 8 + length) add(zero + 1, offset + 8 + length);
-      } else if (type === "iTXt" && length > 0) {
-        const dataStart = offset + 8;
-        const keywordEnd = bytes.indexOf(0, dataStart);
-        if (keywordEnd >= dataStart && keywordEnd < offset + 8 + length) {
-          let p = keywordEnd + 3;
-          const languageEnd = bytes.indexOf(0, p);
-          if (languageEnd >= p && languageEnd < offset + 8 + length) {
-            p = languageEnd + 1;
-            const translatedEnd = bytes.indexOf(0, p);
-            if (translatedEnd >= p && translatedEnd < offset + 8 + length) add(translatedEnd + 1, offset + 8 + length);
-          }
-        }
-      }
-      offset = end;
-      if (type === "IEND") break;
-    }
-  } else if (extension === ".pdf") {
-    // Compressed PDF streams may contain arbitrary raster/font bytes. Scan PDF
-    // syntax and literal metadata outside stream bodies, not arbitrary streams.
-    const marker = Buffer.from("stream");
-    let cursor = 0;
-    while (cursor < bytes.length) {
-      const start = bytes.indexOf(marker, cursor);
-      if (start < 0) { add(cursor, bytes.length); break; }
-      add(cursor, start);
-      let bodyStart = start + marker.length;
-      if (bytes[bodyStart] === 0x0d && bytes[bodyStart + 1] === 0x0a) bodyStart += 2;
-      else if (bytes[bodyStart] === 0x0a || bytes[bodyStart] === 0x0d) bodyStart++;
-      const end = bytes.indexOf(Buffer.from("endstream"), bodyStart);
-      if (end < 0) break;
-      cursor = end + 9;
-    }
-  } else if (extension === ".zip") {
-    // Entry names are explicit text fields; compressed member data is not text.
-    let offset = 0;
-    while (offset + 30 <= bytes.length) {
-      if (bytes.readUInt32LE(offset) !== 0x04034b50) {
-        const next = bytes.indexOf(Buffer.from([0x50, 0x4b, 0x03, 0x04]), offset + 1);
-        if (next < 0) break;
-        offset = next;
-        continue;
-      }
-      const nameLength = bytes.readUInt16LE(offset + 26);
-      const extraLength = bytes.readUInt16LE(offset + 28);
-      if (offset + 30 + nameLength + extraLength > bytes.length) break;
-      add(offset + 30, offset + 30 + nameLength);
-      const flags = bytes.readUInt16LE(offset + 6);
-      const method = bytes.readUInt16LE(offset + 8);
-      const compressedSize = bytes.readUInt32LE(offset + 18);
-      offset += 30 + nameLength + extraLength;
-      if (flags & 8 || method !== 0) break;
-      offset += compressedSize;
-    }
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
   }
-  return ranges;
+  return (crc ^ 0xffffffff) >>> 0;
 }
 
-/** Inspect valid UTF-8 only inside format-defined text/metadata regions. */
+function readSubBlocks(bytes, offset, collect) {
+  const parts = [];
+  while (offset < bytes.length) {
+    const size = bytes[offset++];
+    if (size === 0) return { next: offset, data: collect ? Buffer.concat(parts) : null, ok: true };
+    if (offset + size > bytes.length) return { next: offset, data: null, ok: false };
+    if (collect) parts.push(bytes.subarray(offset, offset + size));
+    offset += size;
+  }
+  return { next: offset, data: null, ok: false };
+}
 
-function scanBinaryUnicode(bytes, filePath, extension) {
-  const findings = [];
-  const ranges = binaryTextRanges(bytes, extension);
-  for (const [rangeStart, rangeEnd] of ranges) {
-  for (let offset = rangeStart; offset < rangeEnd;) {
-    const first = bytes[offset];
-    let length = 0;
-    let cp = 0;
-    if (first >= 0xc2 && first <= 0xdf) { length = 2; cp = first & 0x1f; }
-    else if (first >= 0xe0 && first <= 0xef) { length = 3; cp = first & 0x0f; }
-    else if (first >= 0xf0 && first <= 0xf4) { length = 4; cp = first & 0x07; }
-    else { offset++; continue; }
-    if (offset + length > bytes.length) { offset++; continue; }
-    let valid = true;
-    for (let index = 1; index < length; index++) {
-      const next = bytes[offset + index];
-      if ((next & 0xc0) !== 0x80) { valid = false; break; }
-      cp = (cp << 6) | (next & 0x3f);
+function extractJpegText(bytes, segments, errors) {
+  if (!hasPrefix(bytes, [0xff, 0xd8])) { errors.push("MALFORMED_JPEG"); return; }
+  let offset = 2, sawEoi = false, sawSos = false;
+  while (offset < bytes.length) {
+    if (bytes[offset] !== 0xff) { errors.push("MALFORMED_JPEG_MARKER"); return; }
+    while (offset < bytes.length && bytes[offset] === 0xff) offset++;
+    if (offset >= bytes.length) break;
+    const marker = bytes[offset++];
+    if (marker === 0xd9) { sawEoi = true; break; }
+    if (marker === 0xda) { sawSos = true; break; }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (offset + 2 > bytes.length) { errors.push("TRUNCATED_JPEG_SEGMENT"); return; }
+    const length = bytes.readUInt16BE(offset);
+    if (length < 2 || offset + length > bytes.length) { errors.push("INVALID_JPEG_SEGMENT_LENGTH"); return; }
+    const dataStart = offset + 2, dataEnd = offset + length;
+    const payload = bytes.subarray(dataStart, dataEnd);
+    if (marker === 0xfe) segments.push(payload);
+    if (marker === 0xe1) {
+      const xmp = Buffer.from("http://ns.adobe.com/xap/1.0/\0");
+      if (payload.subarray(0, xmp.length).equals(xmp)) segments.push(payload.subarray(xmp.length));
+      const exif = Buffer.from("Exif\0\0");
+      if (payload.subarray(0, exif.length).equals(exif)) {
+        const tiff = payload.subarray(exif.length);
+        if (tiff.length >= 8) {
+          const little = tiff.toString("ascii",0,2)==="II";
+          const big = tiff.toString("ascii",0,2)==="MM";
+          const u16 = (p) => p+2<=tiff.length ? (little?tiff.readUInt16LE(p):tiff.readUInt16BE(p)) : null;
+          const u32 = (p) => p+4<=tiff.length ? (little?tiff.readUInt32LE(p):tiff.readUInt32BE(p)) : null;
+          if (little || big) {
+            const ifd0=u32(4);
+            const visit=(ifd,depth)=>{
+              if (depth>2 || ifd===null || ifd+2>tiff.length) return;
+              const count=u16(ifd); if(count===null || count>4096 || ifd+2+count*12>tiff.length) return;
+              let exifIfd=null;
+              for(let i=0;i<count;i++){
+                const p=ifd+2+i*12, tag=u16(p), type=u16(p+2), n=u32(p+4), value=u32(p+8);
+                if(tag===0x8769 && type===4 && n===1) exifIfd=value;
+                if(tag===0x9286 && n>0 && n<=tiff.length) {
+                  const unit=({1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8})[type];
+                  if(!unit) continue;
+                  const size=n*unit, at=size<=4?p+8:value;
+                  if(at>=0 && at+size<=tiff.length) {
+                    let field=tiff.subarray(at,at+size);
+                    const prefix=Buffer.from("ASCII\0\0\0");
+                    const unicode=Buffer.from("UNICODE\0");
+                    if(field.subarray(0,8).equals(prefix)) field=field.subarray(8);
+                    else if(field.subarray(0,8).equals(unicode)) field=field.subarray(8);
+                    segments.push(field);
+                  }
+                }
+              }
+              if(exifIfd!==null) visit(exifIfd,depth+1);
+            };
+            visit(ifd0,0);
+          }
+        }
+      }
     }
-    const minimum = length === 2 ? 0x80 : length === 3 ? 0x800 : 0x10000;
-    if (!valid || cp < minimum || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
-      offset++;
-      continue;
-    }
-    // Any strictly valid UTF-8 encoding of a prohibited code point is
-    // reportable, regardless of adjacent bytes. Binary payloads need not
-    // contain printable text around an embedded Unicode sequence.
-    if (isInvisibleOrFormatting(cp)) {
-      findings.push(finding(filePath, 1, offset + 1, codePointLabel(cp)));
+    if (marker === 0xed && payload.subarray(0,14).toString("ascii")==="Photoshop 3.0\0") {
+      let p=14;
+      while(p+12<=payload.length && payload.toString("ascii",p,p+4)==="8BIM") {
+        const id=payload.readUInt16BE(p+4); p+=6;
+        if(p>=payload.length) break;
+        const nameLen=payload[p]; p+=1+nameLen;
+        if((1+nameLen)&1) p++;
+        if(p+4>payload.length) break;
+        const size=payload.readUInt32BE(p); p+=4;
+        if(p+size>payload.length) break;
+        if(id===0x0404) {
+          let q=p;
+          while(q+5<=p+size) {
+            if(payload[q]!==0x1c) { q++; continue; }
+            let n=payload.readUInt16BE(q+3), head=5;
+            if(n&0x8000) {
+              const bytesN=n&0x7fff;
+              if(bytesN<1||bytesN>4||q+5+bytesN>p+size) break;
+              n=0; for(let j=0;j<bytesN;j++) n=(n<<8)|payload[q+5+j];
+              head+=bytesN;
+            }
+            if(q+head+n>p+size) break;
+            segments.push(payload.subarray(q+head,q+head+n)); q+=head+n;
+          }
+        }
+        p+=size+(size&1);
+      }
     }
     offset += length;
   }
+  if (!sawSos && !sawEoi) errors.push("MALFORMED_JPEG_NO_IMAGE_OR_EOI");
+  if (sawSos) {
+    // Entropy-coded data is opaque; validate that an EOI marker terminates the file.
+    let p=offset, found=false;
+    while(p+1<bytes.length) {
+      if(bytes[p]===0xff && bytes[p+1]===0xd9) { found=true; p+=2; break; }
+      p++;
+    }
+    if(!found || p!==bytes.length) errors.push("MALFORMED_JPEG_EOI");
+  } else if (sawEoi && offset!==bytes.length) errors.push("TRAILING_JPEG_DATA");
+}
+
+function extractGifText(bytes, segments, errors) {
+  if (!(hasAscii(bytes,0,"GIF87a")||hasAscii(bytes,0,"GIF89a")) || bytes.length<14) { errors.push("MALFORMED_GIF"); return; }
+  let p=13, packed=bytes[10];
+  if(packed&0x80) p+=3*(1<<((packed&7)+1));
+  if(p>bytes.length) { errors.push("TRUNCATED_GIF_COLOR_TABLE"); return; }
+  let trailer=false;
+  while(p<bytes.length) {
+    const intro=bytes[p++];
+    if(intro===0x3b) { trailer=true; break; }
+    if(intro===0x2c) {
+      if(p+9>bytes.length) { errors.push("TRUNCATED_GIF_IMAGE_DESCRIPTOR"); return; }
+      const flags=bytes[p+8]; p+=9;
+      if(flags&0x80) p+=3*(1<<((flags&7)+1));
+      if(p>=bytes.length) { errors.push("TRUNCATED_GIF_IMAGE_DATA"); return; }
+      p++; // LZW minimum code size
+      const data=readSubBlocks(bytes,p,false);
+      if(!data.ok) { errors.push("TRUNCATED_GIF_IMAGE_SUBBLOCKS"); return; }
+      p=data.next;
+    } else if(intro===0x21) {
+      if(p>=bytes.length) { errors.push("TRUNCATED_GIF_EXTENSION"); return; }
+      const label=bytes[p++];
+      if(label===0xfe) {
+        const block=readSubBlocks(bytes,p,true);
+        if(!block.ok) { errors.push("TRUNCATED_GIF_COMMENT"); return; }
+        segments.push(block.data); p=block.next;
+      } else if(label===0x01) {
+        if(p>=bytes.length) { errors.push("TRUNCATED_GIF_PLAIN_TEXT"); return; }
+        const headerSize=bytes[p++];
+        if(headerSize!==12 || p+headerSize>bytes.length) { errors.push("INVALID_GIF_PLAIN_TEXT_HEADER"); return; }
+        p+=headerSize;
+        const block=readSubBlocks(bytes,p,true);
+        if(!block.ok) { errors.push("TRUNCATED_GIF_PLAIN_TEXT_DATA"); return; }
+        segments.push(block.data); p=block.next;
+      } else {
+        if(label===0xff) {
+          if(p>=bytes.length) { errors.push("TRUNCATED_GIF_APPLICATION_HEADER"); return; }
+          const n=bytes[p++]; if(p+n>bytes.length) { errors.push("TRUNCATED_GIF_APPLICATION_HEADER"); return; }
+          p+=n;
+        } else if(label===0xf9) {
+          if(p>=bytes.length) { errors.push("TRUNCATED_GIF_GRAPHIC_CONTROL"); return; }
+          const n=bytes[p++]; if(p+n>bytes.length) { errors.push("TRUNCATED_GIF_GRAPHIC_CONTROL"); return; }
+          p+=n;
+        }
+        const block=readSubBlocks(bytes,p,false);
+        if(!block.ok) { errors.push("TRUNCATED_GIF_EXTENSION_DATA"); return; }
+        p=block.next;
+      }
+    } else { errors.push("INVALID_GIF_BLOCK"); return; }
+  }
+  if(!trailer || p!==bytes.length) errors.push("MALFORMED_GIF_TRAILER");
+}
+
+function extractPngText(bytes, segments, errors) {
+  if(!hasPrefix(bytes,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])) { errors.push("MALFORMED_PNG"); return; }
+  let p=8, first=true, sawIend=false, sawIdat=false, idatEnded=false;
+  while(p+12<=bytes.length) {
+    const n=bytes.readUInt32BE(p), type=bytes.toString("ascii",p+4,p+8), end=p+12+n;
+    if(end>bytes.length) { errors.push("TRUNCATED_PNG_CHUNK"); return; }
+    const typeBytes=bytes.subarray(p+4,p+8), data=bytes.subarray(p+8,p+8+n);
+    const expected=bytes.readUInt32BE(p+8+n);
+    if(crc32(Buffer.concat([typeBytes,data]))!==expected) { errors.push("PNG_CRC_MISMATCH"); return; }
+    if(first && (type!=="IHDR"||n!==13)) { errors.push("INVALID_PNG_IHDR"); return; }
+    first=false;
+    if(type==="IDAT") { if(idatEnded) { errors.push("NONCONTIGUOUS_PNG_IDAT"); return; } sawIdat=true; }
+    else if(sawIdat && type!=="IEND") idatEnded=true;
+    if(type==="tEXt") {
+      const z=data.indexOf(0); if(z<1) { errors.push("INVALID_PNG_TEXt"); return; }
+      segments.push(data.subarray(z+1));
+    } else if(type==="zTXt") {
+      const z=data.indexOf(0);
+      if(z<1||z+2>data.length||data[z+1]!==0) { errors.push("INVALID_PNG_zTXt"); return; }
+      try { segments.push(zlib.inflateSync(data.subarray(z+2))); }
+      catch { errors.push("INVALID_PNG_COMPRESSED_TEXT"); return; }
+    } else if(type==="iTXt") {
+      const k=data.indexOf(0);
+      if(k<1||k+2>=data.length) { errors.push("INVALID_PNG_iTXt"); return; }
+      const flag=data[k+1], method=data[k+2];
+      if((flag!==0&&flag!==1)||method!==0) { errors.push("INVALID_PNG_iTXt_COMPRESSION"); return; }
+      const langEnd=data.indexOf(0,k+3);
+      if(langEnd<0) { errors.push("INVALID_PNG_iTXt_LANGUAGE"); return; }
+      const translatedEnd=data.indexOf(0,langEnd+1);
+      if(translatedEnd<0) { errors.push("INVALID_PNG_iTXt_KEYWORD"); return; }
+      const text=data.subarray(translatedEnd+1);
+      if(flag===1) {
+        try { segments.push(zlib.inflateSync(text)); }
+        catch { errors.push("INVALID_PNG_COMPRESSED_TEXT"); return; }
+      } else segments.push(text);
+    }
+    p=end;
+    if(type==="IEND") {
+      if(n!==0||!sawIdat||p!==bytes.length) errors.push("INVALID_PNG_IEND");
+      sawIend=true; break;
+    }
+  }
+  if(!sawIend) errors.push("MISSING_PNG_IEND");
+}
+
+function extractPdfText(bytes, segments, errors) {
+  if(!hasAscii(bytes,0,"%PDF-")) { errors.push("MALFORMED_PDF"); return; }
+  let p=0, segmentStart=0;
+  const isDelim=(b)=>b===undefined||b===0||b===9||b===10||b===12||b===13||b===32||"()<>[]{}/%".includes(String.fromCharCode(b));
+  while(p<bytes.length) {
+    const b=bytes[p];
+    if(b===0x25) { while(p<bytes.length&&bytes[p]!==10&&bytes[p]!==13)p++; continue; }
+    if(b===0x28) {
+      p++; let depth=1;
+      while(p<bytes.length&&depth) {
+        if(bytes[p]===0x5c) { p+=2; continue; }
+        if(bytes[p]===0x28) depth++;
+        else if(bytes[p]===0x29) depth--;
+        p++;
+      }
+      if(depth) { errors.push("UNTERMINATED_PDF_STRING"); return; }
+      continue;
+    }
+    if(b===0x3c && bytes[p+1]!==0x3c) {
+      p++; while(p<bytes.length&&bytes[p]!==0x3e)p++;
+      if(p>=bytes.length) { errors.push("UNTERMINATED_PDF_HEX_STRING"); return; }
+      p++; continue;
+    }
+    if(b===0x73 && hasAscii(bytes,p,"stream") && isDelim(bytes[p-1]) && isDelim(bytes[p+6])) {
+      segments.push(bytes.subarray(segmentStart,p));
+      const dictStart=bytes.lastIndexOf(Buffer.from("<<"),p);
+      const dict=dictStart>=0?bytes.subarray(dictStart,p).toString("latin1"):"";
+      const m=dict.match(/\/Length\s+(\d+)\b/);
+      if(!m) { errors.push("UNSCANNED_PDF_STREAM_LENGTH"); return; }
+      let body=p+6;
+      if(bytes[body]===13&&bytes[body+1]===10) body+=2;
+      else if(bytes[body]===10||bytes[body]===13) body++;
+      const length=Number(m[1]), bodyEnd=body+length;
+      if(!Number.isSafeInteger(length)||bodyEnd>bytes.length) { errors.push("INVALID_PDF_STREAM_LENGTH"); return; }
+      let tail=bodyEnd;
+      if(bytes[tail]===13)tail++;
+      if(bytes[tail]===10)tail++;
+      if(!hasAscii(bytes,tail,"endstream")||!isDelim(bytes[tail+9])) { errors.push("INVALID_PDF_ENDSTREAM"); return; }
+      if(/\/Type\s*\/Metadata\b|\/Subtype\s*\/XML\b/.test(dict)) {
+        const raw=bytes.subarray(body,bodyEnd);
+        if(/\/FlateDecode\b/.test(dict)) {
+          try { segments.push(zlib.inflateSync(raw)); }
+          catch { errors.push("INVALID_PDF_METADATA_COMPRESSION"); return; }
+        } else segments.push(raw);
+      }
+      p=tail+9; segmentStart=p; continue;
+    }
+    if(b===0x42 && hasAscii(bytes,p,"BI") && isDelim(bytes[p-1]) && isDelim(bytes[p+2])) {
+      segments.push(bytes.subarray(segmentStart,p));
+      // Inline image data has no reliable universal length. Stop rather than
+      // interpreting arbitrary image bytes as PDF syntax.
+      errors.push("UNSCANNED_PDF_INLINE_IMAGE");
+      return;
+    }
+    p++;
+  }
+  segments.push(bytes.subarray(segmentStart));
+}
+
+function zipUnicodePath(extra, rawName) {
+  let p=0;
+  while(p+4<=extra.length) {
+    const id=extra.readUInt16LE(p), n=extra.readUInt16LE(p+2); p+=4;
+    if(p+n>extra.length) return null;
+    if(id===0x7075 && n>=5 && extra[p]===1 && extra.readUInt32LE(p+1)===crc32(rawName)) {
+      return extra.subarray(p+5,p+n);
+    }
+    p+=n;
+  }
+  return null;
+}
+
+function extractZipText(bytes, segments, errors) {
+  let eocd=-1;
+  const min=Math.max(0,bytes.length-65557);
+  for(let p=bytes.length-22;p>=min;p--) {
+    if(bytes.readUInt32LE(p)===0x06054b50) {
+      const comment=bytes.readUInt16LE(p+20);
+      if(p+22+comment===bytes.length) { eocd=p; break; }
+    }
+  }
+  if(eocd<0) { errors.push("MALFORMED_ZIP_EOCD"); return; }
+  const disk=bytes.readUInt16LE(eocd+4), cdDisk=bytes.readUInt16LE(eocd+6);
+  const onDisk=bytes.readUInt16LE(eocd+8), total=bytes.readUInt16LE(eocd+10);
+  const cdSize=bytes.readUInt32LE(eocd+12), cdOffset=bytes.readUInt32LE(eocd+16);
+  if(disk||cdDisk||onDisk!==total||total===0xffff||cdSize===0xffffffff||cdOffset===0xffffffff||cdOffset+cdSize!==eocd) {
+    errors.push("UNSUPPORTED_OR_INVALID_ZIP_DIRECTORY"); return;
+  }
+  let p=cdOffset, count=0;
+  while(p<eocd) {
+    if(p+46>eocd||bytes.readUInt32LE(p)!==0x02014b50) { errors.push("MALFORMED_ZIP_CENTRAL_DIRECTORY"); return; }
+    const flags=bytes.readUInt16LE(p+8), method=bytes.readUInt16LE(p+10);
+    const compressed=bytes.readUInt32LE(p+20), nameLen=bytes.readUInt16LE(p+28), extraLen=bytes.readUInt16LE(p+30), commentLen=bytes.readUInt16LE(p+32), local=bytes.readUInt32LE(p+42);
+    const end=p+46+nameLen+extraLen+commentLen;
+    if(end>eocd||local+30>cdOffset||bytes.readUInt32LE(local)!==0x04034b50) { errors.push("INVALID_ZIP_ENTRY_BOUNDS"); return; }
+    const name=bytes.subarray(p+46,p+46+nameLen), extra=bytes.subarray(p+46+nameLen,p+46+nameLen+extraLen);
+    const localNameLen=bytes.readUInt16LE(local+26), localExtraLen=bytes.readUInt16LE(local+28);
+    if(local+30+localNameLen+localExtraLen+compressed>cdOffset) { errors.push("INVALID_ZIP_LOCAL_ENTRY_BOUNDS"); return; }
+    const localName=bytes.subarray(local+30,local+30+localNameLen);
+    if(flags&0x0800) { segments.push(name); segments.push(localName); }
+    const unicode=zipUnicodePath(extra,name);
+    if(unicode) segments.push(unicode);
+    p=end; count++;
+  }
+  if(p!==eocd||count!==total) errors.push("ZIP_ENTRY_COUNT_MISMATCH");
+}
+
+function binaryTextRanges(bytes, extension) {
+  const segments=[], errors=[];
+  if(extension===".jpg"||extension===".jpeg") extractJpegText(bytes,segments,errors);
+  else if(extension===".gif") extractGifText(bytes,segments,errors);
+  else if(extension===".png") extractPngText(bytes,segments,errors);
+  else if(extension===".pdf") extractPdfText(bytes,segments,errors);
+  else if(extension===".zip") extractZipText(bytes,segments,errors);
+  else errors.push("UNSCANNED_BINARY_FORMAT");
+  return {segments,errors};
+}
+
+/** Scan valid UTF-8 code points wholly contained in extracted text segments. */
+function scanBinaryUnicode(bytes, filePath, extension) {
+  const findings=[];
+  const parsed=binaryTextRanges(bytes,extension);
+  for(const error of parsed.errors) findings.push(finding(filePath,1,1,error));
+  for(const segment of parsed.segments) {
+    for(let offset=0;offset<segment.length;) {
+      const first=segment[offset]; let length=0, cp=0;
+      if(first>=0xc2&&first<=0xdf){length=2;cp=first&0x1f;}
+      else if(first>=0xe0&&first<=0xef){length=3;cp=first&0x0f;}
+      else if(first>=0xf0&&first<=0xf4){length=4;cp=first&0x07;}
+      else {offset++;continue;}
+      if(offset+length>segment.length){offset++;continue;}
+      let valid=true;
+      for(let i=1;i<length;i++){const next=segment[offset+i];if((next&0xc0)!==0x80){valid=false;break;}cp=(cp<<6)|(next&0x3f);}
+      const min=length===2?0x80:length===3?0x800:0x10000;
+      if(!valid||cp<min||cp>0x10ffff||(cp>=0xd800&&cp<=0xdfff)){offset++;continue;}
+      if(isInvisibleOrFormatting(cp)) findings.push(finding(filePath,1,offset+1,codePointLabel(cp)));
+      offset+=length;
+    }
   }
   return findings;
 }
