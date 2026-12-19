@@ -10,6 +10,11 @@
 (function (root) {
   "use strict";
   const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  const DB_MARK = "⁣db1:";
+
+  function isDbSealed(text) {
+    return typeof text === "string" && text.startsWith(DB_MARK);
+  }
 
   // A 16-byte recovery key, written as 26 letters and digits in groups of four.
   function recoveryText(bytes) {
@@ -56,7 +61,7 @@
     };
   }
 
-  const api = Object.freeze({ recoveryText, recoveryBytes, restoreSummaryText, convertLegacyEntry });
+  const api = Object.freeze({ recoveryText, recoveryBytes, restoreSummaryText, convertLegacyEntry, isDbSealed });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainRecovery = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
