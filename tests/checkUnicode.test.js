@@ -684,7 +684,12 @@ test("PDF scans embedded files by declared MIME type, including nested PDFs and 
   ]);
   const nested=embedded(nestedPdf,"application#2Fpdf");
   assert.ok(scanBinaryUnicode(nested,"nested-pdf-attachment.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
-n1 0 obj << /Type /EmbeddedFile "+dict+" /Length "+body.length+" >>\nstream\n"),
+});
+
+test("PDF fails closed on embedded files with unknown, missing, malformed, or unsupported encodings", () => {
+  const payload=Buffer.from("ordinary payload");
+  const embedded=(dict,body=payload,length=body.length)=>Buffer.concat([
+    Buffer.from("%PDF-1.7\n1 0 obj << /Type /EmbeddedFile "+dict+" /Length "+length+" >>\nstream\n"),
     body,Buffer.from("\nendstream\n%%EOF\n")
   ]);
   assert.ok(scanBinaryUnicode(embedded("/Subtype /application#2Foctet-stream"),"unknown-attachment.pdf",".pdf")
