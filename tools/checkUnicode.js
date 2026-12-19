@@ -513,12 +513,20 @@ function extractPdfText(bytes, segments, errors) {
   segments.push(bytes.subarray(segmentStart));
 }
 function zipUnicodeExtra(extra, raw, wantedId) {
-  let p=0,value=null;
+  let p=0,value=null,seen=false;
   while(p<extra.length){
     if(p+4>extra.length)return {value:null,error:true};
     const id=extra.readUInt16LE(p),n=extra.readUInt16LE(p+2);p+=4;
     if(p+n>extra.length)return {value:null,error:true};
-    if(id===wantedId){if(n<5||extra[p]!==1)return {value:null,error:true};if(extra.readUInt32LE(p+1)===crc32(raw))value=extra.subarray(p+5,p+n);}
+    if(id===wantedId){
+      // Duplicate Unicode Path/Comment fields are ambiguous across ZIP
+      // implementations. Reject all duplicates, even if a later CRC-valid
+      // value would otherwise overwrite an earlier hidden value.
+      if(seen)return {value:null,error:true};
+      seen=true;
+      if(n<5||extra[p]!==1)return {value:null,error:true};
+      if(extra.readUInt32LE(p+1)===crc32(raw))value=extra.subarray(p+5,p+n);
+    }
     p+=n;
   }
   return {value,error:false};
