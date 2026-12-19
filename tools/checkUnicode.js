@@ -380,7 +380,17 @@ function extractGifText(bytes, segments, errors) {
       } else {
         if(label===0xff) {
           if(p>=bytes.length) { errors.push("TRUNCATED_GIF_APPLICATION_HEADER"); return; }
-          const n=bytes[p++];if(n!==11){errors.push("INVALID_GIF_APPLICATION_HEADER_SIZE");return;}if(p+n>bytes.length){errors.push("TRUNCATED_GIF_APPLICATION_HEADER");return;}const app=bytes.subarray(p,p+n).toString("ascii");p+=n;const block=readSubBlocks(bytes,p,true);if(!block.ok){errors.push("TRUNCATED_GIF_APPLICATION_DATA");return;}if(app==="XMP DataXMP"){const raw=block.data.length&&block.data[block.data.length-1]===1?block.data.subarray(0,-1):block.data;const d=decodeMetadataText(raw);if(!d){errors.push("UNSCANNED_GIF_XMP_ENCODING");return;}segments.push(d);}else if(app!=="NETSCAPE2.0"&&app!=="ANIMEXTS1.0"){errors.push("UNSCANNED_GIF_APPLICATION_EXTENSION");return;}p=block.next;continue;
+          const n=bytes[p++];if(n!==11){errors.push("INVALID_GIF_APPLICATION_HEADER_SIZE");return;}if(p+n>bytes.length){errors.push("TRUNCATED_GIF_APPLICATION_HEADER");return;}const app=bytes.subarray(p,p+n).toString("ascii");p+=n;const block=readSubBlocks(bytes,p,true);if(!block.ok){errors.push("TRUNCATED_GIF_APPLICATION_DATA");return;}if(app==="XMP DataXMP"){const raw=block.data.length&&block.data[block.data.length-1]===1?block.data.subarray(0,-1):block.data;const d=decodeMetadataText(raw);if(!d){errors.push("UNSCANNED_GIF_XMP_ENCODING");return;}segments.push(d);}else if(app==="NETSCAPE2.0"||app==="ANIMEXTS1.0"){ 
+            // Both supported loop extensions use exactly one 3-byte data
+            // sub-block: function 1 followed by the little-endian loop count.
+            // Do not flatten/ignore arbitrary sub-blocks: they may carry text.
+            if(p>=bytes.length){errors.push("INVALID_GIF_LOOP_EXTENSION");return;}
+            const size=bytes[p++];
+            if(size!==3||p+size>=bytes.length||bytes[p]!==1){errors.push("INVALID_GIF_LOOP_EXTENSION");return;}
+            p+=size;
+            if(bytes[p]!==0){errors.push("INVALID_GIF_LOOP_EXTENSION");return;}
+            p++;
+          }else{errors.push("UNSCANNED_GIF_APPLICATION_EXTENSION");return;}p=block.next;continue;
         } else if(label===0xf9) {
           if(p>=bytes.length) { errors.push("TRUNCATED_GIF_GRAPHIC_CONTROL"); return; }
           const n=bytes[p++]; if(n!==4){errors.push("INVALID_GIF_GRAPHIC_CONTROL_SIZE");return;}
