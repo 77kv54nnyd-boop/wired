@@ -3,10 +3,116 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { scanText } = require("../tools/checkUnicode.js");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const zlib = require("node:zlib");
+const { scanBinaryUnicode, binaryTextRanges } = require("../tools/checkUnicode.js");
+const { scanText, scanFilename, scanRepository } = require("../tools/checkUnicode.js");
 
-test("accepts ordinary ASCII, international text, and emoji variation selectors", () => {
-  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — ⚙️", "sample.txt"), []);
+
+function testCrc32(bytes) {
+  let crc=0xffffffff;
+  for(const byte of bytes){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+  return (crc^0xffffffff)>>>0;
+}
+function pngChunk(type,data) {
+  const name=Buffer.from(type), out=Buffer.alloc(12+data.length);
+  out.writeUInt32BE(data.length,0); name.copy(out,4); data.copy(out,8);
+  out.writeUInt32BE(testCrc32(Buffer.concat([name,data])),8+data.length);
+  return out;
+}
+function makePng(chunks) {
+  return Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),...chunks.map(([type,data])=>pngChunk(type,data))]);
+}
+function makeZip(name,data,{flags=0x0800,method=0,descriptor=false,extra=Buffer.alloc(0)}={}) {
+  const compressed=method===8?zlib.deflateRawSync(data):data;
+  const crc=testCrc32(data), local=Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50,0); local.writeUInt16LE(20,4);
+  local.writeUInt16LE(descriptor?flags|8:flags,6); local.writeUInt16LE(method,8);
+  if(!descriptor){local.writeUInt32LE(crc,14);local.writeUInt32LE(compressed.length,18);local.writeUInt32LE(data.length,22);}
+  local.writeUInt16LE(name.length,26); local.writeUInt16LE(0,28);
+  const localPart=Buffer.concat([local,name,compressed, ...(descriptor?[(()=>{const d=Buffer.alloc(16);d.writeUInt32LE(0x08074b50,0);d.writeUInt32LE(crc,4);d.writeUInt32LE(compressed.length,8);d.writeUInt32LE(data.length,12);return d;})()]:[])]);
+  const central=Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50,0);central.writeUInt16LE(20,4);central.writeUInt16LE(20,6);
+  central.writeUInt16LE(descriptor?flags|8:flags,8);central.writeUInt16LE(method,10);
+  central.writeUInt32LE(crc,16);central.writeUInt32LE(compressed.length,20);central.writeUInt32LE(data.length,24);
+  central.writeUInt16LE(name.length,28);central.writeUInt16LE(extra.length,30);
+  const centralPart=Buffer.concat([central,name,extra]);
+  const eocd=Buffer.alloc(22);eocd.writeUInt32LE(0x06054b50,0);
+  eocd.writeUInt16LE(1,8);eocd.writeUInt16LE(1,10);
+  eocd.writeUInt32LE(centralPart.length,12);eocd.writeUInt32LE(localPart.length,16);
+  return Buffer.concat([localPart,centralPart,eocd]);
+}
+
+function addLocalZipExtra(zip, extra) {
+  const eocd=zip.length-22, cdOffset=zip.readUInt32LE(eocd+16), localNameLength=zip.readUInt16LE(26);
+  const insertAt=30+localNameLength;
+  const localExtraLength=Buffer.alloc(2);localExtraLength.writeUInt16LE(extra.length);
+  const out=Buffer.concat([zip.subarray(0,insertAt),extra,zip.subarray(insertAt)]);
+  out.writeUInt16LE(extra.length,28);
+  const newEocd=eocd+extra.length;
+  out.writeUInt32LE(cdOffset+extra.length,newEocd+16);
+  return out;
+}
+
+function makeZipEntries(entries) {
+  const localParts=[],centralParts=[];let offset=0;
+  for(const entry of entries) {
+    const name=entry.name, data=entry.data, flags=entry.flags??0x0800, method=entry.method??0;
+    const descriptor=entry.descriptor??false, compressed=method===8?zlib.deflateRawSync(data):data;
+    const crc=testCrc32(data), local=Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50,0);local.writeUInt16LE(20,4);
+    local.writeUInt16LE(descriptor?flags|8:flags,6);local.writeUInt16LE(method,8);
+    if(!descriptor){local.writeUInt32LE(crc,14);local.writeUInt32LE(compressed.length,18);local.writeUInt32LE(data.length,22);}
+    local.writeUInt16LE(name.length,26);
+    const localPart=Buffer.concat([local,name,compressed,...(descriptor?[(()=>{const d=Buffer.alloc(16);d.writeUInt32LE(0x08074b50,0);d.writeUInt32LE(crc,4);d.writeUInt32LE(compressed.length,8);d.writeUInt32LE(data.length,12);return d;})()]:[])]);
+    const central=Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50,0);central.writeUInt16LE(20,4);central.writeUInt16LE(20,6);
+    central.writeUInt16LE(descriptor?flags|8:flags,8);central.writeUInt16LE(method,10);
+    central.writeUInt32LE(crc,16);central.writeUInt32LE(compressed.length,20);central.writeUInt32LE(data.length,24);
+    central.writeUInt16LE(name.length,28);central.writeUInt32LE(offset,42);
+    centralParts.push(Buffer.concat([central,name]));localParts.push(localPart);offset+=localPart.length;
+  }
+  const central=Buffer.concat(centralParts),eocd=Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50,0);eocd.writeUInt16LE(entries.length,8);eocd.writeUInt16LE(entries.length,10);
+  eocd.writeUInt32LE(central.length,12);eocd.writeUInt32LE(offset,16);
+  return Buffer.concat([...localParts,central,eocd]);
+}
+
+function makeTiffWithGpsUserComment(hidden) {
+  const b=Buffer.alloc(96),w16=(p,v)=>b.writeUInt16LE(v,p),w32=(p,v)=>b.writeUInt32LE(v,p);
+  b.write("II",0,"ascii");w16(2,42);w32(4,8);w16(8,1);w16(10,0x8825);w16(12,4);w32(14,1);w32(18,26);w32(22,0);
+  w16(26,1);w16(28,0x001b);w16(30,7);w32(32,8+hidden.length);w32(36,56);w32(40,0);Buffer.from("ASCII\0\0\0").copy(b,56);hidden.copy(b,64);return b.subarray(0,64+hidden.length);
+}
+function makeIccMluc(hidden) {
+  const le=Buffer.from(hidden.toString("utf8"),"utf16le"),text=Buffer.alloc(le.length);for(let i=0;i<le.length;i+=2){text[i]=le[i+1];text[i+1]=le[i];}const tag=Buffer.alloc(28+text.length);tag.write("mluc",0,"ascii");tag.writeUInt32BE(1,8);tag.writeUInt32BE(12,12);tag.write("enUS",16,"ascii");tag.writeUInt32BE(text.length,20);tag.writeUInt32BE(28,24);text.copy(tag,28);
+  const p=Buffer.alloc(144+tag.length);p.writeUInt32BE(p.length,0);p.write("acsp",36,"ascii");p.writeUInt32BE(1,128);p.write("cprt",132,"ascii");p.writeUInt32BE(144,136);p.writeUInt32BE(tag.length,140);tag.copy(p,144);return p;
+}
+function makeIccDesc(ascii,unicode) {
+  const asciiBytes=Buffer.from(ascii+"\0","ascii");
+  const unicodeLe=Buffer.from(unicode,"utf16le"),unicodeBe=Buffer.alloc(unicodeLe.length);
+  for(let i=0;i<unicodeLe.length;i+=2){unicodeBe[i]=unicodeLe[i+1];unicodeBe[i+1]=unicodeLe[i];}
+  const tag=Buffer.alloc(20+asciiBytes.length+unicodeBe.length);
+  tag.write("desc",0,"ascii");tag.writeUInt32BE(asciiBytes.length,8);asciiBytes.copy(tag,12);
+  const u=12+asciiBytes.length;tag.writeUInt32BE(0x656e5553,u);tag.writeUInt32BE(unicode.length,u+4);unicodeBe.copy(tag,u+8);
+  const profile=Buffer.alloc(144+tag.length);profile.writeUInt32BE(profile.length,0);profile.write("acsp",36,"ascii");
+  profile.writeUInt32BE(1,128);profile.write("desc",132,"ascii");profile.writeUInt32BE(144,136);profile.writeUInt32BE(tag.length,140);tag.copy(profile,144);
+  return profile;
+}
+function makeGifApplication(app,data) {
+  const h=Buffer.from(app,"ascii"),parts=[];for(let p=0;p<data.length;p+=255){const b=data.subarray(p,p+255);parts.push(Buffer.from([b.length]),b);}parts.push(Buffer.from([0]));
+  return Buffer.concat([Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0,0x21,0xff,h.length]),h,...parts,Buffer.from([0x3b])]);
+}
+
+function jpegSegment(marker,payload) {
+  const head=Buffer.alloc(4);head[0]=0xff;head[1]=marker;head.writeUInt16BE(payload.length+2,2);
+  return Buffer.concat([head,payload]);
+}
+
+test("accepts ordinary ASCII, international text, tabs, CRLF, and standard text/emoji presentation selectors", () => {
+  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — ⚙️︎\tvalue\r\nnext", "sample.txt"), []);
 });
 
 test("rejects zero-width spaces, joiners, and bidi formatting controls", () => {
@@ -24,10 +130,11 @@ test("rejects Unicode Tag characters used by ASCII smuggling", () => {
   assert.deepEqual(scanText("visible" + tag + "hidden", "prompt.md").map((x) => x.codePoint), ["U+E0061"]);
 });
 
-test("rejects combining grapheme joiner, fillers, and Braille blank", () => {
-  for (const cp of [0x034f, 0x115f, 0x1160, 0x17b4, 0x17b5, 0x180b, 0x2800, 0x3164, 0xffa0]) {
-    assert.equal(scanText(String.fromCodePoint(cp), "sample.txt").length, 1);
+test("rejects Default_Ignorable_Code_Point characters beyond General_Category Cf", () => {
+  for (const cp of [0x034f, 0x115f, 0x1160, 0x17b4, 0x17b5, 0x180b, 0x180e, 0x2800, 0x3164, 0xfe00, 0xe0100]) {
+    assert.equal(scanText(String.fromCodePoint(cp), "sample.txt").length, 1, cp.toString(16));
   }
+  assert.equal(scanText(String.fromCodePoint(0xfe0f), "emoji.txt").length, 0);
 });
 
 test("allows only the exact documented database marker on its allowlisted line", () => {
@@ -41,4 +148,655 @@ test("allows only the exact documented database marker on its allowlisted line",
 test("reports line and Unicode code-point column for multiline input", () => {
   const findings = scanText("first\n🙂" + String.fromCodePoint(0x200b) + "last", "sample.txt");
   assert.deepEqual(findings, [{ file: "sample.txt", line: 2, column: 2, codePoint: "U+200B" }]);
+});
+
+test("rejects embedded C0/C1 controls but preserves tabs and CRLF line endings", () => {
+  for (const cp of [0x0001, 0x0008, 0x000d, 0x001b, 0x007f, 0x0085, 0x009f]) {
+    const findings = scanText("left" + String.fromCodePoint(cp) + "right", "controls.txt");
+    assert.equal(findings.length, 1, cp.toString(16));
+    assert.equal(findings[0].codePoint, "U+" + cp.toString(16).toUpperCase().padStart(4, "0"));
+  }
+  assert.deepEqual(scanText("first\r\nsecond\tvalue", "crlf.txt"), []);
+  assert.deepEqual(scanText("safe\r", "lone-cr.txt").map((item) => item.codePoint), ["U+000D"]);
+  assert.deepEqual(scanText("safe\r\n", "crlf-final.txt"), []);
+});
+
+test("scans generated PDF.js worker for invisible Unicode while tolerating embedded font control bytes", () => {
+  const payload = String.fromCodePoint(0x001b) + String.fromCodePoint(0x0004) + String.fromCodePoint(0x200b);
+  assert.deepEqual(scanText(payload, "lainpdf.worker.mjs").map((item) => item.codePoint), ["U+200B"]);
+  assert.deepEqual(scanText(String.fromCodePoint(0x001b), "other-worker.mjs").map((item) => item.codePoint), ["U+001B"]);
+});
+
+test("scans filenames for invisible, formatting, and control characters", () => {
+  const hidden = scanFilename("folder/name" + String.fromCodePoint(0x202e) + ".js");
+  assert.equal(hidden.length, 1);
+  assert.equal(hidden[0].codePoint, "U+202E");
+  assert.equal(hidden[0].line, 0);
+  const control = scanFilename("folder/" + String.fromCodePoint(0x001b) + "name.js");
+  assert.equal(control.length, 1);
+  assert.equal(control[0].codePoint, "U+001B");
+});
+
+test("repository scan checks symlink targets without following them, including dangling links", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "unicode-symlink-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  const hiddenTarget = "missing-" + String.fromCodePoint(0x200b) + ".txt";
+  fs.symlinkSync(hiddenTarget, path.join(root, "hidden-link.png"));
+  fs.symlinkSync("does-not-exist.txt", path.join(root, "dangling-link"));
+  execFileSync("git", ["add", "--all"], { cwd: root });
+  const result = scanRepository(root);
+  assert.ok(result.findings.some((item) =>
+    item.file === "hidden-link.png (symlink target)" && item.codePoint === "U+200B"
+  ));
+  assert.equal(result.findings.some((item) => item.file === "dangling-link"), false);
+  assert.equal(result.scanned, 2);
+});
+
+test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filenames, and text disguised as binary", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "unicode-guard-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  fs.writeFileSync(path.join(root, "nul.txt"), Buffer.from([0x61, 0x00, 0xe2, 0x80, 0x8b, 0x62]));
+  fs.writeFileSync(path.join(root, "bom.txt"), Buffer.from([0xef, 0xbb, 0xbf, 0x61]));
+  fs.writeFileSync(path.join(root, "invalid.txt"), Buffer.from([0xff, 0xfe]));
+  fs.writeFileSync(path.join(root, "image.png"), Buffer.from([0x00, 0xff, 0x00]));
+  fs.writeFileSync(path.join(root, "payload.png"), "plain text " + String.fromCodePoint(0x200b));
+  const realPng = makePng([["IHDR", Buffer.alloc(13)], ["IDAT", Buffer.from([0])], ["IEND", Buffer.alloc(0)]]);
+  fs.writeFileSync(path.join(root, "real-image.png"), realPng);
+  const hiddenUtf8 = Buffer.concat([
+    Buffer.from([0xff, 0x00]),
+    Buffer.from(String.fromCodePoint(0x200b), "utf8"),
+    Buffer.from([0xfe, 0x80])
+  ]);
+  // Place the UTF-8 sequence directly beside non-text binary bytes: no
+  // printable-ASCII context is present before or after the hidden character.
+  // Plausible signatures with hidden Unicode embedded in the binary payload.
+  const jpegComment = Buffer.alloc(4 + hiddenUtf8.length);
+  jpegComment.set([0xff, 0xfe, 0x00, hiddenUtf8.length + 2], 0);
+  hiddenUtf8.copy(jpegComment, 4);
+  fs.writeFileSync(path.join(root, "payload.jpg"), Buffer.concat([Buffer.from([0xff, 0xd8]), jpegComment, Buffer.from([0xff, 0xda, 0x00, 0x02, 0xff, 0x00, 0xff, 0xd9])]));
+  // Incidental UTF-8-shaped bytes in JPEG image data are not text metadata.
+  fs.writeFileSync(path.join(root, "photo-data.jpg"), Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02]), hiddenUtf8, Buffer.from([0xff, 0xd9])]));
+  fs.writeFileSync(path.join(root, "payload.gif"), Buffer.concat([
+    Buffer.from("GIF89a"), Buffer.from([0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x21, 0xfe, hiddenUtf8.length]), hiddenUtf8, Buffer.from([0x00, 0x3b])
+  ]));
+  // Image-data sub-blocks are binary and must not trigger on incidental byte patterns.
+  fs.writeFileSync(path.join(root, "photo-data.gif"), Buffer.concat([
+    Buffer.from("GIF89a"), Buffer.from([0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x2c]),
+    Buffer.from([0, 0, 0, 0, 1, 0, 1, 0, 0, 2, hiddenUtf8.length]), hiddenUtf8, Buffer.from([0, 0x3b])
+  ]));
+  fs.writeFileSync(path.join(root, "payload.pdf"), Buffer.concat([
+    Buffer.from("%PDF-1.7\n1 0 obj << /Title ("), hiddenUtf8, Buffer.from(") >> endobj\n%%EOF\n")
+  ]));
+  fs.writeFileSync(path.join(root, "stream-data.pdf"), Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Length " + hiddenUtf8.length + " >>\nstream\n"), hiddenUtf8, Buffer.from("\nendstream\n%%EOF\n")
+  ]));
+  fs.writeFileSync(path.join(root, "payload.zip"), makeZip(
+    Buffer.from(String.fromCodePoint(0x200b), "utf8"), Buffer.from("compressed entry"),
+    { flags: 0x0800, method: 8, descriptor: true }
+  ));
+  fs.writeFileSync(path.join(root, "archive-data.zip"), makeZip(
+    Buffer.from("x"), hiddenUtf8, { flags: 0x0800, method: 0 }
+  ));
+  // A magic prefix plus appended UTF-8 payload is not a structurally valid PNG.
+  fs.writeFileSync(path.join(root, "spoofed-image.png"), Buffer.concat([realPng, Buffer.from("metadata " + String.fromCodePoint(0x200b))]));
+  const deceptiveName = "hidden" + String.fromCodePoint(0x200b) + ".txt";
+  fs.writeFileSync(path.join(root, deceptiveName), "ordinary text");
+  execFileSync("git", ["add", "--all"], { cwd: root });
+  const result = scanRepository(root);
+  const codes = result.findings.map((item) => item.codePoint);
+  assert.ok(codes.includes("NUL_BYTE"));
+  assert.ok(codes.includes("U+200B"));
+  assert.ok(codes.includes("U+FEFF"));
+  assert.ok(codes.includes("INVALID_UTF8"));
+  assert.ok(result.findings.some((item) => item.file === deceptiveName && item.codePoint === "U+200B"));
+  assert.ok(result.findings.some((item) => item.file === "payload.png" && item.codePoint === "U+200B"));
+  assert.ok(result.findings.some((item) => item.file === "spoofed-image.png" && item.codePoint === "U+200B"));
+  for (const file of ["payload.jpg", "payload.gif", "payload.pdf", "payload.zip"]) {
+    assert.ok(result.findings.some((item) => item.file === file && item.codePoint === "U+200B"), file);
+  }
+  assert.equal(result.findings.some((item) => item.file === "real-image.png" && item.codePoint === "INVALID_UTF8"), false);
+  for (const file of ["photo-data.jpg", "photo-data.gif", "stream-data.pdf", "archive-data.zip"]) {
+    assert.equal(result.findings.some((item) => item.file === file && item.codePoint === "U+200B"), false, file);
+  }
+  assert.equal(result.skippedBinary, 9);
+});
+
+
+test("PNG scans compressed zTXt and iTXt text and rejects corrupt chunk CRCs", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const ztxt=Buffer.concat([Buffer.from("Comment\0\0","binary"),zlib.deflateSync(hidden)]);
+  const itxt=Buffer.concat([Buffer.from("Comment\0\x01\x00\0\0","binary"),zlib.deflateSync(hidden)]);
+  for(const [name,data] of [["zTXt",ztxt],["iTXt",itxt]]) {
+    const png=makePng([["IHDR",Buffer.alloc(13)],["IDAT",Buffer.from([0])],[name,data],["IEND",Buffer.alloc(0)]]);
+    assert.ok(scanBinaryUnicode(png,name+".png",".png").some(x=>x.codePoint==="U+200B"),name);
+  }
+  const bad=makePng([["IHDR",Buffer.alloc(13)],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+  bad[bad.length-1]^=1;
+  assert.ok(scanBinaryUnicode(bad,"bad.png",".png").some(x=>x.codePoint==="PNG_CRC_MISMATCH"));
+});
+
+test("PNG never joins UTF-8 bytes across text and image-data chunk boundaries", () => {
+  const png=makePng([
+    ["IHDR",Buffer.alloc(13)],
+    ["tEXt",Buffer.concat([Buffer.from("K\0"),Buffer.from([0xe2,0x80])])],
+    ["IDAT",Buffer.from([0x8b])],
+    ["IEND",Buffer.alloc(0)]
+  ]);
+  assert.equal(scanBinaryUnicode(png,"split.png",".png").some(x=>x.codePoint==="U+200B"),false);
+});
+
+test("GIF scans plain-text extension data and reconstructs UTF-8 split across sub-blocks", () => {
+  const utf8=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const gif=Buffer.concat([
+    Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0]),
+    Buffer.from([0x21,0x01,0x0c]),Buffer.alloc(12),
+    Buffer.from([1,utf8[0],2,utf8[1],utf8[2],0,0x3b])
+  ]);
+  assert.ok(scanBinaryUnicode(gif,"plain-text.gif",".gif").some(x=>x.codePoint==="U+200B"));
+  const afterText=Buffer.concat([
+    Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0]),
+    Buffer.from([0x21,0x01,0x0c]),Buffer.alloc(12),Buffer.from([1,0x41,0]),
+    Buffer.from([0x21,0xfe,utf8.length]),utf8,Buffer.from([0,0x3b])
+  ]);
+  assert.ok(scanBinaryUnicode(afterText,"comment-after-plain-text.gif",".gif").some(x=>x.codePoint==="U+200B"));
+});
+
+test("JPEG scans EXIF UserComment and XMP while ignoring image entropy bytes", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const tiff=Buffer.alloc(44+8+hidden.length);
+  tiff.write("II",0,"ascii");tiff.writeUInt16LE(42,2);tiff.writeUInt32LE(8,4);
+  tiff.writeUInt16LE(1,8);tiff.writeUInt16LE(0x8769,10);tiff.writeUInt16LE(4,12);
+  tiff.writeUInt32LE(1,14);tiff.writeUInt32LE(26,18);
+  tiff.writeUInt16LE(1,26);tiff.writeUInt16LE(0x9286,28);tiff.writeUInt16LE(7,30);
+  tiff.writeUInt32LE(8+hidden.length,32);tiff.writeUInt32LE(44,36);
+  Buffer.concat([Buffer.from("ASCII\0\0\0"),hidden]).copy(tiff,44);
+  const exif=Buffer.concat([Buffer.from("Exif\0\0"),tiff]);
+  const jpeg=Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,exif),Buffer.from([0xff,0xda,0,2]),Buffer.from([0xff,0x00]),Buffer.from([0xff,0xd9])]);
+  assert.ok(scanBinaryUnicode(jpeg,"exif.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+});
+
+test("PDF skips length-delimited streams, scans Flate-compressed XMP, and does not mistake literal 'stream' for a stream", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const compressed=zlib.deflateSync(hidden);
+  const pdf=Buffer.concat([
+    Buffer.from("%PDF-1.7\n/Title (the word stream is literal)\n"),
+    Buffer.from("<< /Type /Metadata /Subtype /XML /Filter /FlateDecode /Length "+compressed.length+" >>\nstream\n"),
+    compressed,Buffer.from("\nendstream\n%%EOF\n")
+  ]);
+  assert.ok(scanBinaryUnicode(pdf,"metadata.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+  const image=Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Length "+hidden.length+" >>\nstream\n"),
+    hidden,Buffer.from("\nendstream\n/Title (visible)\n%%EOF\n")
+  ]);
+  assert.equal(scanBinaryUnicode(image,"image-stream.pdf",".pdf").some(x=>x.codePoint==="U+200B"),false);
+});
+
+test("ZIP inspects UTF-8 central/local names across Deflate and data descriptors", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const zip=makeZip(hidden,Buffer.from("payload"),{flags:0x0800,method:8,descriptor:true});
+  assert.ok(scanBinaryUnicode(zip,"compressed.zip",".zip").some(x=>x.codePoint==="U+200B"));
+  const multi=makeZipEntries([
+    {name:Buffer.from("first.txt"),data:Buffer.from("ordinary"),method:8},
+    {name:hidden,data:Buffer.from("second"),method:0}
+  ]);
+  assert.ok(scanBinaryUnicode(multi,"later-entry.zip",".zip").some(x=>x.codePoint==="U+200B"));
+  const malformed=zip.subarray(0,zip.length-10);
+  assert.ok(scanBinaryUnicode(malformed,"truncated.zip",".zip").some(x=>x.codePoint==="MALFORMED_ZIP_EOCD"));
+});
+
+test("ZIP scans stored and Deflate entry contents and rejects corrupt or unsupported payloads", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  for(const method of [0,8]) {
+    const zip=makeZip(Buffer.from("entry.txt"),Buffer.concat([Buffer.from("ordinary text "),hidden]),{flags:0x0800,method});
+    assert.ok(scanBinaryUnicode(zip,"hidden-entry-"+method+".zip",".zip").some(x=>x.codePoint==="U+200B"),
+      "entry contents must be scanned for compression method "+method);
+  }
+  const corrupt=makeZip(Buffer.from("entry.txt"),Buffer.from("clean text"),{flags:0,method:8});
+  const eocd=corrupt.length-22,central=corrupt.readUInt32LE(eocd+16);
+  const wrongCrc=corrupt.readUInt32LE(central+16)^1;
+  corrupt.writeUInt32LE(wrongCrc,central+16);
+  const local=corrupt.readUInt32LE(central+42);
+  corrupt.writeUInt32LE(wrongCrc,local+14);
+  assert.ok(scanBinaryUnicode(corrupt,"bad-entry-crc.zip",".zip").some(x=>x.codePoint==="ZIP_ENTRY_SIZE_OR_CRC_MISMATCH"));
+
+  const unsupported=makeZip(Buffer.from("entry.txt"),Buffer.from("opaque"),{flags:0,method:12});
+  assert.ok(scanBinaryUnicode(unsupported,"unsupported-method.zip",".zip").some(x=>x.codePoint==="UNSUPPORTED_ZIP_COMPRESSION_METHOD"));
+});
+
+test("ZIP bounds decompressed entry output per entry and across the archive", () => {
+  const perEntry=makeZip(Buffer.from("large.txt"),Buffer.alloc(4*1024*1024+1,0x41),{flags:0,method:8});
+  assert.ok(scanBinaryUnicode(perEntry,"oversized-entry.zip",".zip").some(x=>x.codePoint==="ZIP_DECOMPRESSED_TEXT_BUDGET_EXCEEDED"));
+
+  const multi=makeZipEntries([
+    {name:Buffer.from("one.txt"),data:Buffer.alloc(3*1024*1024,0x41),method:8},
+    {name:Buffer.from("two.txt"),data:Buffer.alloc(3*1024*1024,0x42),method:8},
+    {name:Buffer.from("three.txt"),data:Buffer.alloc(3*1024*1024,0x43),method:8},
+    {name:Buffer.from("four.txt"),data:Buffer.alloc(3*1024*1024,0x44),method:8},
+    {name:Buffer.from("five.txt"),data:Buffer.alloc(3*1024*1024,0x45),method:8},
+    {name:Buffer.from("six.txt"),data:Buffer.concat([Buffer.alloc(1024*1024,0x46),Buffer.from(String.fromCodePoint(0x200b),"utf8")]),method:8}
+  ]);
+  assert.ok(scanBinaryUnicode(multi,"aggregate-oversized.zip",".zip").some(x=>x.codePoint==="ZIP_DECOMPRESSED_TEXT_BUDGET_EXCEEDED"));
+});
+
+test("binary formats without a metadata parser fail closed instead of being silently skipped", () => {
+  const webp=Buffer.from("RIFFxxxxWEBPdata");
+  assert.ok(scanBinaryUnicode(webp,"unparsed.webp",".webp").some(x=>x.codePoint==="UNSCANNED_BINARY_FORMAT"));
+});
+
+
+test("ZIP rejects duplicate Unicode Path and Unicode Comment extra fields instead of allowing overwrite", () => {
+  const rawName=Buffer.from("entry.txt");
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const benign=Buffer.from("ordinary");
+  const unicodeExtra=(id,raw,value)=>{
+    const field=Buffer.alloc(9+value.length);
+    field.writeUInt16LE(id,0);field.writeUInt16LE(5+value.length,2);
+    field[4]=1;field.writeUInt32LE(testCrc32(raw),5);value.copy(field,9);
+    return field;
+  };
+  const duplicatePath=Buffer.concat([
+    unicodeExtra(0x7075,rawName,hidden),
+    unicodeExtra(0x7075,rawName,benign)
+  ]);
+  const pathZip=makeZip(rawName,Buffer.from("data"),{flags:0,extra:duplicatePath});
+  assert.ok(scanBinaryUnicode(pathZip,"duplicate-unicode-path.zip",".zip")
+    .some(x=>x.codePoint==="MALFORMED_ZIP_EXTRA_FIELD"));
+
+  const rawComment=Buffer.from("");
+  const duplicateComment=Buffer.concat([
+    unicodeExtra(0x6375,rawComment,hidden),
+    unicodeExtra(0x6375,rawComment,benign)
+  ]);
+  const commentZip=makeZip(rawName,Buffer.from("data"),{flags:0,extra:duplicateComment});
+  assert.ok(scanBinaryUnicode(commentZip,"duplicate-unicode-comment.zip",".zip")
+    .some(x=>x.codePoint==="MALFORMED_ZIP_EXTRA_FIELD"));
+});
+
+test("ZIP scans CRC-validated Unicode Path extra fields even without the UTF-8 flag", () => {
+  const rawName=Buffer.from("entry.txt");
+  const unicode=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const extra=Buffer.alloc(4+5+unicode.length);
+  extra.writeUInt16LE(0x7075,0);extra.writeUInt16LE(5+unicode.length,2);
+  extra[4]=1;extra.writeUInt32LE(testCrc32(rawName),5);unicode.copy(extra,9);
+  const zip=makeZip(rawName,Buffer.from("data"),{flags:0,method:8,extra});
+  assert.ok(scanBinaryUnicode(zip,"unicode-path.zip",".zip").some(x=>x.codePoint==="U+200B"));
+});
+
+test("PDF reports unsupported indirect stream lengths instead of silently abandoning later objects", () => {
+  const pdf=Buffer.from("%PDF-1.7\n<< /Length 4 0 R >>\nstream\nabc\nendstream\n%%EOF\n");
+  assert.ok(scanBinaryUnicode(pdf,"indirect-length.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_STREAM_LENGTH"));
+});
+
+
+test("JPEG scans IPTC datasets and metadata markers between progressive scans", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const dataset=Buffer.concat([Buffer.from([0x1c,0x02,0x78,0,hidden.length]),hidden]);
+  const resource=Buffer.alloc(12+dataset.length);
+  resource.write("8BIM",0,"ascii");resource.writeUInt16BE(0x0404,4);
+  resource[6]=0;resource[7]=0;resource.writeUInt32BE(dataset.length,8);dataset.copy(resource,12);
+  const app13=Buffer.concat([Buffer.from("Photoshop 3.0\0"),resource]);
+  const progressive=Buffer.concat([
+    Buffer.from([0xff,0xd8,0xff,0xda,0,2,0xff,0x00]),
+    jpegSegment(0xed,app13),
+    Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])
+  ]);
+  assert.ok(scanBinaryUnicode(progressive,"iptc-progressive.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+});
+
+test("PDF scans UTF-8 bytes encoded in hex strings and fails closed on inline images", () => {
+  const pdf=Buffer.from("%PDF-1.7\n/stream /Title <E2808B>\n");
+  assert.ok(scanBinaryUnicode(pdf,"hex-title.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+  assert.equal(scanBinaryUnicode(pdf,"hex-title.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_STREAM_LENGTH"),false);
+  const inline=Buffer.from("%PDF-1.7\nBI /W 1 /H 1 ID abc EI\n");
+  assert.ok(scanBinaryUnicode(inline,"inline-image.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_INLINE_IMAGE"));
+});
+
+
+
+test("ICO enforces one aggregate PNG text decompression budget across embedded images", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const makeTextPng=(text)=>makePng([
+    ["IHDR",Buffer.alloc(13)],
+    ["zTXt",Buffer.concat([Buffer.from("Comment\0\0"),zlib.deflateSync(text)])],
+    ["IDAT",Buffer.from([0])],
+    ["IEND",Buffer.alloc(0)]
+  ]);
+  const firstText=Buffer.alloc(2*1024*1024+200*1024,0x41);
+  const secondText=Buffer.concat([Buffer.alloc(2*1024*1024+200*1024,0x42),hidden]);
+  const first=makeTextPng(firstText), second=makeTextPng(secondText);
+  // Each image is individually below the 4 MiB allowance and independently
+  // exposes its metadata; together they exceed the per-file ICO allowance.
+  assert.equal(scanBinaryUnicode(first,"first.png",".png").some(x=>x.codePoint==="INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET"),false);
+  assert.ok(scanBinaryUnicode(second,"second.png",".png").some(x=>x.codePoint==="U+200B"));
+  const directoryEnd=6+2*16, ico=Buffer.alloc(directoryEnd);
+  ico.writeUInt16LE(0,0);ico.writeUInt16LE(1,2);ico.writeUInt16LE(2,4);
+  let offset=directoryEnd;
+  for(const [index,image] of [[0,first],[1,second]]) {
+    const entry=6+index*16;
+    ico[entry]=1;ico[entry+1]=1;ico.writeUInt16LE(1,entry+4);
+    ico.writeUInt16LE(32,entry+6);ico.writeUInt32LE(image.length,entry+8);
+    ico.writeUInt32LE(offset,entry+12);offset+=image.length;
+  }
+  const combined=Buffer.concat([ico,first,second]);
+  const findings=scanBinaryUnicode(combined,"aggregate-budget.ico",".ico");
+  assert.ok(findings.some(x=>x.codePoint==="INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET"),
+    "ICO must fail closed when embedded PNG metadata exceeds the shared budget");
+});
+
+test("ICO validates image extents and rejects appended hidden payloads", () => {
+  const valid=Buffer.alloc(62);
+  valid.writeUInt16LE(0,0);valid.writeUInt16LE(1,2);valid.writeUInt16LE(1,4);
+  valid.writeUInt32LE(40,14);valid.writeUInt32LE(22,18);valid.writeUInt32LE(40,22);
+  assert.deepEqual(scanBinaryUnicode(valid,"icon.ico",".ico"),[]);
+  const appended=Buffer.concat([valid,Buffer.from(String.fromCodePoint(0x200b),"utf8")]);
+  assert.ok(scanBinaryUnicode(appended,"spoofed-icon.ico",".ico").some(x=>x.codePoint==="TRAILING_ICO_DATA"));
+});
+
+
+test("PDF scans text-showing operators in plain and Flate content streams but skips image streams", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const plain=Buffer.from("BT ("+hidden.toString("utf8")+") Tj ET");
+  const plainPdf=Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Length "+plain.length+" >>\nstream\n"),plain,Buffer.from("\nendstream\n")
+  ]);
+  assert.ok(scanBinaryUnicode(plainPdf,"page-text.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+  const compressed=zlib.deflateSync(plain);
+  const compressedPdf=Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Length "+compressed.length+" /Filter /FlateDecode >>\nstream\n"),
+    compressed,Buffer.from("\nendstream\n")
+  ]);
+  assert.ok(scanBinaryUnicode(compressedPdf,"compressed-page-text.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+  const image=Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Subtype /Image /Length "+plain.length+" >>\nstream\n"),
+    plain,Buffer.from("\nendstream\n")
+  ]);
+  assert.equal(scanBinaryUnicode(image,"image-object.pdf",".pdf").some(x=>x.codePoint==="U+200B"),false);
+});
+
+
+test("ZIP malformed extra fields and PDF unsupported stream filters fail closed", () => {
+  const zip=makeZip(Buffer.from("a"),Buffer.from("x"),{flags:0,method:0,extra:Buffer.from([0x75])});
+  assert.ok(scanBinaryUnicode(zip,"bad-extra.zip",".zip").some(x=>x.codePoint==="MALFORMED_ZIP_EXTRA_FIELD"));
+  const body=Buffer.from("opaque");
+  const pdf=Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Length "+body.length+" /Filter /ASCII85Decode >>\nstream\n"),
+    body,Buffer.from("\nendstream\n")
+  ]);
+  assert.ok(scanBinaryUnicode(pdf,"unsupported-filter.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_STREAM_FILTER"));
+});
+
+
+test("PDF scans apostrophe and double-quote text operators adjacent to string operands",()=>{
+ const hidden=String.fromCodePoint(0x200b);
+ const cases=[
+  ["apostrophe","BT ("+hidden+")' ET"],
+  ["double-quote-compact","BT 2 3 ("+hidden+")\" ET"],
+  ["double-quote-spaced","BT 2 3 ("+hidden+") \" ET"]
+ ];
+ for(const [label,content] of cases){
+  for(const [encoding,body] of [["plain",Buffer.from(content)],["flate",zlib.deflateSync(Buffer.from(content))]]){
+   const filter=encoding==="flate"?" /Filter /FlateDecode":"";
+   const pdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Length "+body.length+filter+" >>\nstream\n"),body,Buffer.from("\nendstream\n")]);
+   assert.ok(scanBinaryUnicode(pdf,label+"-"+encoding+".pdf",".pdf").some(x=>x.codePoint==="U+200B"),label+" "+encoding);
+  }
+ }
+ const malformed=Buffer.from("BT 2 3 \"(unterminated");
+ const badPdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Length "+malformed.length+" >>\nstream\n"),malformed,Buffer.from("\nendstream\n")]);
+ assert.ok(scanBinaryUnicode(badPdf,"malformed-quote.pdf",".pdf").some(x=>x.codePoint==="UNTERMINATED_PDF_CONTENT_STRING"));
+});
+
+test("ZIP scans EOCD comments and Unicode Comment extra fields",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const base=makeZip(Buffer.from("entry.txt"),Buffer.from("data"),{flags:0x0800}),end=base.length-22,comment=Buffer.concat([Buffer.from("note"),hidden]);
+ const archive=Buffer.concat([base.subarray(0,end),base.subarray(end),comment]);archive.writeUInt16LE(comment.length,end+20);
+ assert.ok(scanBinaryUnicode(archive,"archive-comment.zip",".zip").some(x=>x.codePoint==="U+200B"));
+ const raw=Buffer.from(""),extra=Buffer.alloc(9+hidden.length);extra.writeUInt16LE(0x6375,0);extra.writeUInt16LE(5+hidden.length,2);extra[4]=1;extra.writeUInt32LE(testCrc32(raw),5);hidden.copy(extra,9);
+ const zip=makeZip(Buffer.from("entry.txt"),Buffer.from("data"),{flags:0x0800,extra});
+ assert.ok(scanBinaryUnicode(zip,"unicode-comment-extra.zip",".zip").some(x=>x.codePoint==="U+200B"));
+});
+
+test("PNG scans primary keywords in tEXt, zTXt, and iTXt metadata",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const cases=[
+  ["tEXt",Buffer.concat([Buffer.from("key"),hidden,Buffer.from([0]),Buffer.from("visible")])],
+  ["zTXt",Buffer.concat([Buffer.from("key"),hidden,Buffer.from([0,0]),zlib.deflateSync(Buffer.from("visible"))])],
+  ["iTXt",Buffer.concat([Buffer.from("key"),hidden,Buffer.from([0,0,0]),Buffer.from("en\0translated\0visible")])]
+ ];
+ for(const [type,data] of cases){
+  const png=makePng([["IHDR",Buffer.alloc(13)],[type,data],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+  assert.ok(scanBinaryUnicode(png,type+"-keyword.png",".png").some(x=>x.codePoint==="U+200B"),type+" keyword");
+ }
+});
+test("PNG scans iTXt translated keywords for compressed and uncompressed records",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ for(const compressed of [false,true]){const text=Buffer.from("ok"),payload=compressed?zlib.deflateSync(text):text;
+ const data=Buffer.concat([Buffer.from("keyword\0"),Buffer.from([compressed?1:0,0]),Buffer.from("en\0"),Buffer.concat([Buffer.from("translated"),hidden]),Buffer.from([0]),payload]);
+ const png=makePng([["IHDR",Buffer.alloc(13)],["iTXt",data],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(png,"itxt.png",".png").some(x=>x.codePoint==="U+200B"));}
+});
+
+test("JPEG malformed EXIF and IPTC metadata fail closed and EXIF UTF-16 follows TIFF byte order",()=>{
+ const makeJ=(payload,marker=0xe1)=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(marker,payload),Buffer.from([0xff,0xda,0,2,0xff,0,0xff,0xd9])]);
+ const exif=Buffer.from("Exif\0\0"),bad=Buffer.alloc(8);bad.write("II");bad.writeUInt16LE(42,2);bad.writeUInt32LE(0xfffffff0,4);
+ assert.ok(scanBinaryUnicode(makeJ(Buffer.concat([exif,bad])),"bad-exif.jpg",".jpg").some(x=>x.codePoint==="INVALID_JPEG_EXIF_IFD_OFFSET"));
+ const badResource=Buffer.concat([Buffer.from("Photoshop 3.0\0"),Buffer.from("8BIM"),Buffer.from([4,4,0,0,0,0,0,20])]);
+ assert.ok(scanBinaryUnicode(makeJ(badResource,0xed),"bad-iptc.jpg",".jpg").some(x=>x.codePoint==="INVALID_JPEG_PHOTOSHOP_RESOURCE_LENGTH"));
+});
+
+
+test("JPEG rejects malformed ExifIFDPointer type, count, duplicate pointers, and out-of-range targets",()=>{
+ const makeJ=(payload)=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.concat([Buffer.from("Exif\0\0"),payload])),Buffer.from([0xff,0xda,0,2,0xff,0,0xff,0xd9])]);
+ const makeTiff=({little=true,type=4,count=1,target=26,duplicate=false}={})=>{
+  const b=Buffer.alloc(80),w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p),w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
+  b.write(little?"II":"MM",0,"ascii");w16(2,42);w32(4,8);w16(8,duplicate?2:1);
+  w16(10,0x8769);w16(12,type);w32(14,count);w32(18,target);
+  if(duplicate){w16(22,0x8769);w16(24,4);w32(26,1);w32(30,26);}
+  w32(duplicate?34:22,0);
+  // A valid target IFD containing a Unicode UserComment, used by the valid
+  // control case and to prove malformed pointers cannot be silently ignored.
+  w16(26,1);w16(28,0x9286);w16(30,7);w32(32,11);w32(36,44);w32(40,0);
+  Buffer.from("ASCII\0\0\0").copy(b,44);Buffer.from(String.fromCodePoint(0x200b),"utf8").copy(b,52);
+  return b.subarray(0,55);
+ };
+ const hidden="U+200B";
+ const valid=scanBinaryUnicode(makeJ(makeTiff()),"valid-exif-pointer.jpg",".jpg");
+ assert.ok(valid.some(x=>x.codePoint===hidden),"valid ExifIFDPointer must expose UserComment");
+ for(const [label,opts] of [
+  ["wrong type",{type:3}],["wrong count",{count:2}],["duplicate pointer",{duplicate:true}],
+  ["out-of-range target",{target:0xfffffff0}]
+ ]){
+  const findings=scanBinaryUnicode(makeJ(makeTiff(opts)),label+".jpg",".jpg");
+  assert.ok(findings.some(x=>x.codePoint==="INVALID_JPEG_EXIF_IFD_POINTER"||x.codePoint==="INVALID_JPEG_EXIF_IFD_OFFSET"),label);
+ }
+});
+
+
+test("ZIP fails closed on CRC-mismatched Unicode metadata in either header", () => {
+  const raw=Buffer.from("entry.txt"),hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const field=Buffer.alloc(9+hidden.length);
+  field.writeUInt16LE(0x7075,0);field.writeUInt16LE(5+hidden.length,2);
+  field[4]=1;field.writeUInt32LE(testCrc32(raw)^1,5);hidden.copy(field,9);
+  const central=makeZip(raw,Buffer.from("data"),{flags:0,extra:field});
+  const local=addLocalZipExtra(makeZip(raw,Buffer.from("data"),{flags:0}),field);
+  for(const [name,zip] of [["central",central],["local",local]]) {
+    assert.ok(scanBinaryUnicode(zip,name+"-bad-crc.zip",".zip")
+      .some(x=>x.codePoint==="MALFORMED_ZIP_EXTRA_FIELD"),name);
+  }
+});
+
+test("ZIP rejects conflicting local and central Unicode Path values and duplicate local fields", () => {
+  const raw=Buffer.from("entry.txt"),hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const unicode=(value)=>{
+    const field=Buffer.alloc(9+value.length);field.writeUInt16LE(0x7075,0);
+    field.writeUInt16LE(5+value.length,2);field[4]=1;
+    field.writeUInt32LE(testCrc32(raw),5);value.copy(field,9);return field;
+  };
+  const centralValue=Buffer.from("central-name"),localValue=Buffer.from("local-name");
+  const base=makeZip(raw,Buffer.from("data"),{flags:0,extra:unicode(centralValue)});
+  const mismatch=addLocalZipExtra(base,unicode(localValue));
+  assert.ok(scanBinaryUnicode(mismatch,"conflicting-path.zip",".zip")
+    .some(x=>x.codePoint==="ZIP_LOCAL_CENTRAL_UNICODE_PATH_MISMATCH"));
+  const duplicate=addLocalZipExtra(makeZip(raw,Buffer.from("data"),{flags:0}),
+    Buffer.concat([unicode(hidden),unicode(Buffer.from("benign"))]));
+  assert.ok(scanBinaryUnicode(duplicate,"duplicate-local-path.zip",".zip")
+    .some(x=>x.codePoint==="MALFORMED_ZIP_EXTRA_FIELD"));
+});
+
+test("ZIP rejects unexpected local Unicode Comment metadata and duplicate local record offsets", () => {
+  const raw=Buffer.from("entry.txt"),hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const comment=Buffer.alloc(9+hidden.length);comment.writeUInt16LE(0x6375,0);
+  comment.writeUInt16LE(5+hidden.length,2);comment[4]=1;
+  comment.writeUInt32LE(testCrc32(Buffer.alloc(0)),5);hidden.copy(comment,9);
+  const localComment=addLocalZipExtra(makeZip(raw,Buffer.from("data"),{flags:0}),comment);
+  assert.ok(scanBinaryUnicode(localComment,"local-unicode-comment.zip",".zip")
+    .some(x=>x.codePoint==="UNEXPECTED_LOCAL_ZIP_UNICODE_COMMENT"));
+
+  const multi=makeZipEntries([
+    {name:Buffer.from("first.txt"),data:Buffer.from("one")},
+    {name:Buffer.from("second.txt"),data:Buffer.from("two")}
+  ]);
+  const eocd=multi.length-22,cdOffset=multi.readUInt32LE(eocd+16);
+  const firstCentral=cdOffset,firstName=multi.readUInt16LE(firstCentral+28);
+  const secondCentral=firstCentral+46+firstName;
+  multi.writeUInt32LE(0,secondCentral+42);
+  assert.ok(scanBinaryUnicode(multi,"duplicate-local-offset.zip",".zip")
+    .some(x=>x.codePoint==="INVALID_ZIP_ENTRY_BOUNDS"));
+});
+
+test("ZIP rejects descriptor fields that disagree with central-directory sizes", () => {
+  const zip=makeZip(Buffer.from("entry.txt"),Buffer.from("payload"),{flags:0,descriptor:true});
+  const descriptor=zip.readUInt32LE(zip.length-22+16)-16;
+  // Descriptor is signed: signature, CRC, compressed size, uncompressed size.
+  zip.writeUInt32LE(123,descriptor+8);
+  assert.ok(scanBinaryUnicode(zip,"bad-descriptor.zip",".zip")
+    .some(x=>x.codePoint==="INVALID_ZIP_DATA_DESCRIPTOR"));
+});
+
+
+test("ZIP scans UTF-16LE and UTF-16BE entry text, including embedded NUL bytes",()=>{
+  const hidden=String.fromCodePoint(0x200b);
+  const cases=[
+    ["utf16le-bom",Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from("safe "+hidden,"utf16le")])],
+    ["utf16be-bom",Buffer.concat([Buffer.from([0xfe,0xff]),Buffer.from("safe "+hidden,"utf16le").swap16()])],
+    ["utf16le-no-bom",Buffer.from("safe "+hidden,"utf16le")],
+    ["utf16be-no-bom",Buffer.from("safe "+hidden,"utf16le").swap16()]
+  ];
+  for(const [label,data] of cases){
+    const zip=makeZip(Buffer.from("payload.txt"),data,{flags:0,method:8});
+    assert.ok(scanBinaryUnicode(zip,label+".zip",".zip").some(x=>x.codePoint==="U+200B"),label);
+  }
+});
+
+test("ZIP fails closed on NUL-obfuscated UTF-8 text entries that are not valid UTF-16",()=>{
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const payload=Buffer.concat([Buffer.from("ordinary\0text"),hidden]);
+  const zip=makeZip(Buffer.from("payload.txt"),payload,{flags:0,method:8});
+  assert.ok(scanBinaryUnicode(zip,"nul-obfuscated.txt.zip",".zip")
+    .some(x=>x.codePoint==="UNSCANNABLE_NUL_TEXT_ZIP_ENTRY"));
+});
+
+test("ZIP validates every local record before inflating any entry",()=>{
+  const archive=makeZipEntries([
+    {name:Buffer.from("first.txt"),data:Buffer.from("ordinary"),method:8},
+    {name:Buffer.from("second.txt"),data:Buffer.from("hidden"),method:8}
+  ]);
+  const eocd=archive.length-22,cdOffset=archive.readUInt32LE(eocd+16);
+  const firstName=archive.readUInt16LE(cdOffset+28),firstExtra=archive.readUInt16LE(cdOffset+30);
+  const second=cdOffset+46+firstName+firstExtra+archive.readUInt16LE(cdOffset+32);
+  // Corrupt the second local filename after central metadata was generated.
+  const secondLocal=archive.readUInt32LE(second+42);
+  archive[secondLocal+30]^=0x01;
+  assert.ok(scanBinaryUnicode(archive,"late-structure-error.zip",".zip")
+    .some(x=>x.codePoint==="ZIP_LOCAL_CENTRAL_NAME_MISMATCH"));
+});
+
+test("ZIP rejects trailing bytes and concatenated streams after a valid Deflate stream",()=>{
+  const rawName=Buffer.from("payload.txt"),data=Buffer.from("ordinary text");
+  const zip=makeZip(rawName,data,{flags:0,method:8});
+  const eocd=zip.length-22,central=zip.readUInt32LE(eocd+16);
+  const local=zip.readUInt32LE(central+42);
+  const nameLen=zip.readUInt16LE(local+26),extraLen=zip.readUInt16LE(local+28);
+  const dataStart=local+30+nameLen+extraLen;
+  const compressed=zip.readUInt32LE(central+20);
+  const insertAt=dataStart+compressed;
+  const mutated=Buffer.concat([zip.subarray(0,insertAt),Buffer.from([0x41,0x42]),zip.subarray(insertAt)]);
+  const newEocd=mutated.length-22;
+  mutated.writeUInt32LE(mutated.readUInt32LE(newEocd+16)+2,newEocd+16);
+  const newCentral=mutated.readUInt32LE(newEocd+16);
+  mutated.writeUInt32LE(compressed+2,newCentral+20);
+  const newLocal=mutated.readUInt32LE(newCentral+42);
+  mutated.writeUInt32LE(compressed+2,newLocal+18);
+  assert.ok(scanBinaryUnicode(mutated,"deflate-trailing.zip",".zip")
+    .some(x=>x.codePoint==="ZIP_DEFLATE_TRAILING_DATA"||x.codePoint==="INVALID_OR_OVERSIZED_DEFLATED_ZIP_ENTRY"));
+});
+
+test("ICC desc scans UTF-16BE Unicode fallback as well as ASCII description",()=>{
+ const hidden=String.fromCodePoint(0x200b);
+ const safe=makeIccDesc("Visible ASCII","Unicode fallback");
+ const safePng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(safe)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.deepEqual(scanBinaryUnicode(safePng,"safe-desc.png",".png"),[]);
+ const malicious=makeIccDesc("Visible ASCII","Fallback "+hidden+" text");
+ const badPng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(malicious)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(badPng,"hidden-desc-fallback.png",".png").some(x=>x.codePoint==="U+200B"),
+   "hidden Unicode in the UTF-16BE fallback must be detected");
+ const malformed=Buffer.from(malicious);
+ const descOffset=144;malformed.writeUInt32BE(0xffffffff,descOffset+12+Buffer.byteLength("Visible ASCII\0","ascii")+4);
+ const malformedPng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(malformed)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(malformedPng,"bad-desc-fallback.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_DESC_UNICODE_BOUNDS"));
+});
+
+test("PNG scans EXIF GPS text and ICC mluc strings, and rejects trailing compressed profile bytes",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const exif=makePng([["IHDR",Buffer.alloc(13)],["eXIf",makeTiffWithGpsUserComment(hidden)],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(exif,"gps-exif.png",".png").some(x=>x.codePoint==="U+200B"));
+ const profile=makeIccMluc(hidden),compressed=zlib.deflateSync(profile),iccp=Buffer.concat([Buffer.from("profile\0\0"),compressed]);
+ const png=makePng([["IHDR",Buffer.alloc(13)],["iCCP",iccp],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(png,"icc-mluc.png",".png").some(x=>x.codePoint==="U+200B"));
+ const bad=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),compressed,Buffer.from([0x41])])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(bad,"icc-trailing.png",".png").some(x=>x.codePoint==="INVALID_PNG_iCCP_COMPRESSION_OR_BUDGET"));
+});
+
+test("JPEG scans GPS IFD text and UTF-16 XMP",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8"),makeJ=payload=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,payload),Buffer.from([0xff,0xda,0,2,0xff,0,0xff,0xd9])]);
+ const exif=makeJ(Buffer.concat([Buffer.from("Exif\0\0"),makeTiffWithGpsUserComment(hidden)]));
+ assert.ok(scanBinaryUnicode(exif,"gps-exif.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+ const le=Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>","utf16le"),be=Buffer.alloc(le.length);for(let i=0;i<le.length;i+=2){be[i]=le[i+1];be[i+1]=le[i];}
+ const xmp=makeJ(Buffer.concat([Buffer.from("http://ns.adobe.com/xap/1.0/\0"),Buffer.from([0xfe,0xff]),be]));
+ assert.ok(scanBinaryUnicode(xmp,"utf16-xmp.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+});
+
+test("GIF scans XMP application extensions, skips known animation controls, and rejects unknown applications",()=>{
+ const xmp=makeGifApplication("XMP DataXMP",Buffer.concat([Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>"),Buffer.from([1])]));
+ assert.ok(scanBinaryUnicode(xmp,"xmp.gif",".gif").some(x=>x.codePoint==="U+200B"));
+ const net=makeGifApplication("NETSCAPE2.0",Buffer.from([1,0,0,0]));assert.deepEqual(scanBinaryUnicode(net,"netscape.gif",".gif"),[]);
+ const unknown=makeGifApplication("UNKNOWN0000",Buffer.from("opaque"));
+ assert.ok(scanBinaryUnicode(unknown,"unknown-app.gif",".gif").some(x=>x.codePoint==="UNSCANNED_GIF_APPLICATION_EXTENSION"));
+});
+
+test("GIF rejects malformed Graphic Control and Application Extension block sizes",()=>{
+ const makeGif=extension=>Buffer.concat([Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0]),extension,Buffer.from([0x3b])]);
+ const gceBadSize=makeGif(Buffer.from([0x21,0xf9,3,0,0,0,0,0x21,0xfe,1,0x41,0]));
+ const gceBadTerm=makeGif(Buffer.from([0x21,0xf9,4,0,0,0,0,1,0x21,0xfe,1,0x41,0]));
+ const appBadSize=makeGif(Buffer.concat([Buffer.from([0x21,0xff,10]),Buffer.from("XMP DataXMP"),Buffer.from([0,0x3b])]));
+ assert.ok(scanBinaryUnicode(gceBadSize,"gce-size.gif",".gif").some(x=>x.codePoint==="INVALID_GIF_GRAPHIC_CONTROL_SIZE"));
+ assert.ok(scanBinaryUnicode(gceBadTerm,"gce-terminator.gif",".gif").some(x=>x.codePoint==="INVALID_GIF_GRAPHIC_CONTROL_TERMINATOR"));
+ assert.ok(scanBinaryUnicode(appBadSize,"app-size.gif",".gif").some(x=>x.codePoint==="INVALID_GIF_APPLICATION_HEADER_SIZE"));
+});
+test("ICO scans BITMAPV5 embedded ICC profiles and rejects malformed profile offsets",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8"),profile=makeIccMluc(hidden),dib=Buffer.alloc(124+profile.length);
+ dib.writeUInt32LE(124,0);dib.writeUInt32LE(0x4d424544,56);dib.writeUInt32LE(124,112);dib.writeUInt32LE(profile.length,116);profile.copy(dib,124);
+ const ico=Buffer.alloc(22+dib.length);ico.writeUInt16LE(1,2);ico.writeUInt16LE(1,4);ico[6]=1;ico[7]=1;ico.writeUInt16LE(1,10);ico.writeUInt16LE(32,12);ico.writeUInt32LE(dib.length,14);ico.writeUInt32LE(22,18);dib.copy(ico,22);
+ assert.ok(scanBinaryUnicode(ico,"v5-icc.ico",".ico").some(x=>x.codePoint==="U+200B"));
+ const bad=Buffer.from(ico);bad.writeUInt32LE(0xfffffff0,22+112);
+ assert.ok(scanBinaryUnicode(bad,"bad-v5-icc.ico",".ico").some(x=>x.codePoint==="INVALID_ICO_DIB_PROFILE_BOUNDS"));
+});
+
+test("PDF decodes UTF-16 XMP metadata streams and rejects trailing Flate bytes",()=>{
+ const le=Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>","utf16le")]),compressed=zlib.deflateSync(le);
+ const pdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Type /Metadata /Subtype /XML /Length "+compressed.length+" /Filter /FlateDecode >>\nstream\n"),compressed,Buffer.from("\nendstream\n%%EOF")]);
+ assert.ok(scanBinaryUnicode(pdf,"utf16-xmp.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+ const trailing=Buffer.concat([compressed,Buffer.from([0x41])]),bad=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Type /Metadata /Subtype /XML /Length "+trailing.length+" /Filter /FlateDecode >>\nstream\n"),trailing,Buffer.from("\nendstream\n%%EOF")]);
+ assert.ok(scanBinaryUnicode(bad,"trailing-xmp.pdf",".pdf").some(x=>x.codePoint==="INVALID_PDF_METADATA_COMPRESSION_OR_BUDGET"));
 });

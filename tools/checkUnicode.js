@@ -4,6 +4,7 @@
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+const zlib = require("node:zlib");
 
 const INVISIBLE_SEPARATOR = String.fromCodePoint(0x2063);
 const ALLOWED_LINES = Object.freeze({
@@ -24,18 +25,17 @@ const ALLOWED_LINES = Object.freeze({
   ]
 });
 
-const BINARY_EXTENSIONS = /\.(?:png|jpe?g|gif|webp|ico|pdf|zip|gz|woff2?|ttf|otf|eot|mp3|mp4|webm|mov|wasm|bin)$/i;
+const BINARY_EXTENSIONS = /\.(?:png|jpe?g|gif|webp|avif|heic|ico|icns|bmp|tiff?|pdf|zip|gz|7z|rar|tar|woff2?|ttf|otf|mp3|m4a|aac|flac|ogg|mp4|m4v|webm|mov|avi|mpeg?|wasm|sqlite3?)$/i;
 const FORMAT_CHARACTER = /\p{Cf}/u;
+const DEFAULT_IGNORABLE = /\p{Default_Ignorable_Code_Point}/u;
+const CONTROL_CHARACTER = /\p{Cc}/u;
+// Generated PDF.js embeds compact font/CMap byte strings; still scan it for invisible Unicode.
+const CONTROL_CHARACTER_EXEMPT_FILES = new Set(["lainpdf.worker.mjs"]);
 
 function isInvisibleOrFormatting(cp) {
+  if (cp === 0xfe0e || cp === 0xfe0f) return false;
   const ch = String.fromCodePoint(cp);
-  return FORMAT_CHARACTER.test(ch) ||
-    cp === 0x034f || // Combining Grapheme Joiner
-    cp === 0x115f || cp === 0x1160 || // Hangul fillers
-    cp === 0x17b4 || cp === 0x17b5 || // Khmer inherent-vowel controls
-    cp === 0x180b || cp === 0x180c || cp === 0x180d || cp === 0x180f ||
-    cp === 0x2800 || // Braille Pattern Blank
-    cp === 0x3164 || cp === 0xffa0; // Hangul fillers
+  return cp === 0x2800 || FORMAT_CHARACTER.test(ch) || DEFAULT_IGNORABLE.test(ch);
 }
 
 function allowedLine(filePath, line) {
@@ -47,27 +47,828 @@ function allowedLine(filePath, line) {
   );
 }
 
-function scanText(text, filePath = "<input>") {
+function finding(file, line, column, codePoint) {
+  return { file, line, column, codePoint };
+}
+
+function codePointLabel(cp) {
+  return "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function scanText(text, filePath = "<input>", options = {}) {
   const findings = [];
+  const checkControls = options.checkControls !== false && !CONTROL_CHARACTER_EXEMPT_FILES.has(filePath);
   const lines = text.split("\n");
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-    const line = lines[lineIndex].replace(/\r$/, "");
+    // Strip CR only when this split line was actually terminated by LF.
+    // A final lone CR (without a following LF) remains visible to the control check.
+    const line = lineIndex < lines.length - 1 ? lines[lineIndex].replace(/\r$/, "") : lines[lineIndex];
     const permittedMarkerLine = allowedLine(filePath, line);
     let column = 0;
     for (const ch of line) {
       column++;
       const cp = ch.codePointAt(0);
+      if (cp === 0 && options.checkNul !== false) {
+        findings.push(finding(filePath, lineIndex + 1, column, "NUL_BYTE"));
+        continue;
+      }
+      // Tabs are permitted. Other C0/C1 controls are rejected.
+      if (checkControls && cp !== 0x09 && CONTROL_CHARACTER.test(ch)) {
+        findings.push(finding(filePath, lineIndex + 1, column, codePointLabel(cp)));
+        continue;
+      }
       if (!isInvisibleOrFormatting(cp)) continue;
       if (cp === 0x2063 && permittedMarkerLine) continue;
-      findings.push({
-        file: filePath,
-        line: lineIndex + 1,
-        column,
-        codePoint: "U+" + cp.toString(16).toUpperCase().padStart(4, "0")
-      });
+      findings.push(finding(filePath, lineIndex + 1, column, codePointLabel(cp)));
     }
   }
   return findings;
+}
+
+function scanFilename(relativePath) {
+  const findings = [];
+  let column = 0;
+  for (const ch of relativePath) {
+    column++;
+    const cp = ch.codePointAt(0);
+    if ((cp !== 0x09 && CONTROL_CHARACTER.test(ch)) || isInvisibleOrFormatting(cp)) {
+      findings.push(finding(relativePath, 0, column, codePointLabel(cp)));
+    }
+  }
+  return findings;
+}
+
+function hasPrefix(bytes, prefix) {
+  return bytes.length >= prefix.length && prefix.every((value, index) => bytes[index] === value);
+}
+
+function hasAscii(bytes, offset, value) {
+  return bytes.length >= offset + value.length &&
+    bytes.subarray(offset, offset + value.length).toString("ascii") === value;
+}
+
+function isWellFormedPng(bytes) {
+  if (!hasPrefix(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return false;
+  let offset = 8;
+  let sawHeader = false;
+  while (offset + 12 <= bytes.length) {
+    const length = bytes.readUInt32BE(offset);
+    const type = bytes.toString("ascii", offset + 4, offset + 8);
+    const end = offset + 12 + length;
+    if (end > bytes.length) return false;
+    if (!sawHeader) {
+      if (type !== "IHDR" || length !== 13) return false;
+      sawHeader = true;
+    }
+    offset = end;
+    if (type === "IEND") return sawHeader && length === 0 && offset === bytes.length;
+  }
+  return false;
+}
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function readSubBlocks(bytes, offset, collect) {
+  const parts = [];
+  while (offset < bytes.length) {
+    const size = bytes[offset++];
+    if (size === 0) return { next: offset, data: collect ? Buffer.concat(parts) : null, ok: true };
+    if (offset + size > bytes.length) return { next: offset, data: null, ok: false };
+    if (collect) parts.push(bytes.subarray(offset, offset + size));
+    offset += size;
+  }
+  return { next: offset, data: null, ok: false };
+}
+
+function decodeMetadataText(bytes) {
+  if(bytes.length>=2&&bytes[0]===0xfe&&bytes[1]===0xff){if((bytes.length-2)%2)return null;const b=Buffer.alloc(bytes.length-2);for(let i=2;i+1<bytes.length;i+=2){b[i-2]=bytes[i+1];b[i-1]=bytes[i];}try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(b),"utf8");}catch{return null;}}
+  if(bytes.length>=2&&bytes[0]===0xff&&bytes[1]===0xfe){if((bytes.length-2)%2)return null;try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(bytes.subarray(2)),"utf8");}catch{return null;}}
+  if(bytes.length>=8&&bytes.length%2===0){const n=Math.min(bytes.length,4096),pairs=Math.floor(n/2);let e=0,o=0;for(let i=0;i<n;i++)if(bytes[i]===0){if(i&1)o++;else e++;}if(pairs>=4&&o/pairs>.30&&e/pairs<.10){try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(bytes),"utf8");}catch{return null;}}if(pairs>=4&&e/pairs>.30&&o/pairs<.10){const b=Buffer.alloc(bytes.length);for(let i=0;i<bytes.length;i+=2){b[i]=bytes[i+1];b[i+1]=bytes[i];}try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(b),"utf8");}catch{return null;}}}
+  try{new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes);return bytes;}catch{return null;}
+}
+function extractTiffText(tiff,segments,errors,prefix="TIFF"){
+  if(tiff.length<8){errors.push("TRUNCATED_"+prefix+"_HEADER");return;}
+  const little=tiff.toString("ascii",0,2)==="II",big=tiff.toString("ascii",0,2)==="MM";
+  if(!little&&!big){errors.push("INVALID_"+prefix+"_BYTE_ORDER");return;}
+  const u16=p=>p+2<=tiff.length?(little?tiff.readUInt16LE(p):tiff.readUInt16BE(p)):null;
+  const u32=p=>p+4<=tiff.length?(little?tiff.readUInt32LE(p):tiff.readUInt32BE(p)):null;
+  if(u16(2)!==42){errors.push("INVALID_"+prefix+"_MAGIC");return;}
+  const visited=new Set(),tags=new Set([0x010e,0x0131,0x013b,0x8298,0x001b,0x001c,0x0001,0x0002,0x9286]),sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
+  function visit(ifd,depth){if(!ifd)return;if(depth>5||visited.has(ifd)||ifd<8||ifd+2>tiff.length){errors.push("INVALID_"+prefix+"_IFD_OFFSET");return;}visited.add(ifd);const count=u16(ifd);if(count===null||count>4096||ifd+2+count*12+4>tiff.length){errors.push("INVALID_"+prefix+"_IFD_BOUNDS");return;}const pointers=[];
+    for(let i=0;i<count;i++){const q=ifd+2+i*12,tag=u16(q),type=u16(q+2),n=u32(q+4),value=u32(q+8);if(tag===0x8769||tag===0x8825||tag===0xa005){if(type!==4||n!==1||value===null){errors.push("INVALID_"+prefix+"_IFD_POINTER");return;}pointers.push(value);continue;}if(!tags.has(tag)||!n)continue;const unit=sizes[type];if(!unit||n>Math.floor(tiff.length/unit)){errors.push("INVALID_"+prefix+"_TEXT_FIELD_TYPE");return;}const length=n*unit,at=length<=4?q+8:value;if(at<0||at+length>tiff.length){errors.push("INVALID_"+prefix+"_TEXT_FIELD_BOUNDS");return;}let field=tiff.subarray(at,at+length);
+      if(tag===0x9286){if(field.subarray(0,8).equals(Buffer.from("ASCII\0\0\0")))field=field.subarray(8);else if(field.subarray(0,8).equals(Buffer.from("UNICODE\0"))){field=field.subarray(8);if(field.length%2){errors.push("INVALID_"+prefix+"_UNICODE_LENGTH");return;}if(!little){const b=Buffer.alloc(field.length);for(let j=0;j<field.length;j+=2){b[j]=field[j+1];b[j+1]=field[j];}field=b;}try{field=Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(field),"utf8");}catch{errors.push("INVALID_"+prefix+"_UNICODE_TEXT");return;}}}
+      else if(type===7){const d=decodeMetadataText(field);if(d)field=d;else if(tag===0x001b||tag===0x001c){errors.push("UNSUPPORTED_"+prefix+"_GPS_TEXT_ENCODING");return;}}
+      else if(type!==2){errors.push("UNSUPPORTED_"+prefix+"_TEXT_ENCODING");return;}segments.push(field);}
+    const next=u32(ifd+2+count*12);for(const target of pointers)visit(target,depth+1);if(next)visit(next,depth+1);}
+  const first=u32(4);if(first===null||first===0){errors.push("INVALID_"+prefix+"_IFD_OFFSET");return;}visit(first,0);
+}
+function extractIccText(profile,segments,errors,prefix="ICC"){
+  if(profile.length<132||profile.readUInt32BE(0)!==profile.length||profile.toString("ascii",36,40)!=="acsp"){errors.push("INVALID_"+prefix+"_PROFILE");return;}
+  const count=profile.readUInt32BE(128);if(count>4096||132+count*12>profile.length){errors.push("INVALID_"+prefix+"_TAG_TABLE");return;}
+  const textTags=new Set(["desc","cprt","dmnd","dmdd","mluc","text"]);
+  for(let i=0;i<count;i++){const p=132+i*12,sig=profile.toString("ascii",p,p+4),off=profile.readUInt32BE(p+4),len=profile.readUInt32BE(p+8);if(off<132+count*12||len<8||off+len>profile.length){errors.push("INVALID_"+prefix+"_TAG_BOUNDS");return;}if(!textTags.has(sig))continue;const tag=profile.subarray(off,off+len),kind=tag.toString("ascii",0,4);
+    if(kind==="mluc"){if(len<16){errors.push("INVALID_"+prefix+"_MLUC_HEADER");return;}const n=tag.readUInt32BE(8),rs=tag.readUInt32BE(12);if(n>4096||rs<12||16+n*rs>len){errors.push("INVALID_"+prefix+"_MLUC_RECORDS");return;}for(let j=0;j<n;j++){const r=16+j*rs,l=tag.readUInt32BE(r+4),at=tag.readUInt32BE(r+8);if((l&1)||at<16+n*rs||at+l>len){errors.push("INVALID_"+prefix+"_MLUC_TEXT_BOUNDS");return;}const b=Buffer.alloc(l);for(let k=0;k<l;k+=2){b[k]=tag[at+k+1];b[k+1]=tag[at+k];}try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(b),"utf8"));}catch{errors.push("INVALID_"+prefix+"_MLUC_TEXT");return;}}}
+    else if(kind==="desc"){
+      if(len<12){errors.push("INVALID_"+prefix+"_DESC");return;}
+      const asciiCount=tag.readUInt32BE(8);
+      if(asciiCount<1||asciiCount>len-12){errors.push("INVALID_"+prefix+"_DESC_BOUNDS");return;}
+      segments.push(tag.subarray(12,12+asciiCount));
+      // ICC v2 'desc' tags carry a Unicode (UTF-16BE) fallback after the
+      // ASCII description: language code, character count, then UTF-16BE text.
+      const unicodeHeader=12+asciiCount;
+      if(unicodeHeader+8>len){errors.push("INVALID_"+prefix+"_DESC_UNICODE_HEADER");return;}
+      const unicodeCount=tag.readUInt32BE(unicodeHeader+4);
+      const unicodeStart=unicodeHeader+8,unicodeBytes=unicodeCount*2;
+      if(unicodeCount>Math.floor((len-unicodeStart)/2)||unicodeStart+unicodeBytes>len){
+        errors.push("INVALID_"+prefix+"_DESC_UNICODE_BOUNDS");return;
+      }
+      const be=tag.subarray(unicodeStart,unicodeStart+unicodeBytes),le=Buffer.alloc(be.length);
+      for(let j=0;j<be.length;j+=2){le[j]=be[j+1];le[j+1]=be[j];}
+      try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(le),"utf8"));}
+      catch{errors.push("INVALID_"+prefix+"_DESC_UNICODE_TEXT");return;}
+    }
+    else if(kind==="text")segments.push(tag.subarray(8));else{errors.push("UNSUPPORTED_"+prefix+"_TEXT_TAG_TYPE");return;}}
+}
+function extractJpegText(bytes, segments, errors) {
+  if (!hasPrefix(bytes, [0xff, 0xd8])) { errors.push("MALFORMED_JPEG"); return; }
+  let offset=2, sawSos=false, sawEoi=false, inEntropy=false;
+  while(offset<bytes.length) {
+    if(inEntropy) {
+      while(offset<bytes.length) {
+        if(bytes[offset]!==0xff) { offset++; continue; }
+        let markerStart=offset;
+        while(offset<bytes.length&&bytes[offset]===0xff) offset++;
+        if(offset>=bytes.length) break;
+        const code=bytes[offset];
+        if(code===0x00 || (code>=0xd0&&code<=0xd7)) { offset++; continue; }
+        offset=markerStart; inEntropy=false; break;
+      }
+      if(inEntropy) break;
+    }
+    if(offset>=bytes.length||bytes[offset]!==0xff) { errors.push("MALFORMED_JPEG_MARKER"); return; }
+    while(offset<bytes.length&&bytes[offset]===0xff) offset++;
+    if(offset>=bytes.length) break;
+    const marker=bytes[offset++];
+    if(marker===0xd9) { sawEoi=true; break; }
+    if(marker===0xd8) { errors.push("UNEXPECTED_JPEG_SOI"); return; }
+    if(marker===0x01||(marker>=0xd0&&marker<=0xd7)) continue;
+    if(offset+2>bytes.length) { errors.push("TRUNCATED_JPEG_SEGMENT"); return; }
+    const length=bytes.readUInt16BE(offset);
+    if(length<2||offset+length>bytes.length) { errors.push("INVALID_JPEG_SEGMENT_LENGTH"); return; }
+    const dataStart=offset+2, dataEnd=offset+length, payload=bytes.subarray(dataStart,dataEnd);
+    if(marker===0xfe) segments.push(payload);
+    if(marker===0xe1) {
+      const xmp=Buffer.from("http://ns.adobe.com/xap/1.0/\0");
+      const extended=Buffer.from("http://ns.adobe.com/xmp/extension/\0");
+      if(payload.subarray(0,xmp.length).equals(xmp)){const d=decodeMetadataText(payload.subarray(xmp.length));if(!d){errors.push("UNSCANNED_JPEG_XMP_ENCODING");return;}segments.push(d);}
+      else if(payload.subarray(0,extended.length).equals(extended)) errors.push("UNSCANNED_JPEG_EXTENDED_XMP");
+      const exif=Buffer.from("Exif\0\0");
+      if(payload.subarray(0,exif.length).equals(exif)) {
+        const tiff=payload.subarray(exif.length);
+        extractTiffText(tiff,segments,errors,"JPEG_EXIF");if(errors.length)return;
+        if(tiff.length<8){errors.push("TRUNCATED_JPEG_EXIF_HEADER");return;}
+        {
+          const little=tiff.toString("ascii",0,2)==="II", big=tiff.toString("ascii",0,2)==="MM";
+          if(!little&&!big){errors.push("INVALID_JPEG_EXIF_BYTE_ORDER");return;}
+          if((little?tiff.readUInt16LE(2):tiff.readUInt16BE(2))!==42){errors.push("INVALID_JPEG_EXIF_MAGIC");return;}
+          const u16=(p)=>p+2<=tiff.length?(little?tiff.readUInt16LE(p):tiff.readUInt16BE(p)):null;
+          const u32=(p)=>p+4<=tiff.length?(little?tiff.readUInt32LE(p):tiff.readUInt32BE(p)):null;
+          if(little||big) {
+            const ifd0=u32(4);
+            const visit=(ifd,depth)=>{
+              if(depth>2||ifd===null||ifd<8||ifd+2>tiff.length){errors.push("INVALID_JPEG_EXIF_IFD_OFFSET");return;}
+              const count=u16(ifd);if(count===null||count>4096||ifd+2+count*12>tiff.length){errors.push("INVALID_JPEG_EXIF_IFD_BOUNDS");return;}
+              let exifIfd=null;
+              for(let i=0;i<count;i++) {
+                const q=ifd+2+i*12,tag=u16(q),type=u16(q+2),n=u32(q+4),value=u32(q+8);
+                if(tag===0x8769) {
+                  // ExifIFDPointer is a single LONG value stored inline. If the
+                  // pointer tag is present but malformed, do not silently skip
+                  // the Exif IFD: it may contain the UserComment we must inspect.
+                  if(type!==4||n!==1||value===null||exifIfd!==null) {
+                    errors.push("INVALID_JPEG_EXIF_IFD_POINTER");return;
+                  }
+                  exifIfd=value;
+                }
+                if(tag===0x9286&&n>0) {
+                  const unit=({1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8})[type];
+                  if(!unit||n>Math.floor(tiff.length/unit)){errors.push("INVALID_JPEG_EXIF_USERCOMMENT_TYPE");return;}
+                  const size=n*unit,at=size<=4?q+8:value;
+                  if(at<0||at+size>tiff.length){errors.push("INVALID_JPEG_EXIF_USERCOMMENT_BOUNDS");return;}
+                  let field=tiff.subarray(at,at+size);
+                  const ascii=Buffer.from("ASCII\0\0\0"),unicode=Buffer.from("UNICODE\0");
+                  if(field.subarray(0,8).equals(ascii))field=field.subarray(8);
+                  else if(field.subarray(0,8).equals(unicode)) {
+                    field=field.subarray(8);
+                    if(field.length%2){errors.push("INVALID_JPEG_EXIF_UNICODE_LENGTH");return;}
+                    try{if(!little){const swapped=Buffer.alloc(field.length);for(let j=0;j<field.length;j+=2){swapped[j]=field[j+1];swapped[j+1]=field[j];}field=swapped;}field=Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(field),"utf8");}
+                    catch{errors.push("INVALID_JPEG_EXIF_UNICODE");return;}
+                  }
+                  segments.push(field);
+                }
+              }
+              if(exifIfd!==null)visit(exifIfd,depth+1);
+            };
+            if(ifd0===null){errors.push("INVALID_JPEG_EXIF_IFD_OFFSET");return;}visit(ifd0,0);
+          }
+        }
+      }
+    }
+    if(marker===0xed&&payload.subarray(0,14).toString("ascii")==="Photoshop 3.0\0"){
+      let q=14;
+      while(q<payload.length){
+        if(q+8>payload.length||payload.toString("ascii",q,q+4)!=="8BIM"){errors.push("MALFORMED_JPEG_PHOTOSHOP_RESOURCE");return;}
+        const id=payload.readUInt16BE(q+4);q+=6;if(q>=payload.length){errors.push("TRUNCATED_JPEG_PHOTOSHOP_NAME");return;}
+        const nameLen=payload[q];q+=1+nameLen;if((1+nameLen)&1)q++;
+        if(q+4>payload.length){errors.push("TRUNCATED_JPEG_PHOTOSHOP_SIZE");return;}
+        const size=payload.readUInt32BE(q);q+=4;if(q+size>payload.length){errors.push("INVALID_JPEG_PHOTOSHOP_RESOURCE_LENGTH");return;}
+        if(id===0x0404){let r=q;while(r<q+size){
+          if(r+5>q+size||payload[r]!==0x1c){errors.push("MALFORMED_JPEG_IPTC_DATASET");return;}
+          let n=payload.readUInt16BE(r+3),head=5;
+          if(n&0x8000){const width=n&0x7fff;if(width<1||width>4||r+5+width>q+size){errors.push("INVALID_JPEG_IPTC_EXTENDED_LENGTH");return;}n=0;for(let j=0;j<width;j++)n=n*256+payload[r+5+j];head+=width;}
+          if(r+head+n>q+size){errors.push("TRUNCATED_JPEG_IPTC_DATASET");return;}
+          segments.push(payload.subarray(r+head,r+head+n));r+=head+n;
+        }}
+        q+=size+(size&1);
+      }
+    }
+    offset+=length;
+    if(marker===0xda) { sawSos=true;inEntropy=true; }
+  }
+  if(!sawSos||!sawEoi||offset!==bytes.length) errors.push("MALFORMED_JPEG_SCAN_OR_EOI");
+}
+function extractGifText(bytes, segments, errors) {
+  if (!(hasAscii(bytes,0,"GIF87a")||hasAscii(bytes,0,"GIF89a")) || bytes.length<14) { errors.push("MALFORMED_GIF"); return; }
+  let p=13, packed=bytes[10];
+  if(packed&0x80) p+=3*(1<<((packed&7)+1));
+  if(p>bytes.length) { errors.push("TRUNCATED_GIF_COLOR_TABLE"); return; }
+  let trailer=false;
+  while(p<bytes.length) {
+    const intro=bytes[p++];
+    if(intro===0x3b) { trailer=true; break; }
+    if(intro===0x2c) {
+      if(p+9>bytes.length) { errors.push("TRUNCATED_GIF_IMAGE_DESCRIPTOR"); return; }
+      const flags=bytes[p+8]; p+=9;
+      if(flags&0x80) p+=3*(1<<((flags&7)+1));
+      if(p>=bytes.length) { errors.push("TRUNCATED_GIF_IMAGE_DATA"); return; }
+      p++; // LZW minimum code size
+      const data=readSubBlocks(bytes,p,false);
+      if(!data.ok) { errors.push("TRUNCATED_GIF_IMAGE_SUBBLOCKS"); return; }
+      p=data.next;
+    } else if(intro===0x21) {
+      if(p>=bytes.length) { errors.push("TRUNCATED_GIF_EXTENSION"); return; }
+      const label=bytes[p++];
+      if(label===0xfe) {
+        const block=readSubBlocks(bytes,p,true);
+        if(!block.ok) { errors.push("TRUNCATED_GIF_COMMENT"); return; }
+        segments.push(block.data); p=block.next;
+      } else if(label===0x01) {
+        if(p>=bytes.length) { errors.push("TRUNCATED_GIF_PLAIN_TEXT"); return; }
+        const headerSize=bytes[p++];
+        if(headerSize!==12 || p+headerSize>bytes.length) { errors.push("INVALID_GIF_PLAIN_TEXT_HEADER"); return; }
+        p+=headerSize;
+        const block=readSubBlocks(bytes,p,true);
+        if(!block.ok) { errors.push("TRUNCATED_GIF_PLAIN_TEXT_DATA"); return; }
+        segments.push(block.data); p=block.next;
+      } else {
+        if(label===0xff) {
+          if(p>=bytes.length) { errors.push("TRUNCATED_GIF_APPLICATION_HEADER"); return; }
+          const n=bytes[p++];if(n!==11){errors.push("INVALID_GIF_APPLICATION_HEADER_SIZE");return;}if(p+n>bytes.length){errors.push("TRUNCATED_GIF_APPLICATION_HEADER");return;}const app=bytes.subarray(p,p+n).toString("ascii");p+=n;const block=readSubBlocks(bytes,p,true);if(!block.ok){errors.push("TRUNCATED_GIF_APPLICATION_DATA");return;}if(app==="XMP DataXMP"){const raw=block.data.length&&block.data[block.data.length-1]===1?block.data.subarray(0,-1):block.data;const d=decodeMetadataText(raw);if(!d){errors.push("UNSCANNED_GIF_XMP_ENCODING");return;}segments.push(d);}else if(app!=="NETSCAPE2.0"&&app!=="ANIMEXTS1.0"){errors.push("UNSCANNED_GIF_APPLICATION_EXTENSION");return;}p=block.next;continue;
+        } else if(label===0xf9) {
+          if(p>=bytes.length) { errors.push("TRUNCATED_GIF_GRAPHIC_CONTROL"); return; }
+          const n=bytes[p++]; if(n!==4){errors.push("INVALID_GIF_GRAPHIC_CONTROL_SIZE");return;}
+          if(p+n>=bytes.length) { errors.push("TRUNCATED_GIF_GRAPHIC_CONTROL"); return; }
+          p+=n;
+          if(bytes[p]!==0){errors.push("INVALID_GIF_GRAPHIC_CONTROL_TERMINATOR");return;}
+          p++;
+          continue;
+        }
+        const block=readSubBlocks(bytes,p,false);
+        if(!block.ok) { errors.push("TRUNCATED_GIF_EXTENSION_DATA"); return; }
+        p=block.next;
+      }
+    } else { errors.push("INVALID_GIF_BLOCK"); return; }
+  }
+  if(!trailer || p!==bytes.length) errors.push("MALFORMED_GIF_TRAILER");
+}
+
+function extractPngText(bytes, segments, errors, budget={remaining:4*1024*1024}) {
+  if(!hasPrefix(bytes,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])) { errors.push("MALFORMED_PNG"); return; }
+  let p=8, first=true, sawIend=false, sawIdat=false, idatEnded=false;
+  while(p+12<=bytes.length) {
+    const n=bytes.readUInt32BE(p), type=bytes.toString("ascii",p+4,p+8), end=p+12+n;
+    if(end>bytes.length) { errors.push("TRUNCATED_PNG_CHUNK"); return; }
+    const typeBytes=bytes.subarray(p+4,p+8), data=bytes.subarray(p+8,p+8+n);
+    const expected=bytes.readUInt32BE(p+8+n);
+    if(crc32(Buffer.concat([typeBytes,data]))!==expected) { errors.push("PNG_CRC_MISMATCH"); return; }
+    if(first && (type!=="IHDR"||n!==13)) { errors.push("INVALID_PNG_IHDR"); return; }
+    first=false;
+    if(type==="IDAT") { if(idatEnded) { errors.push("NONCONTIGUOUS_PNG_IDAT"); return; } sawIdat=true; }
+    else if(sawIdat && type!=="IEND") idatEnded=true;
+    if(type==="eXIf"){extractTiffText(data,segments,errors,"PNG_EXIF");if(errors.length)return;}else if(type==="iCCP"){const z=data.indexOf(0);if(z<1||z+2>data.length||data[z+1]!==0){errors.push("INVALID_PNG_iCCP");return;}try{if(budget.remaining<=0)throw new Error("budget");const input=data.subarray(z+2),r=zlib.inflateSync(input,{maxOutputLength:Math.min(4*1024*1024,budget.remaining),info:true});if(r.engine.bytesWritten!==input.length)throw new Error("trailing");budget.remaining-=r.buffer.length;extractIccText(r.buffer,segments,errors,"PNG_ICC");if(errors.length)return;}catch{errors.push("INVALID_PNG_iCCP_COMPRESSION_OR_BUDGET");return;}}else if(type==="tEXt") {
+      const z=data.indexOf(0); if(z<1) { errors.push("INVALID_PNG_TEXt"); return; }
+      segments.push(data.subarray(0,z),data.subarray(z+1));
+    } else if(type==="zTXt") {
+      const z=data.indexOf(0);
+      if(z<1||z+2>data.length||data[z+1]!==0) { errors.push("INVALID_PNG_zTXt"); return; }
+      segments.push(data.subarray(0,z));
+      try{if(budget.remaining<=0)throw new Error("PNG text budget exhausted");const input=data.subarray(z+2),r=zlib.inflateSync(input,{maxOutputLength:budget.remaining,info:true});if(r.engine.bytesWritten!==input.length)throw new Error("trailing");budget.remaining-=r.buffer.length;segments.push(r.buffer);}catch{errors.push("INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET");return;}
+    } else if(type==="iTXt") {
+      const k=data.indexOf(0);
+      if(k<1||k+2>=data.length) { errors.push("INVALID_PNG_iTXt"); return; }
+      const flag=data[k+1], method=data[k+2];
+      if((flag!==0&&flag!==1)||method!==0) { errors.push("INVALID_PNG_iTXt_COMPRESSION"); return; }
+      const langEnd=data.indexOf(0,k+3);
+      if(langEnd<0) { errors.push("INVALID_PNG_iTXt_LANGUAGE"); return; }
+      const translatedEnd=data.indexOf(0,langEnd+1);
+      if(translatedEnd<0) { errors.push("INVALID_PNG_iTXt_KEYWORD"); return; }
+      segments.push(data.subarray(0,k));
+      const text=data.subarray(translatedEnd+1);
+      if(flag===1) {
+        try{if(budget.remaining<=0)throw new Error("PNG text budget exhausted");const r=zlib.inflateSync(text,{maxOutputLength:budget.remaining,info:true});if(r.engine.bytesWritten!==text.length)throw new Error("trailing");budget.remaining-=r.buffer.length;segments.push(r.buffer);}catch{errors.push("INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET");return;}
+      } else segments.push(text);
+      segments.push(data.subarray(langEnd+1,translatedEnd));
+    }
+    p=end;
+    if(type==="IEND") {
+      if(n!==0||!sawIdat||p!==bytes.length) errors.push("INVALID_PNG_IEND");
+      sawIend=true; break;
+    }
+  }
+  if(!sawIend) errors.push("MISSING_PNG_IEND");
+}
+
+function normalizePdfTextBytes(value) {
+  if(value.length>=2&&value[0]===0xfe&&value[1]===0xff) {
+    const swapped=Buffer.alloc(value.length-2);
+    for(let i=2;i+1<value.length;i+=2){swapped[i-2]=value[i+1];swapped[i-1]=value[i];}
+    return Buffer.from(swapped.toString("utf16le"),"utf8");
+  }
+  if(value.length>=2&&value[0]===0xff&&value[1]===0xfe) {
+    return Buffer.from(value.subarray(2).toString("utf16le"),"utf8");
+  }
+  return value;
+}
+
+function extractPdfContentText(bytes, segments, errors) {
+  let p=0; const operands=[];
+  // PDF delimiters include both quote operators. Without them, a quote immediately
+  // following a numeric operand can be absorbed into that token and hide its operator.
+const delim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||[0x28,0x29,0x3c,0x3e,0x5b,0x5d,0x7b,0x7d,0x2f,0x25,0x27,0x22].includes(v);
+  while(p<bytes.length) {
+    const c=bytes[p];
+    if(c===0||c===9||c===10||c===12||c===13||c===32){p++;continue;}
+    if(c===0x25){while(p<bytes.length&&bytes[p]!==10&&bytes[p]!==13)p++;continue;}
+    if(c===0x2f){p++;while(p<bytes.length&&!delim(bytes[p]))p++;operands.push(null);continue;}
+    if(c===0x28) {
+      p++;let depth=1;const out=[];
+      while(p<bytes.length&&depth) {
+        const v=bytes[p++];
+        if(v===0x5c) {
+          if(p>=bytes.length)break;
+          const e=bytes[p++];
+          if(e>=0x30&&e<=0x37) {
+            let oct=String.fromCharCode(e),n=1;
+            while(n<3&&p<bytes.length&&bytes[p]>=0x30&&bytes[p]<=0x37){oct+=String.fromCharCode(bytes[p++]);n++;}
+            out.push(parseInt(oct,8)&0xff);
+          } else if(e===13||e===10) {
+            if(e===13&&bytes[p]===10)p++;
+          } else {
+            const map={110:10,114:13,116:9,98:8,102:12};
+            out.push(map[e]??e);
+          }
+        } else if(v===0x28){depth++;out.push(v);}
+        else if(v===0x29){depth--;if(depth)out.push(v);}
+        else out.push(v);
+      }
+      if(depth){errors.push("UNTERMINATED_PDF_CONTENT_STRING");return;}
+      operands.push(normalizePdfTextBytes(Buffer.from(out)));continue;
+    }
+    if(c===0x3c&&bytes[p+1]!==0x3c) {
+      const start=++p;while(p<bytes.length&&bytes[p]!==0x3e)p++;
+      if(p>=bytes.length){errors.push("UNTERMINATED_PDF_CONTENT_HEX");return;}
+      const raw=bytes.subarray(start,p).toString("ascii").replace(/\s/g,"");
+      if(!/^[0-9a-f]*$/i.test(raw)){errors.push("INVALID_PDF_CONTENT_HEX");return;}
+      operands.push(normalizePdfTextBytes(Buffer.from(raw.length%2?raw+"0":raw,"hex")));p++;continue;
+    }
+    if(c===0x3c&&bytes[p+1]===0x3c){p+=2;operands.push(null);continue;}
+    if(c===0x3e&&bytes[p+1]===0x3e){p+=2;operands.push(null);continue;}
+    if(c===0x5b||c===0x5d){p++;operands.push(null);continue;}
+    if(c===0x27||c===0x22){for(const value of operands)if(Buffer.isBuffer(value))segments.push(value);operands.length=0;p++;continue;}
+    const start=p;while(p<bytes.length&&!delim(bytes[p]))p++;
+    if(p===start){p++;continue;}
+    const word=bytes.subarray(start,p).toString("latin1");
+    if(word==="BI"){errors.push("UNSCANNED_PDF_INLINE_IMAGE");return;}
+    if(word==="Tj"||word==="TJ"||word==="'"||word==='"') {
+      for(const value of operands)if(Buffer.isBuffer(value))segments.push(value);
+      operands.length=0;
+    } else if(!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(word)&&word!=="true"&&word!=="false"&&word!=="null") {
+      operands.length=0;
+    } else operands.push(null);
+  }
+}
+
+function extractPdfText(bytes, segments, errors) {
+  if(!hasAscii(bytes,0,"%PDF-")) { errors.push("MALFORMED_PDF"); return; }
+  let p=0, segmentStart=0, lastDictStart=-1, lastDictEnd=-1, inflateRemaining=4*1024*1024, lastPdfName="";
+  const dictStack=[];
+  const isDelim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||"()<>[]{}/%".includes(String.fromCharCode(v));
+  while(p<bytes.length) {
+    const c=bytes[p];
+    if(c===0x25) { while(p<bytes.length&&bytes[p]!==10&&bytes[p]!==13)p++; continue; }
+    if(c===0x2f) { const nameStart=++p; while(p<bytes.length&&!isDelim(bytes[p]))p++; lastPdfName=bytes.subarray(nameStart,p).toString("latin1"); continue; }
+    if(c===0x28) {
+      p++;let depth=1;const decoded=[];
+      while(p<bytes.length&&depth){
+        const v=bytes[p++];
+        if(v===0x5c){
+          if(p>=bytes.length)break;
+          const e=bytes[p++];
+          if(e>=48&&e<=55){let oct=String.fromCharCode(e),n=1;while(n<3&&p<bytes.length&&bytes[p]>=48&&bytes[p]<=55){oct+=String.fromCharCode(bytes[p++]);n++;}decoded.push(parseInt(oct,8)&255);}
+          else if(e===13||e===10){if(e===13&&bytes[p]===10)p++;}
+          else decoded.push(({110:10,114:13,116:9,98:8,102:12})[e]??e);
+        }else if(v===40){depth++;decoded.push(v);}
+        else if(v===41){depth--;if(depth)decoded.push(v);}
+        else decoded.push(v);
+      }
+      if(depth){errors.push("UNTERMINATED_PDF_STRING");return;}
+      if(/^(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)$/i.test(lastPdfName))
+        segments.push(normalizePdfTextBytes(Buffer.from(decoded)));
+      lastPdfName="";continue;
+    }
+    if(c===0x3c&&bytes[p+1]===0x3c) { dictStack.push(p); p+=2; continue; }
+    if(c===0x3e&&bytes[p+1]===0x3e) {
+      const start=dictStack.pop();
+      if(start===undefined) { errors.push("UNMATCHED_PDF_DICTIONARY_END"); return; }
+      if(dictStack.length===0){lastDictStart=start;lastDictEnd=p+2;}
+      p+=2; continue;
+    }
+    if(c===0x3c&&bytes[p+1]!==0x3c) {
+      const hexStart=++p;
+      while(p<bytes.length&&bytes[p]!==0x3e)p++;
+      if(p>=bytes.length){errors.push("UNTERMINATED_PDF_HEX_STRING");return;}
+      const raw=bytes.subarray(hexStart,p).toString("ascii").replace(/\s/g,"");
+      if(!/^[0-9a-f]*$/i.test(raw)){errors.push("INVALID_PDF_HEX_STRING");return;}
+      if(/^(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)$/i.test(lastPdfName)){
+        const even=raw.length%2?raw+"0":raw;
+        segments.push(normalizePdfTextBytes(Buffer.from(even,"hex")));
+      }
+      lastPdfName="";p++;continue;
+    }
+    if(c===0x73&&hasAscii(bytes,p,"stream")&&isDelim(bytes[p-1])&&isDelim(bytes[p+6])) {
+      segments.push(bytes.subarray(segmentStart,p));
+      const dict=lastDictStart>=0&&bytes.subarray(lastDictEnd,p).toString("latin1").trim()===""?bytes.subarray(lastDictStart,p).toString("latin1"):"";
+      const m=dict.match(/\/Length\s+(\d+)\b(?!\s+\d+\s+R)/);
+      if(!m) { errors.push("UNSCANNED_PDF_STREAM_LENGTH"); return; }
+      const metadata=/\/Type\s*\/Metadata\b|\/Subtype\s*\/XML\b/.test(dict);
+      const hasFilter=/\/Filter\b/.test(dict);
+      const flateOnly=/\/Filter\s*\/FlateDecode\b/.test(dict)&&!/\[\s*\/FlateDecode\b/.test(dict);
+      if(metadata&&hasFilter&&!flateOnly) { errors.push("UNSCANNED_PDF_METADATA_FILTER"); return; }
+      let body=p+6;
+      if(bytes[body]===13&&bytes[body+1]===10)body+=2;
+      else if(bytes[body]===10||bytes[body]===13)body++;
+      const length=Number(m[1]), bodyEnd=body+length;
+      if(!Number.isSafeInteger(length)||bodyEnd>bytes.length) { errors.push("INVALID_PDF_STREAM_LENGTH"); return; }
+      let tail=bodyEnd;
+      if(bytes[tail]===13)tail++;
+      if(bytes[tail]===10)tail++;
+      if(!hasAscii(bytes,tail,"endstream")||!isDelim(bytes[tail+9])) { errors.push("INVALID_PDF_ENDSTREAM"); return; }
+      const raw=bytes.subarray(body,bodyEnd);
+      if(metadata) {
+        if(flateOnly) {
+          try{const r=zlib.inflateSync(raw,{maxOutputLength:inflateRemaining,info:true});if(r.engine.bytesWritten!==raw.length)throw new Error("trailing");inflateRemaining-=r.buffer.length;const d=decodeMetadataText(r.buffer);if(!d)throw new Error("encoding");segments.push(d);}catch{errors.push("INVALID_PDF_METADATA_COMPRESSION_OR_BUDGET");return;}
+        } else {const d=decodeMetadataText(raw);if(!d){errors.push("UNSCANNED_PDF_METADATA_ENCODING");return;}segments.push(d);}
+      } else if(/\/Subtype\s*\/Image\b|\/Type\s*\/Font\b|\/FontFile[23]?\b|\/Length[123]\b|\/Type\s*\/EmbeddedFile\b|\/Filter\s*\/(?:DCTDecode|JPXDecode|CCITTFaxDecode|JBIG2Decode)\b/.test(dict)) {
+        // Image payloads are binary, not PDF text content.
+      } else if(hasFilter&&!flateOnly) {
+        errors.push("UNSCANNED_PDF_STREAM_FILTER"); return;
+      } else {
+        let content=raw;
+        if(flateOnly) {
+          try{const r=zlib.inflateSync(raw,{maxOutputLength:inflateRemaining,info:true});if(r.engine.bytesWritten!==raw.length)throw new Error("trailing");content=r.buffer;inflateRemaining-=content.length;}catch{errors.push("INVALID_PDF_CONTENT_COMPRESSION_OR_BUDGET");return;}
+        }
+        extractPdfContentText(content,segments,errors);
+        if(errors.length)return;
+      }
+      p=tail+9; segmentStart=p; lastDictStart=-1; lastDictEnd=-1; dictStack.length=0; continue;
+    }
+    if(c===0x42&&hasAscii(bytes,p,"BI")&&isDelim(bytes[p-1])&&isDelim(bytes[p+2])) {
+      segments.push(bytes.subarray(segmentStart,p));
+      errors.push("UNSCANNED_PDF_INLINE_IMAGE");
+      return;
+    }
+    p++;
+  }
+  if(dictStack.length) { errors.push("UNTERMINATED_PDF_DICTIONARY"); return; }
+  segments.push(bytes.subarray(segmentStart));
+}
+function zipUnicodeExtra(extra, raw, wantedId) {
+  let p=0,value=null,seen=false;
+  while(p<extra.length){
+    if(p+4>extra.length)return {value:null,error:true};
+    const id=extra.readUInt16LE(p),n=extra.readUInt16LE(p+2);p+=4;
+    if(p+n>extra.length)return {value:null,error:true};
+    if(id===wantedId){
+      if(seen)return {value:null,error:true};
+      seen=true;
+      if(n<5||extra[p]!==1)return {value:null,error:true};
+      if(extra.readUInt32LE(p+1)!==crc32(raw))return {value:null,error:true};
+      value=extra.subarray(p+5,p+n);
+    }
+    p+=n;
+  }
+  return {value,error:false};
+}
+function zipUnicodePath(extra,raw){return zipUnicodeExtra(extra,raw,0x7075);}
+function zipUnicodeComment(extra,raw){return zipUnicodeExtra(extra,raw,0x6375);}
+
+function extractZipText(bytes, segments, errors) {
+  let eocd=-1;
+  const min=Math.max(0,bytes.length-65557);
+  for(let p=bytes.length-22;p>=min;p--) {
+    if(p+22<=bytes.length&&bytes.readUInt32LE(p)===0x06054b50) {
+      const comment=bytes.readUInt16LE(p+20);
+      if(p+22+comment===bytes.length) { eocd=p; break; }
+    }
+  }
+  if(eocd<0) { errors.push("MALFORMED_ZIP_EOCD"); return; }
+  const archiveCommentLength=bytes.readUInt16LE(eocd+20);
+  const archiveComment=bytes.subarray(eocd+22,eocd+22+archiveCommentLength);
+  const disk=bytes.readUInt16LE(eocd+4),cdDisk=bytes.readUInt16LE(eocd+6);
+  const onDisk=bytes.readUInt16LE(eocd+8),total=bytes.readUInt16LE(eocd+10);
+  const cdSize=bytes.readUInt32LE(eocd+12),cdOffset=bytes.readUInt32LE(eocd+16);
+  if(disk||cdDisk||onDisk!==total||total===0xffff||cdSize===0xffffffff||cdOffset===0xffffffff||
+     cdOffset+cdSize!==eocd) {
+    errors.push("UNSUPPORTED_OR_INVALID_ZIP_DIRECTORY"); return;
+  }
+
+  // Phase one validates the complete archive structure before any entry is
+  // inflated or scanned. This prevents malformed later records from being
+  // discovered only after earlier attacker-controlled decompression work.
+  let p=cdOffset,count=0;
+  const entries=[],localRanges=[],localOffsets=new Set();
+  while(p<eocd) {
+    if(p+46>eocd||bytes.readUInt32LE(p)!==0x02014b50) {
+      errors.push("MALFORMED_ZIP_CENTRAL_DIRECTORY"); return;
+    }
+    const flags=bytes.readUInt16LE(p+8),method=bytes.readUInt16LE(p+10);
+    const centralCrc=bytes.readUInt32LE(p+16);
+    const compressed=bytes.readUInt32LE(p+20),uncompressed=bytes.readUInt32LE(p+24);
+    const nameLen=bytes.readUInt16LE(p+28),extraLen=bytes.readUInt16LE(p+30),commentLen=bytes.readUInt16LE(p+32);
+    const local=bytes.readUInt32LE(p+42);
+    const end=p+46+nameLen+extraLen+commentLen;
+    if(end>eocd||local+30>cdOffset||localOffsets.has(local)||
+       bytes.readUInt32LE(local)!==0x04034b50) {
+      errors.push("INVALID_ZIP_ENTRY_BOUNDS"); return;
+    }
+    localOffsets.add(local);
+    const name=bytes.subarray(p+46,p+46+nameLen);
+    const extra=bytes.subarray(p+46+nameLen,p+46+nameLen+extraLen);
+    const entryComment=bytes.subarray(p+46+nameLen+extraLen,end);
+    const localNameLen=bytes.readUInt16LE(local+26),localExtraLen=bytes.readUInt16LE(local+28);
+    const localFlags=bytes.readUInt16LE(local+6),localMethod=bytes.readUInt16LE(local+8);
+    const localCrc=bytes.readUInt32LE(local+14),localCompressed=bytes.readUInt32LE(local+18);
+    const localUncompressed=bytes.readUInt32LE(local+22);
+    const dataStart=local+30+localNameLen+localExtraLen;
+    const dataEnd=dataStart+compressed;
+    if(dataStart>cdOffset||dataEnd>cdOffset||localFlags!==flags||localMethod!==method) {
+      errors.push("INVALID_ZIP_LOCAL_ENTRY_BOUNDS"); return;
+    }
+    if(flags&1) { errors.push("UNSUPPORTED_ENCRYPTED_ZIP_ENTRY"); return; }
+    if(method!==0&&method!==8) { errors.push("UNSUPPORTED_ZIP_COMPRESSION_METHOD"); return; }
+    if(!(flags&8) &&
+       (localCrc!==centralCrc||localCompressed!==compressed||localUncompressed!==uncompressed)) {
+      errors.push("ZIP_LOCAL_CENTRAL_SIZE_MISMATCH"); return;
+    }
+    if((flags&8) &&
+       ((localCrc!==0&&localCrc!==centralCrc)||
+        (localCompressed!==0&&localCompressed!==compressed)||
+        (localUncompressed!==0&&localUncompressed!==uncompressed))) {
+      errors.push("ZIP_LOCAL_CENTRAL_SIZE_MISMATCH"); return;
+    }
+
+    let recordEnd=dataEnd;
+    if(flags&8) {
+      const validAt=(d)=>d+12<=cdOffset&&bytes.readUInt32LE(d)===centralCrc&&
+        bytes.readUInt32LE(d+4)===compressed&&bytes.readUInt32LE(d+8)===uncompressed;
+      let descriptor=dataEnd;
+      if(!validAt(descriptor)&&descriptor+4<=cdOffset&&bytes.readUInt32LE(descriptor)===0x08074b50&&validAt(descriptor+4)) {
+        descriptor+=4;
+      }
+      if(!validAt(descriptor)) { errors.push("INVALID_ZIP_DATA_DESCRIPTOR"); return; }
+      recordEnd=descriptor+12;
+      if(recordEnd>cdOffset) { errors.push("INVALID_ZIP_DATA_DESCRIPTOR"); return; }
+    }
+
+    const localName=bytes.subarray(local+30,local+30+localNameLen);
+    const localExtra=bytes.subarray(local+30+localNameLen,dataStart);
+    if(!localName.equals(name)) { errors.push("ZIP_LOCAL_CENTRAL_NAME_MISMATCH"); return; }
+    const unicode=zipUnicodePath(extra,name);
+    const localUnicode=zipUnicodePath(localExtra,localName);
+    const unicodeComment=zipUnicodeComment(extra,entryComment);
+    const localUnicodeComment=zipUnicodeComment(localExtra,Buffer.alloc(0));
+    if(unicode.error||localUnicode.error||unicodeComment.error||localUnicodeComment.error) {
+      errors.push("MALFORMED_ZIP_EXTRA_FIELD"); return;
+    }
+    if(unicode.value&&localUnicode.value&&!unicode.value.equals(localUnicode.value)) {
+      errors.push("ZIP_LOCAL_CENTRAL_UNICODE_PATH_MISMATCH"); return;
+    }
+    if(localUnicodeComment.value) {
+      errors.push("UNEXPECTED_LOCAL_ZIP_UNICODE_COMMENT"); return;
+    }
+    localRanges.push([local,recordEnd]);
+    entries.push({name,flags,method,centralCrc,compressed,uncompressed,dataStart,dataEnd,unicode,
+      localUnicode,unicodeComment,entryComment});
+    p=end;count++;
+  }
+  if(p!==eocd||count!==total) { errors.push("ZIP_ENTRY_COUNT_MISMATCH"); return; }
+  localRanges.sort((a,b)=>a[0]-b[0]);
+  for(let i=1;i<localRanges.length;i++) {
+    if(localRanges[i][0]<localRanges[i-1][1]) {
+      errors.push("OVERLAPPING_ZIP_LOCAL_RECORDS"); return;
+    }
+  }
+
+  // Only structurally valid archives reach this phase.
+  const zipTextBudget={remaining:16*1024*1024},maxEntryText=4*1024*1024;
+  const textExtension=/\.(?:txt|text|md|markdown|csv|tsv|json|jsonl|xml|html?|xhtml|css|js|mjs|cjs|ts|tsx|jsx|yaml|yml|toml|ini|cfg|conf|log|svg|sql|sh|py|rb|java|c|h|cpp|rs|go|properties)$/i;
+  for(const entry of entries) {
+    const {name,flags,method,centralCrc,compressed,uncompressed,dataStart,dataEnd}=entry;
+    if(uncompressed>maxEntryText||uncompressed>zipTextBudget.remaining) {
+      errors.push("ZIP_DECOMPRESSED_TEXT_BUDGET_EXCEEDED"); return;
+    }
+    const compressedData=bytes.subarray(dataStart,dataEnd);
+    let entryText;
+    try {
+      if(method===0) {
+        if(compressed!==uncompressed) { errors.push("INVALID_STORED_ZIP_ENTRY_SIZE"); return; }
+        entryText=compressedData;
+      } else {
+        const inflated=zlib.inflateRawSync(compressedData,{
+          maxOutputLength:Math.max(1,Math.min(maxEntryText,zipTextBudget.remaining)),info:true
+        });
+        entryText=inflated.buffer;
+        // bytesWritten is the number of compressed input bytes actually
+        // consumed by the inflater. Reject trailing bytes and concatenated
+        // Deflate streams that some ZIP readers may interpret differently.
+        if(inflated.engine.bytesWritten!==compressedData.length) {
+          errors.push("ZIP_DEFLATE_TRAILING_DATA"); return;
+        }
+      }
+    } catch {
+      errors.push("INVALID_OR_OVERSIZED_DEFLATED_ZIP_ENTRY"); return;
+    }
+    if(entryText.length!==uncompressed||crc32(entryText)!==centralCrc) {
+      errors.push("ZIP_ENTRY_SIZE_OR_CRC_MISMATCH"); return;
+    }
+    zipTextBudget.remaining-=entryText.length;
+
+    // UTF-16 BOMs and unmarked UTF-16 ASCII-like text are decoded explicitly.
+    // NUL-containing files with text-like names must not silently become
+    // "binary" exemptions: decode UTF-16 if recognizable, otherwise fail closed.
+    let decoded=null;
+    if(entryText.length>=2&&entryText.length%2===0) {
+      if(entryText[0]===0xfe&&entryText[1]===0xff) {
+        const body=entryText.subarray(2),swapped=Buffer.alloc(body.length);
+        for(let i=0;i<body.length;i+=2){swapped[i]=body[i+1];swapped[i+1]=body[i];}
+        try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(swapped);}catch{}
+      } else if(entryText[0]===0xff&&entryText[1]===0xfe) {
+        try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(entryText.subarray(2));}catch{}
+      } else {
+        let evenZero=0,oddZero=0,sample=Math.min(entryText.length,4096);
+        for(let i=0;i<sample;i++){if(entryText[i]===0){if(i&1)oddZero++;else evenZero++;}}
+        const pairs=Math.floor(sample/2);
+        if(pairs>=4&&oddZero/pairs>0.30&&evenZero/pairs<0.10) {
+          try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(entryText);}catch{}
+        } else if(pairs>=4&&evenZero/pairs>0.30&&oddZero/pairs<0.10) {
+          const swapped=Buffer.alloc(entryText.length);
+          for(let i=0;i<entryText.length;i+=2){swapped[i]=entryText[i+1];swapped[i+1]=entryText[i];}
+          try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(swapped);}catch{}
+        }
+      }
+    }
+    const entryName=(flags&0x0800)?name.toString("utf8"):name.toString("latin1");
+    if(decoded!==null) {
+      segments.push(Buffer.from(decoded,"utf8"));
+    } else if(entryText.length&&!entryText.includes(0)) {
+      try {
+        new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(entryText);
+        segments.push(entryText);
+      } catch {
+        // Non-UTF-8 binary resources are not text. Text-like entries, however,
+        // must not use invalid encodings to evade the source guard.
+        if(textExtension.test(entryName)) { errors.push("UNSCANNABLE_TEXT_ZIP_ENTRY_ENCODING"); return; }
+      }
+    } else if(entryText.includes(0)&&textExtension.test(entryName)) {
+      errors.push("UNSCANNABLE_NUL_TEXT_ZIP_ENTRY"); return;
+    }
+
+    if((flags&0x0800)&&entryName)segments.push(name);
+    if(entry.unicode.value)segments.push(entry.unicode.value);
+    if(entry.localUnicode.value)segments.push(entry.localUnicode.value);
+    if(entry.unicodeComment.value)segments.push(entry.unicodeComment.value);
+    if((flags&0x0800)&&entry.entryComment.length)segments.push(entry.entryComment);
+  }
+  if(archiveComment.length)segments.push(archiveComment);
+}
+function extractIcoText(bytes, segments, errors) {
+  if(bytes.length<6 || bytes.readUInt16LE(0)!==0 || bytes.readUInt16LE(2)!==1) { errors.push("MALFORMED_ICO_HEADER"); return; }
+  const count=bytes.readUInt16LE(4), directoryEnd=6+count*16;
+  if(count===0||directoryEnd>bytes.length) { errors.push("MALFORMED_ICO_DIRECTORY"); return; }
+  const ranges=[]; let maxEnd=directoryEnd;
+  // Share one decompression allowance across every embedded PNG in this ICO.
+  const pngTextBudget={remaining:4*1024*1024};
+  for(let i=0;i<count;i++) {
+    const p=6+i*16, size=bytes.readUInt32LE(p+8), offset=bytes.readUInt32LE(p+12), end=offset+size;
+    if(size===0||offset<directoryEnd||end>bytes.length) { errors.push("INVALID_ICO_IMAGE_BOUNDS"); return; }
+    ranges.push([offset,end]);maxEnd=Math.max(maxEnd,end);const image=bytes.subarray(offset,end);
+    if(hasPrefix(image,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])){extractPngText(image,segments,errors,pngTextBudget);if(errors.length)return;}
+    else{if(image.length<40){errors.push("UNSUPPORTED_OR_MALFORMED_ICO_IMAGE");return;}const h=image.readUInt32LE(0);if(![40,52,56,108,124].includes(h)||h>image.length){errors.push("UNSUPPORTED_OR_MALFORMED_ICO_DIB_HEADER");return;}if(h===124){const po=image.readUInt32LE(112),ps=image.readUInt32LE(116),cs=image.readUInt32LE(56);if((po===0)!==(ps===0)){errors.push("INVALID_ICO_DIB_PROFILE_BOUNDS");return;}if(po||ps){if(po<h||po+ps>image.length||ps<132){errors.push("INVALID_ICO_DIB_PROFILE_BOUNDS");return;}extractIccText(image.subarray(po,po+ps),segments,errors,"ICO_ICC");if(errors.length)return;}if(cs===0x4c494e4b){errors.push("UNSUPPORTED_LINKED_ICO_ICC_PROFILE");return;}}}
+  }
+  ranges.sort((a,b)=>a[0]-b[0]);for(let i=1;i<ranges.length;i++)if(ranges[i][0]<ranges[i-1][1]){errors.push("OVERLAPPING_ICO_IMAGES");return;}
+  if(maxEnd!==bytes.length) errors.push("TRAILING_ICO_DATA");
+}
+function binaryTextRanges(bytes, extension) {
+  const segments=[], errors=[];
+  if(extension===".jpg"||extension===".jpeg") extractJpegText(bytes,segments,errors);
+  else if(extension===".gif") extractGifText(bytes,segments,errors);
+  else if(extension===".png") extractPngText(bytes,segments,errors);
+  else if(extension===".pdf") extractPdfText(bytes,segments,errors);
+  else if(extension===".zip") extractZipText(bytes,segments,errors);
+  else if(extension===".ico") extractIcoText(bytes,segments,errors);
+  else errors.push("UNSCANNED_BINARY_FORMAT");
+  return {segments,errors};
+}
+
+/** Scan valid UTF-8 code points wholly contained in extracted text segments. */
+function scanBinaryUnicode(bytes, filePath, extension) {
+  const findings=[];
+  const parsed=binaryTextRanges(bytes,extension);
+  for(const error of parsed.errors) findings.push(finding(filePath,1,1,error));
+  for(const segment of parsed.segments) {
+    for(let offset=0;offset<segment.length;) {
+      const first=segment[offset]; let length=0, cp=0;
+      if(first>=0xc2&&first<=0xdf){length=2;cp=first&0x1f;}
+      else if(first>=0xe0&&first<=0xef){length=3;cp=first&0x0f;}
+      else if(first>=0xf0&&first<=0xf4){length=4;cp=first&0x07;}
+      else {offset++;continue;}
+      if(offset+length>segment.length){offset++;continue;}
+      let valid=true;
+      for(let i=1;i<length;i++){const next=segment[offset+i];if((next&0xc0)!==0x80){valid=false;break;}cp=(cp<<6)|(next&0x3f);}
+      const min=length===2?0x80:length===3?0x800:0x10000;
+      if(!valid||cp<min||cp>0x10ffff||(cp>=0xd800&&cp<=0xdfff)){offset++;continue;}
+      if(isInvisibleOrFormatting(cp)) findings.push(finding(filePath,1,offset+1,codePointLabel(cp)));
+      offset+=length;
+    }
+  }
+  return findings;
+}
+
+// Extensions are only hints. Skip a file only when its bytes also match a
+// recognized format signature; a text file renamed to image.png is still scanned.
+function isKnownBinaryFile(relativePath, bytes) {
+  if (!BINARY_EXTENSIONS.test(relativePath)) return false;
+  const ext = path.extname(relativePath).toLowerCase();
+  if (ext === ".png") return isWellFormedPng(bytes);
+  if (ext === ".jpg" || ext === ".jpeg") return hasPrefix(bytes, [0xff, 0xd8, 0xff]) && bytes.length >= 4 && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
+  if (ext === ".gif") return (hasAscii(bytes, 0, "GIF87a") || hasAscii(bytes, 0, "GIF89a")) && bytes.length >= 14 && bytes[bytes.length - 1] === 0x3b;
+  if (ext === ".webp") return hasAscii(bytes, 0, "RIFF") && hasAscii(bytes, 8, "WEBP");
+  if ([".avif", ".heic"].includes(ext)) return hasAscii(bytes, 4, "ftyp");
+  if (ext === ".ico") return hasPrefix(bytes, [0x00, 0x00, 0x01, 0x00]);
+  if (ext === ".icns") return hasAscii(bytes, 0, "icns");
+  if (ext === ".bmp") return hasAscii(bytes, 0, "BM");
+  if (ext === ".tif" || ext === ".tiff") {
+    return hasPrefix(bytes, [0x49, 0x49, 0x2a, 0x00]) || hasPrefix(bytes, [0x4d, 0x4d, 0x00, 0x2a]);
+  }
+  if (ext === ".pdf") return hasAscii(bytes, 0, "%PDF-");
+  if (ext === ".zip") return hasPrefix(bytes, [0x50, 0x4b, 0x03, 0x04]) ||
+    hasPrefix(bytes, [0x50, 0x4b, 0x05, 0x06]) || hasPrefix(bytes, [0x50, 0x4b, 0x07, 0x08]);
+  if (ext === ".gz") return hasPrefix(bytes, [0x1f, 0x8b]);
+  if (ext === ".7z") return hasPrefix(bytes, [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]);
+  if (ext === ".rar") return hasPrefix(bytes, [0x52, 0x61, 0x72, 0x21, 0x1a, 0x07]);
+  if (ext === ".tar") return hasAscii(bytes, 257, "ustar");
+  if (ext === ".woff") return hasAscii(bytes, 0, "wOFF");
+  if (ext === ".woff2") return hasAscii(bytes, 0, "wOF2");
+  if (ext === ".ttf") return hasPrefix(bytes, [0x00, 0x01, 0x00, 0x00]);
+  if (ext === ".otf") return hasAscii(bytes, 0, "OTTO");
+  if (ext === ".mp3") return hasAscii(bytes, 0, "ID3") || (bytes.length > 1 && bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0);
+  if (ext === ".m4a" || ext === ".mp4" || ext === ".m4v" || ext === ".mov") return hasAscii(bytes, 4, "ftyp");
+  if (ext === ".aac") return bytes.length > 1 && bytes[0] === 0xff && (bytes[1] & 0xf6) === 0xf0;
+  if (ext === ".flac") return hasAscii(bytes, 0, "fLaC");
+  if (ext === ".ogg") return hasAscii(bytes, 0, "OggS");
+  if (ext === ".webm" || ext === ".mkv") return hasPrefix(bytes, [0x1a, 0x45, 0xdf, 0xa3]);
+  if (ext === ".avi") return hasAscii(bytes, 0, "RIFF") && hasAscii(bytes, 8, "AVI ");
+  if (ext === ".mpg" || ext === ".mpeg") return hasPrefix(bytes, [0x00, 0x00, 0x01, 0xba]) || hasPrefix(bytes, [0x00, 0x00, 0x01, 0xb3]);
+  if (ext === ".wasm") return hasPrefix(bytes, [0x00, 0x61, 0x73, 0x6d]);
+  if (ext === ".sqlite" || ext === ".sqlite3") return hasAscii(bytes, 0, "SQLite format 3\u0000");
+  return false;
 }
 
 function scanRepository(root = process.cwd()) {
@@ -78,26 +879,32 @@ function scanRepository(root = process.cwd()) {
   let skippedBinary = 0;
 
   for (const relativePath of tracked) {
-    if (BINARY_EXTENSIONS.test(relativePath)) {
-      skippedBinary++;
+    findings.push(...scanFilename(relativePath));
+    const absolutePath = path.join(root, relativePath);
+    const stat = fs.lstatSync(absolutePath);
+    if (stat.isSymbolicLink()) {
+      const target = fs.readlinkSync(absolutePath);
+      scanned++;
+      findings.push(...scanText(target, relativePath + " (symlink target)"));
       continue;
     }
-    const absolutePath = path.join(root, relativePath);
+    if (!stat.isFile()) continue;
     const bytes = fs.readFileSync(absolutePath);
-    if (bytes.includes(0)) {
+    if (isKnownBinaryFile(relativePath, bytes)) {
       skippedBinary++;
+      // Inspect valid UTF-8 Unicode sequences without decoding arbitrary binary data.
+      findings.push(...scanBinaryUnicode(bytes, relativePath.split(path.sep).join("/"), path.extname(relativePath).toLowerCase()));
       continue;
     }
     let content;
     try {
-      content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
     } catch {
-      findings.push({
-        file: relativePath,
-        line: 1,
-        column: 1,
-        codePoint: "INVALID_UTF8"
-      });
+      // Inspect decodable UTF-8 runs in malformed binary-looking files too.
+      // This catches a valid-looking magic prefix followed by hidden payloads.
+      const decoded = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(bytes);
+      findings.push(...scanText(decoded, relativePath.split(path.sep).join("/"), { checkControls: false, checkNul: false }));
+      findings.push(finding(relativePath, 1, 1, "INVALID_UTF8"));
       continue;
     }
     scanned++;
@@ -110,13 +917,16 @@ if (require.main === module) {
   const result = scanRepository();
   if (result.findings.length) {
     for (const item of result.findings) {
-      process.stderr.write(`${item.file}:${item.line}:${item.column}: ${item.codePoint}\n`);
+      const location = item.line === 0
+        ? `filename:column ${item.column}`
+        : `${item.line}:${item.column}`;
+      process.stderr.write(`${JSON.stringify(item.file)}:${location}: ${item.codePoint}\n`);
     }
     process.stderr.write(`Unicode guard: ${result.findings.length} unapproved finding(s) across ${result.scanned} text files.\n`);
     process.exitCode = 1;
   } else {
-    process.stdout.write(`Unicode guard: ${result.scanned} tracked text files scanned; ${result.skippedBinary} binary files skipped; no unapproved invisible/formatting characters found.\n`);
+    process.stdout.write(`Unicode guard: ${result.scanned} tracked text files scanned; ${result.skippedBinary} recognized binary files skipped; no unapproved invisible/formatting characters found.\n`);
   }
 }
 
-module.exports = { isInvisibleOrFormatting, scanText, scanRepository };
+module.exports = { isInvisibleOrFormatting, scanText, scanFilename, isKnownBinaryFile, binaryTextRanges, scanBinaryUnicode, scanRepository };

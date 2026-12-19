@@ -1,12 +1,20 @@
 # Unicode source security policy
 
-The repository is checked for invisible and formatting Unicode characters by `node tools/checkUnicode.js`. Both required pull-request jobs run this guard and its Node regression tests.
+The repository is checked for invisible and formatting Unicode characters by `node tools/checkUnicode.js`. Both required pull-request jobs run this guard and its Node regression tests. For local verification, run `node tools/checkUnicode.js` and `node --test tests/checkUnicode.test.js`.
 
 ## Default-deny characters
 
-The guard rejects Unicode format characters (`General_Category=Cf`), including zero-width spaces and joiners, bidirectional overrides/isolates, Unicode Tag characters used by ASCII smuggling, and byte-order marks. It also rejects selected invisible or filler characters outside that category: Combining Grapheme Joiner, Hangul fillers, Khmer inherent-vowel controls, Mongolian free-variation selectors, and Braille Pattern Blank.
+The guard rejects Unicode format characters (`General_Category=Cf`) and characters with the Unicode `Default_Ignorable_Code_Point` property. This includes zero-width characters, bidirectional formatting controls, Unicode Tag characters used by ASCII smuggling, byte-order marks, combining grapheme joiners, Hangul fillers, Braille Pattern Blank, variation selectors, and other default-ignorable code points.
 
-Ordinary non-ASCII language text, combining marks, and emoji variation selectors are not rejected by this policy. Binary assets are excluded from this text-source check; this is not an image steganography or OCR scan.
+For compatibility with ordinary text and emoji, U+FE0E (text presentation) and U+FE0F (emoji presentation) are explicitly accepted. Other variation selectors, including supplementary ideographic variation selectors, are rejected. Ordinary non-ASCII language text and combining marks are accepted.
+
+C0/C1 control characters are rejected in tracked text and filenames, except horizontal tab and normal LF/CRLF line endings. NUL bytes are reported explicitly. This prevents terminal-control and log-display manipulation while preserving conventional source formatting. The generated `lainpdf.worker.mjs` file contains embedded PDF.js font/CMap byte strings; control-byte checks are narrowly disabled for that exact file, while invisible/default-ignorable Unicode checks remain active.
+
+## File and filename handling
+
+The guard scans both tracked file contents and tracked filenames. Filenames are obtained using Git's NUL-delimited output and are checked for invisible, formatting, and control characters.
+
+File extensions are only hints, not sufficient grounds to skip content. A file is classified as a known binary only when its extension and format checks agree. PNG files must contain a complete IHDR/IEND chunk sequence with no trailing bytes; JPEG and GIF files must have their expected end markers. A matching magic prefix alone is insufficient. Recognized binary files are never decoded wholesale as text. The guard extracts bounded text-bearing segments and scans strictly valid UTF-8 sequences wholly contained within each segment, so a sequence cannot be assembled across a text/binary boundary. ICO directory entries are bounds-checked and embedded PNG metadata is delegated to the PNG parser; JPEG handling covers COM comments, standard XMP APP1, EXIF UserComment in TIFF byte order, structurally validated IPTC datasets, and metadata markers between progressive scans; GIF handling reconstructs comment and Plain Text Extension sub-blocks; PNG handling validates chunk CRCs and inspects tEXt, zTXt, and all UTF-8 iTXt fields including translated keywords, with an aggregate decompression budget; PDF handling tokenizes UTF-16 literal/hex metadata strings, dictionaries, names, and all four text-showing operators, with an aggregate decompression budget; it skips streams only with a safe direct `/Length`, inspects text-showing operators in uncompressed and Flate-compressed content streams, scans Flate-compressed metadata streams and text-valued hex strings, excludes image/font/embedded-file streams, and fails closed on indirect lengths, unsupported filters, or inline images; ZIP handling validates the end-of-central-directory and central-directory bounds, and inspects archive comments, UTF-8 entry names/comments, and CRC-validated Unicode Path and Unicode Comment extra fields. Compressed/image payloads are not treated as text. If a recognized binary format has no implemented metadata parser, or a parser encounters malformed or unsupported structures (including PDF streams without a safe direct length, unsupported metadata filters, or inline images), the guard emits a blocking parser finding instead of silently skipping the file. PDF hex strings are inspected only when attached to recognized text-valued dictionary keys; opaque stream and image bytes remain excluded. Add structural validation and adversarial regression tests before supporting another binary format. UTF-8 decoding preserves a leading BOM so it is detected. If a new binary format is added, add structural validation and regression tests rather than a blanket extension or NUL-byte bypass.
 
 ## Narrow database-marker exception
 
@@ -22,4 +30,15 @@ The exception is line-exact, not a file-wide exemption. Adding a legitimate invi
 
 ## Scope and limitations
 
-The guard scans tracked UTF-8 text files, skips known binary extensions and files containing NUL bytes, and fails closed on invalid UTF-8 in files it attempts to scan. It reports file, line, column, and code point. It does not detect encoded payloads that are assembled only at runtime, invisible content inside images, or malicious content represented using ordinary visible characters. Review untrusted text at input boundaries as well as repository source.
+The guard scans tracked files only. It does not detect encoded payloads assembled only at runtime, invisible content inside images, or malicious content represented using ordinary visible characters. Known binary assets are scanned for well-formed UTF-8 encodings of prohibited Unicode code points, but not arbitrary embedded text, other encodings, steganography, or OCR-hidden content; structural validation prevents simple signature-prefix spoofing and appended data for formats with explicit end checks. Review untrusted text at input boundaries as well as repository source.
+
+
+The binary metadata parsers enforce per-file decompression limits and fail closed on malformed JPEG EXIF/IPTC structures, unsupported PDF structures, and malformed ZIP metadata.
+
+<!-- Parser security regression suite updated with adversarial PDF, ZIP, JPEG, and PNG fixtures. -->
+
+Parser coverage includes PDF literal and hex metadata values with intervening comments.
+
+The scanner bounds decompression output across all inspected PDF and PNG text streams in each file.
+
+Adversarial tests exercise metadata strings, archive comments, EXIF fields, and translated image-text keywords.
