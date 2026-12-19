@@ -10,7 +10,9 @@ For compatibility with ordinary text and emoji, U+FE0E (text presentation) and U
 
 C0/C1 control characters are rejected in tracked text and filenames, except horizontal tab and normal LF/CRLF line endings. NUL bytes are reported explicitly. This prevents terminal-control and log-display manipulation while preserving conventional source formatting. The generated `lainpdf.worker.mjs` file contains embedded PDF.js font/CMap byte strings; control-byte checks are narrowly disabled for that exact file, while invisible/default-ignorable Unicode checks remain active.
 
-PDF streams declared as embedded files are inspected rather than skipped. Their declared MIME subtype selects a bounded recursive parser for supported text, PDF, image, and ZIP attachments. Missing or unknown subtypes, unsupported filters or encodings, malformed streams, and exhausted size/depth budgets fail closed.\n\n## File and filename handling
+PDF streams declared as embedded files are inspected rather than skipped. Their declared MIME subtype selects a bounded recursive parser for supported text, PDF, image, and ZIP attachments. Missing or unknown subtypes, unsupported filters or encodings, malformed streams, and exhausted size/depth budgets fail closed.
+
+## File and filename handling
 
 The guard scans both tracked file contents and tracked filenames. Filenames are obtained using Git's NUL-delimited output and are checked for invisible, formatting, and control characters.
 
