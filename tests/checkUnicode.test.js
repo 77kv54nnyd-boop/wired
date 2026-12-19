@@ -494,6 +494,35 @@ test("ICO validates image extents and rejects appended hidden payloads", () => {
   assert.ok(scanBinaryUnicode(appended,"spoofed-icon.ico",".ico").some(x=>x.codePoint==="TRAILING_ICO_DATA"));
 });
 
+test("ICO rejects hidden Unicode in gaps before the first image and between images", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const dib=()=>{const image=Buffer.alloc(40);image.writeUInt32LE(40,0);return image;};
+  const makeIcon=(images,gaps)=>{
+    const directoryEnd=6+images.length*16;
+    const directory=Buffer.alloc(directoryEnd);
+    directory.writeUInt16LE(1,2);directory.writeUInt16LE(images.length,4);
+    let offset=directoryEnd;
+    const parts=[directory];
+    for(let i=0;i<images.length;i++){
+      const entry=6+i*16,image=images[i],gap=gaps[i]||Buffer.alloc(0);
+      offset+=gap.length;
+      directory[entry]=1;directory[entry+1]=1;
+      directory.writeUInt16LE(1,entry+4);directory.writeUInt16LE(32,entry+6);
+      directory.writeUInt32LE(image.length,entry+8);directory.writeUInt32LE(offset,entry+12);
+      parts.push(gap,image);offset+=image.length;
+    }
+    return Buffer.concat(parts);
+  };
+  const beforeFirst=makeIcon([dib()],[hidden]);
+  assert.ok(scanBinaryUnicode(beforeFirst,"ico-leading-gap.ico",".ico")
+    .some(x=>x.codePoint==="UNREFERENCED_ICO_DATA"));
+  const betweenImages=makeIcon([dib(),dib()],[Buffer.alloc(0),hidden]);
+  assert.ok(scanBinaryUnicode(betweenImages,"ico-middle-gap.ico",".ico")
+    .some(x=>x.codePoint==="UNREFERENCED_ICO_DATA"));
+  const zeroPadding=makeIcon([dib(),dib()],[Buffer.alloc(0),Buffer.alloc(2)]);
+  assert.deepEqual(scanBinaryUnicode(zeroPadding,"ico-zero-padding.ico",".ico"),[]);
+});
+
 
 test("PDF scans text-showing operators in plain and Flate content streams but skips image streams", () => {
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
