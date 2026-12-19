@@ -356,6 +356,37 @@ test("PDF scans UTF-8 bytes encoded in hex strings and fails closed on inline im
 });
 
 
+
+test("ICO enforces one aggregate PNG text decompression budget across embedded images", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const makeTextPng=(text)=>makePng([
+    ["IHDR",Buffer.alloc(13)],
+    ["zTXt",Buffer.concat([Buffer.from("Comment\\0\\0"),zlib.deflateSync(text)])],
+    ["IDAT",Buffer.from([0])],
+    ["IEND",Buffer.alloc(0)]
+  ]);
+  const firstText=Buffer.alloc(2.2*1024*1024,0x41);
+  const secondText=Buffer.concat([Buffer.alloc(2.2*1024*1024,0x42),hidden]);
+  const first=makeTextPng(firstText), second=makeTextPng(secondText);
+  // Each image is individually below the 4 MiB allowance and independently
+  // exposes its metadata; together they exceed the per-file ICO allowance.
+  assert.equal(scanBinaryUnicode(first,"first.png",".png").some(x=>x.codePoint==="INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET"),false);
+  assert.ok(scanBinaryUnicode(second,"second.png",".png").some(x=>x.codePoint==="U+200B"));
+  const directoryEnd=6+2*16, ico=Buffer.alloc(directoryEnd);
+  ico.writeUInt16LE(0,0);ico.writeUInt16LE(1,2);ico.writeUInt16LE(2,4);
+  let offset=directoryEnd;
+  for(const [index,image] of [[0,first],[1,second]]) {
+    const entry=6+index*16;
+    ico[entry]=1;ico[entry+1]=1;ico.writeUInt16LE(1,entry+4);
+    ico.writeUInt16LE(32,entry+6);ico.writeUInt32LE(image.length,entry+8);
+    ico.writeUInt32LE(offset,entry+12);offset+=image.length;
+  }
+  const combined=Buffer.concat([ico,first,second]);
+  const findings=scanBinaryUnicode(combined,"aggregate-budget.ico",".ico");
+  assert.ok(findings.some(x=>x.codePoint==="INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET"),
+    "ICO must fail closed when embedded PNG metadata exceeds the shared budget");
+});
+
 test("ICO validates image extents and rejects appended hidden payloads", () => {
   const valid=Buffer.alloc(62);
   valid.writeUInt16LE(0,0);valid.writeUInt16LE(1,2);valid.writeUInt16LE(1,4);
