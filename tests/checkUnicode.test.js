@@ -166,10 +166,10 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
     Buffer.from([0, 0, 0, 0, 1, 0, 1, 0, 0, 2, hiddenUtf8.length]), hiddenUtf8, Buffer.from([0, 0x3b])
   ]));
   fs.writeFileSync(path.join(root, "payload.pdf"), Buffer.concat([
-    Buffer.from("%PDF-1.7\\n1 0 obj << /Title ("), hiddenUtf8, Buffer.from(") >> endobj\\n%%EOF\\n")
+    Buffer.from("%PDF-1.7\n1 0 obj << /Title ("), hiddenUtf8, Buffer.from(") >> endobj\n%%EOF\n")
   ]));
   fs.writeFileSync(path.join(root, "stream-data.pdf"), Buffer.concat([
-    Buffer.from("%PDF-1.7\\n<< /Length " + hiddenUtf8.length + " >>\\nstream\\n"), hiddenUtf8, Buffer.from("\\nendstream\\n%%EOF\\n")
+    Buffer.from("%PDF-1.7\n<< /Length " + hiddenUtf8.length + " >>\nstream\n"), hiddenUtf8, Buffer.from("\nendstream\n%%EOF\n")
   ]));
   fs.writeFileSync(path.join(root, "payload.zip"), makeZip(
     Buffer.from(String.fromCodePoint(0x200b), "utf8"), Buffer.from("compressed entry"),
