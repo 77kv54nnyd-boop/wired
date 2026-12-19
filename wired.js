@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.556";
+  const APP_VERSION = "0.1.557";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -9,7 +9,7 @@
   const { restoreSummaryText, convertLegacyEntry } = LainRecovery;
   const LainBackup = window.LainBackup;
   const LainZip = window.LainZip;
-  const { BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup, bytesToB64, b64ToBytes } = LainBackup;
+  const { BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup, bytesToB64, b64ToBytes, mixedPostOf } = LainBackup;
   const { makeZip, readZip } = LainZip;
   const LainFiles = window.LainFiles;
   const { fileIconOf, previewOf } = LainFiles;
@@ -4005,10 +4005,6 @@
       const mixed = new Map(); // post_NNNN -> entry with media
       const archiveRows = []; // [name, store, value]
       let skipped = 0;
-      const mixedOf = (id) => {
-        if (!mixed.has(id)) mixed.set(id, { id: id, text: "", media: {} });
-        return mixed.get(id);
-      };
       for (const [name, bytes] of zip) {
         let match;
         if (name.includes("..") || name.startsWith("/")) { skipped += 1; continue; }
@@ -4028,9 +4024,9 @@
           textFiles.push([file, text]);
           textPosts.push({ time: now(when), text: plain, emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: file });
         } else if ((match = /^posts\/(post_\d{4})\.(ltext|lt)$/.exec(name))) {
-          mixedOf(match[1]).text = dec.decode(bytes);
+          mixedPostOf(mixed, match[1]).text = dec.decode(bytes);
         } else if ((match = /^posts\/(post_\d{4})_(picture|video|sound|pdf)(\.[A-Za-z0-9]+)?$/.exec(name))) {
-          mixedOf(match[1]).media[match[2]] = { bytes: bytes, name: name.slice(name.lastIndexOf("/") + 1) };
+          mixedPostOf(mixed, match[1]).media[match[2]] = { bytes: bytes, name: name.slice(name.lastIndexOf("/") + 1) };
         } else if ((match = /^ScriptFiles\/(scripts|lm|LainArchive)\/(.+)$/.exec(name))) {
           archiveRows.push([match[2], match[1], bytes]);
         } else {
