@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.569";
+  const APP_VERSION = "0.1.571";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -17,6 +17,7 @@
   const LainFiles = window.LainFiles;
   const { fileIconOf, previewOf } = LainFiles;
   const LainMedia = window.LainMedia;
+  const LainMediaStore = window.LainMediaStore;
   const LainMail = window.LainMail;
   const { mailLinkOf } = LainMail;
   // mailOf is provided by tools/lainRegex.js, loaded before this script in wired.html.
@@ -149,84 +150,23 @@
   // Posts of the first test versions were saved under this key
   const LEGACY_KEY = "kurznachrichten_test";
 
-  // Media of the posts (pictures, videos, music files, PDFs and their small pictures) is kept as Blobs in LainDB (IndexedDB).
+  // Media of the posts (pictures, videos, music files, PDFs and their small pictures) is kept in LainDB (IndexedDB).
   // The saved posts hold only a short reference to each one.
   const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), get: () => Promise.resolve(undefined), keys: () => Promise.resolve([]), move: () => Promise.resolve(), all: () => Promise.resolve([]) };
-  const mediaUrls = new Map(); // key -> Blob address (blob:) of the media, loaded at start and kept while the page is open
-  const mediaInfo = new Map(); // Blob address -> { key, mime, blob }
-  const pendingMedia = [];     // LainDB writes of new media; the posts are saved after they are done
-  let mediaWriteError = ""; // last IndexedDB error while saving media, for a useful restore failure message
-  let mediaOk = false; // true once LainDB is open; until then media is stored inline, as before
-  // The type of a data URL, a Blob address or a Blob is handled by LainMedia.
-  const mimeOf = (src) => mimeOfValue(src, mediaInfo);
-  // A data URL as a Blob; MIME lookup remains wired to the current media metadata.
+  // LainDB media lifecycle is isolated in LainMediaStore; browser services and key access stay injected.
+  let mediaOk = false;
+  let mediaStore;
+  const mimeOf = (src) => mimeOfValue(src, mediaStore.mediaInfo);
   const dataUrlToBlob = (dataUrl) => dataUrlToBlobValue(dataUrl, mimeOf);
-  // Backup file extensions use the same MIME lookup as media previews and stored Blob URLs.
   const extOf = (src, fallback) => extOfValue(src, fallback, mimeOf);
-  // Media is encrypted in LainDB with the same key as the posts. Store ciphertext as an ArrayBuffer:
-  // Safari can fail while preparing Blob/File values for IndexedDB. Older Blob records remain readable.
-  const MEDIA_AD = new TextEncoder().encode("media");
-  async function sealedMedia(blob, mime = blob.type) {
-    const key = await capsuleKey();
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: MEDIA_AD, tagLength: 128 }, key, await blob.arrayBuffer()));
-    const out = new Uint8Array(12 + cipher.length);
-    out.set(iv, 0);
-    out.set(cipher, 12);
-    return { mime: mime, enc: 1, data: out.buffer };
-  }
-  // The plain Blob of a stored media record; null when the record holds no media
-  async function openMediaRecord(value) {
-    if (value instanceof Blob) return value;
-    if (!value || !value.data) return null;
-    const data = value.data;
-    let bytes;
-    if (data instanceof Blob) bytes = new Uint8Array(await data.arrayBuffer());
-    else if (data instanceof ArrayBuffer) bytes = new Uint8Array(data);
-    else if (ArrayBuffer.isView(data)) bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-    else return null;
-    if (!value.enc) return data instanceof Blob ? data : new Blob([bytes], { type: value.mime || "" });
-    const plain = await decryptFirst({ name: "AES-GCM", iv: bytes.subarray(0, 12), additionalData: MEDIA_AD, tagLength: 128 }, bytes.subarray(12));
-    return new Blob([plain], { type: value.mime || "" });
-  }
-  // A Blob gets its Blob address, which is what the page shows and what a post keeps while the page is open
-  function addMedia(key, blob) {
-    const url = URL.createObjectURL(blob);
-    mediaUrls.set(key, url);
-    mediaInfo.set(url, { key: key, mime: blob.type, blob: blob });
-    return url;
-  }
-  // The key of a media value (a data URL from the composer, or a Blob address); a new one is written to LainDB at once
-  function keyForMedia(src) {
-    if (mediaInfo.has(src)) return mediaInfo.get(src).key;
-    const key = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    const blob = dataUrlToBlob(src);
-    addMedia(key, blob);
-    pendingMedia.push((async () => {
-      let record;
-      try {
-        record = await sealedMedia(blob);
-      } catch (err) {
-        mediaWriteError = "encryption: " + ((err && err.name) || "Error") + (err && err.message ? " — " + err.message : "");
-        console.error("Could not encrypt restored media:", err);
-        return false;
-      }
-      try {
-        await LainDB.put(key, record);
-        return true;
-      } catch (err) {
-        mediaWriteError = "IndexedDB: " + ((err && err.name) || "Error") + (err && err.message ? " — " + err.message : "");
-        console.error("Could not save media in IndexedDB:", err);
-        return false;
-      }
-    })());
-    return key;
-  }
-  // Waits for the media written so far. Resolves to false when one of them could not be saved.
-  function flushMedia() {
-    mediaWriteError = "";
-    return Promise.all(pendingMedia.splice(0)).then((oks) => oks.every(Boolean));
-  }
+  mediaStore = LainMediaStore.create({
+    db: LainDB, getKey: capsuleKey, decryptFirst, crypto, Blob, dataUrlToBlob,
+    mediaHelpers: LainMedia,
+    createObjectURL: (blob) => URL.createObjectURL(blob),
+    revokeObjectURL: (url) => URL.revokeObjectURL(url),
+    onError: (...args) => console.error(...args)
+  });
+  const { mediaUrls, mediaInfo, sealedMedia, openMediaRecord, addMedia, keyForMedia, flushMedia, removeUnusedMedia } = mediaStore;
   // LainFiles of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
   const lsNames = new Set(); // every name in use (files and archive)
   // Keeps the text of a text-only post as a file. An edited post gets a new file; its old file goes to LainArchive.
@@ -234,19 +174,6 @@
     const oldName = replaced ? replaced.ls : null;
     if (oldName) LainDB.move(oldName, "scripts", "LainArchive").catch(() => { /* the old file stays where it is */ });
     if (entry.ls) sealStored(entry.text).then((text) => LainDB.put(entry.ls, text, "scripts")).catch(() => { /* the post itself is saved */ });
-  }
-
-  // The media of a post is kept in LainDB; the post keeps a short reference to each one. Returns the entry with references.
-  // Removes the media that no post refers to any more, from the page and from LainDB
-  function removeUnusedMedia() {
-    const used = mediaKeysIn(postsCache);
-    for (const key of unusedMediaKeys(mediaUrls.keys(), used)) {
-      const url = mediaUrls.get(key);
-      URL.revokeObjectURL(url);
-      mediaInfo.delete(url);
-      mediaUrls.delete(key);
-      LainDB.del(key).catch(() => { /* the record stays until the next save */ });
-    }
   }
 
   // Set when the saved posts cannot be read. Saving is then refused, so the old data is not overwritten.
@@ -346,7 +273,7 @@
       }).then((sealed) => LainDB.compareAndPut(POSTS_KEY, sealed, "posts", postsVersion)).then((next) => {
         if (next === null) throw new Error("conflict");
         postsVersion = next;
-        if (mediaOk) removeUnusedMedia();
+        if (mediaOk) removeUnusedMedia(postsCache);
         if (onDone) onDone();
       }).catch((err) => {
         const rolledBack = postsCache === stored;
@@ -359,7 +286,7 @@
           reloadPostsFromDb().catch(() => { /* the screen keeps the rolled back posts */ });
           return;
         }
-        setNotice(errorMsg, "failure", err.message === "media" ? t("errMedia") + (mediaWriteError ? " (" + mediaWriteError + ")" : "")
+        setNotice(errorMsg, "failure", err.message === "media" ? t("errMedia") + (mediaStore.mediaWriteError ? " (" + mediaStore.mediaWriteError + ")" : "")
           : err.message === "seal" ? t("errSeal")
           : t("errStorage"));
       });
