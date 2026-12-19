@@ -350,6 +350,8 @@ function extractGifText(bytes, segments, errors) {
           p++;
           continue;
         }
+        const block=readSubBlocks(bytes,p,false);
+        if(!block.ok) { errors.push("TRUNCATED_GIF_EXTENSION_DATA"); return; }
         p=block.next;
       }
     } else { errors.push("INVALID_GIF_BLOCK"); return; }
