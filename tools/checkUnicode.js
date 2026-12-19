@@ -861,8 +861,14 @@ function extractIcoDibText(image,segments,errors) {
   pixelOffset+=paletteCount*4;
   if(pixelOffset>image.length){errors.push("INVALID_ICO_DIB_PALETTE_BOUNDS");return;}
   const height=Math.abs(storedHeight)/2,xorStride=Math.ceil(width*bpp/32)*4,maskStride=Math.ceil(width/32)*4;
-  const bitmapEnd=pixelOffset+xorStride*height+maskStride*height;
-  if(!Number.isSafeInteger(bitmapEnd)||bitmapEnd>image.length){errors.push("INVALID_ICO_DIB_PIXEL_BOUNDS");return;}
+  const xorSize=xorStride*height,maskSize=maskStride*height,bitmapEnd=pixelOffset+xorSize+maskSize;
+  if(!Number.isSafeInteger(xorSize)||!Number.isSafeInteger(maskSize)||!Number.isSafeInteger(bitmapEnd)||bitmapEnd>image.length){errors.push("INVALID_ICO_DIB_PIXEL_BOUNDS");return;}
+  // For the supported uncompressed BI_RGB/BI_BITFIELDS layouts, biSizeImage
+  // is either zero (permitted by the DIB format) or the exact XOR bitmap size.
+  // Do not let a contradictory size advertise a shorter/longer payload than
+  // the dimensions and bit depth actually require.
+  const sizeImage=image.readUInt32LE(20);
+  if(sizeImage!==0&&sizeImage!==xorSize){errors.push("INVALID_ICO_DIB_IMAGE_SIZE");return;}
   let expectedEnd=bitmapEnd;
   if(header===124){
     const profileOffset=image.readUInt32LE(112),profileSize=image.readUInt32LE(116);
