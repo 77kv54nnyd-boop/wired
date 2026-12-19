@@ -370,7 +370,7 @@ function extractPdfText(bytes, segments, errors) {
       const hexStart=++p;
       while(p<bytes.length&&bytes[p]!==0x3e)p++;
       if(p>=bytes.length) { errors.push("UNTERMINATED_PDF_HEX_STRING"); return; }
-      const raw=bytes.subarray(hexStart,p).toString("ascii").replace(/\\s/g,"");
+      const raw=bytes.subarray(hexStart,p).toString("ascii").replace(/\s/g,"");
       if(/^[0-9a-f]*$/i.test(raw)) {
         const even=raw.length%2?raw+"0":raw;
         segments.push(Buffer.from(even,"hex"));
