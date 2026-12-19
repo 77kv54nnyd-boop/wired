@@ -330,7 +330,10 @@ test("ZIP scans stored and Deflate entry contents and rejects corrupt or unsuppo
   }
   const corrupt=makeZip(Buffer.from("entry.txt"),Buffer.from("clean text"),{flags:0,method:8});
   const eocd=corrupt.length-22,central=corrupt.readUInt32LE(eocd+16);
-  corrupt.writeUInt32LE(corrupt.readUInt32LE(central+16)^1,central+16);
+  const wrongCrc=corrupt.readUInt32LE(central+16)^1;
+  corrupt.writeUInt32LE(wrongCrc,central+16);
+  const local=corrupt.readUInt32LE(central+42);
+  corrupt.writeUInt32LE(wrongCrc,local+14);
   assert.ok(scanBinaryUnicode(corrupt,"bad-entry-crc.zip",".zip").some(x=>x.codePoint==="ZIP_ENTRY_SIZE_OR_CRC_MISMATCH"));
 
   const unsupported=makeZip(Buffer.from("entry.txt"),Buffer.from("opaque"),{flags:0,method:12});
@@ -639,7 +642,7 @@ test("ZIP scans UTF-16LE and UTF-16BE entry text, including embedded NUL bytes",
 
 test("ZIP fails closed on NUL-obfuscated UTF-8 text entries that are not valid UTF-16",()=>{
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
-  const payload=Buffer.concat([Buffer.from("ordinary\\0text"),hidden]);
+  const payload=Buffer.concat([Buffer.from("ordinary\0text"),hidden]);
   const zip=makeZip(Buffer.from("payload.txt"),payload,{flags:0,method:8});
   assert.ok(scanBinaryUnicode(zip,"nul-obfuscated.txt.zip",".zip")
     .some(x=>x.codePoint==="UNSCANNABLE_NUL_TEXT_ZIP_ENTRY"));
@@ -670,7 +673,9 @@ test("ZIP rejects trailing bytes and concatenated streams after a valid Deflate 
   const compressed=zip.readUInt32LE(central+20);
   const insertAt=dataStart+compressed;
   const mutated=Buffer.concat([zip.subarray(0,insertAt),Buffer.from([0x41,0x42]),zip.subarray(insertAt)]);
-  const newEocd=mutated.length-22,newCentral=mutated.readUInt32LE(newEocd+16);
+  const newEocd=mutated.length-22;
+  mutated.writeUInt32LE(mutated.readUInt32LE(newEocd+16)+2,newEocd+16);
+  const newCentral=mutated.readUInt32LE(newEocd+16);
   mutated.writeUInt32LE(compressed+2,newCentral+20);
   const newLocal=mutated.readUInt32LE(newCentral+42);
   mutated.writeUInt32LE(compressed+2,newLocal+18);
