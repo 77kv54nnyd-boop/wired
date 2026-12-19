@@ -148,7 +148,6 @@ function readSubBlocks(bytes, offset, collect) {
 }
 
 function decodeMetadataText(bytes) {
-function decodeMetadataText(bytes) {
   // ignoreBOM:true preserves U+FEFF as decoded text instead of silently
   // consuming it as a transport signature; the Unicode scanner must see it.
   if(bytes.length>=2&&bytes[0]===0xfe&&bytes[1]===0xff){
@@ -171,7 +170,6 @@ function decodeMetadataText(bytes) {
     }
   }
   try{new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes);return bytes;}catch{return null;}
-}
 }
 function extractTiffText(tiff,segments,errors,prefix="TIFF"){
   if(tiff.length<8){errors.push("TRUNCATED_"+prefix+"_HEADER");return;}
@@ -428,12 +426,12 @@ function extractPngText(bytes, segments, errors, budget={remaining:4*1024*1024})
 
 function normalizePdfTextBytes(value) {
   if(value.length>=2&&value[0]===0xfe&&value[1]===0xff) {
-    const swapped=Buffer.alloc(value.length-2);
-    for(let i=2;i+1<value.length;i+=2){swapped[i-2]=value[i+1];swapped[i-1]=value[i];}
+    const swapped=Buffer.alloc(value.length);
+    for(let i=0;i<value.length;i+=2){swapped[i]=value[i+1];swapped[i+1]=value[i];}
     return Buffer.from(swapped.toString("utf16le"),"utf8");
   }
   if(value.length>=2&&value[0]===0xff&&value[1]===0xfe) {
-    return Buffer.from(value.subarray(2).toString("utf16le"),"utf8");
+    return Buffer.from(value.toString("utf16le"),"utf8");
   }
   return value;
 }
