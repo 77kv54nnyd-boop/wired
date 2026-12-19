@@ -87,6 +87,8 @@ jobs:
         run: node --test tests/lainZip-readZip.test.js
       - name: Run browser-independent time formatting tests
         run: node --test tests/lainTime.test.js
+      - name: Run browser-independent filename generation tests
+        run: node --test tests/lainFileNames.test.js
       - name: Run browser-independent date display formatting tests
         run: node --test tests/lainTime-dateFormatting.test.js
       - name: Run browser-independent localized time-display tests
@@ -162,6 +164,8 @@ jobs:
         run: node --test tests/lainZip.test.js
       - name: Run browser-independent ZIP archive reader tests
         run: node --test tests/lainZip-readZip.test.js
+      - name: Run browser-independent filename generation tests
+        run: node --test tests/lainFileNames.test.js
       - name: Run browser-independent date display formatting tests
         run: node --test tests/lainTime-dateFormatting.test.js
       - name: Run browser-independent localized time-display tests
