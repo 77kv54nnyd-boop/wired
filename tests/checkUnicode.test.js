@@ -9,8 +9,8 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { scanText, scanFilename, scanRepository } = require("../tools/checkUnicode.js");
 
-test("accepts ordinary ASCII, international text, and standard text/emoji presentation selectors", () => {
-  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — ⚙️︎", "sample.txt"), []);
+test("accepts ordinary ASCII, international text, tabs, CRLF, and standard text/emoji presentation selectors", () => {
+  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — ⚙️︎\tvalue\r\nnext", "sample.txt"), []);
 });
 
 test("rejects zero-width spaces, joiners, and bidi formatting controls", () => {
@@ -48,23 +48,33 @@ test("reports line and Unicode code-point column for multiline input", () => {
   assert.deepEqual(findings, [{ file: "sample.txt", line: 2, column: 2, codePoint: "U+200B" }]);
 });
 
-test("scans filenames for invisible and formatting characters", () => {
-  const findings = scanFilename("folder/name" + String.fromCodePoint(0x202e) + ".js");
-  assert.equal(findings.length, 1);
-  assert.equal(findings[0].codePoint, "U+202E");
-  assert.equal(findings[0].line, 0);
+test("rejects embedded C0/C1 controls but preserves tabs and CRLF line endings", () => {
+  for (const cp of [0x0001, 0x0008, 0x000d, 0x001b, 0x007f, 0x0085, 0x009f]) {
+    const findings = scanText("left" + String.fromCodePoint(cp) + "right", "controls.txt");
+    assert.equal(findings.length, 1, cp.toString(16));
+    assert.equal(findings[0].codePoint, "U+" + cp.toString(16).toUpperCase().padStart(4, "0"));
+  }
+  assert.deepEqual(scanText("first\r\nsecond\tvalue", "crlf.txt"), []);
+});
+
+test("scans filenames for invisible, formatting, and control characters", () => {
+  const hidden = scanFilename("folder/name" + String.fromCodePoint(0x202e) + ".js");
+  assert.equal(hidden.length, 1);
+  assert.equal(hidden[0].codePoint, "U+202E");
+  assert.equal(hidden[0].line, 0);
+  const control = scanFilename("folder/" + String.fromCodePoint(0x001b) + "name.js");
+  assert.equal(control.length, 1);
+  assert.equal(control[0].codePoint, "U+001B");
 });
 
 test("repository scan checks symlink targets without following them, including dangling links", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "unicode-symlink-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   execFileSync("git", ["init", "-q"], { cwd: root });
-
   const hiddenTarget = "missing-" + String.fromCodePoint(0x200b) + ".txt";
   fs.symlinkSync(hiddenTarget, path.join(root, "hidden-link.png"));
   fs.symlinkSync("does-not-exist.txt", path.join(root, "dangling-link"));
   execFileSync("git", ["add", "--all"], { cwd: root });
-
   const result = scanRepository(root);
   assert.ok(result.findings.some((item) =>
     item.file === "hidden-link.png (symlink target)" && item.codePoint === "U+200B"
@@ -73,19 +83,19 @@ test("repository scan checks symlink targets without following them, including d
   assert.equal(result.scanned, 2);
 });
 
-test("repository scan catches NUL bytes, BOMs, invalid UTF-8, and deceptive filenames", (t) => {
+test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filenames, and text disguised as binary", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "unicode-guard-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   execFileSync("git", ["init", "-q"], { cwd: root });
-
   fs.writeFileSync(path.join(root, "nul.txt"), Buffer.from([0x61, 0x00, 0xe2, 0x80, 0x8b, 0x62]));
   fs.writeFileSync(path.join(root, "bom.txt"), Buffer.from([0xef, 0xbb, 0xbf, 0x61]));
   fs.writeFileSync(path.join(root, "invalid.txt"), Buffer.from([0xff, 0xfe]));
   fs.writeFileSync(path.join(root, "image.png"), Buffer.from([0x00, 0xff, 0x00]));
+  fs.writeFileSync(path.join(root, "payload.png"), "plain text " + String.fromCodePoint(0x200b));
+  fs.writeFileSync(path.join(root, "real-image.png"), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
   const deceptiveName = "hidden" + String.fromCodePoint(0x200b) + ".txt";
   fs.writeFileSync(path.join(root, deceptiveName), "ordinary text");
   execFileSync("git", ["add", "--all"], { cwd: root });
-
   const result = scanRepository(root);
   const codes = result.findings.map((item) => item.codePoint);
   assert.ok(codes.includes("NUL_BYTE"));
@@ -93,5 +103,6 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, and deceptive file
   assert.ok(codes.includes("U+FEFF"));
   assert.ok(codes.includes("INVALID_UTF8"));
   assert.ok(result.findings.some((item) => item.file === deceptiveName && item.codePoint === "U+200B"));
+  assert.ok(result.findings.some((item) => item.file === "payload.png" && item.codePoint === "U+200B"));
   assert.equal(result.skippedBinary, 1);
 });
