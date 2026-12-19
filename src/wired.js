@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.559";
+  const APP_VERSION = "0.1.560";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -20,7 +20,7 @@
   const mailOf = window.mailOf;
   const blogOf = window.blogOf;
   const metaBodyOf = window.metaBodyOf;
-  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, extOf: extOfValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue } = LainMedia;
+  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, extOf: extOfValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue, mediaValue: mediaValueOf } = LainMedia;
   const { monthOfTime, timeOnScreen: timeOnScreenValue, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
@@ -4131,10 +4131,6 @@
     icon.innerHTML = FILE_ICONS[kind];
     return icon;
   }
-  // A picture, video, music file or PDF as a LainMedia value: its type comes from the media itself
-  function mediaValue(src, fallbackMime) {
-    return { mime: mimeOf(src) || fallbackMime, data: src };
-  }
   // The Blob address of a LainMedia file, made once and kept while the page is open
   const lmAddresses = new Map(); // LainMedia name -> Blob address
   function lmAddress(name, blob) {
@@ -4190,10 +4186,10 @@
         codeBlocksOf(entry2.text).forEach((code) => fromPosts.push(["Code in post " + when + ".lcode", code]));
         continue;
       }
-      if (want === "picture" && safeMedia(entry2.photo, "image")) fromPosts.push(["Picture in post " + when + ".lpic", mediaValue(entry2.photo, "image/jpeg")]);
-      if (want === "video" && safeMedia(entry2.video, "video")) fromPosts.push(["Video in post " + when + ".lvideo", Object.assign(mediaValue(entry2.video, "video/mp4"), { thumb: entry2.videoThumb || null })]);
-      if (want === "pdf" && safePdf(entry2.pdf)) fromPosts.push(["PDF in post " + when + ".lpdf", mediaValue(entry2.pdf, "application/pdf")]);
-      if (want === "music" && safeMedia(entry2.audio, "audio")) fromPosts.push(["Music in post " + when + ".lmusic", Object.assign(mediaValue(entry2.audio, "audio/mpeg"), { thumb: entry2.audioCover || null })]);
+      if (want === "picture" && safeMedia(entry2.photo, "image")) fromPosts.push(["Picture in post " + when + ".lpic", mediaValueOf(entry2.photo, "image/jpeg", mimeOf)]);
+      if (want === "video" && safeMedia(entry2.video, "video")) fromPosts.push(["Video in post " + when + ".lvideo", Object.assign(mediaValueOf(entry2.video, "video/mp4", mimeOf), { thumb: entry2.videoThumb || null })]);
+      if (want === "pdf" && safePdf(entry2.pdf)) fromPosts.push(["PDF in post " + when + ".lpdf", mediaValueOf(entry2.pdf, "application/pdf", mimeOf)]);
+      if (want === "music" && safeMedia(entry2.audio, "audio")) fromPosts.push(["Music in post " + when + ".lmusic", Object.assign(mediaValueOf(entry2.audio, "audio/mpeg", mimeOf), { thumb: entry2.audioCover || null })]);
     }
     return [...fromPosts, ...rows];
   }
