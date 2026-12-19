@@ -853,6 +853,33 @@ test("ICO rejects hidden Unicode in gaps before the first image and between imag
 });
 
 
+
+
+test("PDF rejects malformed UTF-16BE and UTF-16LE lengths and surrogate sequences",()=>{
+ const makePdf=(bytes,kind="Title",hex=false)=>{
+  const value=hex?"<"+bytes.toString("hex")+">":"("+Array.from(bytes,b=>String.fromCharCode(b)).join("")+")";
+  return Buffer.from("%PDF-1.7\\n/"+kind+" "+value+"\\n%%EOF\\n","latin1");
+ };
+ const cases=[
+  ["be-odd-length",Buffer.from([0xfe,0xff,0x00,0x41,0x00])],
+  ["le-odd-length",Buffer.from([0xff,0xfe,0x41,0x00,0x42])],
+  ["be-lone-high-surrogate",Buffer.from([0xfe,0xff,0xd8,0x00])],
+  ["be-lone-low-surrogate",Buffer.from([0xfe,0xff,0xdc,0x00])],
+  ["le-lone-high-surrogate",Buffer.from([0xff,0xfe,0x00,0xd8])],
+  ["le-lone-low-surrogate",Buffer.from([0xff,0xfe,0x00,0xdc])]
+ ];
+ for(const [name,bytes] of cases){
+  for(const hex of [false,true]){
+   const pdf=makePdf(bytes,"Title",hex);
+   assert.ok(scanBinaryUnicode(pdf,name+(hex?"-hex":"-literal")+".pdf",".pdf")
+    .some(x=>x.codePoint==="INVALID_PDF_UTF16_TEXT"),name+" "+(hex?"hex":"literal"));
+  }
+ }
+ const validBE=makePdf(Buffer.from([0xfe,0xff,0x00,0x41,0xd8,0x3d,0xde,0x42]));
+ const validLE=makePdf(Buffer.from([0xff,0xfe,0x41,0x00,0x3d,0xd8,0x42,0xde]));
+ assert.deepEqual(scanBinaryUnicode(validBE,"valid-utf16be.pdf",".pdf"),[]);
+ assert.deepEqual(scanBinaryUnicode(validLE,"valid-utf16le.pdf",".pdf"),[]);
+});
 test("PDF scans text-showing operators in plain and Flate content streams but skips image streams", () => {
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const plain=Buffer.from("BT ("+hidden.toString("utf8")+") Tj ET");
