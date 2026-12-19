@@ -1201,20 +1201,26 @@ function parsePdfStreamDictionary(dict) {
     p++;return true;
   };
   const skipComposite=(kind)=>{
-    if(kind==="dict")p+=2;else p++;
-    let depth=1;
-    while(p<dict.length&&depth) {
+    const stack=[kind];
+    p+=kind==="dict"?2:1;
+    while(p<dict.length&&stack.length) {
       if(ws(dict[p])){p++;continue;}
       if(dict[p]==="%"){while(p<dict.length&&dict[p]!=="\r"&&dict[p]!=="\n")p++;continue;}
       if(dict[p]==="("){if(!skipLiteral())return false;continue;}
-      if(dict[p]==="<"&&dict[p+1]==="<"&&kind==="dict"){depth++;p+=2;continue;}
-      if(dict[p]===">"&&dict[p+1]===">"&&kind==="dict"){depth--;p+=2;continue;}
-      if(dict[p]==="["&&kind==="array"){depth++;p++;continue;}
-      if(dict[p]==="]"&&kind==="array"){depth--;p++;continue;}
-      if(dict[p]==="<"&&dict[p+1]!=="<"){if(!skipHex())return false;continue;}
+      if(dict[p]==="<"&&dict[p+1]==="<"){stack.push("dict");p+=2;continue;}
+      if(dict[p]===">"&&dict[p+1]===">"){
+        if(stack[stack.length-1]!=="dict")return false;
+        stack.pop();p+=2;continue;
+      }
+      if(dict[p]==="["){stack.push("array");p++;continue;}
+      if(dict[p]==="]"){
+        if(stack[stack.length-1]!=="array")return false;
+        stack.pop();p++;continue;
+      }
+      if(dict[p]==="<"&&dict[p+1]!== "<"){if(!skipHex())return false;continue;}
       p++;
     }
-    return depth===0;
+    return stack.length===0;
   };
   const readValue=()=>{
     skipSpace();
@@ -1227,7 +1233,22 @@ function parsePdfStreamDictionary(dict) {
     const at=p;
     while(p<dict.length-2&&!ws(dict[p])&&!"()<>[]{}/%".includes(dict[p]))p++;
     if(at===p)return null;
-    return {kind:"word",value:dict.slice(at,p)};
+    const value=dict.slice(at,p);
+    if(/^[0-9]+$/.test(value)) {
+      const afterFirst=p;
+      skipSpace();
+      const secondStart=p;
+      while(p<dict.length-2&&!ws(dict[p])&&!"()<>[]{}/%".includes(dict[p]))p++;
+      const second=dict.slice(secondStart,p);
+      if(/^[0-9]+$/.test(second)) {
+        skipSpace();
+        if(dict.slice(p,p+1)==="R"&&(p+1===dict.length-2||ws(dict[p+1])||dict[p+1]===">")) {
+          p++;return {kind:"reference",value:value+" "+second+" R"};
+        }
+      }
+      p=afterFirst;
+    }
+    return {kind:"word",value};
   };
   if(!dict.startsWith("<<")||!dict.trimEnd().endsWith(">>"))return {error:"INVALID_PDF_STREAM_DICTIONARY"};
   while(p<dict.length-2) {
@@ -1314,7 +1335,7 @@ function extractPdfText(bytes, segments, errors, context={depth:0,budget:{remain
       if(parsed.error){errors.push(parsed.error);return;}
       const entries=parsed.entries;
       const lengthEntry=entries.get("Length");
-      if(!lengthEntry||lengthEntry.kind!=="word"||!/^\\d+$/.test(lengthEntry.value)) { errors.push("UNSCANNED_PDF_STREAM_LENGTH"); return; }
+      if(!lengthEntry||lengthEntry.kind!=="word"||!/^[0-9]+$/.test(lengthEntry.value)) { errors.push("UNSCANNED_PDF_STREAM_LENGTH"); return; }
       const lengthValue=lengthEntry.value;
       const type=pdfNameEntry(entries,"Type"),subtype=pdfNameEntry(entries,"Subtype");
       const filterEntry=entries.get("Filter");
