@@ -649,6 +649,27 @@ test("ZIP rejects malformed supported binary metadata extra fields in either hea
   }
 });
 
+test("ZIP rejects unknown NTFS subtags containing hidden Unicode in local and central headers",()=>{
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  // NTFS extra data: four reserved bytes, then an unknown tag and its payload.
+  const ntfs=Buffer.alloc(4+4+hidden.length);
+  ntfs.writeUInt32LE(0,0);
+  ntfs.writeUInt16LE(0x7777,4);
+  ntfs.writeUInt16LE(hidden.length,6);
+  hidden.copy(ntfs,8);
+  const field=Buffer.alloc(4+ntfs.length);
+  field.writeUInt16LE(0x000a,0);
+  field.writeUInt16LE(ntfs.length,2);
+  ntfs.copy(field,4);
+  const raw=Buffer.from("entry.txt"),data=Buffer.from("data");
+  const central=makeZip(raw,data,{flags:0,extra:field});
+  const local=addLocalZipExtra(makeZip(raw,data,{flags:0}),field);
+  for(const [where,zip] of [["central",central],["local",local]]) {
+    assert.ok(scanBinaryUnicode(zip,where+"-unknown-ntfs-subtag.zip",".zip")
+      .some(x=>x.codePoint==="UNSUPPORTED_ZIP_EXTRA_FIELD"),where);
+  }
+});
+
 test("ZIP rejects unknown extra fields containing hidden Unicode in local and central headers",()=>{
   const raw=Buffer.from("entry.txt"),hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const unknown=Buffer.alloc(4+hidden.length);

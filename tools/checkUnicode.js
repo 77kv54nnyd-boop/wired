@@ -586,7 +586,10 @@ function validateZipBinaryExtra(id, data, isCentral = false) {
       if(p+4>data.length)return false;
       const tag=data.readUInt16LE(p),size=data.readUInt16LE(p+2);p+=4;
       if(p+size>data.length)return false;
-      if(tag===1&&size!==24)return false;
+      // Only the standard NTFS timestamp attribute (tag 1) is understood.
+      // Unknown tags may carry arbitrary text, so never treat their payloads
+      // as safe opaque binary metadata.
+      if(tag!==1||size!==24)return false;
       p+=size;
     }
     return p===data.length;
