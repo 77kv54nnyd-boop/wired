@@ -1353,6 +1353,7 @@ test("ICC mluc accepts identical shared string ranges but rejects partial overla
   {language:"en",country:"GB",text:"shared",storageKey:"same"}
  ]);
  assert.deepEqual(scanBinaryUnicode(wrap(shared),"shared-mluc.png",".png"),[]);
+ // ICC.1 explicitly documents UK as a compatible country-code example, although it is exceptionally reserved in ISO 3166-1.\n const iccUk=makeIccMlucRecords([{language:"en",country:"UK",text:"shared"}]);\n assert.deepEqual(scanBinaryUnicode(wrap(iccUk),"icc-uk-mluc.png",".png"),[]);
  const partial=Buffer.from(shared),tag=partial.subarray(144),secondRecord=16+12;
  // Point the second record one UTF-16 code unit into the shared first string.
  tag.writeUInt32BE(tag.readUInt32BE(secondRecord+8)+2,secondRecord+8);
