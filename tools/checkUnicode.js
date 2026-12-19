@@ -243,12 +243,12 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
   const u16=p=>p+2<=tiff.length?(little?tiff.readUInt16LE(p):tiff.readUInt16BE(p)):null;
   const u32=p=>p+4<=tiff.length?(little?tiff.readUInt32LE(p):tiff.readUInt32BE(p)):null;
   if(u16(2)!==42){errors.push("INVALID_"+prefix+"_MAGIC");return;}
-  const visited=new Set(),active=new Set(),knownTextTags=new Set([0x010e,0x0131,0x013b,0x8298,0x001b,0x001c,0x0001,0x0002,0x9286]),sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8,13:4};
+  const visited=new Set(),active=new Set(),knownTextTags=new Set([0x010e,0x0131,0x013b,0x8298,0x0001,0x0002,0x9286]),sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8,13:4};
   // Bound graph traversal independently of file size: malicious SubIFD graphs
   // must not cause unbounded recursion or quadratic revisiting.
   const MAX_IFD_DEPTH=8,MAX_IFDS=256,MAX_TOTAL_ENTRIES=16384,MAX_SUBIFD_OFFSETS=1024;
   let totalEntries=0,totalSubIfdOffsets=0;
-  function visit(ifd,depth){
+  function visit(ifd,depth,isGpsIfd=false){
     if(!ifd)return;
     if(active.has(ifd)){errors.push("TIFF_IFD_CYCLE");return;}
     if(visited.has(ifd))return;
@@ -260,7 +260,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
     if(count===null||count===0||count>4096||ifd+2+count*12+4>tiff.length){errors.push(count===0?"EMPTY_"+prefix+"_IFD":"INVALID_"+prefix+"_IFD_BOUNDS");active.delete(ifd);return;}
     totalEntries+=count;
     if(totalEntries>MAX_TOTAL_ENTRIES){errors.push("TIFF_IFD_ENTRY_LIMIT_EXCEEDED");active.delete(ifd);return;}
-    const pointers=[],subIfdPointers=[],pointerTags=new Set();
+    const pointers=[],gpsPointers=[],subIfdPointers=[],pointerTags=new Set();
     for(let i=0;i<count;i++){
       const q=ifd+2+i*12,tag=u16(q),type=u16(q+2),n=u32(q+4),value=u32(q+8);
       if(tag===0x014a){
@@ -285,8 +285,10 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
       }
       if(tag===0x8769||tag===0x8825||tag===0xa005){
         if(type!==4||n!==1||value===null||value<8||(value&1)!==0){errors.push((value&1)?"MISALIGNED_"+prefix+"_IFD_POINTER":"INVALID_"+prefix+"_IFD_POINTER");active.delete(ifd);return;}
-        if(pointerTags.has(tag)||pointers.includes(value)){errors.push("INVALID_"+prefix+"_IFD_POINTER");active.delete(ifd);return;}
-        pointerTags.add(tag);pointers.push(value);continue;
+        if(pointerTags.has(tag)||pointers.includes(value)||gpsPointers.includes(value)){errors.push("INVALID_"+prefix+"_IFD_POINTER");active.delete(ifd);return;}
+        pointerTags.add(tag);
+        if(tag===0x8825)gpsPointers.push(value);else pointers.push(value);
+        continue;
       }
       // TIFF metadata-bearing extension tags are byte-oriented fields, not
       // generic UNDEFINED blobs. Parse their complete payloads explicitly.
@@ -324,7 +326,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
       // fields with an explicit eight-byte character-code designator. Do
       // not let an ASCII-typed field bypass that decoder via generic TIFF
       // type-2 handling (notably short UTF-16BE payloads).
-      if((tag===0x001b||tag===0x001c)&&type!==7){
+      if(isGpsIfd&&(tag===0x001b||tag===0x001c)&&type!==7){
         errors.push("INVALID_"+prefix+"_GPS_TEXT_TYPE");active.delete(ifd);return;
       }
       const valueUnit=sizes[type];
@@ -384,7 +386,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
           catch{errors.push("INVALID_"+prefix+"_UNICODE_TEXT");active.delete(ifd);return;}
         }else{errors.push("UNSUPPORTED_"+prefix+"_USERCOMMENT_ENCODING");active.delete(ifd);return;}
       }else if(type===7){
-        if(tag===0x001b||tag===0x001c){
+        if(isGpsIfd&&(tag===0x001b||tag===0x001c)){
           // EXIF GPSProcessingMethod and GPSAreaInformation carry an
           // eight-byte character-code designator. "UNICODE\0" explicitly
           // means UTF-16BE regardless of the enclosing TIFF byte order.
