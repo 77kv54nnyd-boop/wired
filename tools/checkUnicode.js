@@ -39,7 +39,7 @@ const EMOJI_VARIATION_BASES = loadEmojiVariationBases();
 
 function loadEmojiVariationBases() {
   const dataPath = path.join(__dirname, "data", "emoji-variation-bases-16.0.0.txt");
-  const lines = fs.readFileSync(dataPath, "utf8").split(/\\r?\\n/);
+  const lines = fs.readFileSync(dataPath, "utf8").split(/\r?\n/);
   const bases = new Set();
   for (const raw of lines) {
     const line = raw.replace(/#.*/, "").trim();
