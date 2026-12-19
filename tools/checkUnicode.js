@@ -302,7 +302,8 @@ function extractJpegText(bytes, segments, errors) {
     offset+=length;
     if(marker===0xda) { sawSos=true;inEntropy=true; }
   }
-  if(!sawSos||!sawEoi||offset!==bytes.length) errors.push("MALFORMED_JPEG_SCAN_OR_EOI");
+  if(!sawSos||!sawEoi) errors.push("MALFORMED_JPEG_SCAN_OR_EOI");
+  else if(offset!==bytes.length) errors.push("JPEG_TRAILING_DATA_AFTER_EOI");
 }
 function extractGifText(bytes, segments, errors) {
   if (!(hasAscii(bytes,0,"GIF87a")||hasAscii(bytes,0,"GIF89a")) || bytes.length<14) { errors.push("MALFORMED_GIF"); return; }
