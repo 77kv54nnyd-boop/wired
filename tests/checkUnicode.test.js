@@ -162,7 +162,7 @@ test("rejects variation selectors outside recognized emoji presentation sequence
   }
   for (const value of [
     sequence(0x1f680, 0xfe0f), sequence(0x0041, 0xfe0f),
-    sequence(0x1f004, 0xfe0f, 0xfe0f), sequence(0x0031, 0xfe0f, 0x20e3, 0xfe0f)
+    sequence(0x1f004, 0xfe0f, 0xfe0f), sequence(0x0031, 0xfe0f, 0x20e3, 0xfe0f), sequence(0x2756, 0xfe0f)
   ]) {
     assert.ok(scanText(value, "unicode-16-invalid-emoji.txt").some(x => x.codePoint === "U+FE0F"), value);
   }
