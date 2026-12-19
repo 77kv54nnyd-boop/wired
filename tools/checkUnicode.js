@@ -379,17 +379,17 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
       }else if(type===7){
         if(tag===0x001b||tag===0x001c){
           // EXIF GPSProcessingMethod and GPSAreaInformation carry an
-          // eight-byte character-code designator. "UNICODE\\0" explicitly
+          // eight-byte character-code designator. "UNICODE\0" explicitly
           // means UTF-16BE regardless of the enclosing TIFF byte order.
           const designator=field.subarray(0,8),payload=field.subarray(8);
           if(field.length<8){errors.push("INVALID_"+prefix+"_GPS_TEXT_DESIGNATOR");active.delete(ifd);return;}
-          if(designator.equals(Buffer.from("UNICODE\\0","ascii"))){
+          if(designator.equals(Buffer.from("UNICODE\0","ascii"))){
             if(payload.length%2){errors.push("INVALID_"+prefix+"_GPS_UNICODE_LENGTH");active.delete(ifd);return;}
             const swapped=Buffer.alloc(payload.length);
             for(let j=0;j<payload.length;j+=2){swapped[j]=payload[j+1];swapped[j+1]=payload[j];}
             try{field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(swapped),"utf8");}
             catch{errors.push("INVALID_"+prefix+"_GPS_UNICODE_TEXT");active.delete(ifd);return;}
-          }else if(designator.equals(Buffer.from("ASCII\\0\\0\\0","ascii"))){
+          }else if(designator.equals(Buffer.from("ASCII\0\0\0","ascii"))){
             let end=payload.length;
             while(end>0&&payload[end-1]===0)end--;
             const ascii=payload.subarray(0,end);
