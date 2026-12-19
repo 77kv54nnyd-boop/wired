@@ -141,3 +141,8 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 ### Capitalized text helper
 
 - `capitalized()` lives in `src/lainUtils.js`; it uppercases the first character and preserves the remainder. `wired.js` uses it for localized month names.
+
+
+### Files row preview
+
+- `previewOf()` lives in `src/lainFiles.js`; it receives the existing translation function from `wired.js` and returns a localized media-kind/code label or a cleaned first-line text preview. Files-list rendering remains in `wired.js`.
