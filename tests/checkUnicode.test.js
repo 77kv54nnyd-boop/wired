@@ -149,11 +149,21 @@ test("rejects variation selectors outside recognized emoji presentation sequence
     assert.ok(scanText(value, label + ".js").some(x => x.codePoint === (value.includes(textSelector) ? "U+FE0E" : "U+FE0F")), label);
   }
   assert.deepEqual(scanText("⚙️ and ⚙︎", "valid-emoji.txt"), []);
-  // Unicode 16.0.0 official data includes keycap bases and supplementary-plane bases.
-  for (const value of ["1️⃣", "#️⃣", "©️", "™︎", "🀄️", "🀄︎", "🀄️ 1️⃣"]) {
+  // Build selectors from code points so the source guard does not mistake its own
+  // adversarial test vectors for unreviewed invisible characters.
+  const sequence = (...codePoints) => String.fromCodePoint(...codePoints);
+  for (const value of [
+    sequence(0x0031, 0xfe0f, 0x20e3), sequence(0x0023, 0xfe0f, 0x20e3),
+    sequence(0x00a9, 0xfe0f), sequence(0x2122, 0xfe0e),
+    sequence(0x1f004, 0xfe0f), sequence(0x1f004, 0xfe0e),
+    sequence(0x1f004, 0xfe0f) + " " + sequence(0x0031, 0xfe0f, 0x20e3)
+  ]) {
     assert.deepEqual(scanText(value, "unicode-16-valid-emoji.txt"), [], value);
   }
-  for (const value of ["🚀️", "A️", "🀄️️", "1️⃣️"]) {
+  for (const value of [
+    sequence(0x1f680, 0xfe0f), sequence(0x0041, 0xfe0f),
+    sequence(0x1f004, 0xfe0f, 0xfe0f), sequence(0x0031, 0xfe0f, 0x20e3, 0xfe0f)
+  ]) {
     assert.ok(scanText(value, "unicode-16-invalid-emoji.txt").some(x => x.codePoint === "U+FE0F"), value);
   }
   assert.equal(scanFilename("folder/emoji" + emojiSelector + ".js").length, 1);
@@ -969,9 +979,11 @@ test("JPEG scans GPS IFD text and UTF-16 XMP",()=>{
 });
 
 test("PNG preserves official Unicode 16 emoji variation pairs in metadata and rejects unlisted pairs",()=>{
- const valid=makePng([["IHDR",Buffer.alloc(13)],["tEXt",Buffer.from("Comment\\0Keycaps 1️⃣ and mahjong 🀄️ ©️")],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const validText="Comment\\0Keycaps "+String.fromCodePoint(0x0031,0xfe0f,0x20e3)+" and mahjong "+String.fromCodePoint(0x1f004,0xfe0f)+" "+String.fromCodePoint(0x00a9,0xfe0f);
+ const valid=makePng([["IHDR",Buffer.alloc(13)],["tEXt",Buffer.from(validText)],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.deepEqual(scanBinaryUnicode(valid,"unicode-16-emoji.png",".png"),[]);
- const invalid=makePng([["IHDR",Buffer.alloc(13)],["tEXt",Buffer.from("Comment\\0unlisted rocket 🚀️")],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const invalidText="Comment\\0unlisted rocket "+String.fromCodePoint(0x1f680,0xfe0f);
+ const invalid=makePng([["IHDR",Buffer.alloc(13)],["tEXt",Buffer.from(invalidText)],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.ok(scanBinaryUnicode(invalid,"unlisted-emoji-variation.png",".png").some(x=>x.codePoint==="U+FE0F"));
 });
 
