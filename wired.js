@@ -950,7 +950,7 @@
     return capsuleKeyPromise;
   }
   // The format codec is isolated; key lifecycle and passkey orchestration remain in wired.js.
-  async function isSealed(text) { return capsuleCodec.isSealed(text); }
+  function isSealed(text) { return capsuleCodec.isSealed(text); }
   async function sealText(text) { return capsuleCodec.sealText(text); }
   async function openText(text) { return capsuleCodec.openText(text); }
   async function sealAny(text) { return capsuleCodec.sealAny(text); }
