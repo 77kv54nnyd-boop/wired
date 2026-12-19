@@ -1014,12 +1014,14 @@ test("PDF stream classification ignores nested dictionary decoys and rejects dup
     const findings=scanBinaryUnicode(makeStream(decoy),label+".pdf",".pdf");
     assert.ok(findings.some(x=>x.codePoint==="U+200B"),label+" must not classify a text stream from nested keys");
   }
+  // Each case repeats the same critical key already present in the
+  // dictionary (Length is supplied by makeStream's common prefix).
   for(const [label,duplicate] of [
     ["length","/Length 0"],
-    ["subtype","/Subtype /Image"],
-    ["filter","/Filter /ASCII85Decode"],
-    ["type","/Type /Font"],
-    ["fontfile","/FontFile2 17"]
+    ["subtype","/Subtype /text#2Fplain /Subtype /Image"],
+    ["filter","/Filter /FlateDecode /Filter /ASCII85Decode"],
+    ["type","/Type /Page /Type /Font"],
+    ["fontfile","/FontFile2 16 /FontFile2 17"]
   ]) {
     const findings=scanBinaryUnicode(makeStream(duplicate),label+"-duplicate.pdf",".pdf");
     assert.ok(findings.some(x=>x.codePoint==="AMBIGUOUS_PDF_STREAM_DICTIONARY_KEY"),
