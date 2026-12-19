@@ -96,9 +96,38 @@ function makeTiffTextField(tag,type,fieldBytes) {
   fieldBytes.copy(b,26);return b;
 }
 
+function makeIccMlucRecords(records, options={}) {
+  const recordEnd=16+records.length*12,stored=new Map(),parts=[],entries=[];
+  let offset=recordEnd;
+  for(const record of records){
+    const key=record.storageKey??Symbol();
+    let storedText=stored.get(key);
+    if(!storedText){
+      const le=Buffer.from(record.text??"","utf16le"),be=Buffer.alloc(le.length);
+      for(let i=0;i<le.length;i+=2){be[i]=le[i+1];be[i+1]=le[i];}
+      storedText={offset,bytes:be};stored.set(key,storedText);parts.push(be);offset+=be.length;
+    }
+    entries.push({record,storedText});
+  }
+  const tag=Buffer.alloc(offset);
+  tag.write("mluc",0,"ascii");
+  if(options.reservedBytes)options.reservedBytes.copy(tag,4,0,4);
+  else tag.writeUInt32BE(options.reserved??0,4);
+  tag.writeUInt32BE(records.length,8);tag.writeUInt32BE(12,12);
+  entries.forEach(({record,storedText},i)=>{
+    const at=16+i*12;
+    (record.languageBytes??Buffer.from(record.language??"en","ascii")).copy(tag,at,0,2);
+    (record.countryBytes??Buffer.from(record.country??"US","ascii")).copy(tag,at+2,0,2);
+    tag.writeUInt32BE(storedText.bytes.length,at+4);tag.writeUInt32BE(storedText.offset,at+8);
+  });
+  let p=recordEnd+16;
+  for(const bytes of parts){bytes.copy(tag,p);p+=bytes.length;}
+  const profile=Buffer.alloc(144+tag.length);profile.writeUInt32BE(profile.length,0);profile.write("acsp",36,"ascii");
+  profile.writeUInt32BE(1,128);profile.write("cprt",132,"ascii");profile.writeUInt32BE(144,136);profile.writeUInt32BE(tag.length,140);tag.copy(profile,144);
+  return profile;
+}
 function makeIccMluc(hidden) {
-  const le=Buffer.from(hidden.toString("utf8"),"utf16le"),text=Buffer.alloc(le.length);for(let i=0;i<le.length;i+=2){text[i]=le[i+1];text[i+1]=le[i];}const tag=Buffer.alloc(28+text.length);tag.write("mluc",0,"ascii");tag.writeUInt32BE(1,8);tag.writeUInt32BE(12,12);tag.write("enUS",16,"ascii");tag.writeUInt32BE(text.length,20);tag.writeUInt32BE(28,24);text.copy(tag,28);
-  const p=Buffer.alloc(144+tag.length);p.writeUInt32BE(p.length,0);p.write("acsp",36,"ascii");p.writeUInt32BE(1,128);p.write("cprt",132,"ascii");p.writeUInt32BE(144,136);p.writeUInt32BE(tag.length,140);tag.copy(p,144);return p;
+  return makeIccMlucRecords([{language:"en",country:"US",text:hidden.toString("utf8")}]);
 }
 function makeIccDesc(ascii,unicode,scriptBytes=Buffer.alloc(67)) {
   const asciiBytes=Buffer.from(ascii+"\0","ascii");
@@ -1289,6 +1318,34 @@ test("ICC desc scans legacy ScriptCode bytes and rejects unexplained trailing by
  assert.ok(scanBinaryUnicode(badPng,"icc-desc-trailing.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PROFILE"));
 });
 
+
+test("ICC mluc validates raw locale bytes, assigned ISO codes, and reserved bytes",()=>{
+ const wrap=profile=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const expectCode=(profile,code)=>assert.ok(scanBinaryUnicode(wrap(profile),"icc-mluc-validation.png",".png").some(x=>x.codePoint===code),code);
+ // High-bit bytes must not be masked into ASCII letters by Buffer's ascii decoder.
+ expectCode(makeIccMlucRecords([{languageBytes:Buffer.from([0xc5,0x45]),country:"US",text:"x"}]),"INVALID_PNG_ICC_MLUC_LANGUAGE_CODE");
+ expectCode(makeIccMlucRecords([{language:"en",countryBytes:Buffer.from([0xc5,0x53]),text:"x"}]),"INVALID_PNG_ICC_MLUC_COUNTRY_CODE");
+ // Two-letter but unassigned codes are not ISO 639-1 / ISO 3166-1 values.
+ expectCode(makeIccMlucRecords([{language:"zz",country:"US",text:"x"}]),"INVALID_PNG_ICC_MLUC_LANGUAGE_CODE");
+ expectCode(makeIccMlucRecords([{language:"en",country:"ZZ",text:"x"}]),"INVALID_PNG_ICC_MLUC_COUNTRY_CODE");
+ // The reserved uInt32 field must be zero; test a hidden-formatting byte sequence.
+ expectCode(makeIccMlucRecords([{language:"en",country:"US",text:"x"}],{reservedBytes:Buffer.from([0x00,0xe2,0x80,0x8b])}),"INVALID_PNG_ICC_MLUC_RESERVED");
+ assert.deepEqual(scanBinaryUnicode(wrap(makeIccMlucRecords([{language:"en",country:"US",text:"ok"}])),"valid-iso-mluc.png",".png"),[]);
+});
+
+test("ICC mluc accepts identical shared string ranges but rejects partial overlap",()=>{
+ const wrap=profile=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const shared=makeIccMlucRecords([
+  {language:"en",country:"US",text:"shared",storageKey:"same"},
+  {language:"en",country:"GB",text:"shared",storageKey:"same"}
+ ]);
+ assert.deepEqual(scanBinaryUnicode(wrap(shared),"shared-mluc.png",".png"),[]);
+ const partial=Buffer.from(shared),tag=partial.subarray(144),secondRecord=16+12;
+ // Point the second record one UTF-16 code unit into the shared first string.
+ tag.writeUInt32BE(tag.readUInt32BE(secondRecord+8)+2,secondRecord+8);
+ tag.writeUInt32BE(tag.readUInt32BE(secondRecord+4)-2,secondRecord+4);
+ assert.ok(scanBinaryUnicode(wrap(partial),"partial-overlap-mluc.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_MLUC_UNACCOUNTED_DATA"));
+});
 test("ICC mluc rejects hidden Unicode in languageCode and countryCode",()=>{
  const valid=makeIccMluc(Buffer.from("visible","utf8"));
  const wrap=profile=>makePng([
