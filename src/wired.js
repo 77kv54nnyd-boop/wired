@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.561";
+  const APP_VERSION = "0.1.562";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -24,7 +24,7 @@
   const { monthOfTime, timeOnScreen: timeOnScreenValue, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
-  const { visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
+  const { blogDateTime, visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
   const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, exportCredit: exportCreditText, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
@@ -2323,10 +2323,6 @@
     updateUndoButton();
   }
   document.getElementById("editUndo").addEventListener("click", undoEdit);
-  // The date of a blog article, with its time of day when the header has one
-  function blogDateTime(blog) {
-    return blog.time ? blog.date + " " + blog.time : blog.date;
-  }
   // Writes a header at the very top of the text, with the text after it following an empty line
   function insertHeaderAtTop(head, cursorLabel) {
     const fmtField = /** @type {HTMLTextAreaElement} */ (editArea);
