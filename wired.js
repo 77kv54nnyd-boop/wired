@@ -2851,60 +2851,7 @@
   // Word (.docx) and EPUB import. Both are ZIP files, read with readZip with a 20 MB limit. Only the text is taken, and the
   // pictures are not imported. Page breaks become the ---page--- line. DOMParser builds an inert document, so no script in
   // the file runs and no image is loaded. A file that is damaged or has no text part throws, and the caller reports it.
-  const IMPORT_EXPANDED = 20 * 1024 * 1024;
-  async function docxToLainText(file) {
-    const files = await readZip(new Uint8Array(await file.arrayBuffer()), IMPORT_EXPANDED, t);
-    const xml = files.get("word/document.xml");
-    if (!xml) throw new Error("no document part");
-    const doc = new DOMParser().parseFromString(new TextDecoder().decode(xml), "application/xml");
-    if (doc.getElementsByTagName("parsererror").length) throw new Error("bad xml");
-    const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-    const lines = [];
-    for (const para of Array.from(doc.getElementsByTagNameNS(W, "p"))) {
-      let line = "";
-      let pageBreak = false;
-      for (const node of Array.from(para.getElementsByTagNameNS(W, "*"))) {
-        if (node.localName === "t") line += node.textContent;
-        else if (node.localName === "tab") line += "\t";
-        else if (node.localName === "br" && node.getAttributeNS(W, "type") === "page") pageBreak = true;
-      }
-      if (pageBreak) lines.push(PAGE_BREAK);
-      lines.push(line.replace(/\s+$/, ""));
-    }
-    return lines.join("\n").trim();
-  }
-  async function epubToLainText(file) {
-    const files = await readZip(new Uint8Array(await file.arrayBuffer()), IMPORT_EXPANDED, t);
-    const read = (name) => {
-      const data = files.get(name);
-      if (!data) throw new Error("missing part");
-      return new TextDecoder().decode(data);
-    };
-    const container = new DOMParser().parseFromString(read("META-INF/container.xml"), "application/xml");
-    const rootfile = container.getElementsByTagNameNS("*", "rootfile")[0];
-    const opfPath = rootfile ? rootfile.getAttribute("full-path") || "" : "";
-    if (!opfPath) throw new Error("no package");
-    const dir = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "";
-    const opf = new DOMParser().parseFromString(read(opfPath), "application/xml");
-    const manifest = new Map();
-    for (const item of Array.from(opf.getElementsByTagNameNS("*", "item"))) manifest.set(item.getAttribute("id"), item.getAttribute("href") || "");
-    const BLOCKS = "p,h1,h2,h3,h4,h5,h6,li,pre,blockquote";
-    const lines = [];
-    let chapter = 0;
-    for (const ref of Array.from(opf.getElementsByTagNameNS("*", "itemref"))) {
-      const href = manifest.get(ref.getAttribute("idref") || "");
-      const part = href ? files.get(dir + href) : null;
-      if (!part) continue; // a chapter that is not in the file is skipped, and the rest is still read
-      if (chapter++ > 0) lines.push(PAGE_BREAK);
-      const page = new DOMParser().parseFromString(new TextDecoder().decode(part), "text/html");
-      for (const el of Array.from(page.body ? page.body.querySelectorAll(BLOCKS) : [])) {
-        // Nested blocks (a p inside a li) are read with their outer block, so no text appears twice
-        if (el.parentElement && el.parentElement.closest(BLOCKS)) continue;
-        lines.push(el.textContent.replace(/\s+/g, " ").trim());
-      }
-    }
-    return lines.join("\n").trim();
-  }
+  const lainImport = LainImport.create(readZip);
   document.getElementById("editImport").addEventListener("click", () => {
     const picker = document.createElement("input");
     picker.type = "file";
@@ -2918,11 +2865,17 @@
       const isWord = /\.docx$/i.test(file.name);
       const isEpub = /\.epub$/i.test(file.name);
       if (!isWord && !isEpub && !/\.(md|txt|ltext|lmail|lweb|lblog|lt)$/i.test(file.name)) { await showNotice("error", t("importOnlyMarkdown")); return; }
-      if (file.size > 1024 * 1024) { await showNotice("error", t("importTooBig")); return; }
+      const maxImportBytes = isWord || isEpub ? 20 * 1024 * 1024 : 1024 * 1024;
+      if (file.size > maxImportBytes) { await showNotice("error", t("importTooBig")); return; }
       let text;
       if (isWord || isEpub) {
         try {
-          text = isWord ? await docxToLainText(file) : await epubToLainText(file);
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const parseXml = (source) => new DOMParser().parseFromString(source, "application/xml");
+          const parseHtml = (source) => new DOMParser().parseFromString(source, "text/html");
+          text = isWord
+            ? await lainImport.docxToLainText(bytes, { parseXml, translate: t })
+            : await lainImport.epubToLainText(bytes, { parseXml, parseHtml, translate: t });
         } catch {
           await showNotice("error", t("importDamaged"));
           return;
