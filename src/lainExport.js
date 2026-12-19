@@ -44,16 +44,22 @@
     return "Exported by Wired \u00A9 " + year + (author ? " by @" + author : "");
   }
 
+  // Splits source text into pages without requiring browser APIs.
+  function splitExportPages(bodyText) {
+    const pages = [[]];
+    for (const row of bodyText.split("\n")) {
+      if (row.trim() === PAGE_BREAK) pages.push([]);
+      else pages[pages.length - 1].push(row);
+    }
+    return pages;
+  }
+
   // renderedParts contains the plain-text blocks already produced by the LainScript renderer.
   // Keeping rendering outside this module makes the formatting and page-break handling browser-independent.
   function exportPlainLines(bodyText, blog, renderedParts, blogDateTimeText) {
     const lines = [];
     if (blog) lines.push(blog.title, blog.author + " · " + blogDateTimeText, "");
-    const parts = [[]];
-    for (const row of bodyText.split("\n")) {
-      if (row.trim() === PAGE_BREAK) parts.push([]);
-      else parts[parts.length - 1].push(row);
-    }
+    const parts = splitExportPages(bodyText);
     parts.forEach((rows, n) => {
       if (n > 0) lines.push(PDF_PAGE_BREAK);
       const blocks = renderedParts && renderedParts[n] && renderedParts[n].length
@@ -225,6 +231,7 @@
     exportCredit,
     epubProblem,
     exportPlainLines,
+    splitExportPages,
     escapeExportHtml,
     wrapPdfLines,
     docxParagraph,
