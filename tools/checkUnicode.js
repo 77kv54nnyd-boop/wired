@@ -1131,17 +1131,17 @@ function maskPdfCommentsAndStrings(raw) {
   let p=0;
   while(p<chars.length) {
     if(chars[p]==="%") {
-      while(p<chars.length&&chars[p]!=="\\r"&&chars[p]!=="\\n")chars[p++]=" ";
+      while(p<chars.length&&chars[p]!=="\r"&&chars[p]!=="\n")chars[p++]=" ";
       continue;
     }
     if(chars[p]==="(") {
       let depth=1;chars[p++]=" ";
       while(p<chars.length&&depth) {
         const c=chars[p];
-        chars[p++] = c==="\\r"||c==="\\n"?c:" ";
-        if(c==="\\\\"&&p<chars.length) {
-          const escaped=chars[p];chars[p++]=escaped==="\\r"||escaped==="\\n"?escaped:" ";
-          if(escaped==="\\r"&&chars[p]==="\\n")chars[p++]="\\n";
+        chars[p++] = c==="\r"||c==="\n"?c:" ";
+        if(c==="\\"&&p<chars.length) {
+          const escaped=chars[p];chars[p++]=escaped==="\r"||escaped==="\n"?escaped:" ";
+          if(escaped==="\r"&&chars[p]==="\n")chars[p++]="\n";
         } else if(c==="(")depth++;
         else if(c===")")depth--;
       }
@@ -1150,7 +1150,7 @@ function maskPdfCommentsAndStrings(raw) {
     if(chars[p]==="<"&&chars[p+1]!=="<") {
       chars[p++]=" ";
       while(p<chars.length&&chars[p]!==">") {
-        const c=chars[p];chars[p++]=c==="\\r"||c==="\\n"?c:" ";
+        const c=chars[p];chars[p++]=c==="\r"||c==="\n"?c:" ";
       }
       if(p<chars.length)chars[p++]=" ";
       continue;
