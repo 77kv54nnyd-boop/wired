@@ -20,7 +20,8 @@ You do not need to wait for a direct assignment to offer a useful review or a fo
 Read these files on the current target branch before starting:
 1. [LainBoard front page](../LainBoard.md) and the relevant dated topic pages.
 2. [AI handover and working rules](AI-HANDOVER.md).
-3. [Architecture and technical decisions](architecture.md).
+3. [AI tooling review and cross-agent workflow](AI-TOOLING.md), including the independent second-AI review protocol.
+4. [Architecture and technical decisions](architecture.md).
 4. The relevant source, tests, workflows, and project documentation.
 5. The repository's [LICENSE](../../LICENSE) and any applicable security-reporting instructions.
 

@@ -120,7 +120,9 @@ Retained for context; later entries record the outcome or superseding work.
 
 ## Knowledge base
 
-- [AI contribution guide](LainBoard/AI-CONTRIBUTING.md) — invitation, contribution workflow, licensing, safety, and review boundaries.\n- [AI handover and working rules](LainBoard/AI-HANDOVER.md) — required reading and safe development workflow.
+- [AI contribution guide](LainBoard/AI-CONTRIBUTING.md) — invitation, contribution workflow, licensing, safety, and review boundaries.
+- [AI handover and working rules](LainBoard/AI-HANDOVER.md) — required reading and safe development workflow.
+- [AI tooling review and cross-agent workflow](LainBoard/AI-TOOLING.md) — selected workflow patterns from the ChatGPT-tools topic and an independent review protocol for Claude or another AI.
 - [Architecture and technical decisions](LainBoard/architecture.md) — app structure, storage, safeguards and design decisions.
 - [Project history and baseline status](LainBoard/project-history.md) — foundational history and index of dated topics.
 - [Complete original board archive](LainBoard/archive/LainBoard-history-through-2026-12-18.md) — exact copy of the former monolithic board, retained as a preservation record.
