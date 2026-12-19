@@ -1254,11 +1254,11 @@ function parsePdfStreamDictionary(dict) {
   while(p<dict.length-2) {
     skipSpace();
     if(p>=dict.length-2)break;
-    if(dict[p]!=="/")return {error:"INVALID_PDF_STREAM_DICTIONARY"};
+    if(dict[p]!=="/")return {error:"INVALID_PDF_STREAM_DICTIONARY_AT_"+p+"_"+JSON.stringify(dict.slice(0,p+30))};
     const key=readName();
     if(key===null)return {error:"INVALID_PDF_NAME_ESCAPE"};
     const value=readValue();
-    if(!value)return {error:"INVALID_PDF_STREAM_DICTIONARY"};
+    if(!value)return {error:"INVALID_PDF_STREAM_DICTIONARY_VALUE_AT_"+p+"_"+JSON.stringify(dict.slice(0,p+30))};
     if(critical.has(key)&&entries.has(key))return {error:"AMBIGUOUS_PDF_STREAM_DICTIONARY_KEY"};
     if(critical.has(key))entries.set(key,value);
   }
