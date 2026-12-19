@@ -54,13 +54,14 @@ function codePointLabel(cp) {
   return "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
 }
 
-function scanText(text, filePath = "<input>") {
+function scanText(text, filePath = "<input>", options = {}) {
   const findings = [];
-  const checkControls = !CONTROL_CHARACTER_EXEMPT_FILES.has(filePath);
+  const checkControls = options.checkControls !== false && !CONTROL_CHARACTER_EXEMPT_FILES.has(filePath);
   const lines = text.split("\n");
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
-    // A CR immediately before LF is a normal CRLF line ending; embedded CR is not.
-    const line = lines[lineIndex].replace(/\r$/, "");
+    // Strip CR only when this split line was actually terminated by LF.
+    // A final lone CR (without a following LF) remains visible to the control check.
+    const line = lineIndex < lines.length - 1 ? lines[lineIndex].replace(/\r$/, "") : lines[lineIndex];
     const permittedMarkerLine = allowedLine(filePath, line);
     let column = 0;
     for (const ch of line) {
@@ -165,6 +166,11 @@ function scanRepository(root = process.cwd()) {
     if (!stat.isFile()) continue;
     const bytes = fs.readFileSync(absolutePath);
     if (isKnownBinaryFile(relativePath, bytes)) {
+      // Binary containers can still carry UTF-8 text in metadata, comments, or
+      // appended payloads. Decode lossily and scan Unicode policy characters,
+      // while ignoring expected binary control bytes.
+      const decoded = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(bytes);
+      findings.push(...scanText(decoded, relativePath.split(path.sep).join("/"), { checkControls: false }));
       skippedBinary++;
       continue;
     }
