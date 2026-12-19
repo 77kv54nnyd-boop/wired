@@ -858,8 +858,10 @@ test("ICO rejects hidden Unicode in gaps before the first image and between imag
 test("PDF rejects malformed UTF-16BE and UTF-16LE lengths and surrogate sequences",()=>{
  const makePdf=(bytes,kind="Title",hex=false)=>{
   const value=hex?"<"+bytes.toString("hex")+">":"("+Array.from(bytes,b=>String.fromCharCode(b)).join("")+")";
-  return Buffer.from("%PDF-1.7\\n/"+kind+" "+value+"\\n%%EOF\\n","latin1");
+  return Buffer.from("%PDF-1.7\n/"+kind+" "+value+"\n%%EOF\n","latin1");
  };
+ // Keep real line breaks around the dictionary entry: the PDF comment header must end
+ // before /Title so scanPdf actually parses and validates the UTF-16 string.
  const cases=[
   ["be-odd-length",Buffer.from([0xfe,0xff,0x00,0x41,0x00])],
   ["le-odd-length",Buffer.from([0xff,0xfe,0x41,0x00,0x42])],
