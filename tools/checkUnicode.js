@@ -149,104 +149,108 @@ function readSubBlocks(bytes, offset, collect) {
 
 function extractJpegText(bytes, segments, errors) {
   if (!hasPrefix(bytes, [0xff, 0xd8])) { errors.push("MALFORMED_JPEG"); return; }
-  let offset = 2, sawEoi = false, sawSos = false;
-  while (offset < bytes.length) {
-    if (bytes[offset] !== 0xff) { errors.push("MALFORMED_JPEG_MARKER"); return; }
-    while (offset < bytes.length && bytes[offset] === 0xff) offset++;
-    if (offset >= bytes.length) break;
-    const marker = bytes[offset++];
-    if (marker === 0xd9) { sawEoi = true; break; }
-    if (marker === 0xda) { sawSos = true; break; }
-    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
-    if (offset + 2 > bytes.length) { errors.push("TRUNCATED_JPEG_SEGMENT"); return; }
-    const length = bytes.readUInt16BE(offset);
-    if (length < 2 || offset + length > bytes.length) { errors.push("INVALID_JPEG_SEGMENT_LENGTH"); return; }
-    const dataStart = offset + 2, dataEnd = offset + length;
-    const payload = bytes.subarray(dataStart, dataEnd);
-    if (marker === 0xfe) segments.push(payload);
-    if (marker === 0xe1) {
-      const xmp = Buffer.from("http://ns.adobe.com/xap/1.0/\0");
-      if (payload.subarray(0, xmp.length).equals(xmp)) segments.push(payload.subarray(xmp.length));
-      const exif = Buffer.from("Exif\0\0");
-      if (payload.subarray(0, exif.length).equals(exif)) {
-        const tiff = payload.subarray(exif.length);
-        if (tiff.length >= 8) {
-          const little = tiff.toString("ascii",0,2)==="II";
-          const big = tiff.toString("ascii",0,2)==="MM";
-          const u16 = (p) => p+2<=tiff.length ? (little?tiff.readUInt16LE(p):tiff.readUInt16BE(p)) : null;
-          const u32 = (p) => p+4<=tiff.length ? (little?tiff.readUInt32LE(p):tiff.readUInt32BE(p)) : null;
-          if (little || big) {
+  let offset=2, sawSos=false, sawEoi=false, inEntropy=false;
+  while(offset<bytes.length) {
+    if(inEntropy) {
+      while(offset<bytes.length) {
+        if(bytes[offset]!==0xff) { offset++; continue; }
+        let markerStart=offset;
+        while(offset<bytes.length&&bytes[offset]===0xff) offset++;
+        if(offset>=bytes.length) break;
+        const code=bytes[offset];
+        if(code===0x00 || (code>=0xd0&&code<=0xd7)) { offset++; continue; }
+        offset=markerStart; inEntropy=false; break;
+      }
+      if(inEntropy) break;
+    }
+    if(offset>=bytes.length||bytes[offset]!==0xff) { errors.push("MALFORMED_JPEG_MARKER"); return; }
+    while(offset<bytes.length&&bytes[offset]===0xff) offset++;
+    if(offset>=bytes.length) break;
+    const marker=bytes[offset++];
+    if(marker===0xd9) { sawEoi=true; break; }
+    if(marker===0xd8) { errors.push("UNEXPECTED_JPEG_SOI"); return; }
+    if(marker===0x01||(marker>=0xd0&&marker<=0xd7)) continue;
+    if(offset+2>bytes.length) { errors.push("TRUNCATED_JPEG_SEGMENT"); return; }
+    const length=bytes.readUInt16BE(offset);
+    if(length<2||offset+length>bytes.length) { errors.push("INVALID_JPEG_SEGMENT_LENGTH"); return; }
+    const dataStart=offset+2, dataEnd=offset+length, payload=bytes.subarray(dataStart,dataEnd);
+    if(marker===0xfe) segments.push(payload);
+    if(marker===0xe1) {
+      const xmp=Buffer.from("http://ns.adobe.com/xap/1.0/\0");
+      const extended=Buffer.from("http://ns.adobe.com/xmp/extension/\0");
+      if(payload.subarray(0,xmp.length).equals(xmp)) segments.push(payload.subarray(xmp.length));
+      else if(payload.subarray(0,extended.length).equals(extended)) errors.push("UNSCANNED_JPEG_EXTENDED_XMP");
+      const exif=Buffer.from("Exif\0\0");
+      if(payload.subarray(0,exif.length).equals(exif)) {
+        const tiff=payload.subarray(exif.length);
+        if(tiff.length>=8) {
+          const little=tiff.toString("ascii",0,2)==="II", big=tiff.toString("ascii",0,2)==="MM";
+          const u16=(p)=>p+2<=tiff.length?(little?tiff.readUInt16LE(p):tiff.readUInt16BE(p)):null;
+          const u32=(p)=>p+4<=tiff.length?(little?tiff.readUInt32LE(p):tiff.readUInt32BE(p)):null;
+          if(little||big) {
             const ifd0=u32(4);
             const visit=(ifd,depth)=>{
-              if (depth>2 || ifd===null || ifd+2>tiff.length) return;
-              const count=u16(ifd); if(count===null || count>4096 || ifd+2+count*12>tiff.length) return;
+              if(depth>2||ifd===null||ifd+2>tiff.length)return;
+              const count=u16(ifd);if(count===null||count>4096||ifd+2+count*12>tiff.length)return;
               let exifIfd=null;
-              for(let i=0;i<count;i++){
-                const p=ifd+2+i*12, tag=u16(p), type=u16(p+2), n=u32(p+4), value=u32(p+8);
-                if(tag===0x8769 && type===4 && n===1) exifIfd=value;
-                if(tag===0x9286 && n>0 && n<=tiff.length) {
+              for(let i=0;i<count;i++) {
+                const q=ifd+2+i*12,tag=u16(q),type=u16(q+2),n=u32(q+4),value=u32(q+8);
+                if(tag===0x8769&&type===4&&n===1)exifIfd=value;
+                if(tag===0x9286&&n>0) {
                   const unit=({1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8})[type];
-                  if(!unit) continue;
-                  const size=n*unit, at=size<=4?p+8:value;
-                  if(at>=0 && at+size<=tiff.length) {
-                    let field=tiff.subarray(at,at+size);
-                    const prefix=Buffer.from("ASCII\0\0\0");
-                    const unicode=Buffer.from("UNICODE\0");
-                    if(field.subarray(0,8).equals(prefix)) field=field.subarray(8);
-                    else if(field.subarray(0,8).equals(unicode)) field=field.subarray(8);
-                    segments.push(field);
+                  if(!unit||n>Math.floor(tiff.length/unit))continue;
+                  const size=n*unit,at=size<=4?q+8:value;
+                  if(at<0||at+size>tiff.length)continue;
+                  let field=tiff.subarray(at,at+size);
+                  const ascii=Buffer.from("ASCII\0\0\0"),unicode=Buffer.from("UNICODE\0");
+                  if(field.subarray(0,8).equals(ascii))field=field.subarray(8);
+                  else if(field.subarray(0,8).equals(unicode)) {
+                    field=field.subarray(8);
+                    if(field.length%2===0) {
+                      const swapped=Buffer.alloc(field.length);
+                      for(let j=0;j<field.length;j+=2){swapped[j]=field[j+1];swapped[j+1]=field[j];}
+                      field=Buffer.from(swapped.toString("utf16le"),"utf8");
+                    }
                   }
+                  segments.push(field);
                 }
               }
-              if(exifIfd!==null) visit(exifIfd,depth+1);
+              if(exifIfd!==null)visit(exifIfd,depth+1);
             };
             visit(ifd0,0);
           }
         }
       }
     }
-    if (marker === 0xed && payload.subarray(0,14).toString("ascii")==="Photoshop 3.0\0") {
-      let p=14;
-      while(p+12<=payload.length && payload.toString("ascii",p,p+4)==="8BIM") {
-        const id=payload.readUInt16BE(p+4); p+=6;
-        if(p>=payload.length) break;
-        const nameLen=payload[p]; p+=1+nameLen;
-        if((1+nameLen)&1) p++;
-        if(p+4>payload.length) break;
-        const size=payload.readUInt32BE(p); p+=4;
-        if(p+size>payload.length) break;
+    if(marker===0xed&&payload.subarray(0,14).toString("ascii")==="Photoshop 3.0\0") {
+      let q=14;
+      while(q+12<=payload.length&&payload.toString("ascii",q,q+4)==="8BIM") {
+        const id=payload.readUInt16BE(q+4);q+=6;
+        if(q>=payload.length)break;
+        const nameLen=payload[q];q+=1+nameLen;if((1+nameLen)&1)q++;
+        if(q+4>payload.length)break;
+        const size=payload.readUInt32BE(q);q+=4;if(q+size>payload.length)break;
         if(id===0x0404) {
-          let q=p;
-          while(q+5<=p+size) {
-            if(payload[q]!==0x1c) { q++; continue; }
-            let n=payload.readUInt16BE(q+3), head=5;
+          let r=q;
+          while(r+5<=q+size) {
+            if(payload[r]!==0x1c){r++;continue;}
+            let n=payload.readUInt16BE(r+3),head=5;
             if(n&0x8000) {
-              const bytesN=n&0x7fff;
-              if(bytesN<1||bytesN>4||q+5+bytesN>p+size) break;
-              n=0; for(let j=0;j<bytesN;j++) n=(n<<8)|payload[q+5+j];
-              head+=bytesN;
+              const width=n&0x7fff;if(width<1||width>4||r+5+width>q+size)break;
+              n=0;for(let j=0;j<width;j++)n=(n<<8)|payload[r+5+j];head+=width;
             }
-            if(q+head+n>p+size) break;
-            segments.push(payload.subarray(q+head,q+head+n)); q+=head+n;
+            if(r+head+n>q+size)break;
+            segments.push(payload.subarray(r+head,r+head+n));r+=head+n;
           }
         }
-        p+=size+(size&1);
+        q+=size+(size&1);
       }
     }
-    offset += length;
+    offset+=length;
+    if(marker===0xda) { sawSos=true;inEntropy=true; }
   }
-  if (!sawSos && !sawEoi) errors.push("MALFORMED_JPEG_NO_IMAGE_OR_EOI");
-  if (sawSos) {
-    // Entropy-coded data is opaque; validate that an EOI marker terminates the file.
-    let p=offset, found=false;
-    while(p+1<bytes.length) {
-      if(bytes[p]===0xff && bytes[p+1]===0xd9) { found=true; p+=2; break; }
-      p++;
-    }
-    if(!found || p!==bytes.length) errors.push("MALFORMED_JPEG_EOI");
-  } else if (sawEoi && offset!==bytes.length) errors.push("TRAILING_JPEG_DATA");
+  if(!sawSos||!sawEoi||offset!==bytes.length) errors.push("MALFORMED_JPEG_SCAN_OR_EOI");
 }
-
 function extractGifText(bytes, segments, errors) {
   if (!(hasAscii(bytes,0,"GIF87a")||hasAscii(bytes,0,"GIF89a")) || bytes.length<14) { errors.push("MALFORMED_GIF"); return; }
   let p=13, packed=bytes[10];
@@ -363,8 +367,14 @@ function extractPdfText(bytes, segments, errors) {
       continue;
     }
     if(b===0x3c && bytes[p+1]!==0x3c) {
-      p++; while(p<bytes.length&&bytes[p]!==0x3e)p++;
+      const hexStart=++p;
+      while(p<bytes.length&&bytes[p]!==0x3e)p++;
       if(p>=bytes.length) { errors.push("UNTERMINATED_PDF_HEX_STRING"); return; }
+      const raw=bytes.subarray(hexStart,p).toString("ascii").replace(/\\s/g,"");
+      if(/^[0-9a-f]*$/i.test(raw)) {
+        const even=raw.length%2?raw+"0":raw;
+        segments.push(Buffer.from(even,"hex"));
+      } else errors.push("INVALID_PDF_HEX_STRING");
       p++; continue;
     }
     if(b===0x73 && hasAscii(bytes,p,"stream") && isDelim(bytes[p-1]) && isDelim(bytes[p+6])) {
@@ -441,8 +451,18 @@ function extractZipText(bytes, segments, errors) {
     if(end>eocd||local+30>cdOffset||bytes.readUInt32LE(local)!==0x04034b50) { errors.push("INVALID_ZIP_ENTRY_BOUNDS"); return; }
     const name=bytes.subarray(p+46,p+46+nameLen), extra=bytes.subarray(p+46+nameLen,p+46+nameLen+extraLen);
     const localNameLen=bytes.readUInt16LE(local+26), localExtraLen=bytes.readUInt16LE(local+28);
-    if(local+30+localNameLen+localExtraLen+compressed>cdOffset) { errors.push("INVALID_ZIP_LOCAL_ENTRY_BOUNDS"); return; }
+    const localFlags=bytes.readUInt16LE(local+6), localMethod=bytes.readUInt16LE(local+8);
+    const localCrc=bytes.readUInt32LE(local+14), localCompressed=bytes.readUInt32LE(local+18), localUncompressed=bytes.readUInt32LE(local+22);
+    const dataStart=local+30+localNameLen+localExtraLen, dataEnd=dataStart+compressed;
+    if(dataEnd>cdOffset || localFlags!==flags || localMethod!==method) { errors.push("INVALID_ZIP_LOCAL_ENTRY_BOUNDS"); return; }
     const localName=bytes.subarray(local+30,local+30+localNameLen);
+    if(!localName.equals(name)) { errors.push("ZIP_LOCAL_CENTRAL_NAME_MISMATCH"); return; }
+    if(!(flags&8) && (localCrc!==bytes.readUInt32LE(p+16)||localCompressed!==compressed||localUncompressed!==bytes.readUInt32LE(p+24))) { errors.push("ZIP_LOCAL_CENTRAL_SIZE_MISMATCH"); return; }
+    if(flags&8) {
+      let d=dataEnd;
+      if(d+4<=cdOffset&&bytes.readUInt32LE(d)===0x08074b50)d+=4;
+      if(d+12>cdOffset||bytes.readUInt32LE(d)!==bytes.readUInt32LE(p+16)||bytes.readUInt32LE(d+4)!==compressed||bytes.readUInt32LE(d+8)!==bytes.readUInt32LE(p+24)) { errors.push("INVALID_ZIP_DATA_DESCRIPTOR"); return; }
+    }
     if(flags&0x0800) { segments.push(name); segments.push(localName); }
     const unicode=zipUnicodePath(extra,name);
     if(unicode) segments.push(unicode);
