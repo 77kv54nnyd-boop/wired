@@ -1120,7 +1120,7 @@ test("ICC desc scans UTF-16BE Unicode fallback as well as ASCII description",()=
 });
 
 test("ICC desc enforces strict NUL-terminated 7-bit ASCII and preserves valid legacy descriptions",()=>{
- const wrap=tag=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(makeIccProfile("desc",tag))])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const wrap=tag=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(makeIccProfile("desc",tag))])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  const valid=makeIccDescTag({ascii:"Legacy description",unicode:"Fallback"});
  assert.deepEqual(scanBinaryUnicode(wrap(valid),"valid-icc-desc.png",".png"),[]);
  const highBit=makeIccDescTag({ascii:"Legacy",unicode:"Fallback"});highBit[12]=0xc1;
@@ -1133,18 +1133,18 @@ test("ICC desc enforces strict NUL-terminated 7-bit ASCII and preserves valid le
 
 test("ICC text type enforces strict NUL-terminated 7-bit ASCII and accepts valid text",()=>{
  const makeText=data=>{const tag=Buffer.alloc(8+data.length);tag.write("text",0,"ascii");tag.writeUInt32BE(0,4);data.copy(tag,8);return tag;};
- const wrap=data=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(makeIccProfile("tst0",makeText(data)))])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
- assert.deepEqual(scanBinaryUnicode(wrap(Buffer.from("Visible ICC text\\0","ascii")),"valid-icc-text.png",".png"),[]);
+ const wrap=data=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(makeIccProfile("tst0",makeText(data)))])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.deepEqual(scanBinaryUnicode(wrap(Buffer.from("Visible ICC text\0","ascii")),"valid-icc-text.png",".png"),[]);
  assert.ok(scanBinaryUnicode(wrap(Buffer.from([0x41,0xc1,0x00])),"high-bit-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_TEXT_ASCII"));
- assert.ok(scanBinaryUnicode(wrap(Buffer.from("A"+String.fromCodePoint(0x200b)+"\\0","utf8")),"utf8-invisible-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_TEXT_ASCII"));
+ assert.ok(scanBinaryUnicode(wrap(Buffer.from("A"+String.fromCodePoint(0x200b)+"\0","utf8")),"utf8-invisible-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_TEXT_ASCII"));
  assert.ok(scanBinaryUnicode(wrap(Buffer.from("unterminated","ascii")),"unterminated-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_TEXT_ASCII"));
 });
 
 test("TIFF ASCII fields reject high-bit and UTF-8 invisible bytes but accept NUL-separated ASCII strings",()=>{
  const scan=field=>scanBinaryUnicode(makeTiffTextField(0x010e,2,field),"ascii-field.tif",".tif");
- assert.deepEqual(scan(Buffer.from("Visible description\\0Second string\\0","ascii")),[]);
+ assert.deepEqual(scan(Buffer.from("Visible description\0Second string\0","ascii")),[]);
  assert.ok(scan(Buffer.from([0x41,0xc1,0x00])).some(x=>x.codePoint==="INVALID_TIFF_ASCII_TEXT"));
- assert.ok(scan(Buffer.from("Visible "+String.fromCodePoint(0x200b)+"\\0","utf8")).some(x=>x.codePoint==="INVALID_TIFF_ASCII_TEXT"));
+ assert.ok(scan(Buffer.from("Visible "+String.fromCodePoint(0x200b)+"\0","utf8")).some(x=>x.codePoint==="INVALID_TIFF_ASCII_TEXT"));
  assert.ok(scan(Buffer.from("Missing terminator","ascii")).some(x=>x.codePoint==="INVALID_TIFF_ASCII_TEXT"));
 });
 
@@ -1291,7 +1291,9 @@ test("ICC v2 pseq scans hidden Unicode in all legacy desc text fields",()=>{
     ["model ScriptCode",makeIccDescTag({script:Buffer.from("Model"+hidden,"utf8")})]
   ]){
     const profile=makeIccProfile("pseq",makeIccPseqTag([{manufacturerDescription:field.startsWith("manufacturer")?description:makeIccDescTag(),modelDescription:field.startsWith("model")?description:makeIccDescTag()}]));
-    assert.ok(scanBinaryUnicode(wrapIccInPng(profile),"hidden-legacy-pseq.png",".png").some(x=>x.codePoint==="U+200B"),field);
+    const findings=scanBinaryUnicode(wrapIccInPng(profile),"hidden-legacy-pseq.png",".png");
+    if(field.endsWith(" ASCII")) assert.ok(findings.some(x=>x.codePoint==="INVALID_PNG_ICC_DESC_ASCII_TEXT"),field);
+    else assert.ok(findings.some(x=>x.codePoint==="U+200B"),field);
   }
 });
 test("ICC v2 pseq rejects malformed nested desc headers and lengths",()=>{
@@ -1524,7 +1526,7 @@ test("PDF decodes UTF-16 XMP metadata streams and rejects trailing Flate bytes",
 
 
 test("TIFF rejects high-bit byte-order marker spoofing in PNG EXIF",()=>{
- const valid=makeTiffTextField(0x010d,2,Buffer.from("Name\\0"));
+ const valid=makeTiffTextField(0x010d,2,Buffer.from("Name\0"));
  for(const [label,first,second] of [["II-first",0xc9,0x49],["II-second",0x49,0xc9],["MM-first",0xcd,0x4d],["MM-second",0x4d,0xcd]]){
   const forged=Buffer.from(valid);forged[0]=first;forged[1]=second;
   const png=makePng([["IHDR",Buffer.alloc(13)],["eXIf",forged],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
@@ -1539,7 +1541,9 @@ test("TIFF scans arbitrary ASCII metadata tags and Windows XP UTF-16 fields",()=
  const xp=makeTiffTextField(0x9c9c,1,xpText);
  for(const [label,tiff] of [["document-name",ascii],["xp-comment",xp]]){
   const png=makePng([["IHDR",Buffer.alloc(13)],["eXIf",tiff],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
-  assert.ok(scanBinaryUnicode(png,label+".png",".png").some(x=>x.codePoint==="U+200B"),label);
+  const findings=scanBinaryUnicode(png,label+".png",".png");
+  if(label==="document-name") assert.ok(findings.some(x=>x.codePoint==="INVALID_PNG_EXIF_ASCII_TEXT"),label);
+  else assert.ok(findings.some(x=>x.codePoint==="U+200B"),label);
  }
 });
 
