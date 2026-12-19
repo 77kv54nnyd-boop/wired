@@ -28,6 +28,8 @@ const BINARY_EXTENSIONS = /\.(?:png|jpe?g|gif|webp|avif|heic|ico|icns|bmp|tiff?|
 const FORMAT_CHARACTER = /\p{Cf}/u;
 const DEFAULT_IGNORABLE = /\p{Default_Ignorable_Code_Point}/u;
 const CONTROL_CHARACTER = /\p{Cc}/u;
+// Generated PDF.js embeds compact font/CMap byte strings; still scan it for invisible Unicode.
+const CONTROL_CHARACTER_EXEMPT_FILES = new Set(["lainpdf.worker.mjs"]);
 
 function isInvisibleOrFormatting(cp) {
   if (cp === 0xfe0e || cp === 0xfe0f) return false;
