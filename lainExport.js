@@ -38,6 +38,12 @@
     return blog && blog.file ? blog.file : "wired-article";
   }
 
+  // The credit line at the end of an export; year is injectable for deterministic tests.
+  function exportCredit(blog, year = new Date().getFullYear()) {
+    const author = blog && blog.author ? blog.author.replace(/^@/, "") : "";
+    return "Exported by Wired \u00A9 " + year + (author ? " by @" + author : "");
+  }
+
   // renderedParts contains the plain-text blocks already produced by the LainScript renderer.
   // Keeping rendering outside this module makes the formatting and page-break handling browser-independent.
   function exportPlainLines(bodyText, blog, renderedParts, blogDateTimeText) {
@@ -93,6 +99,7 @@
     PAGE_BREAK,
     PDF_PAGE_BREAK,
     exportBaseName,
+    exportCredit,
     epubProblem,
     exportPlainLines,
     escapeExportHtml,

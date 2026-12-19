@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.560";
+  const APP_VERSION = "0.1.561";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -25,7 +25,7 @@
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
   const { visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
-  const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
+  const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, exportCredit: exportCreditText, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2841,11 +2841,6 @@
     const bytes = Uint8Array.from(atob(jpeg.slice(jpeg.indexOf(",") + 1)), (ch) => ch.charCodeAt(0));
     return { bytes: bytes, width: canvas.width, height: canvas.height };
   }
-  // The credit line at the end of an export, the same text in every export
-  function exportCredit(blog) {
-    const author = blog && blog.author ? blog.author.replace(/^@/, "") : "";
-    return "Exported by Wired \u00A9 " + new Date().getFullYear() + (author ? " by @" + author : "");
-  }
   // A picture, video, sound file or PDF of the edited post as a data: string, so it can be written into an HTML file.
   // A Blob is read with FileReader, and an inline data: value is used as it is. The type must match, otherwise the item is left out.
   async function mediaDataUrl(src, mimePrefix) {
@@ -3058,7 +3053,7 @@
       }
     } else if (kind === "pdf") {
       const lines = wrapPdfLines(exportPlainLines(text, blog), 88);
-      lines.push("", exportCredit(blog));
+      lines.push("", exportCreditText(blog));
       const picture = await pictureForPdf(currentPhoto);
       saveExport(new Blob([buildPdf(lines, picture)], { type: "application/pdf" }), base + ".pdf");
     } else if (kind === "txt" || kind === "docx" || kind === "epub") {
@@ -3067,7 +3062,7 @@
         if (problem) { await showNotice("error", problem); return; }
       }
       const lines = exportPlainLines(text, blog);
-      lines.push("", exportCredit(blog));
+      lines.push("", exportCreditText(blog));
       if (kind === "txt") {
         saveExport(new Blob([lines.map((line) => (line === PDF_PAGE_BREAK ? "" : line)).join("\n")], { type: "text/plain;charset=utf-8" }), base + ".txt");
       } else {
