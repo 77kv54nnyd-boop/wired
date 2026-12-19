@@ -175,7 +175,25 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
   const textTags=new Set(["desc","cprt","dmnd","dmdd","mluc","text"]);
   for(let i=0;i<count;i++){const p=132+i*12,sig=profile.toString("ascii",p,p+4),off=profile.readUInt32BE(p+4),len=profile.readUInt32BE(p+8);if(off<132+count*12||len<8||off+len>profile.length){errors.push("INVALID_"+prefix+"_TAG_BOUNDS");return;}if(!textTags.has(sig))continue;const tag=profile.subarray(off,off+len),kind=tag.toString("ascii",0,4);
     if(kind==="mluc"){if(len<16){errors.push("INVALID_"+prefix+"_MLUC_HEADER");return;}const n=tag.readUInt32BE(8),rs=tag.readUInt32BE(12);if(n>4096||rs<12||16+n*rs>len){errors.push("INVALID_"+prefix+"_MLUC_RECORDS");return;}for(let j=0;j<n;j++){const r=16+j*rs,l=tag.readUInt32BE(r+4),at=tag.readUInt32BE(r+8);if((l&1)||at<16+n*rs||at+l>len){errors.push("INVALID_"+prefix+"_MLUC_TEXT_BOUNDS");return;}const b=Buffer.alloc(l);for(let k=0;k<l;k+=2){b[k]=tag[at+k+1];b[k+1]=tag[at+k];}try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(b),"utf8"));}catch{errors.push("INVALID_"+prefix+"_MLUC_TEXT");return;}}}
-    else if(kind==="desc"){if(len<12){errors.push("INVALID_"+prefix+"_DESC");return;}const n=tag.readUInt32BE(8);if(n>len-12){errors.push("INVALID_"+prefix+"_DESC_BOUNDS");return;}segments.push(tag.subarray(12,12+n));}
+    else if(kind==="desc"){
+      if(len<12){errors.push("INVALID_"+prefix+"_DESC");return;}
+      const asciiCount=tag.readUInt32BE(8);
+      if(asciiCount<1||asciiCount>len-12){errors.push("INVALID_"+prefix+"_DESC_BOUNDS");return;}
+      segments.push(tag.subarray(12,12+asciiCount));
+      // ICC v2 'desc' tags carry a Unicode (UTF-16BE) fallback after the
+      // ASCII description: language code, character count, then UTF-16BE text.
+      const unicodeHeader=12+asciiCount;
+      if(unicodeHeader+8>len){errors.push("INVALID_"+prefix+"_DESC_UNICODE_HEADER");return;}
+      const unicodeCount=tag.readUInt32BE(unicodeHeader+4);
+      const unicodeStart=unicodeHeader+8,unicodeBytes=unicodeCount*2;
+      if(unicodeCount>Math.floor((len-unicodeStart)/2)||unicodeStart+unicodeBytes>len){
+        errors.push("INVALID_"+prefix+"_DESC_UNICODE_BOUNDS");return;
+      }
+      const be=tag.subarray(unicodeStart,unicodeStart+unicodeBytes),le=Buffer.alloc(be.length);
+      for(let j=0;j<be.length;j+=2){le[j]=be[j+1];le[j+1]=be[j];}
+      try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true}).decode(le),"utf8"));}
+      catch{errors.push("INVALID_"+prefix+"_DESC_UNICODE_TEXT");return;}
+    }
     else if(kind==="text")segments.push(tag.subarray(8));else{errors.push("UNSUPPORTED_"+prefix+"_TEXT_TAG_TYPE");return;}}
 }
 function extractJpegText(bytes, segments, errors) {
