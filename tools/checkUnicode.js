@@ -217,6 +217,7 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
 function extractJpegText(bytes, segments, errors) {
   if (!hasPrefix(bytes, [0xff, 0xd8])) { errors.push("MALFORMED_JPEG"); return; }
   let offset=2, sawSos=false, sawEoi=false, inEntropy=false;
+  const iccChunks=new Map();let iccChunkCount=null,iccBytes=0;
   while(offset<bytes.length) {
     if(inEntropy) {
       while(offset<bytes.length) {
@@ -242,6 +243,16 @@ function extractJpegText(bytes, segments, errors) {
     if(length<2||offset+length>bytes.length) { errors.push("INVALID_JPEG_SEGMENT_LENGTH"); return; }
     const dataStart=offset+2, dataEnd=offset+length, payload=bytes.subarray(dataStart,dataEnd);
     if(marker===0xfe) segments.push(payload);
+    if(marker===0xe2&&payload.subarray(0,12).equals(Buffer.from("ICC_PROFILE\\0","ascii"))){
+      if(payload.length<14){errors.push("INVALID_JPEG_ICC_CHUNK");return;}
+      const sequence=payload[12],count=payload[13],chunk=payload.subarray(14);
+      if(!sequence||!count||sequence>count||(iccChunkCount!==null&&iccChunkCount!==count)||iccChunks.has(sequence)){
+        errors.push("INVALID_JPEG_ICC_CHUNK_SEQUENCE");return;
+      }
+      iccChunkCount=count;iccBytes+=chunk.length;
+      if(iccBytes>16*1024*1024){errors.push("JPEG_ICC_PROFILE_TOO_LARGE");return;}
+      iccChunks.set(sequence,chunk);
+    }
     if(marker===0xe1) {
       const xmp=Buffer.from("http://ns.adobe.com/xap/1.0/\0");
       const extended=Buffer.from("http://ns.adobe.com/xmp/extension/\0");
@@ -322,6 +333,16 @@ function extractJpegText(bytes, segments, errors) {
   }
   if(!sawSos||!sawEoi) errors.push("MALFORMED_JPEG_SCAN_OR_EOI");
   else if(offset!==bytes.length) errors.push("JPEG_TRAILING_DATA_AFTER_EOI");
+  if(iccChunkCount!==null&&!errors.length){
+    if(iccChunks.size!==iccChunkCount){errors.push("INCOMPLETE_JPEG_ICC_PROFILE");return;}
+    const ordered=[];
+    for(let sequence=1;sequence<=iccChunkCount;sequence++){
+      const chunk=iccChunks.get(sequence);
+      if(!chunk){errors.push("INCOMPLETE_JPEG_ICC_PROFILE");return;}
+      ordered.push(chunk);
+    }
+    extractIccText(Buffer.concat(ordered,iccBytes),segments,errors,"JPEG_ICC");
+  }
 }
 function extractGifText(bytes, segments, errors) {
   if (!(hasAscii(bytes,0,"GIF87a")||hasAscii(bytes,0,"GIF89a")) || bytes.length<14) { errors.push("MALFORMED_GIF"); return; }
@@ -369,9 +390,8 @@ function extractGifText(bytes, segments, errors) {
           p++;
           continue;
         }
-        const block=readSubBlocks(bytes,p,false);
-        if(!block.ok) { errors.push("TRUNCATED_GIF_EXTENSION_DATA"); return; }
-        p=block.next;
+        errors.push("UNSCANNED_GIF_EXTENSION");
+        return;
       }
     } else { errors.push("INVALID_GIF_BLOCK"); return; }
   }
