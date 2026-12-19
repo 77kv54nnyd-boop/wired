@@ -46,6 +46,9 @@
 
 ## AI handover log
 
+- **2026-12-19 — Files row preview extraction (OpenAI assistant):** PR branch `refactor/lain-files-preview-20261219`; moves the pure `previewOf()` formatter into `src/lainFiles.js` with the existing translation function injected by `wired.js`. Adds Node tests for media labels, markup cleanup, code labels, and empty text, integrated into both required PR jobs. Target is `development`; `main` and production unchanged.
+
+
 - **2026-12-19 — Capitalized text helper extraction (OpenAI assistant):** PR branch `refactor/capitalized-text-20261219`; moves the pure `capitalized()` string helper into `src/lainUtils.js`, adds focused Node tests and includes them in both required PR jobs. Month formatting behavior is unchanged. Target is `development`; `main` and production unchanged.
 
 
