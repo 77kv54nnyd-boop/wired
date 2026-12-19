@@ -157,6 +157,34 @@ function utf16be(text) {
   const le=Buffer.from(text,"utf16le"),be=Buffer.alloc(le.length);
   for(let i=0;i<le.length;i+=2){be[i]=le[i+1];be[i+1]=le[i];}return be;
 }
+function padIccElement(bytes) {
+  const size=(bytes.length+3)&~3;
+  return size===bytes.length?bytes:Buffer.concat([bytes,Buffer.alloc(size-bytes.length)]);
+}
+function makeIccPseqTag(entries) {
+  const parts=[Buffer.alloc(12)];
+  parts[0].write("pseq",0,"ascii");parts[0].writeUInt32BE(entries.length,8);
+  for(const entry of entries){
+    const fixed=Buffer.alloc(20);fixed.write(entry.manufacturer??"TEST",0,"ascii");fixed.write(entry.model??"MODL",4,"ascii");
+    parts.push(fixed,padIccElement(entry.manufacturerDescription??makeIccMlucTag([])),padIccElement(entry.modelDescription??makeIccMlucTag([])));
+  }
+  return Buffer.concat(parts);
+}
+function makeIccPsidTag(entries) {
+  const tableEnd=12+entries.length*8,parts=[],offsets=[],shared=new Map();
+  let offset=tableEnd;
+  for(const entry of entries){
+    const key=entry.sharedKey??Symbol();
+    if(shared.has(key)){offsets.push(shared.get(key));continue;}
+    const mluc=padIccElement(entry.description??makeIccMlucTag([]));
+    const id=entry.profileId??Buffer.alloc(16);
+    const record=Buffer.concat([id,mluc]);
+    offsets.push(offset);shared.set(key,offset);parts.push(record);offset+=record.length;
+  }
+  const header=Buffer.alloc(tableEnd);header.write("psid",0,"ascii");header.writeUInt32BE(entries.length,8);
+  offsets.forEach((at,i)=>header.writeUInt32BE(at,12+i*8));
+  return Buffer.concat([header,...parts]);
+}
 function makeIccDictTag(records) {
   const recordSize=records.some(r=>r.displayName||r.displayValue)?32:16;
   const storageStart=16+records.length*recordSize,parts=[],entries=[];
@@ -1185,6 +1213,49 @@ test("ICC namedColor2 scans all fixed ASCII name fields and rejects hidden Unico
  }
  const malformed=makeIccNcl2Tag();malformed.writeUInt32BE(0xffffffff,12);
  assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("ncl2",malformed)),"bad-icc-ncl2-count.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_NCL2_BOUNDS"));
+});
+test("ICC pseq scans nested manufacturer and model mluc descriptions",()=>{
+ const hidden=String.fromCodePoint(0x200b);
+ const safe=makeIccProfile("pseq",makeIccPseqTag([{manufacturerDescription:makeIccMlucTag([{text:"Maker"}]),modelDescription:makeIccMlucTag([{text:"Model"}])}]));
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(safe),"safe-icc-pseq.png",".png"),[]);
+ for(const [field,entry] of [
+  ["manufacturer",{manufacturerDescription:makeIccMlucTag([{text:"Maker"+hidden}]),modelDescription:makeIccMlucTag([])}],
+  ["model",{manufacturerDescription:makeIccMlucTag([]),modelDescription:makeIccMlucTag([{text:"Model"+hidden}])}]
+ ]){
+  const profile=makeIccProfile("pseq",makeIccPseqTag([entry]));
+  assert.ok(scanBinaryUnicode(wrapIccInPng(profile),"hidden-icc-pseq-"+field+".png",".png").some(x=>x.codePoint==="U+200B"),field);
+ }
+ // ICC placeholder descriptions with zero localized records are valid.
+ const placeholder=makeIccProfile("pseq",makeIccPseqTag([{}]));
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(placeholder),"placeholder-icc-pseq.png",".png"),[]);
+});
+test("ICC pseq rejects malformed headers, nested mluc bounds and trailing payload",()=>{
+ const valid=makeIccPseqTag([{}]);
+ const reserved=Buffer.from(valid);reserved.writeUInt32BE(1,4);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("pseq",reserved)),"reserved-pseq.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSEQ_HEADER"));
+ const malformed=Buffer.from(valid);malformed.writeUInt32BE(0xffffffff,12+20+8+4);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("pseq",malformed)),"bounds-pseq.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSEQ_MLUC_BOUNDS"));
+ const trailing=Buffer.concat([valid,Buffer.from([0x41])]);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("pseq",trailing)),"trailing-pseq.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSEQ_TRAILING_DATA"));
+});
+test("ICC psid scans profile descriptions and accepts shared identifiers",()=>{
+ const hidden=String.fromCodePoint(0x200b);
+ const safe=makeIccProfile("psid",makeIccPsidTag([
+  {profileId:Buffer.alloc(16,1),description:makeIccMlucTag([{text:"Profile one"}]),sharedKey:"same"},
+  {profileId:Buffer.alloc(16,1),description:makeIccMlucTag([{text:"Profile one"}]),sharedKey:"same"}
+ ]));
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(safe),"shared-icc-psid.png",".png"),[]);
+ const malicious=makeIccProfile("psid",makeIccPsidTag([{description:makeIccMlucTag([{text:"Profile "+hidden}])}]));
+ assert.ok(scanBinaryUnicode(wrapIccInPng(malicious),"hidden-icc-psid.png",".png").some(x=>x.codePoint==="U+200B"));
+});
+test("ICC psid rejects invalid offsets, overlaps and nonzero padding",()=>{
+ const valid=makeIccPsidTag([{description:makeIccMlucTag([{text:"A"}])},{description:makeIccMlucTag([{text:"B"}])}]);
+ const badOffset=Buffer.from(valid);badOffset.writeUInt32BE(0xffffffff,12);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",badOffset)),"bad-psid-offset.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSID_OFFSET"));
+ const overlap=Buffer.from(valid);overlap.writeUInt32BE(overlap.readUInt32BE(12),20);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",overlap)),"overlap-psid.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSID_STRUCTURE_BOUNDS"));
+ const padding=Buffer.from(valid);padding[tableEndForTest(valid)]=0x41;
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",padding)),"padding-psid.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSID_UNACCOUNTED_DATA"));
 });
 test("ICC text-bearing tag types are parsed independently of their tag signatures",()=>{
  const hidden=makeIccMlucTag([{language:"en",country:"US",text:"Private tag "+String.fromCodePoint(0x200b)}]);
