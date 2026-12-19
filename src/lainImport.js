@@ -44,13 +44,28 @@
   }
 
   function resolvePackageReference(packagePath, href) {
-    if (typeof href !== "string" || !href.trim() || href.includes("\\") ||
-        /[\u0000-\u001f\u007f]/.test(href)) throw new Error("bad package reference");
+    if (typeof href !== "string" || !href.trim() || href.startsWith("/") ||
+        href.includes("\\\\") || /[\\u0000-\\u001f\\u007f]/.test(href)) throw new Error("bad package reference");
     let url;
     try { url = new URL(href, "https://epub.invalid/" + packagePath); }
     catch { throw new Error("bad package reference"); }
-    if (url.origin !== "https://epub.invalid" || url.search || url.hash) throw new Error("external package reference");
-    return normalizeArchivePath(decodeURI(url.pathname.slice(1)));
+    if (url.origin !== "https://epub.invalid" || url.search || url.hash ||
+        /^[a-z][a-z0-9+.-]*:/i.test(href)) throw new Error("external package reference");
+    const parts = packagePath.split("/").filter(Boolean);
+    for (const raw of href.split("/")) {
+      if (!raw || raw === ".") continue;
+      let part;
+      try { part = decodeURIComponent(raw); } catch { throw new Error("bad path encoding"); }
+      if (!part || part.includes("/") || part.includes("\\\\") ||
+          /[\\u0000-\\u001f\\u007f]/.test(part)) throw new Error("bad package reference");
+      if (part === ".") continue;
+      if (part === "..") {
+        if (!parts.length) throw new Error("path outside archive");
+        parts.pop();
+      } else parts.push(part);
+    }
+    if (!parts.length) throw new Error("bad package reference");
+    return parts.join("/");
   }
 
   function makeApi(readZip) {
