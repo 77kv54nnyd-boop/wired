@@ -994,7 +994,7 @@ test("JPEG rejects a second EOI marker and arbitrary trailing bytes",()=>{
 test("GIF scans XMP application extensions, skips known animation controls, and rejects unknown applications",()=>{
  const xmp=makeGifApplication("XMP DataXMP",Buffer.concat([Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>"),Buffer.from([1])]));
  assert.ok(scanBinaryUnicode(xmp,"xmp.gif",".gif").some(x=>x.codePoint==="U+200B"));
- const net=makeGifApplication("NETSCAPE2.0",Buffer.from([1,0,0,0]));assert.deepEqual(scanBinaryUnicode(net,"netscape.gif",".gif"),[]);
+ const net=makeGifApplication("NETSCAPE2.0",Buffer.from([1,0,0]));assert.deepEqual(scanBinaryUnicode(net,"netscape.gif",".gif"),[]);
  const unknown=makeGifApplication("UNKNOWN0000",Buffer.from("opaque"));
  assert.ok(scanBinaryUnicode(unknown,"unknown-app.gif",".gif").some(x=>x.codePoint==="UNSCANNED_GIF_APPLICATION_EXTENSION"));
 });
