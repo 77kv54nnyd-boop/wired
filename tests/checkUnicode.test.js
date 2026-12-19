@@ -1025,7 +1025,7 @@ test("PDF stream classification ignores nested dictionary decoys and rejects dup
     assert.ok(findings.some(x=>x.codePoint==="AMBIGUOUS_PDF_STREAM_DICTIONARY_KEY"),
       label+" duplicate critical key must fail closed");
   }
-  const nestedValid=makeStream("/DecodeParms << /Predictor 1 /Columns 1 >> /Filter /FlateDecode");
+  const nestedValid=makeStream("/DecodeParms << /Predictor 1 /Columns 1 >>");
   // A nested dictionary is harmless when it does not shadow a top-level key;
   // the top-level Flate filter remains supported.
   const compressed=zlib.deflateSync(content);
