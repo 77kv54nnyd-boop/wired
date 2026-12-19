@@ -1321,7 +1321,7 @@ test("ICC desc scans legacy ScriptCode bytes and rejects unexplained trailing by
 
 
 test("pins the ISO code lists used by ICC mluc validation",()=>{
- const readCodes=name=>fs.readFileSync(path.join(__dirname,"../tools/data",name),"ascii").split(/\s+/).filter(line=>line&&!line.startsWith("#"));
+ const readCodes=name=>fs.readFileSync(path.join(__dirname,"../tools/data",name),"ascii").split(/\r?\n/).flatMap(line=>line.replace(/#.*$/,"").trim().split(/\s+/)).filter(Boolean);
  const languages=readCodes("icc-iso-639-1.txt"),countries=readCodes("icc-iso-3166-1-alpha2.txt");
  assert.equal(languages.length,183);
  assert.equal(new Set(languages).size,languages.length);
