@@ -570,10 +570,10 @@ function extractPdfText(bytes, segments, errors) {
   if(dictStack.length) { errors.push("UNTERMINATED_PDF_DICTIONARY"); return; }
   segments.push(bytes.subarray(segmentStart));
 }
-function validateZipBinaryExtra(id, data) {
+function validateZipBinaryExtra(id, data, isCentral = false) {
   // Extended Timestamp (0x5455): flags select the exact 32-bit timestamp fields.
   if(id===0x5455) {
-    if(data.length<1||(data[0]&~0x07)!==0)return false;
+    if(data.length<1||(data[0]&~0x07)!==0||(isCentral&&(data[0]&~0x01)!==0))return false;
     let expected=1;
     for(let bit=0;bit<3;bit++)if(data[0]&(1<<bit))expected+=4;
     return data.length===expected;
@@ -602,7 +602,7 @@ function validateZipBinaryExtra(id, data) {
   return false;
 }
 
-function zipUnicodeExtra(extra, raw, wantedId) {
+function zipUnicodeExtra(extra, raw, wantedId, isCentral = false) {
   let p=0,value=null,seen=false;
   while(p<extra.length){
     if(p+4>extra.length)return {value:null,error:true};
@@ -610,7 +610,7 @@ function zipUnicodeExtra(extra, raw, wantedId) {
     if(p+n>extra.length)return {value:null,error:true};
     const data=extra.subarray(p,p+n);
     if(id!==0x7075&&id!==0x6375) {
-      if(!validateZipBinaryExtra(id,data))return {value:null,error:true,unsupported:true};
+      if(!validateZipBinaryExtra(id,data,isCentral))return {value:null,error:true,unsupported:true};
       p+=n;
       continue;
     }
@@ -625,8 +625,8 @@ function zipUnicodeExtra(extra, raw, wantedId) {
   }
   return {value,error:false};
 }
-function zipUnicodePath(extra,raw){return zipUnicodeExtra(extra,raw,0x7075);}
-function zipUnicodeComment(extra,raw){return zipUnicodeExtra(extra,raw,0x6375);}
+function zipUnicodePath(extra,raw,isCentral=false){return zipUnicodeExtra(extra,raw,0x7075,isCentral);}
+function zipUnicodeComment(extra,raw,isCentral=false){return zipUnicodeExtra(extra,raw,0x6375,isCentral);}
 
 function extractZipText(bytes, segments, errors) {
   let eocd=-1;
@@ -709,9 +709,9 @@ function extractZipText(bytes, segments, errors) {
     const localName=bytes.subarray(local+30,local+30+localNameLen);
     const localExtra=bytes.subarray(local+30+localNameLen,dataStart);
     if(!localName.equals(name)) { errors.push("ZIP_LOCAL_CENTRAL_NAME_MISMATCH"); return; }
-    const unicode=zipUnicodePath(extra,name);
+    const unicode=zipUnicodePath(extra,name,true);
     const localUnicode=zipUnicodePath(localExtra,localName);
-    const unicodeComment=zipUnicodeComment(extra,entryComment);
+    const unicodeComment=zipUnicodeComment(extra,entryComment,true);
     const localUnicodeComment=zipUnicodeComment(localExtra,Buffer.alloc(0));
     if(unicode.error||localUnicode.error||unicodeComment.error||localUnicodeComment.error) {
       const fields=[unicode,localUnicode,unicodeComment,localUnicodeComment];
