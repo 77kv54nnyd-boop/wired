@@ -3,10 +3,14 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { scanText } = require("../tools/checkUnicode.js");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { execFileSync } = require("node:child_process");
+const { scanText, scanFilename, scanRepository } = require("../tools/checkUnicode.js");
 
-test("accepts ordinary ASCII, international text, and emoji variation selectors", () => {
-  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — ⚙️", "sample.txt"), []);
+test("accepts ordinary ASCII, international text, and standard text/emoji presentation selectors", () => {
+  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — ⚙️︎", "sample.txt"), []);
 });
 
 test("rejects zero-width spaces, joiners, and bidi formatting controls", () => {
@@ -24,10 +28,11 @@ test("rejects Unicode Tag characters used by ASCII smuggling", () => {
   assert.deepEqual(scanText("visible" + tag + "hidden", "prompt.md").map((x) => x.codePoint), ["U+E0061"]);
 });
 
-test("rejects combining grapheme joiner, fillers, and Braille blank", () => {
-  for (const cp of [0x034f, 0x115f, 0x1160, 0x17b4, 0x17b5, 0x180b, 0x2800, 0x3164, 0xffa0]) {
-    assert.equal(scanText(String.fromCodePoint(cp), "sample.txt").length, 1);
+test("rejects Default_Ignorable_Code_Point characters beyond General_Category Cf", () => {
+  for (const cp of [0x034f, 0x115f, 0x1160, 0x17b4, 0x17b5, 0x180b, 0x180e, 0x2800, 0x3164, 0xfe00, 0xe0100]) {
+    assert.equal(scanText(String.fromCodePoint(cp), "sample.txt").length, 1, cp.toString(16));
   }
+  assert.equal(scanText(String.fromCodePoint(0xfe0f), "emoji.txt").length, 0);
 });
 
 test("allows only the exact documented database marker on its allowlisted line", () => {
@@ -41,4 +46,34 @@ test("allows only the exact documented database marker on its allowlisted line",
 test("reports line and Unicode code-point column for multiline input", () => {
   const findings = scanText("first\n🙂" + String.fromCodePoint(0x200b) + "last", "sample.txt");
   assert.deepEqual(findings, [{ file: "sample.txt", line: 2, column: 2, codePoint: "U+200B" }]);
+});
+
+test("scans filenames for invisible and formatting characters", () => {
+  const findings = scanFilename("folder/name" + String.fromCodePoint(0x202e) + ".js");
+  assert.equal(findings.length, 1);
+  assert.equal(findings[0].codePoint, "U+202E");
+  assert.equal(findings[0].line, 0);
+});
+
+test("repository scan catches NUL bytes, BOMs, invalid UTF-8, and deceptive filenames", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "unicode-guard-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q"], { cwd: root });
+
+  fs.writeFileSync(path.join(root, "nul.txt"), Buffer.from([0x61, 0x00, 0xe2, 0x80, 0x8b, 0x62]));
+  fs.writeFileSync(path.join(root, "bom.txt"), Buffer.from([0xef, 0xbb, 0xbf, 0x61]));
+  fs.writeFileSync(path.join(root, "invalid.txt"), Buffer.from([0xff, 0xfe]));
+  fs.writeFileSync(path.join(root, "image.png"), Buffer.from([0x00, 0xff, 0x00]));
+  const deceptiveName = "hidden" + String.fromCodePoint(0x200b) + ".txt";
+  fs.writeFileSync(path.join(root, deceptiveName), "ordinary text");
+  execFileSync("git", ["add", "--all"], { cwd: root });
+
+  const result = scanRepository(root);
+  const codes = result.findings.map((item) => item.codePoint);
+  assert.ok(codes.includes("NUL_BYTE"));
+  assert.ok(codes.includes("U+200B"));
+  assert.ok(codes.includes("U+FEFF"));
+  assert.ok(codes.includes("INVALID_UTF8"));
+  assert.ok(result.findings.some((item) => item.file === deceptiveName && item.codePoint === "U+200B"));
+  assert.equal(result.skippedBinary, 1);
 });
