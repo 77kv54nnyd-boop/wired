@@ -42,7 +42,7 @@ The synchronization utility is `tools/syncRoot.js`. It copies eligible HTML, JS,
 | `src/lainMail.js` | Pure `mailto:` URL formatting helper; root `lainMail.js` is the published copy. |
 | `src/lainRecovery.js` | Pure recovery-key, restore-summary, legacy-entry, and database-sealed marker helpers; root `lainRecovery.js` is generated from it. |
 | `src/lainScript.js` | Pure LainScript parsing and visible-post-body selection helpers; root `lainScript.js` is the published copy. |\n| `src/lainMail.js` | Pure `mailto:` URL formatting helper; root `lainMail.js` is the published copy. |
-| `src/lainMedia.js` | Pure media helpers for collecting referenced LainDB keys, selecting unused stored keys, resolving known LainDB media references to browser URLs, converting data URL bytes, and mapping inline/known Blob media values to LainDB references; root `lainMedia.js` is generated from it. |\n| `src/lainBackup.js` | Pure encrypted-backup format detection and base64 byte conversion helpers; root `lainBackup.js` is generated from it. |
+| `src/lainMedia.js` | Pure media helpers for collecting referenced LainDB keys, selecting unused stored keys, resolving known LainDB media references to browser URLs, converting data URL bytes, building media records, and mapping inline/known Blob media values to LainDB references; root `lainMedia.js` is generated from it. |\n| `src/lainBackup.js` | Pure encrypted-backup format detection and base64 byte conversion helpers; root `lainBackup.js` is generated from it. |
 | `src/lainZip.js` | ZIP archive writer and defensive backup ZIP reader; root `lainZip.js` is generated from it. |
 | `src/lain.css` | Shared styles and light/dark theme tokens; root `lain.css` is the published copy. |
 | `src/lainTheme.js` | Applies the theme early to avoid a flash of the wrong theme. |
@@ -126,6 +126,7 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 ### Backup media filename extensions
 
 - `extOf()` lives in `src/lainMedia.js`; it derives the backup filename extension from the existing MIME lookup callback supplied by `wired.js`, preserving JPEG, QuickTime, and MPEG aliases and caller-provided fallbacks.
+- `mediaValue()` lives in `src/lainMedia.js`; it combines a media source with the detected MIME type or the caller's fallback, with MIME lookup injected by `wired.js`.
 
 
 ### Editor header detection
