@@ -107,6 +107,41 @@ function makeTiffFields(fields) {
  let p=tableEnd;for(const part of parts){part.copy(tiff,p);p+=part.length;}
  return tiff;
 }
+
+function makeTiffSubIfdFixture({byteOrder="II",pointerType=4,hidden=false,cycle=false,subIfdCount=1}={}) {
+ const little=byteOrder==="II",b=Buffer.alloc(256);
+ const w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p);
+ const w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
+ b.write(byteOrder,0,"ascii");w16(2,42);w32(4,8);
+ const root=8,rootEntry=10,rootEnd=26,child=cycle?26:34;
+ w16(root,1);w16(rootEntry,0x014a);w16(rootEntry+2,pointerType);w32(rootEntry+4,subIfdCount);
+ if(subIfdCount===1)w32(rootEntry+8,child);
+ else {w32(rootEntry+8,rootEnd);for(let i=0;i<subIfdCount;i++)w32(rootEnd+i*4,child+i*18);}
+ w32(rootEnd+(subIfdCount===1?0:0),0);
+ if(cycle){
+  w16(child,1);w16(child+2,0x014a);w16(child+4,4);w32(child+6,1);w32(child+10,root);w32(child+14,0);
+ }else{
+  for(let i=0;i<subIfdCount;i++){
+   const at=child+i*18;
+   w16(at,1);w16(at+2,0x9c9c);w16(at+4,1);
+   const text=Buffer.from(hidden?"Visible "+String.fromCodePoint(0x200b):"Visible","utf16le");
+   w32(at+6,text.length);w32(at+10,child+subIfdCount*18+i*text.length);w32(at+14,0);
+   text.copy(b,child+subIfdCount*18+i*text.length);
+  }
+ }
+ return b.subarray(0,cycle?child+18:child+subIfdCount*18+subIfdCount*Buffer.from(hidden?"Visible "+String.fromCodePoint(0x200b):"Visible","utf16le").length);
+}
+function makeTiffSubIfdChain(depth,{byteOrder="II"}={}) {
+ const little=byteOrder==="II",w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p),w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
+ const b=Buffer.alloc(8+depth*18+64);b.write(byteOrder,0,"ascii");w16(2,42);w32(4,8);
+ for(let i=0;i<depth;i++){
+  const at=8+i*18;w16(at,1);
+  if(i===depth-1){const txt=Buffer.from("Visible","utf16le");w16(at+2,0x9c9c);w16(at+4,1);w32(at+6,txt.length);w32(at+10,8+depth*18);w32(at+14,0);txt.copy(b,8+depth*18);}
+  else {w16(at+2,0x014a);w16(at+4,4);w32(at+6,1);w32(at+10,at+18);w32(at+14,0);}
+ }
+ return b.subarray(0,8+depth*18+Buffer.from("Visible","utf16le").length);
+}
+
 function makeTiffTextField(tag,type,fieldBytes) {
   const inline=fieldBytes.length<=4, dataOffset=26;
   const b=Buffer.alloc(inline?26:26+fieldBytes.length);
@@ -2031,4 +2066,49 @@ test("PNG EXIF TIFF metadata scans XMP, ICC and IPTC extension tags",()=>{
  const icc=makeTiffFields([{tag:34675,type:7,data:profile}]);
  const png=makePng([["IHDR",Buffer.alloc(13)],["eXIf",icc],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.ok(scanBinaryUnicode(png,"png-exif-icc.png",".png").some(x=>x.codePoint==="U+200B"));
+});
+
+
+test("TIFF traverses SubIFDs through LONG and IFD offset types in both byte orders",()=>{
+ for(const byteOrder of ["II","MM"])for(const pointerType of [4,13]){
+  const hidden=makeTiffSubIfdFixture({byteOrder,pointerType,hidden:true});
+  assert.ok(scanBinaryUnicode(hidden,"subifd-hidden-"+byteOrder+"-"+pointerType+".tif",".tif")
+   .some(x=>x.codePoint==="U+200B"),byteOrder+" pointer type "+pointerType);
+  const valid=makeTiffSubIfdFixture({byteOrder,pointerType,hidden:false});
+  assert.deepEqual(scanBinaryUnicode(valid,"subifd-valid-"+byteOrder+"-"+pointerType+".tif",".tif"),[]);
+ }
+});
+
+test("TIFF validates SubIFD offset arrays and preserves multiple-child compatibility",()=>{
+ const valid=makeTiffSubIfdFixture({subIfdCount:2,hidden:true});
+ assert.ok(scanBinaryUnicode(valid,"subifd-array-hidden.tif",".tif").some(x=>x.codePoint==="U+200B"));
+ const bad=Buffer.from(valid);bad.writeUInt32LE(0xfffffff0,18);
+ assert.ok(scanBinaryUnicode(bad,"subifd-array-oob.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_SUBIFD_BOUNDS"));
+ const zero=Buffer.from(valid);zero.writeUInt32LE(0,26);
+ assert.ok(scanBinaryUnicode(zero,"subifd-array-zero.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_SUBIFD_OFFSET"));
+});
+
+test("TIFF SubIFD traversal detects cycles and rejects malformed pointer types",()=>{
+ const cycle=makeTiffSubIfdFixture({cycle:true});
+ assert.ok(scanBinaryUnicode(cycle,"subifd-cycle.tif",".tif").some(x=>x.codePoint==="TIFF_IFD_CYCLE"));
+ const badType=makeTiffSubIfdFixture();
+ badType.writeUInt16LE(3,12);
+ assert.ok(scanBinaryUnicode(badType,"subifd-bad-type.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_SUBIFD_POINTER"));
+ const badCount=makeTiffSubIfdFixture();
+ badCount.writeUInt32LE(0,14);
+ assert.ok(scanBinaryUnicode(badCount,"subifd-zero-count.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_SUBIFD_POINTER"));
+});
+
+test("TIFF SubIFD graph traversal enforces depth and offset-count resource limits",()=>{
+ const deep=makeTiffSubIfdChain(10);
+ assert.ok(scanBinaryUnicode(deep,"subifd-depth-limit.tif",".tif")
+  .some(x=>x.codePoint==="TIFF_IFD_DEPTH_LIMIT_EXCEEDED"));
+ const tooMany=makeTiffSubIfdFixture({subIfdCount:1});
+ tooMany.writeUInt32LE(1025,14);
+ assert.ok(scanBinaryUnicode(tooMany,"subifd-offset-budget.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_SUBIFD_POINTER"));
 });
