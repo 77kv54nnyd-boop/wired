@@ -2185,7 +2185,7 @@ test("TIFF rejects unknown field types and unsupported UserComment encodings",()
 });
 
 test("TIFF EXIF ASCII UserComment validates bytes and preserves compatible comments",()=>{
- const ascii=Buffer.from("ASCII\\0\\0\\0");
+ const ascii=Buffer.from("ASCII\0\0\0");
  const makeComment=payload=>makeTiffFields([{tag:0x9286,type:7,data:Buffer.concat([ascii,payload])}]);
  const ordinary=makeComment(Buffer.from("A visible ASCII comment"));
  assert.deepEqual(scanBinaryUnicode(ordinary,"valid-ascii-usercomment.tif",".tif"),[]);
