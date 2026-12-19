@@ -37,7 +37,7 @@ test("buildCodes preserves WIRED2 framing and chooses one common QR version", ()
   const bytes = Uint8Array.from({ length: 976 + 60 }, (_, i) => i & 255);
   const codes = buildCodes({ bytes, session: "a1b2c3" }, null, { buildTransferFrames, qrcode: fakeQrFactory });
   assert.equal(codes.length, 2);
-  assert.equal(codes.typeNumber, 3);
+  assert.equal(codes.typeNumber, 34);
   assert.equal(codes[0].length > 976, true);
   assert.equal(new TextDecoder().decode(codes[0].subarray(0, 20)), "WIRED2|a1b2c3|1|2|");
   assert.equal(new TextDecoder().decode(codes[1].subarray(0, 20)), "WIRED2|a1b2c3|2|2|");
