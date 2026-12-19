@@ -100,10 +100,10 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
   fs.writeFileSync(path.join(root, "invalid.txt"), Buffer.from([0xff, 0xfe]));
   fs.writeFileSync(path.join(root, "image.png"), Buffer.from([0x00, 0xff, 0x00]));
   fs.writeFileSync(path.join(root, "payload.png"), "plain text " + String.fromCodePoint(0x200b));
-  const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  fs.writeFileSync(path.join(root, "real-image.png"), Buffer.concat([pngSignature, Buffer.from([0x00, 0x00, 0x00])]));
-  // Even a matching binary signature must not hide UTF-8 invisible payloads.
-  fs.writeFileSync(path.join(root, "spoofed-image.png"), Buffer.concat([pngSignature, Buffer.from("metadata " + String.fromCodePoint(0x200b))]));
+  const realPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jk9sAAAAASUVORK5CYII=", "base64");
+  fs.writeFileSync(path.join(root, "real-image.png"), realPng);
+  // A magic prefix plus appended UTF-8 payload is not a structurally valid PNG.
+  fs.writeFileSync(path.join(root, "spoofed-image.png"), Buffer.concat([realPng, Buffer.from("metadata " + String.fromCodePoint(0x200b))]));
   const deceptiveName = "hidden" + String.fromCodePoint(0x200b) + ".txt";
   fs.writeFileSync(path.join(root, deceptiveName), "ordinary text");
   execFileSync("git", ["add", "--all"], { cwd: root });
@@ -116,6 +116,6 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
   assert.ok(result.findings.some((item) => item.file === deceptiveName && item.codePoint === "U+200B"));
   assert.ok(result.findings.some((item) => item.file === "payload.png" && item.codePoint === "U+200B"));
   assert.ok(result.findings.some((item) => item.file === "spoofed-image.png" && item.codePoint === "U+200B"));
-  assert.equal(result.findings.some((item) => item.file === "real-image.png" && item.codePoint === "NUL_BYTE"), false);
+  assert.equal(result.findings.some((item) => item.file === "real-image.png" && item.codePoint === "INVALID_UTF8"), false);
   assert.equal(result.skippedBinary, 2);
 });
