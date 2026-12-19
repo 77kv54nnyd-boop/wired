@@ -102,7 +102,7 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
   fs.writeFileSync(path.join(root, "payload.png"), "plain text " + String.fromCodePoint(0x200b));
   const realPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jk9sAAAAASUVORK5CYII=", "base64");
   fs.writeFileSync(path.join(root, "real-image.png"), realPng);
-  const hiddenUtf8 = Buffer.from(String.fromCodePoint(0x200b), "utf8");
+  const hiddenUtf8 = Buffer.concat([Buffer.from("ABC"), Buffer.from(String.fromCodePoint(0x200b), "utf8"), Buffer.from("XYZ")]);
   // Plausible signatures with hidden Unicode embedded in the binary payload.
   fs.writeFileSync(path.join(root, "payload.jpg"), Buffer.concat([
     Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04]), hiddenUtf8, Buffer.from([0xff, 0xd9])
