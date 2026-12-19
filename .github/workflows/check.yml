@@ -67,8 +67,6 @@ jobs:
         run: node --test tests/lainExport.test.js
       - name: Run browser-independent PDF generation tests
         run: node --test tests/lainExport-buildPdf.test.js
-      - name: Run browser-independent PDF generation tests
-        run: node --test tests/lainExport-buildPdf.test.js
       - name: Run browser-independent EPUB metadata validation tests
         run: node --test tests/lainExport-epubProblem.test.js
       - name: Run browser-independent visible-body tests
