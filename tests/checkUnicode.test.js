@@ -1454,7 +1454,7 @@ test("TIFF GPS text honors EXIF character-code designators in both byte orders",
 test("TIFF rejects ASCII-typed GPS text fields in valid GPS IFDs before generic decoding",()=>{
  const hidden=Buffer.from([0x20,0x0b]); // UTF-16BE U+200B, too short for encoding heuristics.
  for(const tag of [0x001b,0x001c])for(const order of ["II","MM"]){
-  const malformed=makeTiffGpsText(tag,"UNICODE\\0",Buffer.concat([hidden,Buffer.from([0x00,0x00])]),order,2);
+  const malformed=makeTiffGpsText(tag,"UNICODE\0",Buffer.concat([hidden,Buffer.from([0x00,0x00])]),order,2);
   const findings=scanBinaryUnicode(malformed,"gps-type2-"+tag+"-"+order+".tif",".tif");
   assert.ok(findings.some(x=>x.codePoint==="INVALID_TIFF_GPS_TEXT_TYPE"),
    "GPS tag "+tag+" in GPSInfoIFD must reject TIFF ASCII type in "+order+" byte order");
@@ -1462,7 +1462,7 @@ test("TIFF rejects ASCII-typed GPS text fields in valid GPS IFDs before generic 
 });
 test("TIFF applies GPS text typing only inside the GPSInfoIFD",()=>{
  for(const tag of [0x001b,0x001c]){
-  const ordinary=makeTiffFields([{tag,type:2,data:Buffer.from("Ordinary ASCII\\0","binary")}]);
+  const ordinary=makeTiffFields([{tag,type:2,data:Buffer.from("Ordinary ASCII\0","binary")}]);
   assert.deepEqual(scanBinaryUnicode(ordinary,"non-gps-tag-"+tag+".tif",".tif"),[],
    "same numeric tag outside GPSInfoIFD retains generic TIFF ASCII compatibility");
  }
