@@ -945,6 +945,30 @@ test("JPEG scans GPS IFD text and UTF-16 XMP",()=>{
  assert.ok(scanBinaryUnicode(xmp,"utf16-xmp.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
 });
 
+test("JPEG reassembles ICC_PROFILE APP2 chunks and scans ICC text tags",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const safeProfile=makeIccMluc(Buffer.from("ordinary ICC text"));
+ const hiddenProfile=makeIccMluc(hidden);
+ const makeJpeg=chunks=>Buffer.concat([
+  Buffer.from([0xff,0xd8]),
+  ...chunks.map(([sequence,count,data])=>jpegSegment(0xe2,Buffer.concat([
+   Buffer.from("ICC_PROFILE\\0","ascii"),Buffer.from([sequence,count]),data
+  ]))),
+  Buffer.from([0xff,0xda,0,2,0x11,0x22,0xff,0xd9])
+ ]);
+ const safe=makeJpeg([[1,1,safeProfile]]);
+ assert.deepEqual(scanBinaryUnicode(safe,"safe-icc-app2.jpg",".jpg"),[]);
+ const split=Math.floor(hiddenProfile.length/2);
+ const malicious=makeJpeg([[1,2,hiddenProfile.subarray(0,split)],[2,2,hiddenProfile.subarray(split)]]);
+ assert.ok(scanBinaryUnicode(malicious,"hidden-icc-app2.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+ const incomplete=makeJpeg([[1,2,hiddenProfile.subarray(0,split)]]);
+ assert.ok(scanBinaryUnicode(incomplete,"incomplete-icc-app2.jpg",".jpg").some(x=>x.codePoint==="INCOMPLETE_JPEG_ICC_PROFILE"));
+ const duplicate=makeJpeg([[1,2,hiddenProfile.subarray(0,split)],[1,2,hiddenProfile.subarray(split)]]);
+ assert.ok(scanBinaryUnicode(duplicate,"duplicate-icc-app2.jpg",".jpg").some(x=>x.codePoint==="INVALID_JPEG_ICC_CHUNK_SEQUENCE"));
+ const inconsistent=makeJpeg([[1,2,hiddenProfile.subarray(0,split)],[2,3,hiddenProfile.subarray(split)]]);
+ assert.ok(scanBinaryUnicode(inconsistent,"inconsistent-icc-app2.jpg",".jpg").some(x=>x.codePoint==="INVALID_JPEG_ICC_CHUNK_SEQUENCE"));
+});
+
 test("JPEG rejects hidden payload bytes after the first EOI marker",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  const makeJpeg=()=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.from("ordinary metadata")),Buffer.from([0xff,0xda,0,2,0x11,0x22,0xff,0xd9])]);
@@ -973,6 +997,14 @@ test("GIF scans XMP application extensions, skips known animation controls, and 
  const net=makeGifApplication("NETSCAPE2.0",Buffer.from([1,0,0,0]));assert.deepEqual(scanBinaryUnicode(net,"netscape.gif",".gif"),[]);
  const unknown=makeGifApplication("UNKNOWN0000",Buffer.from("opaque"));
  assert.ok(scanBinaryUnicode(unknown,"unknown-app.gif",".gif").some(x=>x.codePoint==="UNSCANNED_GIF_APPLICATION_EXTENSION"));
+});
+
+test("GIF rejects unknown extension labels with hidden Unicode while scanning known comments",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const knownComment=Buffer.concat([Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0,0x21,0xfe,hidden.length]),hidden,Buffer.from([0,0x3b])]);
+ assert.ok(scanBinaryUnicode(knownComment,"known-comment.gif",".gif").some(x=>x.codePoint==="U+200B"));
+ const unknown=Buffer.concat([Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0,0x21,0xce,hidden.length]),hidden,Buffer.from([0,0x3b])]);
+ assert.ok(scanBinaryUnicode(unknown,"unknown-extension.gif",".gif").some(x=>x.codePoint==="UNSCANNED_GIF_EXTENSION"));
 });
 
 test("GIF rejects malformed Graphic Control and Application Extension block sizes",()=>{
