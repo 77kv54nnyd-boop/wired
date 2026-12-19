@@ -767,6 +767,28 @@ test("JPEG scans GPS IFD text and UTF-16 XMP",()=>{
  assert.ok(scanBinaryUnicode(xmp,"utf16-xmp.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
 });
 
+test("JPEG rejects hidden payload bytes after the first EOI marker",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const makeJpeg=()=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.from("ordinary metadata")),Buffer.from([0xff,0xda,0,2,0x11,0x22,0xff,0xd9])]);
+ const valid=makeJpeg();
+ assert.deepEqual(scanBinaryUnicode(valid,"valid.jpg",".jpg"),[]);
+ const payloadAfterEoi=Buffer.concat([valid,hidden,Buffer.from([0xff,0xd9])]);
+ const findings=scanBinaryUnicode(payloadAfterEoi,"hidden-after-eoi.jpg",".jpg");
+ assert.ok(findings.some(x=>x.codePoint==="JPEG_TRAILING_DATA_AFTER_EOI"),"trailing payload must fail closed");
+ assert.ok(!findings.some(x=>x.codePoint==="U+200B"),"unparsed trailing bytes must not be treated as scanned text");
+});
+
+test("JPEG rejects a second EOI marker and arbitrary trailing bytes",()=>{
+ const makeJpeg=()=>Buffer.concat([Buffer.from([0xff,0xd8]),Buffer.from([0xff,0xda,0,2,0x11,0x22,0xff,0xd9])]);
+ for(const [label,trailer] of [
+   ["second-eoi",Buffer.from([0xff,0xd9])],
+   ["arbitrary",Buffer.from([0x41,0x42,0x43])]
+ ]) {
+   const findings=scanBinaryUnicode(Buffer.concat([makeJpeg(),trailer]),label+".jpg",".jpg");
+   assert.ok(findings.some(x=>x.codePoint==="JPEG_TRAILING_DATA_AFTER_EOI"),label);
+ }
+});
+
 test("GIF scans XMP application extensions, skips known animation controls, and rejects unknown applications",()=>{
  const xmp=makeGifApplication("XMP DataXMP",Buffer.concat([Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>"),Buffer.from([1])]));
  assert.ok(scanBinaryUnicode(xmp,"xmp.gif",".gif").some(x=>x.codePoint==="U+200B"));
