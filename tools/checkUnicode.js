@@ -1199,4 +1199,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { isInvisibleOrFormatting, loadEmojiVariationBases, scanText, scanFilename, isKnownBinaryFile, binaryTextRanges, scanBinaryUnicode, scanRepository };
+module.exports = { isInvisibleOrFormatting, loadEmojiVariationBases, loadIccCodeSet, scanText, scanFilename, isKnownBinaryFile, binaryTextRanges, scanBinaryUnicode, scanRepository };
