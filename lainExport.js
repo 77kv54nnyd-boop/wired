@@ -109,7 +109,7 @@
       if (pages[pages.length - 1].length >= capacity) newPage();
       pages[pages.length - 1].push(line);
     }
-    const pdfText = (line) => line.replace(/[^\x20-\x7e\xa0-\xff]/g, "?").replace(/[\\()]/g, "\\  const api = Object.freeze({");
+    const pdfText = (line) => line.replace(/[^\x20-\x7e\xa0-\xff]/g, "?").replace(/[\\()]/g, "\\$&");
     const imageNumber = 4 + 2 * pages.length;
     const objects = [];
     objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
