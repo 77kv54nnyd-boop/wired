@@ -9,7 +9,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainRecovery.js");
-const { recoveryText, recoveryBytes, restoreSummaryText } = api;
+const { DB_MARK, recoveryText, recoveryBytes, restoreSummaryText, isDbSealed } = api;
 
 const messages = {
   restoredPostOne: "1 post restored",
@@ -23,8 +23,11 @@ const translate = (key) => messages[key];
 
 test("exports a frozen API with recovery and restore-summary helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["convertLegacyEntry", "recoveryBytes", "recoveryText", "restoreSummaryText"]);
-  for (const fn of Object.values(api)) assert.equal(typeof fn, "function");
+  assert.deepEqual(Object.keys(api).sort(), ["DB_MARK", "convertLegacyEntry", "isDbSealed", "recoveryBytes", "recoveryText", "restoreSummaryText"]);
+  assert.equal(DB_MARK, "⁣db1:");
+  for (const [key, value] of Object.entries(api)) {
+    if (key !== "DB_MARK") assert.equal(typeof value, "function");
+  }
 });
 
 test("formats singular post and file counts", () => {
@@ -60,4 +63,15 @@ test("uses the injected translator and substitutes counts in translated template
 test("recovery-key helpers retain their existing round-trip behavior", () => {
   const bytes = Uint8Array.from({ length: 16 }, (_, i) => i);
   assert.deepEqual(recoveryBytes(recoveryText(bytes)), bytes);
+});
+
+
+test("detects the existing database-sealed marker", () => {
+  assert.equal(isDbSealed("⁣db1:payload"), true);
+});
+
+test("does not classify ordinary, empty, or non-string values as database-sealed", () => {
+  for (const value of ["", "plain text", "db1:payload", null, undefined, 0, {}, new String("⁣db1:payload")]) {
+    assert.equal(isDbSealed(value), false);
+  }
 });
