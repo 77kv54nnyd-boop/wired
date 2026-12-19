@@ -46,7 +46,9 @@ test("buildCodes preserves WIRED2 framing and chooses one common QR version", ()
 test("buildCodes preserves WIRED3 speed-test framing", () => {
   const codes = buildCodes({ bytes: Uint8Array.from([0, 255, 17]), session: "abc123" }, 12,
     { buildTransferFrames, qrcode: fakeQrFactory });
-  assert.equal(new TextDecoder().decode(codes[0]), "WIRED3|abc123|1|1|12|\0ÿ\u0011");
+  const header = "WIRED3|abc123|1|1|12|";
+  assert.equal(new TextDecoder().decode(codes[0].subarray(0, header.length)), header);
+  assert.deepEqual(codes[0].subarray(header.length), Uint8Array.from([0, 255, 17]));
 });
 
 test("codeImage keeps the existing 6-pixel modules and four-module margin", () => {
