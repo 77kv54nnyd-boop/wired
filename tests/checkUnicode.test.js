@@ -1222,7 +1222,7 @@ test("JPEG rejects unsupported Photoshop APP13 resource IDs instead of skipping 
   const resource=Buffer.alloc(12+data.length+(data.length&1));
   resource.write("8BIM",0,"ascii");resource.writeUInt16BE(id,4);
   resource[6]=0;resource[7]=0;resource.writeUInt32BE(data.length,8);data.copy(resource,12);
-  return Buffer.concat([Buffer.from("Photoshop 3.0\\0"),resource]);
+  return Buffer.concat([Buffer.from("Photoshop 3.0\0"),resource]);
  };
  const makeJpeg=payload=>Buffer.concat([
   Buffer.from([0xff,0xd8]),jpegSegment(0xed,payload),
