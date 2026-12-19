@@ -243,8 +243,8 @@ function extractJpegText(bytes, segments, errors) {
     if(length<2||offset+length>bytes.length) { errors.push("INVALID_JPEG_SEGMENT_LENGTH"); return; }
     const dataStart=offset+2, dataEnd=offset+length, payload=bytes.subarray(dataStart,dataEnd);
     if(marker===0xfe) segments.push(payload);
-    if(marker===0xe2&&payload.subarray(0,12).equals(Buffer.from("ICC_PROFILE\\0","ascii"))){
-      if(payload.length<14){errors.push("INVALID_JPEG_ICC_CHUNK");return;}
+    if(marker===0xe2&&payload.subarray(0,11).equals(Buffer.from("ICC_PROFILE","ascii"))){
+      if(payload.length<14||payload[11]!==0){errors.push("INVALID_JPEG_ICC_CHUNK");return;}
       const sequence=payload[12],count=payload[13],chunk=payload.subarray(14);
       if(!sequence||!count||sequence>count||(iccChunkCount!==null&&iccChunkCount!==count)||iccChunks.has(sequence)){
         errors.push("INVALID_JPEG_ICC_CHUNK_SEQUENCE");return;
