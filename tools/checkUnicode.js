@@ -321,6 +321,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
         continue;
       }
       const valueUnit=sizes[type];
+      if(!valueUnit){errors.push("UNSUPPORTED_"+prefix+"_FIELD_TYPE");active.delete(ifd);return;}
       if(n&&valueUnit&&n*valueUnit>4&&(value<8||(value&1)!==0)){
         errors.push("MISALIGNED_"+prefix+"_VALUE_OFFSET");active.delete(ifd);return;
       }
@@ -338,6 +339,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
         try{field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(field),"utf8");}
         catch{errors.push("INVALID_"+prefix+"_XP_TEXT_ENCODING");active.delete(ifd);return;}
       }else if(tag===0x9286){
+        if(field.length<8){errors.push("INVALID_"+prefix+"_USERCOMMENT_PREFIX");active.delete(ifd);return;}
         if(field.subarray(0,8).equals(Buffer.from("ASCII\0\0\0")))field=field.subarray(8);
         else if(field.subarray(0,8).equals(Buffer.from("UNICODE\0"))){
           field=field.subarray(8);
@@ -346,6 +348,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
           try{field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(field),"utf8");}
           catch{errors.push("INVALID_"+prefix+"_UNICODE_TEXT");active.delete(ifd);return;}
         }
+      }else{errors.push("UNSUPPORTED_"+prefix+"_USERCOMMENT_ENCODING");active.delete(ifd);return;}
       }else if(type===7){
         const d=decodeMetadataText(field);
         if(d)field=d;
@@ -610,9 +613,10 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
     if(off<tableEnd||len<8||off>profile.length||len>profile.length-off){errors.push("INVALID_"+prefix+"_TAG_BOUNDS");return;}
     entries.push({sig,off,len});
   }
-  // ICC permits different tag signatures to share exactly the same tag-data
-  // block. Reject partial overlaps, then enforce the contiguous sequence and
-  // NULL padding required by ICC.1:2022 sections 7.1.2, 7.3.1 and 7.4.
+  // ICC v2/v4 and vendor profiles may contain alignment gaps or trailing
+  // bytes between/after tag elements. Avoid imposing a contiguous zero-padding
+  // layout. Reject partial overlaps, allow exact shared blocks, and scan every
+  // unreferenced byte range for hidden Unicode.
   const ranges=entries.slice().sort((a,b)=>a.off-b.off||a.len-b.len);
   let previous=null,cursor=tableEnd;
   for(const entry of ranges){
@@ -621,22 +625,11 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
       errors.push("INVALID_"+prefix+"_TAG_OVERLAP");return;
     }
     if(previous&&entry.off===previous.off&&entry.len===previous.len)continue;
-    if(entry.off!==cursor){
-      errors.push("INVALID_"+prefix+"_TAG_DATA_GAP");return;
-    }
-    const padding=(4-entry.len%4)%4,paddedEnd=entry.off+entry.len+padding;
-    if(paddedEnd>profile.length){
-      errors.push("INVALID_"+prefix+"_TAG_PADDING_BOUNDS");return;
-    }
-    for(let p=entry.off+entry.len;p<paddedEnd;p++){
-      if(profile[p]!==0){errors.push("INVALID_"+prefix+"_TAG_PADDING");return;}
-    }
-    cursor=paddedEnd;
+    if(entry.off>cursor)segments.push(profile.subarray(cursor,entry.off));
+    cursor=Math.max(cursor,entry.off+entry.len);
     previous=entry;
   }
-  if(cursor!==profile.length){
-    errors.push("INVALID_"+prefix+"_TAG_TRAILING_BYTES");return;
-  }
+  if(cursor<profile.length)segments.push(profile.subarray(cursor));
   for(const {sig,off,len} of entries){
     const tag=profile.subarray(off,off+len);
     if(!isPrintableIccSignature(tag,0)){errors.push("INVALID_"+prefix+"_TYPE_SIGNATURE");return;}
@@ -666,6 +659,11 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
         if(!data.length||data[data.length-1]!==0||data.some(byte=>byte>0x7f)){errors.push("INVALID_"+prefix+"_DATA_ASCII");return;}
         segments.push(data.subarray(0,data.length-1));
       }else if(flag!==1){errors.push("INVALID_"+prefix+"_DATA_FLAG");return;}
+    }
+    else if(kind==="sig "){
+      if(len!==12||tag.readUInt32BE(4)!==0||!isPrintableIccSignature(tag,8)){
+        errors.push("INVALID_"+prefix+"_SIG_TAG");return;
+      }
     }
     else {
       // ICC types are extensible. Only skip explicitly recognized registered
@@ -803,6 +801,7 @@ function extractJpegText(bytes, segments, errors, depth=0) {
                   if(at<0||at+size>tiff.length){errors.push("INVALID_JPEG_EXIF_USERCOMMENT_BOUNDS");return;}
                   let field=tiff.subarray(at,at+size);
                   const ascii=Buffer.from("ASCII\0\0\0"),unicode=Buffer.from("UNICODE\0");
+                  if(field.length<8){errors.push("INVALID_JPEG_EXIF_USERCOMMENT_PREFIX");return;}
                   if(field.subarray(0,8).equals(ascii))field=field.subarray(8);
                   else if(field.subarray(0,8).equals(unicode)) {
                     field=field.subarray(8);
@@ -810,7 +809,8 @@ function extractJpegText(bytes, segments, errors, depth=0) {
                     try{if(!little){const swapped=Buffer.alloc(field.length);for(let j=0;j<field.length;j+=2){swapped[j]=field[j+1];swapped[j+1]=field[j];}field=swapped;}field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(field),"utf8");}
                     catch{errors.push("INVALID_JPEG_EXIF_UNICODE");return;}
                   }
-                  segments.push(field);
+}else{errors.push("UNSUPPORTED_JPEG_EXIF_USERCOMMENT_ENCODING");return;}
+                                    segments.push(field);
                 }
               }
               if(exifIfd!==null)visit(exifIfd,depth+1);
@@ -1417,7 +1417,7 @@ function extractZipText(bytes, segments, errors, context={depth:0,budget:{remain
     }
     const entryName=(flags&0x0800)?name.toString("utf8"):name.toString("latin1");
     const nestedExtension=path.extname(entryName).toLowerCase();
-    if([".png",".jpg",".jpeg",".gif",".pdf",".ico",".zip"].includes(nestedExtension)){const nested=binaryTextRanges(entryText,nestedExtension,{depth:context.depth+1,budget:context.budget});if(nested.errors.length){errors.push(...nested.errors.map(code=>"NESTED_"+code));return;}segments.push(...nested.segments);}
+    if([".png",".jpg",".jpeg",".gif",".pdf",".ico",".zip",".tif",".tiff"].includes(nestedExtension)){const nested=binaryTextRanges(entryText,nestedExtension,{depth:context.depth+1,budget:context.budget});if(nested.errors.length){errors.push(...nested.errors.map(code=>"NESTED_"+code));return;}segments.push(...nested.segments);}
     else if(decoded!==null) {
       segments.push(Buffer.from(decoded,"utf8"));
     } else if(entryText.length&&!entryText.includes(0)) {
