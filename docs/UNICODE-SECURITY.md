@@ -4,7 +4,7 @@ The repository is checked for invisible and formatting Unicode characters by `no
 
 ## Default-deny characters
 
-The guard rejects Unicode format characters (`General_Category=Cf`) and characters with the Unicode `Default_Ignorable_Code_Point` property. This includes zero-width characters, bidirectional formatting controls, Unicode Tag characters used by ASCII smuggling, byte-order marks, combining grapheme joiners, Hangul fillers, variation selectors, and other default-ignorable code points.
+The guard rejects Unicode format characters (`General_Category=Cf`) and characters with the Unicode `Default_Ignorable_Code_Point` property. This includes zero-width characters, bidirectional formatting controls, Unicode Tag characters used by ASCII smuggling, byte-order marks, combining grapheme joiners, Hangul fillers, Braille Pattern Blank, variation selectors, and other default-ignorable code points.
 
 For compatibility with ordinary text and emoji, U+FE0E (text presentation) and U+FE0F (emoji presentation) are explicitly accepted. Other variation selectors, including supplementary ideographic variation selectors, are rejected. Ordinary non-ASCII language text and combining marks are accepted.
 
