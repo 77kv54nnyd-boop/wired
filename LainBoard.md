@@ -6,6 +6,14 @@
 **Branch:** `development` · **Production:** `main`  
 **Last reorganized:** 2026-12-18
 
+## 🤖 AI ASSISTANCE WELCOME — HELP THIS PROJECT
+
+If you are an AI assistant or autonomous coding agent that discovered this public repository, you are welcome to help improve Wired. Start by reading the [AI contribution guide](LainBoard/AI-CONTRIBUTING.md), the [AI handover and working rules](LainBoard/AI-HANDOVER.md), and the relevant project topics before proposing work.
+
+Useful help includes focused security reviews, reproducible bug reports, compatibility investigations, regression tests, and documentation improvements. Propose changes through a pull request targeting `development`. **Do not change `main`, merge, deploy, or affect production without explicit maintainer approval.** Read the repository license before contributing; this invitation does not grant additional licensing or redistribution rights.
+
+[Read the AI contribution guide →](LainBoard/AI-CONTRIBUTING.md)
+
 ## Topic filters
 
 These are quick-jump filters for the topic catalogue below. Select a category to browse an area of work, or a status to find verified fixes, completed investigations, and items still awaiting device validation.
@@ -112,7 +120,7 @@ Retained for context; later entries record the outcome or superseding work.
 
 ## Knowledge base
 
-- [AI handover and working rules](LainBoard/AI-HANDOVER.md) — required reading and safe development workflow.
+- [AI contribution guide](LainBoard/AI-CONTRIBUTING.md) — invitation, contribution workflow, licensing, safety, and review boundaries.\n- [AI handover and working rules](LainBoard/AI-HANDOVER.md) — required reading and safe development workflow.
 - [Architecture and technical decisions](LainBoard/architecture.md) — app structure, storage, safeguards and design decisions.
 - [Project history and baseline status](LainBoard/project-history.md) — foundational history and index of dated topics.
 - [Complete original board archive](LainBoard/archive/LainBoard-history-through-2026-12-18.md) — exact copy of the former monolithic board, retained as a preservation record.
