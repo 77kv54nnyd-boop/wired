@@ -1265,6 +1265,16 @@ test("ICC psid rejects invalid offsets, overlaps and nonzero padding",()=>{
  padding[firstOffset+16+mluc.length]=0x41;
  assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",padding)),"padding-psid.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSID_MLUC_BOUNDS"));
 });
+test("private ICC tag signatures cannot hide pseq or psid text-bearing types",()=>{
+ const hidden=String.fromCodePoint(0x200b);
+ const cases=[
+  ["pseq",makeIccPseqTag([{manufacturerDescription:makeIccMlucTag([{text:"Maker"+hidden}])}])],
+  ["psid",makeIccPsidTag([{description:makeIccMlucTag([{text:"Profile"+hidden}])}])]
+ ];
+ for(const [kind,tag] of cases){
+  assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("zzzz",tag)),"private-icc-"+kind+".png",".png").some(x=>x.codePoint==="U+200B"),kind);
+ }
+});
 test("ICC pseq and psid tag signatures reject mismatched embedded types",()=>{
  for(const [signature,type,code] of [
   ["pseq","text","UNSUPPORTED_PNG_ICC_PSEQ_TAG_TYPE"],
