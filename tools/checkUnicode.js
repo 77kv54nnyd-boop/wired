@@ -374,13 +374,14 @@ function extractJpegText(bytes, segments, errors) {
         if(q+4>payload.length){errors.push("TRUNCATED_JPEG_PHOTOSHOP_SIZE");return;}
         const size=payload.readUInt32BE(q);q+=4;if(q+size>payload.length){errors.push("INVALID_JPEG_PHOTOSHOP_RESOURCE_LENGTH");return;}
         if(id===0x0424){const d=decodeMetadataText(payload.subarray(q,q+size));if(!d){errors.push("UNSCANNED_JPEG_PHOTOSHOP_XMP_ENCODING");return;}segments.push(d);}
-        if(id===0x0404){let r=q;while(r<q+size){
+        else if(id===0x0404){let r=q;while(r<q+size){
           if(r+5>q+size||payload[r]!==0x1c){errors.push("MALFORMED_JPEG_IPTC_DATASET");return;}
           let n=payload.readUInt16BE(r+3),head=5;
           if(n&0x8000){const width=n&0x7fff;if(width<1||width>4||r+5+width>q+size){errors.push("INVALID_JPEG_IPTC_EXTENDED_LENGTH");return;}n=0;for(let j=0;j<width;j++)n=n*256+payload[r+5+j];head+=width;}
           if(r+head+n>q+size){errors.push("TRUNCATED_JPEG_IPTC_DATASET");return;}
           segments.push(payload.subarray(r+head,r+head+n));r+=head+n;
         }}
+        else {errors.push("UNSCANNED_JPEG_PHOTOSHOP_RESOURCE");return;}
         q+=size+(size&1);
       }
     }
