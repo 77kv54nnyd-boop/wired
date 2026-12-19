@@ -1418,9 +1418,19 @@ test("ICC mluc rejects hidden Unicode in unreferenced trailing bytes and accepts
 test("TIFF GPS text honors EXIF character-code designators in both byte orders",()=>{
  const hidden=String.fromCodePoint(0x200b);
  for(const tag of [0x001b,0x001c])for(const order of ["II","MM"]){
+  // A single UTF-16BE U+200B after the designator is deliberately too
+  // short for the generic zero-byte-ratio heuristic used by other metadata.
+  const short=makeTiffGpsText(tag,"UNICODE\0",utf16be(hidden),order);
+  assert.ok(scanBinaryUnicode(short,"gps-short-"+tag+"-"+order+".tif",".tif")
+   .some(x=>x.codePoint==="U+200B"),"short UTF-16BE hidden character, GPS tag "+tag+" "+order);
   const unicode=makeTiffGpsText(tag,"UNICODE\0",utf16be("Visible "+hidden),order);
   assert.ok(scanBinaryUnicode(unicode,"gps-unicode-"+tag+"-"+order+".tif",".tif")
    .some(x=>x.codePoint==="U+200B"),"UTF-16BE hidden character, GPS tag "+tag+" "+order);
+  const visibleUnicode=makeTiffGpsText(tag,"UNICODE\0",utf16be("Café"),order);
+  assert.deepEqual(scanBinaryUnicode(visibleUnicode,"gps-visible-"+tag+"-"+order+".tif",".tif"),[]);
+  const badSurrogate=makeTiffGpsText(tag,"UNICODE\0",Buffer.from([0xd8,0x00]),order);
+  assert.ok(scanBinaryUnicode(badSurrogate,"gps-surrogate-"+tag+"-"+order+".tif",".tif")
+   .some(x=>x.codePoint==="INVALID_TIFF_GPS_UNICODE_TEXT"));
   const bom=makeTiffGpsText(tag,"UNICODE\0",Buffer.concat([Buffer.from([0xfe,0xff]),utf16be("Visible")]),order);
   assert.ok(scanBinaryUnicode(bom,"gps-bom-"+tag+"-"+order+".tif",".tif")
    .some(x=>x.codePoint==="U+FEFF"),"content BOM remains visible");
