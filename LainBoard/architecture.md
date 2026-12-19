@@ -136,3 +136,8 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 ### Localized stored-time display
 
 - `timeOnScreen()` lives in `src/lainTime.js` and receives the existing English-month list, language predicate, and date formatter from `wired.js`. It preserves stored English timestamps and formats recognized timestamps only when a non-English locale is active.
+
+
+### Capitalized text helper
+
+- `capitalized()` lives in `src/lainUtils.js`; it uppercases the first character and preserves the remainder. `wired.js` uses it for localized month names.
