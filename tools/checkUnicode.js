@@ -320,6 +320,13 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
         }
         continue;
       }
+      // GPSProcessingMethod and GPSAreaInformation are EXIF UNDEFINED
+      // fields with an explicit eight-byte character-code designator. Do
+      // not let an ASCII-typed field bypass that decoder via generic TIFF
+      // type-2 handling (notably short UTF-16BE payloads).
+      if((tag===0x001b||tag===0x001c)&&type!==7){
+        errors.push("INVALID_"+prefix+"_GPS_TEXT_TYPE");active.delete(ifd);return;
+      }
       const valueUnit=sizes[type];
       if(!valueUnit){errors.push("UNSUPPORTED_"+prefix+"_FIELD_TYPE");active.delete(ifd);return;}
       if(n&&valueUnit&&n*valueUnit>4&&(value<8||(value&1)!==0)){
