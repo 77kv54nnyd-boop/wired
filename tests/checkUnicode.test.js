@@ -89,11 +89,12 @@ function makeTiffWithGpsUserComment(hidden) {
 }
 
 function makeTiffTextField(tag,type,fieldBytes) {
-  const b=Buffer.alloc(26+fieldBytes.length);
+  const inline=fieldBytes.length<=4, dataOffset=26;
+  const b=Buffer.alloc(inline?26:26+fieldBytes.length);
   b.write("II",0,"ascii");b.writeUInt16LE(42,2);b.writeUInt32LE(8,4);
   b.writeUInt16LE(1,8);b.writeUInt16LE(tag,10);b.writeUInt16LE(type,12);
-  b.writeUInt32LE(fieldBytes.length,14);b.writeUInt32LE(26,18);b.writeUInt32LE(0,22);
-  fieldBytes.copy(b,26);return b;
+  b.writeUInt32LE(fieldBytes.length,14);b.writeUInt32LE(inline?0:dataOffset,18);b.writeUInt32LE(0,22);
+  fieldBytes.copy(b,inline?18:dataOffset);return b;
 }
 
 function makeIccMlucRecords(records, options={}) {
@@ -1124,20 +1125,20 @@ test("ICC desc enforces strict NUL-terminated 7-bit ASCII and preserves valid le
  const valid=makeIccDescTag({ascii:"Legacy description",unicode:"Fallback"});
  assert.deepEqual(scanBinaryUnicode(wrap(valid),"valid-icc-desc.png",".png"),[]);
  const highBit=makeIccDescTag({ascii:"Legacy",unicode:"Fallback"});highBit[12]=0xc1;
- assert.ok(scanBinaryUnicode(wrap(highBit),"high-bit-icc-desc.png",".png").some(x=>x.codePoint==="INVALID_PNG_DESC_ASCII_TEXT"));
+ assert.ok(scanBinaryUnicode(wrap(highBit),"high-bit-icc-desc.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_DESC_ASCII_TEXT"));
  const invisible=makeIccDescTag({ascii:"Legacy "+String.fromCodePoint(0x200b),unicode:"Fallback"});
- assert.ok(scanBinaryUnicode(wrap(invisible),"utf8-invisible-icc-desc.png",".png").some(x=>x.codePoint==="INVALID_PNG_DESC_ASCII_TEXT"));
+ assert.ok(scanBinaryUnicode(wrap(invisible),"utf8-invisible-icc-desc.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_DESC_ASCII_TEXT"));
  const unterminated=makeIccDescTag({ascii:"Legacy",unicode:"Fallback"});unterminated[12+Buffer.byteLength("Legacy")]=0x41;
- assert.ok(scanBinaryUnicode(wrap(unterminated),"unterminated-icc-desc.png",".png").some(x=>x.codePoint==="INVALID_PNG_DESC_ASCII_TEXT"));
+ assert.ok(scanBinaryUnicode(wrap(unterminated),"unterminated-icc-desc.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_DESC_ASCII_TEXT"));
 });
 
 test("ICC text type enforces strict NUL-terminated 7-bit ASCII and accepts valid text",()=>{
  const makeText=data=>{const tag=Buffer.alloc(8+data.length);tag.write("text",0,"ascii");tag.writeUInt32BE(0,4);data.copy(tag,8);return tag;};
  const wrap=data=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(makeIccProfile("tst0",makeText(data)))])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.deepEqual(scanBinaryUnicode(wrap(Buffer.from("Visible ICC text\0","ascii")),"valid-icc-text.png",".png"),[]);
- assert.ok(scanBinaryUnicode(wrap(Buffer.from([0x41,0xc1,0x00])),"high-bit-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_TEXT_ASCII"));
- assert.ok(scanBinaryUnicode(wrap(Buffer.from("A"+String.fromCodePoint(0x200b)+"\0","utf8")),"utf8-invisible-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_TEXT_ASCII"));
- assert.ok(scanBinaryUnicode(wrap(Buffer.from("unterminated","ascii")),"unterminated-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_TEXT_ASCII"));
+ assert.ok(scanBinaryUnicode(wrap(Buffer.from([0x41,0xc1,0x00])),"high-bit-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_TEXT_ASCII"));
+ assert.ok(scanBinaryUnicode(wrap(Buffer.from("A"+String.fromCodePoint(0x200b)+"\0","utf8")),"utf8-invisible-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_TEXT_ASCII"));
+ assert.ok(scanBinaryUnicode(wrap(Buffer.from("unterminated","ascii")),"unterminated-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_TEXT_ASCII"));
 });
 
 test("TIFF ASCII fields reject high-bit and UTF-8 invisible bytes but accept NUL-separated ASCII strings",()=>{
