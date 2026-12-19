@@ -608,7 +608,8 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
     }
   }
 }
-function extractJpegText(bytes, segments, errors) {
+function extractJpegText(bytes, segments, errors, depth=0) {
+  if(depth>3){errors.push("JPEG_NESTED_THUMBNAIL_DEPTH_EXCEEDED");return;}
   if (!hasPrefix(bytes, [0xff, 0xd8])) { errors.push("MALFORMED_JPEG"); return; }
   let offset=2, sawSos=false, sawEoi=false, inEntropy=false;
   const iccChunks=new Map();let iccChunkCount=null,iccBytes=0;
@@ -637,6 +638,39 @@ function extractJpegText(bytes, segments, errors) {
     if(length<2||offset+length>bytes.length) { errors.push("INVALID_JPEG_SEGMENT_LENGTH"); return; }
     const dataStart=offset+2, dataEnd=offset+length, payload=bytes.subarray(dataStart,dataEnd);
     if(marker===0xfe) segments.push(payload);
+    // APPn payloads are metadata containers, not generic binary padding. Accept
+    // only formats whose complete structure is understood; unknown APP markers
+    // must not become an uninspected Unicode side channel.
+    if(marker>=0xe0&&marker<=0xef){
+      if(marker===0xe0){
+        if(payload.subarray(0,5).equals(Buffer.from("JFIF\\0","ascii"))){
+          if(payload.length<14){errors.push("INVALID_JPEG_JFIF_HEADER");return;}
+          const width=payload[12],height=payload[13],expected=14+3*width*height;
+          if(payload.length!==expected){errors.push("INVALID_JPEG_JFIF_THUMBNAIL_BOUNDS");return;}
+        }else if(payload.subarray(0,5).equals(Buffer.from("JFXX\\0","ascii"))){
+          if(payload.length<8){errors.push("INVALID_JPEG_JFXX_HEADER");return;}
+          const kind=payload[5],width=payload[6],height=payload[7],pixels=width*height;
+          if(kind===0x10){
+            extractJpegText(payload.subarray(8),segments,errors,depth+1);
+            if(errors.length)return;
+          }else if(kind===0x11){
+            if(payload.length!==8+768+pixels){errors.push("INVALID_JPEG_JFXX_PALETTE_BOUNDS");return;}
+          }else if(kind===0x13){
+            if(payload.length!==8+3*pixels){errors.push("INVALID_JPEG_JFXX_RGB_BOUNDS");return;}
+          }else {errors.push("UNSUPPORTED_JPEG_JFXX_THUMBNAIL");return;}
+        }else {errors.push("UNSCANNED_JPEG_APP0");return;}
+      }else if(marker===0xe2){
+        if(!payload.subarray(0,11).equals(Buffer.from("ICC_PROFILE","ascii"))){
+          errors.push("UNSCANNED_JPEG_APP2");return;
+        }
+      }else if(marker===0xee){
+        if(payload.length!==12||!payload.subarray(0,5).equals(Buffer.from("Adobe","ascii"))){
+          errors.push("UNSCANNED_JPEG_APP14");return;
+        }
+      }else if(marker!==0xe1&&marker!==0xed){
+        errors.push("UNSCANNED_JPEG_APP_MARKER_"+marker.toString(16).toUpperCase().padStart(2,"0"));return;
+      }
+    }
     if(marker===0xe2&&payload.subarray(0,11).equals(Buffer.from("ICC_PROFILE","ascii"))){
       if(payload.length<14||payload[11]!==0){errors.push("INVALID_JPEG_ICC_CHUNK");return;}
       const sequence=payload[12],count=payload[13],chunk=payload.subarray(14);
