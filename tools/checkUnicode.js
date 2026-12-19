@@ -397,7 +397,7 @@ function extractPdfContentText(bytes, segments, errors) {
   let p=0; const operands=[];
   // PDF delimiters include both quote operators. Without them, a quote immediately
   // following a numeric operand can be absorbed into that token and hide its operator.
-  const delim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||"()<>[]{}/%'"".includes(String.fromCharCode(v));
+const delim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||[0x28,0x29,0x3c,0x3e,0x5b,0x5d,0x7b,0x7d,0x2f,0x25,0x27,0x22].includes(v);
   while(p<bytes.length) {
     const c=bytes[p];
     if(c===0||c===9||c===10||c===12||c===13||c===32){p++;continue;}
