@@ -244,7 +244,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
   const u32=p=>p+4<=tiff.length?(little?tiff.readUInt32LE(p):tiff.readUInt32BE(p)):null;
   if(u16(2)!==42){errors.push("INVALID_"+prefix+"_MAGIC");return;}
   // Track the semantic role of each IFD. A shared ordinary/GPS offset is ambiguous.
-  const visited=new Map(),active=new Set(),knownTextTags=new Set([0x010e,0x0131,0x013b,0x8298,0x0001,0x0002,0x9286]),sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8,13:4};
+  const visited=new Map(),active=new Set(),knownTextTags=new Set([0x010e,0x0131,0x013b,0x8298,0x0001,0x9286]),sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8,13:4};
   // Bound graph traversal independently of file size: malicious SubIFD graphs
   // must not cause unbounded recursion or quadratic revisiting.
   const MAX_IFD_DEPTH=8,MAX_IFDS=256,MAX_TOTAL_ENTRIES=16384,MAX_SUBIFD_OFFSETS=1024;
