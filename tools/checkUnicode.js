@@ -667,7 +667,7 @@ function extractJpegText(bytes, segments, errors, depth=0) {
           errors.push("UNSCANNED_JPEG_APP2");return;
         }
       }else if(marker===0xee){
-        if(payload.length!==12||!payload.subarray(0,5).equals(Buffer.from("Adobe","ascii"))){
+        if(payload.length!==12||!payload.subarray(0,5).equals(Buffer.from("Adobe","ascii"))||payload.readUInt16BE(5)!==100||payload.readUInt16BE(7)!==0||payload.readUInt16BE(9)!==0||payload[11]>2){
           errors.push("UNSCANNED_JPEG_APP14");return;
         }
       }else if(marker!==0xe1&&marker!==0xed){
