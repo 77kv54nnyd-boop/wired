@@ -952,7 +952,7 @@ test("JPEG reassembles ICC_PROFILE APP2 chunks and scans ICC text tags",()=>{
  const makeJpeg=chunks=>Buffer.concat([
   Buffer.from([0xff,0xd8]),
   ...chunks.map(([sequence,count,data])=>jpegSegment(0xe2,Buffer.concat([
-   Buffer.from("ICC_PROFILE\\0","ascii"),Buffer.from([sequence,count]),data
+   Buffer.from("ICC_PROFILE\0","ascii"),Buffer.from([sequence,count]),data
   ]))),
   Buffer.from([0xff,0xda,0,2,0x11,0x22,0xff,0xd9])
  ]);
