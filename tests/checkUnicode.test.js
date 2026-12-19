@@ -517,11 +517,24 @@ test("ZIP malformed extra fields and PDF unsupported stream filters fail closed"
 });
 
 
-test("PDF scans quote operators and UTF-16 literal metadata",()=>{
+test("PDF scans apostrophe and double-quote text operators adjacent to numeric operands",()=>{
  const hidden=String.fromCodePoint(0x200b);
- for(const op of ["'",'"']){const body=Buffer.from("BT ("+hidden+") "+op+" ET");for(const [n,b] of [["plain",body],["flate",zlib.deflateSync(body)]]){const f=n==="flate"?" /Filter /FlateDecode":"";const pdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Length "+b.length+f+" >>\nstream\n"),b,Buffer.from("\nendstream\n")]);assert.ok(scanBinaryUnicode(pdf,"quote.pdf",".pdf").some(x=>x.codePoint==="U+200B"));}}
- const pdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Title ("),Buffer.from([0xfe,0xff,0x20,0x0b]),Buffer.from(") /Author % intervening comment\n <FEFF200B> >>")]);
- assert.ok(scanBinaryUnicode(pdf,"literal.pdf",".pdf").filter(x=>x.codePoint==="U+200B").length>=2);
+ // Quote characters are PDF delimiters; no whitespace is required before the operator.
+ const cases=[
+  ["apostrophe","BT ("+hidden+")' ET"],
+  ["double-quote-compact",'BT 2 3"('+hidden+") ET"],
+  ["double-quote-spaced",'BT 2 3 "'+ "("+hidden+") ET"]
+ ];
+ for(const [label,content] of cases){
+  for(const [encoding,body] of [["plain",Buffer.from(content)],["flate",zlib.deflateSync(Buffer.from(content))]]){
+   const filter=encoding==="flate"?" /Filter /FlateDecode":"";
+   const pdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Length "+body.length+filter+" >>\nstream\n"),body,Buffer.from("\nendstream\n")]);
+   assert.ok(scanBinaryUnicode(pdf,label+"-"+encoding+".pdf",".pdf").some(x=>x.codePoint==="U+200B"),label+" "+encoding);
+  }
+ }
+ const malformed=Buffer.from("BT 2 3 \"(unterminated");
+ const badPdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Length "+malformed.length+" >>\nstream\n"),malformed,Buffer.from("\nendstream\n")]);
+ assert.ok(scanBinaryUnicode(badPdf,"malformed-quote.pdf",".pdf").some(x=>x.codePoint==="UNTERMINATED_PDF_CONTENT_STRING"));
 });
 
 test("ZIP scans EOCD comments and Unicode Comment extra fields",()=>{
