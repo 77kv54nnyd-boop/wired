@@ -105,6 +105,15 @@ function scanRepository(root = process.cwd()) {
       continue;
     }
     const absolutePath = path.join(root, relativePath);
+    const stat = fs.lstatSync(absolutePath);
+    if (stat.isSymbolicLink()) {
+      // Scan the stored link target itself; never follow it (it may be dangling).
+      const target = fs.readlinkSync(absolutePath);
+      scanned++;
+      findings.push(...scanText(target, relativePath + " (symlink target)"));
+      continue;
+    }
+    if (!stat.isFile()) continue;
     const bytes = fs.readFileSync(absolutePath);
     let content;
     try {
