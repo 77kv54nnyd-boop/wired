@@ -67,7 +67,7 @@ test("EPUB follows spine order, resolves relative and percent-encoded resources,
   };
   const nested = block("nested");
   const outer = block("outer nested");
-  const nestedChild = block("nested", { localName: "li" });
+  const nestedChild = block("nested", { localName: "li", closest() { return this; } });
   const htmlOne = { body: { querySelectorAll: () => [block("  Chapter   one "), nestedChild] } };
   const htmlTwo = { body: { querySelectorAll: () => [outer, nested] } };
   const fixtures = { "<container/>": container, "<opf/>": opf };
