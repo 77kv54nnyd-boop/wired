@@ -43,7 +43,7 @@ const ICC_ISO3166_1_ALPHA2_CODES = loadIccCodeSet("icc-iso-3166-1-alpha2.txt");
 
 function loadIccCodeSet(filename) {
   const dataPath = path.join(__dirname, "data", filename);
-  return new Set(fs.readFileSync(dataPath, "ascii").split(/\\s+/).filter(line => line && !line.startsWith("#")));
+  return new Set(fs.readFileSync(dataPath, "ascii").split(/\s+/).filter(line => line && !line.startsWith("#")));
 }
 
 function loadEmojiVariationBases(rawData) {
