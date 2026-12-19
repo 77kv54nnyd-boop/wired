@@ -14,7 +14,7 @@ const {
   escapeExportHtml, wrapPdfLines, docxParagraph
 } = api;
 
-test("exports a frozen API with the seven export-formatting helpers", () => {
+test("exports a frozen API with the ten export helpers", () => {
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), [
     "PAGE_BREAK", "PDF_PAGE_BREAK", "docxParagraph", "epubProblem", "escapeExportHtml",
