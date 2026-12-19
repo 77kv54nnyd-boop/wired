@@ -984,6 +984,26 @@ test("GIF rejects malformed Graphic Control and Application Extension block size
  assert.ok(scanBinaryUnicode(gceBadTerm,"gce-terminator.gif",".gif").some(x=>x.codePoint==="INVALID_GIF_GRAPHIC_CONTROL_TERMINATOR"));
  assert.ok(scanBinaryUnicode(appBadSize,"app-size.gif",".gif").some(x=>x.codePoint==="INVALID_GIF_APPLICATION_HEADER_SIZE"));
 });
+test("ICO validates DIB biSizeImage against the calculated XOR bitmap extent",()=>{
+  const makeIcon=sizeImage=>{
+    const dib=Buffer.alloc(48);
+    dib.writeUInt32LE(40,0);dib.writeInt32LE(1,4);dib.writeInt32LE(2,8);
+    dib.writeUInt16LE(1,12);dib.writeUInt16LE(32,14);dib.writeUInt32LE(sizeImage,20);
+    const ico=Buffer.alloc(22+dib.length);
+    ico.writeUInt16LE(1,2);ico.writeUInt16LE(1,4);ico[6]=1;ico[7]=1;
+    ico.writeUInt16LE(1,10);ico.writeUInt16LE(32,12);ico.writeUInt32LE(dib.length,14);ico.writeUInt32LE(22,18);
+    dib.copy(ico,22);return ico;
+  };
+  // A zero biSizeImage is explicitly permitted; a non-zero value must equal
+  // the 4-byte XOR bitmap (the AND mask is not included in biSizeImage).
+  assert.deepEqual(scanBinaryUnicode(makeIcon(0),"ico-zero-sizeimage.ico",".ico"),[]);
+  assert.deepEqual(scanBinaryUnicode(makeIcon(4),"ico-exact-sizeimage.ico",".ico"),[]);
+  for(const [label,size] of [["undersized",1],["oversized",5],["overflow-value",0xffffffff]]) {
+    assert.ok(scanBinaryUnicode(makeIcon(size),label+"-sizeimage.ico",".ico")
+      .some(x=>x.codePoint==="INVALID_ICO_DIB_IMAGE_SIZE"),label);
+  }
+});
+
 test("ICO rejects hidden Unicode in unparsed DIB bytes after pixel and mask data",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8"),dib=Buffer.alloc(48+hidden.length);
  dib.writeUInt32LE(40,0);dib.writeInt32LE(1,4);dib.writeInt32LE(2,8);dib.writeUInt16LE(1,12);dib.writeUInt16LE(32,14);hidden.copy(dib,48);
