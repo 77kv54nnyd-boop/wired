@@ -4,9 +4,15 @@ The repository is checked for invisible and formatting Unicode characters by `no
 
 ## Default-deny characters
 
-The guard rejects Unicode format characters (`General_Category=Cf`), including zero-width spaces and joiners, bidirectional overrides/isolates, Unicode Tag characters used by ASCII smuggling, and byte-order marks. It also rejects selected invisible or filler characters outside that category: Combining Grapheme Joiner, Hangul fillers, Khmer inherent-vowel controls, Mongolian free-variation selectors, and Braille Pattern Blank.
+The guard rejects Unicode format characters (`General_Category=Cf`) and characters with the Unicode `Default_Ignorable_Code_Point` property. This includes zero-width characters, bidirectional formatting controls, Unicode Tag characters used by ASCII smuggling, byte-order marks, combining grapheme joiners, Hangul fillers, variation selectors, and other default-ignorable code points.
 
-Ordinary non-ASCII language text, combining marks, and emoji variation selectors are not rejected by this policy. Binary assets are excluded from this text-source check; this is not an image steganography or OCR scan.
+For compatibility with ordinary text and emoji, U+FE0E (text presentation) and U+FE0F (emoji presentation) are explicitly accepted. Other variation selectors, including supplementary ideographic variation selectors, are rejected. Ordinary non-ASCII language text and combining marks are accepted.
+
+## File and filename handling
+
+The guard scans both tracked file contents and tracked filenames. Filenames are obtained using Git's NUL-delimited output and are checked for invisible and formatting characters.
+
+Known binary formats are skipped by extension. Files not identified as known binary formats are treated as text: NUL bytes are reported as findings rather than causing the whole file to be skipped, and invalid UTF-8 fails closed. UTF-8 decoding preserves a leading BOM so it is detected. If a new binary format is added to the repository, add its extension to the explicit binary-extension list in `tools/checkUnicode.js` with a regression test; do not reintroduce a blanket NUL-byte bypass.
 
 ## Narrow database-marker exception
 
@@ -22,4 +28,4 @@ The exception is line-exact, not a file-wide exemption. Adding a legitimate invi
 
 ## Scope and limitations
 
-The guard scans tracked UTF-8 text files, skips known binary extensions and files containing NUL bytes, and fails closed on invalid UTF-8 in files it attempts to scan. It reports file, line, column, and code point. It does not detect encoded payloads that are assembled only at runtime, invisible content inside images, or malicious content represented using ordinary visible characters. Review untrusted text at input boundaries as well as repository source.
+The guard scans tracked files only. It does not detect encoded payloads assembled only at runtime, invisible content inside images, or malicious content represented using ordinary visible characters. Known binary assets are not scanned for steganography or OCR-hidden content. Review untrusted text at input boundaries as well as repository source.
