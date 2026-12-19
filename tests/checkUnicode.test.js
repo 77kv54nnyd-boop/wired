@@ -1238,6 +1238,13 @@ test("ICC pseq rejects malformed headers, nested mluc bounds and trailing payloa
  const trailing=Buffer.concat([valid,Buffer.from([0x41])]);
  assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("pseq",trailing)),"trailing-pseq.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSEQ_TRAILING_DATA"));
 });
+test("ICC psid accepts multiple independent profile identifiers",()=>{
+ const tag=makeIccPsidTag([
+  {profileId:Buffer.alloc(16,1),description:makeIccMlucTag([{text:"First profile"}])},
+  {profileId:Buffer.alloc(16,2),description:makeIccMlucTag([{text:"Second profile"}])}
+ ]);
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",tag)),"multiple-icc-psid.png",".png"),[]);
+});
 test("ICC psid scans profile descriptions and accepts shared identifiers",()=>{
  const hidden=String.fromCodePoint(0x200b);
  const safe=makeIccProfile("psid",makeIccPsidTag([
@@ -1257,6 +1264,15 @@ test("ICC psid rejects invalid offsets, overlaps and nonzero padding",()=>{
  const padding=Buffer.from(valid),firstOffset=padding.readUInt32BE(12),mluc=makeIccMlucTag([{text:"A"}]);
  padding[firstOffset+16+mluc.length]=0x41;
  assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",padding)),"padding-psid.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PSID_MLUC_BOUNDS"));
+});
+test("ICC pseq and psid tag signatures reject mismatched embedded types",()=>{
+ for(const [signature,type,code] of [
+  ["pseq","text","UNSUPPORTED_PNG_ICC_PSEQ_TAG_TYPE"],
+  ["psid","text","UNSUPPORTED_PNG_ICC_PSID_TAG_TYPE"]
+ ]){
+  const wrong=Buffer.alloc(12);wrong.write(type,0,"ascii");
+  assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile(signature,wrong)),"wrong-icc-"+signature+".png",".png").some(x=>x.codePoint===code));
+ }
 });
 test("ICC text-bearing tag types are parsed independently of their tag signatures",()=>{
  const hidden=makeIccMlucTag([{language:"en",country:"US",text:"Private tag "+String.fromCodePoint(0x200b)}]);
