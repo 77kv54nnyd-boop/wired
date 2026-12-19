@@ -882,8 +882,8 @@ test("PDF rejects malformed UTF-16BE and UTF-16LE lengths and surrogate sequence
  const validBytesBE=Buffer.from([0xfe,0xff,0x00,0x41,0xd8,0x3d,0xde,0x42]);
  const validBytesLE=Buffer.from([0xff,0xfe,0x41,0x00,0x3d,0xd8,0x42,0xde]);
  for(const [label,bytes] of [["be",validBytesBE],["le",validBytesLE]]){
-  assert.deepEqual(scanBinaryUnicode(makePdf(bytes,"Title",false),"valid-utf16-"+label+"-literal.pdf",".pdf"),[]);
-  assert.deepEqual(scanBinaryUnicode(makePdf(bytes,"Title",true),"valid-utf16-"+label+"-hex.pdf",".pdf"),[]);
+  assert.deepEqual(scanBinaryUnicode(makePdf(bytes,"Title",false),"valid-utf16-"+label+"-literal.pdf",".pdf").map(x=>x.codePoint),["U+FEFF"]);
+  assert.deepEqual(scanBinaryUnicode(makePdf(bytes,"Title",true),"valid-utf16-"+label+"-hex.pdf",".pdf").map(x=>x.codePoint),["U+FEFF"]);
  }
 });
 test("PDF scans text-showing operators in plain and Flate content streams but skips image streams", () => {
