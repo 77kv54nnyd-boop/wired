@@ -74,6 +74,11 @@
     return "." + sub.replace("jpeg", "jpg").replace("quicktime", "mov").replace("mpeg", "mp3");
   }
 
+  // Build a LainMedia value while keeping MIME lookup supplied by the caller.
+  function mediaValue(src, fallbackMime, mimeOf) {
+    return { mime: mimeOf(src) || fallbackMime, data: src };
+  }
+
   // Replace inline media values and known Blob URLs with LainDB references.
   // The callbacks keep browser-owned URL/key handling outside this module.
   function mediaRefsOf(entry, isMediaInfo, keyForMedia) {
@@ -86,7 +91,7 @@
     return out;
   }
 
-  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, resolveMediaRefs, dataUrlBytes, dataUrlToBlob, extOf, mediaRefsOf, mimeOf });
+  const api = Object.freeze({ MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, resolveMediaRefs, dataUrlBytes, dataUrlToBlob, extOf, mediaRefsOf, mimeOf, mediaValue });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainMedia = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
