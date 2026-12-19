@@ -1895,9 +1895,8 @@ test("TIFF XMP tag 700 scans hidden Unicode and accepts valid UTF-8 metadata",()
 });
 
 test("TIFF ICC tag 34675 scans embedded profile text and preserves valid profiles",()=>{
- const hidden=Buffer.from("Profile "+String.fromCodePoint(0x200b),"utf8");
- const tag=Buffer.concat([Buffer.from("text"),Buffer.alloc(4),hidden,Buffer.from([0])]);
- const profile=makeIccProfile("cprt",tag);
+ const hiddenProfile=makeIccMlucTag([{language:"en",country:"US",text:"Profile "+String.fromCodePoint(0x200b)}]);
+ const profile=makeIccProfile("cprt",hiddenProfile);
  const wrap=data=>makeTiffFields([{tag:34675,type:7,data}]);
  assert.ok(scanBinaryUnicode(wrap(profile),"tiff-icc-hidden.tif",".tif").some(x=>x.codePoint==="U+200B"));
  const safeTag=Buffer.concat([Buffer.from("text"),Buffer.alloc(4),Buffer.from("Visible\0")]);
@@ -1915,7 +1914,7 @@ test("TIFF IPTC tag 33723 scans IIM datasets and validates extended lengths",()=
  const malformed=Buffer.from([0x1c,2,0x78,0,20,0x41]);
  assert.ok(scanBinaryUnicode(wrap(malformed),"tiff-iptc-truncated.tif",".tif")
   .some(x=>x.codePoint==="TRUNCATED_TIFF_IPTC_DATASET"));
- const extended=Buffer.concat([Buffer.from([0x1c,2,0x78,0x80,0x01,0x00,0x03]),Buffer.from("OK!")]);
+ const extended=Buffer.concat([Buffer.from([0x1c,2,0x78,0x80,0x02,0x00,0x03]),Buffer.from("OK!")]);
  assert.deepEqual(scanBinaryUnicode(wrap(extended),"tiff-iptc-extended-valid.tif",".tif"),[]);
 });
 
@@ -1927,7 +1926,7 @@ test("PNG EXIF TIFF metadata scans XMP, ICC and IPTC extension tags",()=>{
   const png=makePng([["IHDR",Buffer.alloc(13)],["eXIf",tiff],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
   assert.ok(scanBinaryUnicode(png,"png-exif-"+label+".png",".png").some(x=>x.codePoint==="U+200B"),label);
  }
- const profile=makeIccProfile("cprt",Buffer.concat([Buffer.from("text"),Buffer.alloc(4),Buffer.from("ICC "+String.fromCodePoint(0x200b)+"\0")]));
+ const profile=makeIccProfile("cprt",makeIccMlucTag([{language:"en",country:"US",text:"ICC "+String.fromCodePoint(0x200b)}]));
  const icc=makeTiffFields([{tag:34675,type:7,data:profile}]);
  const png=makePng([["IHDR",Buffer.alloc(13)],["eXIf",icc],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.ok(scanBinaryUnicode(png,"png-exif-icc.png",".png").some(x=>x.codePoint==="U+200B"));
