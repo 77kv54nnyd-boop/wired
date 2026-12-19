@@ -33,7 +33,7 @@ const DEFAULT_IGNORABLE = /\p{Default_Ignorable_Code_Point}/u;
 function isInvisibleOrFormatting(cp) {
   if (cp === 0xfe0e || cp === 0xfe0f) return false;
   const ch = String.fromCodePoint(cp);
-  return FORMAT_CHARACTER.test(ch) || DEFAULT_IGNORABLE.test(ch);
+  return cp === 0x2800 || // Braille Pattern Blank is not Default_Ignorable in all Unicode versions\n    FORMAT_CHARACTER.test(ch) || DEFAULT_IGNORABLE.test(ch);
 }
 
 function allowedLine(filePath, line) {
