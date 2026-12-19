@@ -1461,7 +1461,7 @@ test("JPEG scans GPS IFD text and UTF-16 XMP",()=>{
 test("PNG preserves official Unicode 18 emoji variation pairs in metadata and rejects unlisted pairs",()=>{
  const validText="Comment\0Keycaps "+String.fromCodePoint(0x0031,0xfe0f,0x20e3)+" and mahjong "+String.fromCodePoint(0x1f004,0xfe0f)+" "+String.fromCodePoint(0x00a9,0xfe0f);
  const valid=makePng([["IHDR",Buffer.alloc(13)],["tEXt",Buffer.from(validText)],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
- assert.deepEqual(scanBinaryUnicode(valid,"unicode-16-emoji.png",".png"),[]);
+ assert.deepEqual(scanBinaryUnicode(valid,"unicode-18-emoji.png",".png"),[]);
  const invalidText="Comment\0unlisted rocket "+String.fromCodePoint(0x1f680,0xfe0f);
  const invalid=makePng([["IHDR",Buffer.alloc(13)],["tEXt",Buffer.from(invalidText)],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.ok(scanBinaryUnicode(invalid,"unlisted-emoji-variation.png",".png").some(x=>x.codePoint==="U+FE0F"));
