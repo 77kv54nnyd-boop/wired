@@ -553,6 +553,9 @@ function extractZipText(bytes, segments, errors) {
   }
   let p=cdOffset,count=0;
   const localRanges=[],localOffsets=new Set();
+  // Bound both individual entries and total expanded content to resist ZIP bombs.
+  const zipTextBudget={remaining:16*1024*1024};
+  const maxEntryText=4*1024*1024;
   while(p<eocd) {
     if(p+46>eocd||bytes.readUInt32LE(p)!==0x02014b50) {
       errors.push("MALFORMED_ZIP_CENTRAL_DIRECTORY"); return;
@@ -580,6 +583,28 @@ function extractZipText(bytes, segments, errors) {
     if(dataStart>cdOffset||dataEnd>cdOffset||localFlags!==flags||localMethod!==method) {
       errors.push("INVALID_ZIP_LOCAL_ENTRY_BOUNDS"); return;
     }
+    if(flags&1) { errors.push("UNSUPPORTED_ENCRYPTED_ZIP_ENTRY"); return; }
+    if(method!==0&&method!==8) { errors.push("UNSUPPORTED_ZIP_COMPRESSION_METHOD"); return; }
+    if(uncompressed>maxEntryText||uncompressed>zipTextBudget.remaining) {
+      errors.push("ZIP_DECOMPRESSED_TEXT_BUDGET_EXCEEDED"); return;
+    }
+    const compressedData=bytes.subarray(dataStart,dataEnd);
+    let entryText;
+    try {
+      if(method===0) {
+        if(compressed!==uncompressed) { errors.push("INVALID_STORED_ZIP_ENTRY_SIZE"); return; }
+        entryText=compressedData;
+      } else {
+        entryText=zlib.inflateRawSync(compressedData,{maxOutputLength:Math.max(1,Math.min(maxEntryText,zipTextBudget.remaining))});
+      }
+    } catch {
+      errors.push("INVALID_OR_OVERSIZED_DEFLATED_ZIP_ENTRY"); return;
+    }
+    if(entryText.length!==uncompressed||crc32(entryText)!==centralCrc) {
+      errors.push("ZIP_ENTRY_SIZE_OR_CRC_MISMATCH"); return;
+    }
+    zipTextBudget.remaining-=entryText.length;
+    if(entryText.length) segments.push(entryText);
     const localName=bytes.subarray(local+30,local+30+localNameLen);
     const localExtra=bytes.subarray(local+30+localNameLen,dataStart);
     if(!localName.equals(name)) { errors.push("ZIP_LOCAL_CENTRAL_NAME_MISMATCH"); return; }
