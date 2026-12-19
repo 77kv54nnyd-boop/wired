@@ -723,15 +723,15 @@ test("ZIP rejects trailing bytes and concatenated streams after a valid Deflate 
 test("ICC desc scans UTF-16BE Unicode fallback as well as ASCII description",()=>{
  const hidden=String.fromCodePoint(0x200b);
  const safe=makeIccDesc("Visible ASCII","Unicode fallback");
- const safePng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(safe)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const safePng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(safe)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.deepEqual(scanBinaryUnicode(safePng,"safe-desc.png",".png"),[]);
  const malicious=makeIccDesc("Visible ASCII","Fallback "+hidden+" text");
- const badPng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(malicious)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const badPng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(malicious)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.ok(scanBinaryUnicode(badPng,"hidden-desc-fallback.png",".png").some(x=>x.codePoint==="U+200B"),
    "hidden Unicode in the UTF-16BE fallback must be detected");
  const malformed=Buffer.from(malicious);
- const descOffset=144;malformed.writeUInt32BE(0xffffffff,descOffset+12+Buffer.byteLength("Visible ASCII\\0","ascii")+4);
- const malformedPng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(malformed)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const descOffset=144;malformed.writeUInt32BE(0xffffffff,descOffset+12+Buffer.byteLength("Visible ASCII\0","ascii")+4);
+ const malformedPng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(malformed)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.ok(scanBinaryUnicode(malformedPng,"bad-desc-fallback.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_DESC_UNICODE_BOUNDS"));
 });
 
