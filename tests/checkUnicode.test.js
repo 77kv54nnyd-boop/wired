@@ -985,6 +985,28 @@ test("ICC desc scans UTF-16BE Unicode fallback as well as ASCII description",()=
  assert.ok(scanBinaryUnicode(malformedPng,"bad-desc-fallback.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_DESC_UNICODE_BOUNDS"));
 });
 
+test("PNG scans sPLT palette names and validates its sample entries",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const badName=Buffer.concat([Buffer.from("Palette "),hidden,Buffer.from([0,8,1,2,3,4,0,1])]);
+ const png=makePng([["IHDR",Buffer.alloc(13)],["sPLT",badName],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(png,"hidden-splt.png",".png").some(x=>x.codePoint==="U+200B"));
+ const malformed=Buffer.from("Palette\\0");
+ const bad=makePng([["IHDR",Buffer.alloc(13)],["sPLT",Buffer.concat([malformed,Buffer.from([8,1,2,3])])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(bad,"bad-splt.png",".png").some(x=>x.codePoint==="INVALID_PNG_sPLT_ENTRIES"));
+});
+
+test("ICC mluc rejects hidden Unicode in unreferenced trailing bytes and accepts exact coverage",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const profile=makeIccMluc(Buffer.from("visible"));
+ const good=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.deepEqual(scanBinaryUnicode(good,"exact-mluc.png",".png"),[]);
+ const tagOffset=144,tagLength=profile.readUInt32BE(140),tag=profile.subarray(tagOffset,tagOffset+tagLength);
+ const extendedTag=Buffer.concat([tag,hidden]),malicious=Buffer.concat([profile,hidden]);
+ malicious.writeUInt32BE(malicious.length,0);malicious.writeUInt32BE(extendedTag.length,140);extendedTag.copy(malicious,tagOffset);
+ const bad=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(malicious)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(bad,"icc-mluc-unaccounted.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_MLUC_UNACCOUNTED_DATA"));
+});
+
 test("PNG scans EXIF GPS text and ICC mluc strings, and rejects trailing compressed profile bytes",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  const exif=makePng([["IHDR",Buffer.alloc(13)],["eXIf",makeTiffWithGpsUserComment(hidden)],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
