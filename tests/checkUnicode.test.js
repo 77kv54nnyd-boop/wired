@@ -1216,6 +1216,25 @@ test("JPEG rejects unrecognized APP1 and APP13 metadata payloads",()=>{
  assert.ok(scanBinaryUnicode(unknownApp13,"unknown-app13.jpg",".jpg").some(x=>x.codePoint==="UNSCANNED_JPEG_APP13"));
 });
 
+test("JPEG rejects unsupported Photoshop APP13 resource IDs instead of skipping payloads",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const makeResource=(id,data)=>{
+  const resource=Buffer.alloc(12+data.length+(data.length&1));
+  resource.write("8BIM",0,"ascii");resource.writeUInt16BE(id,4);
+  resource[6]=0;resource[7]=0;resource.writeUInt32BE(data.length,8);data.copy(resource,12);
+  return Buffer.concat([Buffer.from("Photoshop 3.0\\0"),resource]);
+ };
+ const makeJpeg=payload=>Buffer.concat([
+  Buffer.from([0xff,0xd8]),jpegSegment(0xed,payload),
+  Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])
+ ]);
+ for(const id of [0x03ed,0x0400,0x0420]){
+  const jpeg=makeJpeg(makeResource(id,Buffer.concat([Buffer.from("opaque resource "),hidden])));
+  const findings=scanBinaryUnicode(jpeg,"unsupported-photoshop-"+id.toString(16)+".jpg",".jpg");
+  assert.ok(findings.some(x=>x.codePoint==="UNSCANNED_JPEG_PHOTOSHOP_RESOURCE"),"resource 0x"+id.toString(16));
+ }
+});
+ 
 test("JPEG scans hidden Unicode in Photoshop APP13 Pascal resource names",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  const name=Buffer.concat([Buffer.from([hidden.length]),hidden]);
