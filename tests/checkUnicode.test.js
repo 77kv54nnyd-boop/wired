@@ -2174,3 +2174,57 @@ test("TIFF SubIFD graph traversal enforces depth and offset-count resource limit
  assert.ok(scanBinaryUnicode(tooMany,"subifd-offset-budget.tif",".tif")
   .some(x=>x.codePoint==="INVALID_TIFF_SUBIFD_POINTER"));
 });
+
+
+test("TIFF rejects unknown field types and unsupported UserComment encodings",()=>{
+ const unknownType=makeTiffFields([{tag:0xc001,type:99,data:Buffer.from([0x41,0x42,0x43,0x44])}]);
+ assert.ok(scanBinaryUnicode(unknownType,"unknown-tiff-field-type.tif",".tif")
+  .some(x=>x.codePoint==="UNSUPPORTED_TIFF_TIFF_FIELD_TYPE"));
+ const userComment=Buffer.concat([Buffer.from("JUNK\\0\\0\\0\\0","binary"),Buffer.from("hidden")]);
+ const badComment=makeTiffFields([{tag:0x9286,type:7,data:userComment}]);
+ assert.ok(scanBinaryUnicode(badComment,"unknown-usercomment-encoding.tif",".tif")
+  .some(x=>x.codePoint==="UNSUPPORTED_TIFF_USERCOMMENT_ENCODING"));
+});
+
+test("nested ZIP TIFF and TIFF UserComment hidden Unicode are scanned",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const tiff=makeTiffFields([{tag:0x010e,type:2,data:Buffer.concat([Buffer.from("Visible "),hidden,Buffer.from([0])])}]);
+ const nested=makeZipEntries([{name:Buffer.from("photo.tif"),data:tiff}]);
+ assert.ok(scanBinaryUnicode(nested,"nested-tiff.zip",".zip").some(x=>x.codePoint==="U+200B"));
+ const unknown=Buffer.concat([Buffer.from("JUNK\\0\\0\\0\\0","binary"),hidden]);
+ const comment=makeTiffFields([{tag:0x9286,type:7,data:unknown}]);
+ assert.ok(scanBinaryUnicode(comment,"hidden-unknown-usercomment.tif",".tif")
+  .some(x=>x.codePoint==="UNSUPPORTED_TIFF_USERCOMMENT_ENCODING"));
+});
+
+test("ICC sig tags validate the embedded signature and reserved bytes",()=>{
+ const makeSig=(reserved=0,signature=Buffer.from("TEST"))=>{
+  const tag=Buffer.alloc(12);tag.write("sig ",0,"ascii");tag.writeUInt32BE(reserved,4);signature.copy(tag,8);
+  return makeIccProfile("cprt",tag);
+ };
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(makeSig()),"valid-icc-sig.png",".png"),[]);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeSig(1)),"bad-icc-sig-reserved.png",".png")
+  .some(x=>x.codePoint==="INVALID_ICC_SIG_TAG"));
+ const nonAscii=Buffer.from([0x54,0x45,0x80,0x54]);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeSig(0,nonAscii)),"bad-icc-sig-payload.png",".png")
+  .some(x=>x.codePoint==="INVALID_ICC_SIG_TAG"));
+});
+
+test("ICC v2 and v4 profiles accept aligned tag gaps and trailing extension bytes while scanning gaps",()=>{
+ const tag=makeIccMlucTag([{language:"en",country:"US",text:"ordinary profile text"}]);
+ const makeProfile=(major,gap,tail)=>{
+  const tableEnd=144,offset=tableEnd+gap.length;
+  const profile=Buffer.alloc(offset+tag.length+tail.length);
+  profile.writeUInt32BE(profile.length,0);profile[8]=major;profile.write("acsp",36,"ascii");
+  profile.writeUInt32BE(1,128);profile.write("cprt",132,"ascii");
+  profile.writeUInt32BE(offset,136);profile.writeUInt32BE(tag.length,140);
+  gap.copy(profile,tableEnd);tag.copy(profile,offset);tail.copy(profile,offset+tag.length);
+  return profile;
+ };
+ for(const major of [2,4]){
+  const compatible=makeProfile(major,Buffer.from([0x41,0x42,0x43,0x44]),Buffer.from([0x45,0x46,0x47,0x48]));
+  assert.deepEqual(scanBinaryUnicode(wrapIccInPng(compatible),"icc-v"+major+"-compatible.png",".png"),[]);
+ }
+ const hiddenGap=makeProfile(4,Buffer.concat([Buffer.from([0x41]),Buffer.from(String.fromCodePoint(0x200b),"utf8"),Buffer.from([0x42])]),Buffer.alloc(0));
+ assert.ok(scanBinaryUnicode(wrapIccInPng(hiddenGap),"icc-hidden-gap.png",".png").some(x=>x.codePoint==="U+200B"));
+});
