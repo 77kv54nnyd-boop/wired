@@ -1206,16 +1206,55 @@ test("ZIP recursively scans nested PNG metadata entries",()=>{
  assert.ok(scanBinaryUnicode(outer,"nested-image.zip",".zip").some(x=>x.codePoint==="U+200B"));
 });
 
+
+test("JPEG rejects unrecognized APP1 and APP13 metadata payloads",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const makeJpeg=segment=>Buffer.concat([Buffer.from([0xff,0xd8]),segment,Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])]);
+ const unknownApp1=makeJpeg(jpegSegment(0xe1,Buffer.concat([Buffer.from("Unknown APP1\0"),hidden])));
+ assert.ok(scanBinaryUnicode(unknownApp1,"unknown-app1.jpg",".jpg").some(x=>x.codePoint==="UNSCANNED_JPEG_APP1"));
+ const unknownApp13=makeJpeg(jpegSegment(0xed,Buffer.concat([Buffer.from("Unknown APP13\0"),hidden])));
+ assert.ok(scanBinaryUnicode(unknownApp13,"unknown-app13.jpg",".jpg").some(x=>x.codePoint==="UNSCANNED_JPEG_APP13"));
+});
+
+test("JPEG scans hidden Unicode in Photoshop APP13 Pascal resource names",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const name=Buffer.concat([Buffer.from([hidden.length]),hidden]);
+ const resource=Buffer.alloc(6+name.length+((1+hidden.length)&1)+4);
+ resource.write("8BIM",0,"ascii");resource.writeUInt16BE(0x0404,4);
+ name.copy(resource,6);
+ const sizeOffset=6+name.length+((1+hidden.length)&1);
+ resource.writeUInt32BE(0,sizeOffset);
+ const app13=Buffer.concat([Buffer.from("Photoshop 3.0\0"),resource]);
+ const jpeg=Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xed,app13),Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])]);
+ assert.ok(scanBinaryUnicode(jpeg,"hidden-photoshop-pascal-name.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+});
+
+test("nested ZIP archives share one aggregate decompression budget with their parent",()=>{
+ const fourMiB=()=>Buffer.alloc(4*1024*1024,0x41);
+ const inner=makeZipEntries([
+  {name:Buffer.from("inner-one.txt"),data:fourMiB(),method:8},
+  {name:Buffer.from("inner-two.txt"),data:fourMiB(),method:8},
+  {name:Buffer.from("inner-three.txt"),data:fourMiB(),method:8}
+ ]);
+ const outer=makeZipEntries([
+  {name:Buffer.from("nested.zip"),data:inner,method:0},
+  {name:Buffer.from("sibling-one.txt"),data:fourMiB(),method:8},
+  {name:Buffer.from("sibling-two.txt"),data:fourMiB(),method:8}
+ ]);
+ assert.ok(scanBinaryUnicode(outer,"nested-aggregate-budget.zip",".zip")
+  .some(x=>x.codePoint==="NESTED_ZIP_DECOMPRESSED_TEXT_BUDGET_EXCEEDED"||x.codePoint==="ZIP_DECOMPRESSED_TEXT_BUDGET_EXCEEDED"));
+});
+
 test("JPEG scans Photoshop APP13 Pascal names and XMP resource 0x0424",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  const xmp=Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>");
- const name=Buffer.from([4,0x4e,0x61,0x6d,0x65,0]);
+ const name=Buffer.concat([Buffer.from([hidden.length]),hidden]);
  const resource=Buffer.alloc(16+xmp.length);
  resource.write("8BIM",0,"ascii");resource.writeUInt16BE(0x0424,4);
  name.copy(resource,6);resource.writeUInt32BE(xmp.length,12);xmp.copy(resource,16);
  const app13=Buffer.concat([Buffer.from("Photoshop 3.0\0"),resource]);
  const jpeg=Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xed,app13),Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])]);
- assert.ok(scanBinaryUnicode(jpeg,"photoshop-xmp.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+ assert.ok(scanBinaryUnicode(jpeg,"photoshop-xmp.jpg",".jpg").some(x=>x.codePoint==="U+200B"),"hidden Pascal name and XMP resource");
 });
 
 test("ICC desc scans legacy ScriptCode bytes and rejects unexplained trailing bytes",()=>{
