@@ -517,13 +517,14 @@ test("ZIP malformed extra fields and PDF unsupported stream filters fail closed"
 });
 
 
-test("PDF scans apostrophe and double-quote text operators adjacent to numeric operands",()=>{
+test("PDF scans apostrophe and double-quote text operators adjacent to string operands",()=>{
  const hidden=String.fromCodePoint(0x200b);
- // Quote characters are PDF delimiters; no whitespace is required before the operator.
+ // Both quote operators follow their string operand; the double-quote operator
+ // additionally has two numeric operands before the string.
  const cases=[
   ["apostrophe","BT ("+hidden+")' ET"],
-  ["double-quote-compact",'BT 2 3"('+hidden+") ET"],
-  ["double-quote-spaced",'BT 2 3 "'+ "("+hidden+") ET"]
+  ["double-quote-compact",'BT 2 3 ('+hidden+')" ET"],
+  ["double-quote-spaced",'BT 2 3 ('+hidden+') " ET']
  ];
  for(const [label,content] of cases){
   for(const [encoding,body] of [["plain",Buffer.from(content)],["flate",zlib.deflateSync(Buffer.from(content))]]){
