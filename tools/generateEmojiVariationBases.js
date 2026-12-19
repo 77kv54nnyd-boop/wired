@@ -95,9 +95,8 @@ async function main() {
   const sourcePath = args.find((arg) => !arg.startsWith("--"));
   const bytes = verifySourceBytes(await readOfficialSource(sourcePath));
   const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-  if ([...bytes].some((byte) => byte > 0x7f)) {
-    throw new Error("Pinned Unicode variation source must be ASCII");
-  }
+  // The official header includes a Unicode copyright symbol; data rows are
+  // constrained to ASCII by the strict parser below.
   const projection = renderProjection(parseVariationSource(source));
   const digest = crypto.createHash("sha256").update(projection, "utf8").digest("hex");
   if (digest !== PROJECTION_SHA256) {
