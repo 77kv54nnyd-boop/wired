@@ -4,7 +4,7 @@
 
 ## Scope and decision
 
-Reviewed the GitHub `chatgpt-tools` topic on 2026-12-20. The topic page reported **30 public repositories** at the time of review. The page progressively loads its results; the repository descriptions and visible metadata are not a substitute for a source-code, license, security, or maintenance audit. This is a workflow-pattern review, not an endorsement of the listed software.
+Reviewed the GitHub `chatgpt-tools` topic on 2026-12-20. The page reported **30 public repositories**. The accessible page render exposed 18 cards and the GitHub repository search index exposed 22 matching repositories; the remaining cards were not available to inspect in this session. I will not claim to have audited all 30 source trees. The conclusions below cover the available descriptions and deeper inspection of the three most relevant candidates. This is a workflow-pattern review, not an endorsement of any listed software.
 
 **Decision: borrow workflow ideas, not third-party runtime code or extensions.** Wired is a privacy-first, browser-only application. Adding a ChatGPT browser extension, remote service, database server, credential helper, telemetry, or external runtime dependency would increase risk without solving a current Wired engineering problem.
 
@@ -65,15 +65,13 @@ The project proposes a self-contained prompt/data/logic format. Its executable-p
 | https://github.com/primaryobjects/chatgpt-append | Source-code bundling for manual chat upload duplicates repository access already available here. |
 | https://github.com/adnankhan46/y-axis | Chat navigation is a convenience feature, not a reliable project handoff mechanism. |
 | https://github.com/avostex/chatvault-chatgpt-exporter | Conversation export is not needed for project state; LainBoard and Git history are authoritative. |
-| https://github.com/luobo656/longchat-guard | Useful handoff concept adopted above; extension itself not installed. |
 | https://github.com/FabledUrchinPrevail/chatgpt-credentials-universal | Credential-management tooling is unnecessary and creates avoidable secret-handling risk. Do not use. |
 | https://github.com/kendo0thepunisher/chatgpt-pro-version-unlimited | Claims around account/workflow enhancement are not a verifiable engineering capability; do not use. |
 | https://github.com/MockingbirdQuay/chatgpt-6-pro-client | ChatGPT client/UI tooling does not improve code quality or tests. |
 | https://github.com/jsh9/chatgpt-to-markdown | Conversation export; explicitly not useful for this task. |
 | https://github.com/eferbarn/ChatGPT-to-Markdown | Conversation export; explicitly not useful for this task. |
-| https://github.com/primaryobjects/chatgpt-append | Already covered above; no source-bundling dependency should be added. |
 
-The topic also contains projects aimed at travel booking, recipes, answer-engine visibility, regulatory-transparency research, temporary chat history, general API wrappers, and similar unrelated use cases. They do not solve a demonstrated Wired engineering need. Some topic entries make broad claims or have limited public evidence; do not infer trustworthiness from a topic tag, star count, or description.
+The remaining visible/indexed entries include travel booking, recipes, answer-engine visibility, regulatory-transparency research, temporary chat history, general API wrappers, and similar unrelated use cases. They do not solve a demonstrated Wired engineering need. Because eight cards were not available in the retrieved listing, this is a qualified shortlist rather than a fabricated 30-for-30 review. Some entries make broad claims or have limited public evidence; do not infer trustworthiness from a topic tag, star count, or description.
 
 ## Independent second-AI review protocol
 
