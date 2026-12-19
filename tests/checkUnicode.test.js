@@ -978,12 +978,12 @@ test("PDF stream classification ignores comments and literal strings in dictiona
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const content=Buffer.concat([Buffer.from("BT ("),hidden,Buffer.from(") Tj ET")]);
   const makeStream=(decoy)=>Buffer.concat([
-    Buffer.from("%PDF-1.7\\n<< /Length "+content.length+" "+decoy+" >>\\nstream\\n"),
-    content,Buffer.from("\\nendstream\\n")
+    Buffer.from("%PDF-1.7\n<< /Length "+content.length+" "+decoy+" >>\nstream\n"),
+    content,Buffer.from("\nendstream\n")
   ]);
   const cases=[
-    ["comment-image","% /Subtype /Image\\n"],
-    ["comment-font","% /Type /Font\\n"],
+    ["comment-image","% /Subtype /Image\n"],
+    ["comment-font","% /Type /Font\n"],
     ["literal-image","/Note (/Subtype /Image)"],
     ["literal-font","/Note (/Type /Font)"]
   ];
