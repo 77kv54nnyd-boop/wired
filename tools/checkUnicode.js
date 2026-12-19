@@ -55,7 +55,7 @@ function loadEmojiVariationBases() {
     if (last < first || last > 0x10ffff) throw new Error("Invalid pinned Unicode emoji variation range: " + line);
     for (let cp = first; cp <= last; cp++) bases.add(cp);
   }
-  if (bases.size < 180 || !bases.has(0x0023) || !bases.has(0x1f004)) {
+  if (bases.size !== 371 || !bases.has(0x0023) || !bases.has(0x1f004) || bases.has(0x2756)) {
     throw new Error("Pinned Unicode emoji variation data is incomplete");
   }
   return bases;
