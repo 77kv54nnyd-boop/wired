@@ -67,7 +67,7 @@ test("repository scan checks symlink targets without following them, including d
 
   const result = scanRepository(root);
   assert.ok(result.findings.some((item) =>
-    item.file === "hidden-link (symlink target)" && item.codePoint === "U+200B"
+    item.file === "hidden-link.png (symlink target)" && item.codePoint === "U+200B"
   ));
   assert.equal(result.findings.some((item) => item.file === "dangling-link"), false);
   assert.equal(result.scanned, 2);
