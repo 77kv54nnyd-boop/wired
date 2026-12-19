@@ -1,6 +1,6 @@
 # Unicode source security policy
 
-The repository is checked for invisible and formatting Unicode characters by `node tools/checkUnicode.js`. Both required pull-request jobs run this guard and its Node regression tests.
+The repository is checked for invisible and formatting Unicode characters by `node tools/checkUnicode.js`. Both required pull-request jobs run this guard and its Node regression tests. For local verification, run `node tools/checkUnicode.js` and `node --test tests/checkUnicode.test.js`.
 
 ## Default-deny characters
 
