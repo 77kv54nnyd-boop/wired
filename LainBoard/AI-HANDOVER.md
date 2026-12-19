@@ -110,3 +110,6 @@
 
 
 - **2026-12-19 — DOCX generation extraction (OpenAI assistant):** Working on branch `refactor/lain-export-build-docx-20261219`. Moving the browser-independent `buildDocx(lines, picture)` generator and its stored-ZIP writer from `src/wired.js` into `src/lainExport.js`; browser image loading/canvas conversion remain in Wired. Adding Node regression tests for DOCX package entries, XML relationships, text escaping, page breaks, and JPEG embedding, and adding the test to both required PR jobs. App/cache references advance to `0.1.565`; published root copies are synchronized. Target `development`; `main` and production unchanged. CI status: pending.
+
+
+- **2026-12-19 — EPUB generation extraction (OpenAI assistant):** Moves the browser-independent `buildEpub()` package generator into `src/lainExport.js`; Wired injects the app version and document language, while browser media conversion remains in `wired.js`. Adds deterministic Node coverage for EPUB ZIP ordering and stored mimetype, package/navigation documents, metadata escaping and ISBN identifiers, page breaks, copyright, and optional JPEG cover media. Adds the suite to both required PR checks. App/cache references advanced to `0.1.566`; published root copies are synchronized. Target is `development`; `main` and production unchanged.
