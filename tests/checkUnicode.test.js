@@ -1344,6 +1344,7 @@ test("ICC mluc validates raw locale bytes, assigned ISO codes, and reserved byte
  // The reserved uInt32 field must be zero; test a hidden-formatting byte sequence.
  expectCode(makeIccMlucRecords([{language:"en",country:"US",text:"x"}],{reservedBytes:Buffer.from([0x00,0xe2,0x80,0x8b])}),"INVALID_PNG_ICC_MLUC_RESERVED");
  assert.deepEqual(scanBinaryUnicode(wrap(makeIccMlucRecords([{language:"en",country:"US",text:"ok"}])),"valid-iso-mluc.png",".png"),[]);
+ assert.deepEqual(scanBinaryUnicode(wrap(makeIccMlucRecords([{language:"EN",country:"us",text:"case-insensitive"}])),"case-insensitive-iso-mluc.png",".png"),[]);
 });
 
 test("ICC mluc accepts identical shared string ranges but rejects partial overlap",()=>{
