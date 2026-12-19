@@ -68,7 +68,7 @@ function scanText(text, filePath = "<input>") {
         continue;
       }
       // Tabs are permitted. Other C0/C1 controls are rejected.
-      if (cp !== 0x09 && CONTROL_CHARACTER.test(ch)) {
+      if (checkControls && cp !== 0x09 && CONTROL_CHARACTER.test(ch)) {
         findings.push(finding(filePath, lineIndex + 1, column, codePointLabel(cp)));
         continue;
       }
