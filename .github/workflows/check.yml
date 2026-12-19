@@ -166,6 +166,8 @@ jobs:
         run: node --test tests/lainScript-blogDateTime.test.js
       - name: Run browser-independent code block parser tests
         run: node --test tests/lainScript-codeBlocks.test.js
+      - name: Run browser-independent DOCX and EPUB import tests
+        run: node --test tests/lainImport.test.js
       - name: Run browser-independent export formatting tests
         run: node --test tests/lainExport.test.js
       - name: Run browser-independent PDF generation tests
