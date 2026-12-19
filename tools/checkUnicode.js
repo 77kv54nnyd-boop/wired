@@ -810,7 +810,7 @@ function extractZipText(bytes, segments, errors) {
         for(let i=0;i<entryText.length;i+=2){swapped[i]=entryText[i+1];swapped[i+1]=entryText[i];}
         try{decoded=new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(swapped);}catch{}
       } else if(entryText[0]===0xff&&entryText[1]===0xfe) {
-        try{decoded=new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(entryText.subarray(2));}catch{}
+        try{decoded=new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(entryText);}catch{}
       } else {
         let evenZero=0,oddZero=0,sample=Math.min(entryText.length,4096);
         for(let i=0;i<sample;i++){if(entryText[i]===0){if(i&1)oddZero++;else evenZero++;}}
