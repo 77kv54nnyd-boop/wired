@@ -57,7 +57,7 @@ ICC `mluc` language and country fields are checked against the versioned ISO 639
 ### TIFF and ICC fail-closed handling
 
 - Classic TIFF entries with unsupported field-type identifiers are rejected even when their tag is otherwise unknown; parsers must not silently skip a value whose size and encoding are unknown.
-- EXIF UserComment accepts only the defined ASCII and UNICODE prefixes. Short or unrecognized prefixes fail closed in both TIFF and JPEG EXIF parsing.
+- EXIF UserComment accepts only the defined ASCII and UNICODE prefixes. The ASCII form is validated byte-for-byte as 7-bit ASCII: high-bit bytes, embedded NULs, and non-whitespace control bytes are rejected; conventional tab/CR/LF and trailing NUL padding are accepted. This prevents UTF-16-like or other binary payloads from being treated as ordinary ASCII. Short or unrecognized prefixes fail closed in both TIFF and JPEG EXIF parsing.
 - Nested ZIP archives route `.tif` and `.tiff` entries through the TIFF parser, subject to the existing shared recursion and decompression limits.
 - ICC `sig ` tag elements require the 12-byte structure, zero reserved word, and printable embedded signature.
 - ICC profile tag offsets remain bounds-checked and aligned, exact shared tag-data blocks remain supported, and partial overlaps are rejected. The parser does not require one contiguous zero-padded tag-data layout across ICC versions; unreferenced gaps and trailing bytes are scanned for hidden Unicode.
