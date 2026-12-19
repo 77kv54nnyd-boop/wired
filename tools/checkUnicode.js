@@ -644,9 +644,12 @@ function extractIccDictTag(tag,segments,errors,prefix){
 }
 function extractIccNcl2Tag(tag,segments,errors,prefix){
   const fail=code=>{errors.push("INVALID_"+prefix+"_NCL2_"+code);return false;};
-  if(tag.length<116||tag.readUInt32BE(4)!==0)return fail("HEADER");
+  // ICC.1:2022 Table 66: the fixed header is 84 bytes. The first
+  // root-name field starts at 84, followed by 6 PCS-coordinate bytes
+  // and the optional device-coordinate array.
+  if(tag.length<84||tag.readUInt32BE(4)!==0)return fail("HEADER");
   const count=tag.readUInt32BE(12),deviceCoordinates=tag.readUInt32BE(16);
-  if(count>4096||deviceCoordinates>15||116+count*(38+2*deviceCoordinates)!==tag.length)return fail("BOUNDS");
+  if(count>4096||deviceCoordinates>15||84+count*(38+2*deviceCoordinates)!==tag.length)return fail("BOUNDS");
   const scanName=(offset)=>{
     const field=tag.subarray(offset,offset+32),nul=field.indexOf(0);
     if(nul<0)return false;
@@ -658,7 +661,7 @@ function extractIccNcl2Tag(tag,segments,errors,prefix){
     return true;
   };
   if(!scanName(20)||!scanName(52))return fail("ASCII");
-  let p=116;
+  let p=84;
   for(let i=0;i<count;i++){
     if(!scanName(p))return fail("ASCII");
     p+=38+2*deviceCoordinates;
