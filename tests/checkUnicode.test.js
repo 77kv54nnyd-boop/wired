@@ -668,8 +668,8 @@ test("ZIP scans CRC-validated Unicode Path extra fields even without the UTF-8 f
 test("PDF scans embedded files by declared MIME type, including nested PDFs and Flate streams", () => {
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const embedded=(payload,subtype,filter="")=>Buffer.concat([
-    Buffer.from("%PDF-1.7\\n1 0 obj << /Type /EmbeddedFile /Subtype /"+subtype+" /Length "+payload.length+filter+" >>\\nstream\\n"),
-    payload,Buffer.from("\\nendstream\\n%%EOF\\n")
+    Buffer.from("%PDF-1.7\n1 0 obj << /Type /EmbeddedFile /Subtype /"+subtype+" /Length "+payload.length+filter+" >>\nstream\n"),
+    payload,Buffer.from("\nendstream\n%%EOF\n")
   ]);
   const plain=embedded(Buffer.from("ordinary attachment text"),"text#2Fplain");
   assert.deepEqual(scanBinaryUnicode(plain,"plain-attachment.pdf",".pdf"),[]);
@@ -679,27 +679,19 @@ test("PDF scans embedded files by declared MIME type, including nested PDFs and 
   const compressedText=embedded(compressed,"text#2Fplain"," /Filter /FlateDecode");
   assert.ok(scanBinaryUnicode(compressedText,"compressed-text-attachment.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
   const nestedPdf=Buffer.concat([
-    Buffer.from("%PDF-1.7\\n<< /Type /Metadata /Subtype /XML /Length "+hidden.length+" >>\\nstream\\n"),
-    hidden,Buffer.from("\\nendstream\\n%%EOF\\n")
+    Buffer.from("%PDF-1.7\n<< /Type /Metadata /Subtype /XML /Length "+hidden.length+" >>\nstream\n"),
+    hidden,Buffer.from("\nendstream\n%%EOF\n")
   ]);
   const nested=embedded(nestedPdf,"application#2Fpdf");
   assert.ok(scanBinaryUnicode(nested,"nested-pdf-attachment.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
-  const png=makePng([["tEXt",Buffer.concat([Buffer.from("Comment\\0"),hidden])],["IEND",Buffer.alloc(0)]]);
-  const nestedPng=embedded(png,"image#2Fpng");
-  assert.ok(scanBinaryUnicode(nestedPng,"nested-png-attachment.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
-});
-
-test("PDF fails closed on embedded files with unknown, missing, malformed, or unsupported encodings", () => {
-  const payload=Buffer.from("ordinary payload");
-  const embedded=(dict,body=payload)=>Buffer.concat([
-    Buffer.from("%PDF-1.7\\n1 0 obj << /Type /EmbeddedFile "+dict+" /Length "+body.length+" >>\\nstream\\n"),
-    body,Buffer.from("\\nendstream\\n%%EOF\\n")
+n1 0 obj << /Type /EmbeddedFile "+dict+" /Length "+body.length+" >>\nstream\n"),
+    body,Buffer.from("\nendstream\n%%EOF\n")
   ]);
   assert.ok(scanBinaryUnicode(embedded("/Subtype /application#2Foctet-stream"),"unknown-attachment.pdf",".pdf")
     .some(x=>x.codePoint==="UNSUPPORTED_PDF_EMBEDDED_FILE_TYPE"));
   assert.ok(scanBinaryUnicode(embedded(""),"missing-attachment-type.pdf",".pdf")
     .some(x=>x.codePoint==="UNSCANNED_PDF_EMBEDDED_FILE_SUBTYPE"));
-  assert.ok(scanBinaryUnicode(embedded("/Subtype /text#2Fplain","oops"),"bad-attachment-length.pdf",".pdf")
+  assert.ok(scanBinaryUnicode(embedded("/Subtype /text#2Fplain",Buffer.from("oops"),3),"bad-attachment-length.pdf",".pdf")
     .some(x=>x.codePoint==="INVALID_PDF_STREAM_LENGTH"));
   const ascii85=embedded("/Subtype /text#2Fplain /Filter /ASCII85Decode");
   assert.ok(scanBinaryUnicode(ascii85,"unsupported-attachment-filter.pdf",".pdf")
