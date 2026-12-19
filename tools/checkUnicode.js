@@ -320,6 +320,10 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
         }
         continue;
       }
+      const valueUnit=sizes[type];
+      if(n&&valueUnit&&n*valueUnit>4&&(value<8||(value&1)!==0)){
+        errors.push("MISALIGNED_"+prefix+"_VALUE_OFFSET");active.delete(ifd);return;
+      }
       const xpTextTag=tag>=0x9c9b&&tag<=0x9c9f;
       if(!n||(!knownTextTags.has(tag)&&type!==2&&!xpTextTag))continue;
       const unit=sizes[type];
