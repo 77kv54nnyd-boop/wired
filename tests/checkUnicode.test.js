@@ -1618,6 +1618,64 @@ test("ZIP recursively scans nested PNG metadata entries",()=>{
 });
 
 
+test("JPEG fails closed on unrecognized APP markers and APP2 payloads",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const makeJpeg=(marker,payload)=>Buffer.concat([
+  Buffer.from([0xff,0xd8]),jpegSegment(marker,payload),
+  Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])
+ ]);
+ for(const marker of [0xe3,0xe4,0xe5,0xe6,0xe7,0xe8,0xe9,0xea,0xeb,0xec,0xef]){
+  const findings=scanBinaryUnicode(makeJpeg(marker,Buffer.concat([Buffer.from("opaque "),hidden])),
+   "unknown-app-"+marker.toString(16)+".jpg",".jpg");
+  assert.ok(findings.some(x=>x.codePoint==="UNSCANNED_JPEG_APP_MARKER_"+marker.toString(16).toUpperCase()),"APP marker "+marker.toString(16));
+ }
+ assert.ok(scanBinaryUnicode(makeJpeg(0xe2,Buffer.concat([Buffer.from("MPF\\0"),hidden])),
+  "unknown-app2.jpg",".jpg").some(x=>x.codePoint==="UNSCANNED_JPEG_APP2"));
+ assert.ok(scanBinaryUnicode(makeJpeg(0xe0,Buffer.concat([Buffer.from("unknown"),hidden])),
+  "unknown-app0.jpg",".jpg").some(x=>x.codePoint==="UNSCANNED_JPEG_APP0"));
+ assert.ok(scanBinaryUnicode(makeJpeg(0xee,Buffer.concat([Buffer.from("Adobe"),hidden])),
+  "malformed-app14.jpg",".jpg").some(x=>x.codePoint==="UNSCANNED_JPEG_APP14"));
+});
+
+test("JPEG accepts structurally valid JFIF, JFXX and Adobe APP14 compatibility payloads",()=>{
+ const makeJpeg=(...segments)=>Buffer.concat([
+  Buffer.from([0xff,0xd8]),...segments,Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])
+ ]);
+ const jfif=Buffer.alloc(14);jfif.write("JFIF\\0",0,"ascii");jfif[5]=1;jfif[6]=2;jfif.writeUInt16BE(72,8);jfif.writeUInt16BE(72,10);
+ const jfifThumb=Buffer.from(jfif);jfifThumb[12]=1;jfifThumb[13]=1;
+ const jfifWithThumb=Buffer.concat([jfifThumb,Buffer.from([0x11,0x22,0x33])]);
+ const palette=Buffer.concat([Buffer.from("JFXX\\0","ascii"),Buffer.from([0x11,1,1]),Buffer.alloc(768),Buffer.from([7])]);
+ const rgb=Buffer.concat([Buffer.from("JFXX\\0","ascii"),Buffer.from([0x13,1,1,1,2,3])]);
+ const adobe=Buffer.alloc(12);adobe.write("Adobe",0,"ascii");adobe.writeUInt16BE(100,5);
+ for(const [label,segments] of [
+  ["jfif",[jpegSegment(0xe0,jfif)]],
+  ["jfif-thumbnail",[jpegSegment(0xe0,jfifWithThumb)]],
+  ["jfxx-palette",[jpegSegment(0xe0,palette)]],
+  ["jfxx-rgb",[jpegSegment(0xe0,rgb)]],
+  ["adobe-app14",[jpegSegment(0xee,adobe)]]
+ ]){
+  assert.deepEqual(scanBinaryUnicode(makeJpeg(...segments),label+".jpg",".jpg"),[],label);
+ }
+});
+
+test("JPEG recursively scans JFXX JPEG thumbnails and rejects malformed thumbnail layouts",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const inner=Buffer.concat([
+  Buffer.from([0xff,0xd8]),
+  jpegSegment(0xe1,Buffer.concat([Buffer.from("http://ns.adobe.com/xap/1.0\\0"),hidden])),
+  Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])
+ ]);
+ const jfxx=Buffer.concat([Buffer.from("JFXX\\0","ascii"),Buffer.from([0x10]),inner]);
+ const outer=Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe0,jfxx),Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])]);
+ assert.ok(scanBinaryUnicode(outer,"jfxx-nested-hidden.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+ const badJfif=Buffer.from("JFIF\\0","ascii");
+ assert.ok(scanBinaryUnicode(Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe0,badJfif),Buffer.from([0xff,0xda,0,2,0xff,0xd9])]),
+  "truncated-jfif.jpg",".jpg").some(x=>x.codePoint==="INVALID_JPEG_JFIF_HEADER"));
+ const badPalette=Buffer.concat([Buffer.from("JFXX\\0","ascii"),Buffer.from([0x11,1,1]),Buffer.alloc(767)]);
+ assert.ok(scanBinaryUnicode(Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe0,badPalette),Buffer.from([0xff,0xda,0,2,0xff,0xd9])]),
+  "truncated-jfxx.jpg",".jpg").some(x=>x.codePoint==="INVALID_JPEG_JFXX_PALETTE_BOUNDS"));
+});
+
 test("JPEG rejects unrecognized APP1 and APP13 metadata payloads",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  const makeJpeg=segment=>Buffer.concat([Buffer.from([0xff,0xd8]),segment,Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])]);
