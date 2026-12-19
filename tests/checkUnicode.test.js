@@ -46,6 +46,17 @@ function makeZip(name,data,{flags=0x0800,method=0,descriptor=false,extra=Buffer.
   return Buffer.concat([localPart,centralPart,eocd]);
 }
 
+function addLocalZipExtra(zip, extra) {
+  const eocd=zip.length-22, cdOffset=zip.readUInt32LE(eocd+16), localNameLength=zip.readUInt16LE(26);
+  const insertAt=30+localNameLength;
+  const localExtraLength=Buffer.alloc(2);localExtraLength.writeUInt16LE(extra.length);
+  const out=Buffer.concat([zip.subarray(0,insertAt),extra,zip.subarray(insertAt)]);
+  out.writeUInt16LE(extra.length,28);
+  const newEocd=eocd+extra.length;
+  out.writeUInt32LE(cdOffset+extra.length,newEocd+16);
+  return out;
+}
+
 function makeZipEntries(entries) {
   const localParts=[],centralParts=[];let offset=0;
   for(const entry of entries) {
@@ -516,4 +527,66 @@ test("JPEG rejects malformed ExifIFDPointer type, count, duplicate pointers, and
   const findings=scanBinaryUnicode(makeJ(makeTiff(opts)),label+".jpg",".jpg");
   assert.ok(findings.some(x=>x.codePoint==="INVALID_JPEG_EXIF_IFD_POINTER"||x.codePoint==="INVALID_JPEG_EXIF_IFD_OFFSET"),label);
  }
+});
+
+
+test("ZIP fails closed on CRC-mismatched Unicode metadata in either header", () => {
+  const raw=Buffer.from("entry.txt"),hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const field=Buffer.alloc(9+hidden.length);
+  field.writeUInt16LE(0x7075,0);field.writeUInt16LE(5+hidden.length,2);
+  field[4]=1;field.writeUInt32LE(testCrc32(raw)^1,5);hidden.copy(field,9);
+  const central=makeZip(raw,Buffer.from("data"),{flags:0,extra:field});
+  const local=addLocalZipExtra(makeZip(raw,Buffer.from("data"),{flags:0}),field);
+  for(const [name,zip] of [["central",central],["local",local]]) {
+    assert.ok(scanBinaryUnicode(zip,name+"-bad-crc.zip",".zip")
+      .some(x=>x.codePoint==="MALFORMED_ZIP_EXTRA_FIELD"),name);
+  }
+});
+
+test("ZIP rejects conflicting local and central Unicode Path values and duplicate local fields", () => {
+  const raw=Buffer.from("entry.txt"),hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const unicode=(value)=>{
+    const field=Buffer.alloc(9+value.length);field.writeUInt16LE(0x7075,0);
+    field.writeUInt16LE(5+value.length,2);field[4]=1;
+    field.writeUInt32LE(testCrc32(raw),5);value.copy(field,9);return field;
+  };
+  const centralValue=Buffer.from("central-name"),localValue=Buffer.from("local-name");
+  const base=makeZip(raw,Buffer.from("data"),{flags:0,extra:unicode(centralValue)});
+  const mismatch=addLocalZipExtra(base,unicode(localValue));
+  assert.ok(scanBinaryUnicode(mismatch,"conflicting-path.zip",".zip")
+    .some(x=>x.codePoint==="ZIP_LOCAL_CENTRAL_UNICODE_PATH_MISMATCH"));
+  const duplicate=addLocalZipExtra(makeZip(raw,Buffer.from("data"),{flags:0}),
+    Buffer.concat([unicode(hidden),unicode(Buffer.from("benign"))]));
+  assert.ok(scanBinaryUnicode(duplicate,"duplicate-local-path.zip",".zip")
+    .some(x=>x.codePoint==="MALFORMED_ZIP_EXTRA_FIELD"));
+});
+
+test("ZIP rejects unexpected local Unicode Comment metadata and duplicate local record offsets", () => {
+  const raw=Buffer.from("entry.txt"),hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const comment=Buffer.alloc(9+hidden.length);comment.writeUInt16LE(0x6375,0);
+  comment.writeUInt16LE(5+hidden.length,2);comment[4]=1;
+  comment.writeUInt32LE(testCrc32(Buffer.alloc(0)),5);hidden.copy(comment,9);
+  const localComment=addLocalZipExtra(makeZip(raw,Buffer.from("data"),{flags:0}),comment);
+  assert.ok(scanBinaryUnicode(localComment,"local-unicode-comment.zip",".zip")
+    .some(x=>x.codePoint==="UNEXPECTED_LOCAL_ZIP_UNICODE_COMMENT"));
+
+  const multi=makeZipEntries([
+    {name:Buffer.from("first.txt"),data:Buffer.from("one")},
+    {name:Buffer.from("second.txt"),data:Buffer.from("two")}
+  ]);
+  const eocd=multi.length-22,cdOffset=multi.readUInt32LE(eocd+16);
+  const firstCentral=cdOffset,firstName=multi.readUInt16LE(firstCentral+28);
+  const secondCentral=firstCentral+46+firstName;
+  multi.writeUInt32LE(0,secondCentral+42);
+  assert.ok(scanBinaryUnicode(multi,"duplicate-local-offset.zip",".zip")
+    .some(x=>x.codePoint==="INVALID_ZIP_ENTRY_BOUNDS"));
+});
+
+test("ZIP rejects descriptor fields that disagree with central-directory sizes", () => {
+  const zip=makeZip(Buffer.from("entry.txt"),Buffer.from("payload"),{flags:0,descriptor:true});
+  const descriptor=zip.readUInt32LE(zip.length-22+16)-16;
+  // Descriptor is signed: signature, CRC, compressed size, uncompressed size.
+  zip.writeUInt32LE(123,descriptor+8);
+  assert.ok(scanBinaryUnicode(zip,"bad-descriptor.zip",".zip")
+    .some(x=>x.codePoint==="INVALID_ZIP_DATA_DESCRIPTOR"));
 });
