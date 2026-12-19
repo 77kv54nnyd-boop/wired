@@ -557,6 +557,18 @@ test("ZIP scans EOCD comments and Unicode Comment extra fields",()=>{
  assert.ok(scanBinaryUnicode(zip,"unicode-comment-extra.zip",".zip").some(x=>x.codePoint==="U+200B"));
 });
 
+test("PNG scans primary keywords in tEXt, zTXt, and iTXt metadata",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const cases=[
+  ["tEXt",Buffer.concat([Buffer.from("key"),hidden,Buffer.from([0]),Buffer.from("visible")])],
+  ["zTXt",Buffer.concat([Buffer.from("key"),hidden,Buffer.from([0,0]),zlib.deflateSync(Buffer.from("visible"))])],
+  ["iTXt",Buffer.concat([Buffer.from("key"),hidden,Buffer.from([0,0,0]),Buffer.from("en\0translated\0visible")])]
+ ];
+ for(const [type,data] of cases){
+  const png=makePng([["IHDR",Buffer.alloc(13)],[type,data],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+  assert.ok(scanBinaryUnicode(png,type+"-keyword.png",".png").some(x=>x.codePoint==="U+200B"),type+" keyword");
+ }
+});
 test("PNG scans iTXt translated keywords for compressed and uncompressed records",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  for(const compressed of [false,true]){const text=Buffer.from("ok"),payload=compressed?zlib.deflateSync(text):text;
@@ -763,6 +775,15 @@ test("GIF scans XMP application extensions, skips known animation controls, and 
  assert.ok(scanBinaryUnicode(unknown,"unknown-app.gif",".gif").some(x=>x.codePoint==="UNSCANNED_GIF_APPLICATION_EXTENSION"));
 });
 
+test("GIF rejects malformed Graphic Control and Application Extension block sizes",()=>{
+ const makeGif=extension=>Buffer.concat([Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0]),extension,Buffer.from([0x3b])]);
+ const gceBadSize=makeGif(Buffer.from([0x21,0xf9,3,0,0,0,0,0x21,0xfe,1,0x41,0]));
+ const gceBadTerm=makeGif(Buffer.from([0x21,0xf9,4,0,0,0,0,1,0x21,0xfe,1,0x41,0]));
+ const appBadSize=makeGif(Buffer.concat([Buffer.from([0x21,0xff,10]),Buffer.from("XMP DataXMP"),Buffer.from([0,0x3b])]));
+ assert.ok(scanBinaryUnicode(gceBadSize,"gce-size.gif",".gif").some(x=>x.codePoint==="INVALID_GIF_GRAPHIC_CONTROL_SIZE"));
+ assert.ok(scanBinaryUnicode(gceBadTerm,"gce-terminator.gif",".gif").some(x=>x.codePoint==="INVALID_GIF_GRAPHIC_CONTROL_TERMINATOR"));
+ assert.ok(scanBinaryUnicode(appBadSize,"app-size.gif",".gif").some(x=>x.codePoint==="INVALID_GIF_APPLICATION_HEADER_SIZE"));
+});
 test("ICO scans BITMAPV5 embedded ICC profiles and rejects malformed profile offsets",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8"),profile=makeIccMluc(hidden),dib=Buffer.alloc(124+profile.length);
  dib.writeUInt32LE(124,0);dib.writeUInt32LE(0x4d424544,56);dib.writeUInt32LE(124,112);dib.writeUInt32LE(profile.length,116);profile.copy(dib,124);
