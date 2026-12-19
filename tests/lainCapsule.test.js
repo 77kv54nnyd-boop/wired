@@ -51,8 +51,8 @@ test("opens deterministic legacy-format fixtures from the pre-extraction codec",
   ));
   const capsulePayload = new Uint8Array(12 + capsuleCipher.length);
   capsulePayload.set(capsuleIv); capsulePayload.set(capsuleCipher, 12);
-  const oldCapsule = capsuleHead + "\\n" + SEAL_MARK + bytesToB64(capsulePayload);
-  assert.equal(await codec.openText(oldCapsule), capsuleHead + "\\nlegacy capsule body");
+  const oldCapsule = capsuleHead + "\n" + SEAL_MARK + bytesToB64(capsulePayload);
+  assert.equal(await codec.openText(oldCapsule), capsuleHead + "\nlegacy capsule body");
 
   const postIv = new Uint8Array(12).fill(0x22);
   const postCipher = new Uint8Array(await webcrypto.subtle.encrypt(
