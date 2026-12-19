@@ -2121,7 +2121,8 @@ test("TIFF rejects empty next-IFDs and misaligned out-of-line metadata",()=>{
  next.writeUInt16LE(1,8);next.writeUInt16LE(0x010e,10);next.writeUInt16LE(2,12);
  next.writeUInt32LE(4,14);next.write("OK\0\0",18,"binary");next.writeUInt32LE(34,22);
  next.writeUInt16LE(0,34);next.writeUInt32LE(0,36);
- assert.ok(scanBinaryUnicode(next,"empty-next-ifd.tif",".tif").some(x=>x.codePoint==="EMPTY_TIFF_IFD"));
+ const nextFindings=scanBinaryUnicode(next,"empty-next-ifd.tif",".tif");
+ assert.ok(nextFindings.some(x=>x.codePoint==="EMPTY_TIFF_IFD"),JSON.stringify(nextFindings));
  const metadata=makeTiffSubIfdFixture({hidden:false});
  metadata.writeUInt32LE(89,44);
  assert.ok(scanBinaryUnicode(metadata,"odd-metadata-offset.tif",".tif").some(x=>x.codePoint==="MISALIGNED_TIFF_TEXT_FIELD_OFFSET"));
