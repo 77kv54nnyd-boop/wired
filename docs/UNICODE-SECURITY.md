@@ -14,7 +14,7 @@ C0/C1 control characters are rejected in tracked text and filenames, except hori
 
 The guard scans both tracked file contents and tracked filenames. Filenames are obtained using Git's NUL-delimited output and are checked for invisible, formatting, and control characters.
 
-File extensions are only hints, not sufficient grounds to skip content. A file is classified as a known binary only when its extension and recognized file signature agree. Even then, its bytes are lossily decoded as UTF-8 and scanned for invisible/default-ignorable Unicode; expected binary control bytes are ignored. This catches UTF-8 invisible payloads in metadata or appended after a valid-looking signature. A text file renamed with a binary extension is scanned as text; invalid UTF-8 in text candidates fails closed. UTF-8 decoding preserves a leading BOM so it is detected. If a new binary format is added, add a signature check and regression test rather than a blanket extension or NUL-byte bypass.
+File extensions are only hints, not sufficient grounds to skip content. A file is classified as a known binary only when its extension and format checks agree. PNG files must contain a complete IHDR/IEND chunk sequence with no trailing bytes; JPEG and GIF files must have their expected end markers. A matching magic prefix alone is insufficient. Malformed binary-looking files are decoded lossily for Unicode-policy characters and also fail closed as invalid UTF-8. This catches invisible payloads appended after a valid-looking prefix without treating known-good binary assets as text. UTF-8 decoding preserves a leading BOM so it is detected. If a new binary format is added, add structural validation and regression tests rather than a blanket extension or NUL-byte bypass.
 
 ## Narrow database-marker exception
 
@@ -30,4 +30,4 @@ The exception is line-exact, not a file-wide exemption. Adding a legitimate invi
 
 ## Scope and limitations
 
-The guard scans tracked files only. It does not detect encoded payloads assembled only at runtime, invisible content inside images, or malicious content represented using ordinary visible characters. Known binary assets are checked for UTF-8-encoded invisible Unicode, but are not scanned for other encodings, steganography, or OCR-hidden content. Review untrusted text at input boundaries as well as repository source.
+The guard scans tracked files only. It does not detect encoded payloads assembled only at runtime, invisible content inside images, or malicious content represented using ordinary visible characters. Known binary assets are not scanned internally for arbitrary embedded text, other encodings, steganography, or OCR-hidden content; structural validation prevents simple signature-prefix spoofing and appended data for formats with explicit end checks. Review untrusted text at input boundaries as well as repository source.
