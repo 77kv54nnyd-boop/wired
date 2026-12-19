@@ -381,7 +381,7 @@ function extractPdfText(bytes, segments, errors) {
       if(p>=bytes.length) { errors.push("UNTERMINATED_PDF_HEX_STRING"); return; }
       const raw=bytes.subarray(hexStart,p).toString("ascii").replace(/\s/g,"");
       if(!/^[0-9a-f]*$/i.test(raw)) { errors.push("INVALID_PDF_HEX_STRING"); return; }
-      const context=bytes.subarray(Math.max(0,hexStart-128),hexStart).toString("latin1");
+      const context=bytes.subarray(Math.max(0,hexStart-128),hexStart-1).toString("latin1");
       if(/\/(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)\s*$/i.test(context)) {
         const even=raw.length%2?raw+"0":raw;
         segments.push(Buffer.from(even,"hex"));
