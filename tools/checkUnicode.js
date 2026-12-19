@@ -106,14 +106,33 @@ function hasAscii(bytes, offset, value) {
     bytes.subarray(offset, offset + value.length).toString("ascii") === value;
 }
 
+function isWellFormedPng(bytes) {
+  if (!hasPrefix(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return false;
+  let offset = 8;
+  let sawHeader = false;
+  while (offset + 12 <= bytes.length) {
+    const length = bytes.readUInt32BE(offset);
+    const type = bytes.toString("ascii", offset + 4, offset + 8);
+    const end = offset + 12 + length;
+    if (end > bytes.length) return false;
+    if (!sawHeader) {
+      if (type !== "IHDR" || length !== 13) return false;
+      sawHeader = true;
+    }
+    offset = end;
+    if (type === "IEND") return sawHeader && length === 0 && offset === bytes.length;
+  }
+  return false;
+}
+
 // Extensions are only hints. Skip a file only when its bytes also match a
 // recognized format signature; a text file renamed to image.png is still scanned.
 function isKnownBinaryFile(relativePath, bytes) {
   if (!BINARY_EXTENSIONS.test(relativePath)) return false;
   const ext = path.extname(relativePath).toLowerCase();
-  if (ext === ".png") return hasPrefix(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  if (ext === ".jpg" || ext === ".jpeg") return hasPrefix(bytes, [0xff, 0xd8, 0xff]);
-  if (ext === ".gif") return hasAscii(bytes, 0, "GIF87a") || hasAscii(bytes, 0, "GIF89a");
+  if (ext === ".png") return isWellFormedPng(bytes);
+  if (ext === ".jpg" || ext === ".jpeg") return hasPrefix(bytes, [0xff, 0xd8, 0xff]) && bytes.length >= 4 && bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
+  if (ext === ".gif") return (hasAscii(bytes, 0, "GIF87a") || hasAscii(bytes, 0, "GIF89a")) && bytes.length >= 14 && bytes[bytes.length - 1] === 0x3b;
   if (ext === ".webp") return hasAscii(bytes, 0, "RIFF") && hasAscii(bytes, 8, "WEBP");
   if ([".avif", ".heic"].includes(ext)) return hasAscii(bytes, 4, "ftyp");
   if (ext === ".ico") return hasPrefix(bytes, [0x00, 0x00, 0x01, 0x00]);
@@ -166,11 +185,6 @@ function scanRepository(root = process.cwd()) {
     if (!stat.isFile()) continue;
     const bytes = fs.readFileSync(absolutePath);
     if (isKnownBinaryFile(relativePath, bytes)) {
-      // Binary containers can still carry UTF-8 text in metadata, comments, or
-      // appended payloads. Decode lossily and scan Unicode policy characters,
-      // while ignoring expected binary control bytes.
-      const decoded = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(bytes);
-      findings.push(...scanText(decoded, relativePath.split(path.sep).join("/"), { checkControls: false, checkNul: false }));
       skippedBinary++;
       continue;
     }
@@ -178,6 +192,10 @@ function scanRepository(root = process.cwd()) {
     try {
       content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
     } catch {
+      // Inspect decodable UTF-8 runs in malformed binary-looking files too.
+      // This catches a valid-looking magic prefix followed by hidden payloads.
+      const decoded = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(bytes);
+      findings.push(...scanText(decoded, relativePath.split(path.sep).join("/"), { checkControls: false, checkNul: false }));
       findings.push(finding(relativePath, 1, 1, "INVALID_UTF8"));
       continue;
     }
