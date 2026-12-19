@@ -38,3 +38,5 @@ The binary metadata parsers enforce per-file decompression limits and fail close
 <!-- Parser security regression suite updated with adversarial PDF, ZIP, JPEG, and PNG fixtures. -->
 
 Parser coverage includes PDF literal and hex metadata values with intervening comments.
+
+The scanner bounds decompression output across all inspected PDF and PNG text streams in each file.
