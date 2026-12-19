@@ -57,6 +57,12 @@ test("rejects embedded C0/C1 controls but preserves tabs and CRLF line endings",
   assert.deepEqual(scanText("first\r\nsecond\tvalue", "crlf.txt"), []);
 });
 
+test("scans generated PDF.js worker for invisible Unicode while tolerating embedded font control bytes", () => {
+  const payload = String.fromCodePoint(0x001b) + String.fromCodePoint(0x0004) + String.fromCodePoint(0x200b);
+  assert.deepEqual(scanText(payload, "lainpdf.worker.mjs").map((item) => item.codePoint), ["U+200B"]);
+  assert.deepEqual(scanText(String.fromCodePoint(0x001b), "other-worker.mjs").map((item) => item.codePoint), ["U+001B"]);
+});
+
 test("scans filenames for invisible, formatting, and control characters", () => {
   const hidden = scanFilename("folder/name" + String.fromCodePoint(0x202e) + ".js");
   assert.equal(hidden.length, 1);
