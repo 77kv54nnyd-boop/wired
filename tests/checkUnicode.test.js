@@ -87,7 +87,7 @@ function makeTiffWithGpsUserComment(hidden) {
   w16(26,1);w16(28,0x001b);w16(30,7);w32(32,8+hidden.length);w32(36,56);w32(40,0);Buffer.from("ASCII\0\0\0").copy(b,56);hidden.copy(b,64);return b.subarray(0,64+hidden.length);
 }
 function makeIccMluc(hidden) {
-  const text=Buffer.from(hidden.toString("utf8"),"utf16le"),tag=Buffer.alloc(28+text.length);tag.write("mluc",0,"ascii");tag.writeUInt32BE(1,8);tag.writeUInt32BE(12,12);tag.write("enUS",16,"ascii");tag.writeUInt32BE(text.length,20);tag.writeUInt32BE(28,24);text.copy(tag,28);
+  const le=Buffer.from(hidden.toString("utf8"),"utf16le"),text=Buffer.alloc(le.length);for(let i=0;i<le.length;i+=2){text[i]=le[i+1];text[i+1]=le[i];}const tag=Buffer.alloc(28+text.length);tag.write("mluc",0,"ascii");tag.writeUInt32BE(1,8);tag.writeUInt32BE(12,12);tag.write("enUS",16,"ascii");tag.writeUInt32BE(text.length,20);tag.writeUInt32BE(28,24);text.copy(tag,28);
   const p=Buffer.alloc(144+tag.length);p.writeUInt32BE(p.length,0);p.write("acsp",36,"ascii");p.writeUInt32BE(1,128);p.write("cprt",132,"ascii");p.writeUInt32BE(144,136);p.writeUInt32BE(tag.length,140);tag.copy(p,144);return p;
 }
 function makeGifApplication(app,data) {
