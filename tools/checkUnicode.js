@@ -570,19 +570,56 @@ function extractPdfText(bytes, segments, errors) {
   if(dictStack.length) { errors.push("UNTERMINATED_PDF_DICTIONARY"); return; }
   segments.push(bytes.subarray(segmentStart));
 }
+function validateZipBinaryExtra(id, data) {
+  // Extended Timestamp (0x5455): flags select the exact 32-bit timestamp fields.
+  if(id===0x5455) {
+    if(data.length<1||(data[0]&~0x07)!==0)return false;
+    let expected=1;
+    for(let bit=0;bit<3;bit++)if(data[0]&(1<<bit))expected+=4;
+    return data.length===expected;
+  }
+  // NTFS (0x000a): four reserved bytes followed by bounded tag/size/value records.
+  if(id===0x000a) {
+    if(data.length<4||data.readUInt32LE(0)!==0)return false;
+    let p=4;
+    while(p<data.length) {
+      if(p+4>data.length)return false;
+      const tag=data.readUInt16LE(p),size=data.readUInt16LE(p+2);p+=4;
+      if(p+size>data.length)return false;
+      if(tag===1&&size!==24)return false;
+      p+=size;
+    }
+    return p===data.length;
+  }
+  // Info-ZIP Unix UID/GID (0x7875), version 1, with length-prefixed integers.
+  if(id===0x7875) {
+    if(data.length<3||data[0]!==1)return false;
+    const uidSize=data[1],gidSizeOffset=2+uidSize;
+    if(uidSize===0||gidSizeOffset>=data.length)return false;
+    const gidSize=data[gidSizeOffset];
+    return gidSize>0&&gidSizeOffset+1+gidSize===data.length;
+  }
+  return false;
+}
+
 function zipUnicodeExtra(extra, raw, wantedId) {
   let p=0,value=null,seen=false;
   while(p<extra.length){
     if(p+4>extra.length)return {value:null,error:true};
     const id=extra.readUInt16LE(p),n=extra.readUInt16LE(p+2);p+=4;
     if(p+n>extra.length)return {value:null,error:true};
-    if(id!==0x7075&&id!==0x6375)return {value:null,error:true,unsupported:true};
+    const data=extra.subarray(p,p+n);
+    if(id!==0x7075&&id!==0x6375) {
+      if(!validateZipBinaryExtra(id,data))return {value:null,error:true,unsupported:true};
+      p+=n;
+      continue;
+    }
     if(id===wantedId){
       if(seen)return {value:null,error:true};
       seen=true;
       if(n<5||extra[p]!==1)return {value:null,error:true};
       if(extra.readUInt32LE(p+1)!==crc32(raw))return {value:null,error:true};
-      value=extra.subarray(p+5,p+n);
+      value=data.subarray(5);
     }
     p+=n;
   }
