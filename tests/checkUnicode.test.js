@@ -697,7 +697,7 @@ test("PDF fails closed on embedded files with unknown, missing, malformed, or un
   assert.ok(scanBinaryUnicode(embedded(""),"missing-attachment-type.pdf",".pdf")
     .some(x=>x.codePoint==="UNSCANNED_PDF_EMBEDDED_FILE_SUBTYPE"));
   assert.ok(scanBinaryUnicode(embedded("/Subtype /text#2Fplain",Buffer.from("oops"),3),"bad-attachment-length.pdf",".pdf")
-    .some(x=>x.codePoint==="INVALID_PDF_STREAM_LENGTH"));
+    .some(x=>x.codePoint==="INVALID_PDF_ENDSTREAM"));
   const ascii85=embedded("/Subtype /text#2Fplain /Filter /ASCII85Decode");
   assert.ok(scanBinaryUnicode(ascii85,"unsupported-attachment-filter.pdf",".pdf")
     .some(x=>x.codePoint==="UNSCANNED_PDF_EMBEDDED_FILE_FILTER"));
