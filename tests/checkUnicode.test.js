@@ -55,6 +55,24 @@ test("scans filenames for invisible and formatting characters", () => {
   assert.equal(findings[0].line, 0);
 });
 
+test("repository scan checks symlink targets without following them, including dangling links", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "unicode-symlink-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  execFileSync("git", ["init", "-q"], { cwd: root });
+
+  const hiddenTarget = "missing-" + String.fromCodePoint(0x200b) + ".txt";
+  fs.symlinkSync(hiddenTarget, path.join(root, "hidden-link"));
+  fs.symlinkSync("does-not-exist.txt", path.join(root, "dangling-link"));
+  execFileSync("git", ["add", "--all"], { cwd: root });
+
+  const result = scanRepository(root);
+  assert.ok(result.findings.some((item) =>
+    item.file === "hidden-link (symlink target)" && item.codePoint === "U+200B"
+  ));
+  assert.equal(result.findings.some((item) => item.file === "dangling-link"), false);
+  assert.equal(result.scanned, 2);
+});
+
 test("repository scan catches NUL bytes, BOMs, invalid UTF-8, and deceptive filenames", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "unicode-guard-"));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
