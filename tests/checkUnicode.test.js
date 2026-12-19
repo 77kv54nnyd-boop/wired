@@ -45,6 +45,31 @@ function makeZip(name,data,{flags=0x0800,method=0,descriptor=false,extra=Buffer.
   eocd.writeUInt32LE(centralPart.length,12);eocd.writeUInt32LE(localPart.length,16);
   return Buffer.concat([localPart,centralPart,eocd]);
 }
+
+function makeZipEntries(entries) {
+  const localParts=[],centralParts=[];let offset=0;
+  for(const entry of entries) {
+    const name=entry.name, data=entry.data, flags=entry.flags??0x0800, method=entry.method??0;
+    const descriptor=entry.descriptor??false, compressed=method===8?zlib.deflateRawSync(data):data;
+    const crc=testCrc32(data), local=Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50,0);local.writeUInt16LE(20,4);
+    local.writeUInt16LE(descriptor?flags|8:flags,6);local.writeUInt16LE(method,8);
+    if(!descriptor){local.writeUInt32LE(crc,14);local.writeUInt32LE(compressed.length,18);local.writeUInt32LE(data.length,22);}
+    local.writeUInt16LE(name.length,26);
+    const localPart=Buffer.concat([local,name,compressed,...(descriptor?[(()=>{const d=Buffer.alloc(16);d.writeUInt32LE(0x08074b50,0);d.writeUInt32LE(crc,4);d.writeUInt32LE(compressed.length,8);d.writeUInt32LE(data.length,12);return d;})()]:[])]);
+    const central=Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50,0);central.writeUInt16LE(20,4);central.writeUInt16LE(20,6);
+    central.writeUInt16LE(descriptor?flags|8:flags,8);central.writeUInt16LE(method,10);
+    central.writeUInt32LE(crc,16);central.writeUInt32LE(compressed.length,20);central.writeUInt32LE(data.length,24);
+    central.writeUInt16LE(name.length,28);central.writeUInt32LE(offset,42);
+    centralParts.push(Buffer.concat([central,name]));localParts.push(localPart);offset+=localPart.length;
+  }
+  const central=Buffer.concat(centralParts),eocd=Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50,0);eocd.writeUInt16LE(entries.length,8);eocd.writeUInt16LE(entries.length,10);
+  eocd.writeUInt32LE(central.length,12);eocd.writeUInt32LE(offset,16);
+  return Buffer.concat([...localParts,central,eocd]);
+}
+
 function jpegSegment(marker,payload) {
   const head=Buffer.alloc(4);head[0]=0xff;head[1]=marker;head.writeUInt16BE(payload.length+2,2);
   return Buffer.concat([head,payload]);
@@ -234,6 +259,12 @@ test("GIF scans plain-text extension data and reconstructs UTF-8 split across su
     Buffer.from([1,utf8[0],2,utf8[1],utf8[2],0,0x3b])
   ]);
   assert.ok(scanBinaryUnicode(gif,"plain-text.gif",".gif").some(x=>x.codePoint==="U+200B"));
+  const afterText=Buffer.concat([
+    Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0]),
+    Buffer.from([0x21,0x01,0x0c]),Buffer.alloc(12),Buffer.from([1,0x41,0]),
+    Buffer.from([0x21,0xfe,utf8.length]),utf8,Buffer.from([0,0x3b])
+  ]);
+  assert.ok(scanBinaryUnicode(afterText,"comment-after-plain-text.gif",".gif").some(x=>x.codePoint==="U+200B"));
 });
 
 test("JPEG scans EXIF UserComment and XMP while ignoring image entropy bytes", () => {
@@ -270,6 +301,11 @@ test("ZIP inspects UTF-8 central/local names across Deflate and data descriptors
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const zip=makeZip(hidden,Buffer.from("payload"),{flags:0x0800,method:8,descriptor:true});
   assert.ok(scanBinaryUnicode(zip,"compressed.zip",".zip").some(x=>x.codePoint==="U+200B"));
+  const multi=makeZipEntries([
+    {name:Buffer.from("first.txt"),data:Buffer.from("ordinary"),method:8},
+    {name:hidden,data:Buffer.from("second"),method:0}
+  ]);
+  assert.ok(scanBinaryUnicode(multi,"later-entry.zip",".zip").some(x=>x.codePoint==="U+200B"));
   const malformed=zip.subarray(0,zip.length-10);
   assert.ok(scanBinaryUnicode(malformed,"truncated.zip",".zip").some(x=>x.codePoint==="MALFORMED_ZIP_EOCD"));
 });
