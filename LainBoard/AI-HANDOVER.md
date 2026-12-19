@@ -46,6 +46,9 @@
 
 ## AI handover log
 
+- **2026-12-19 — Capitalized text helper extraction (OpenAI assistant):** PR branch `refactor/capitalized-text-20261219`; moves the pure `capitalized()` string helper into `src/lainUtils.js`, adds focused Node tests and includes them in both required PR jobs. Month formatting behavior is unchanged. Target is `development`; `main` and production unchanged.
+
+
 - **2026-12-19 — Localized stored-time display extraction (OpenAI assistant):** PR branch `refactor/lain-time-display-20261219`; moves `timeOnScreen()` into `src/lainTime.js` with injected locale dependencies and Node regression tests in both required PR jobs. Stored timestamp format and locale behavior are preserved. Target is `development`; `main` and production unchanged.
 
 - **2026-12-19 — LainScript time-capsule visible-text extraction (OpenAI assistant):** PR branch `refactor/lainscript-visible-text-20261219`; moves the pure `visibleText()` selection into `src/lainScript.js`, injecting the existing `capsuleOf()` parser. Capsule parsing, lock state, and encryption remain unchanged. Adds Node tests to both required PR jobs. Target is `development`; `main` and production unchanged.
