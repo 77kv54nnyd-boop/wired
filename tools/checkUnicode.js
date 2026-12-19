@@ -125,14 +125,136 @@ function isWellFormedPng(bytes) {
   return false;
 }
 
-/**
- * Inspect valid UTF-8 sequences in binary bytes without decoding arbitrary
- * binary data as text. This catches embedded Unicode policy characters even
- * when a file has a convincing magic signature.
- */
-function scanBinaryUnicode(bytes, filePath) {
+function binaryTextRanges(bytes, extension) {
+  const ranges = [];
+  const add = (start, end) => { if (end > start && end <= bytes.length) ranges.push([start, end]); };
+  if (extension === ".jpg" || extension === ".jpeg") {
+    if (!hasPrefix(bytes, [0xff, 0xd8])) return ranges;
+    let offset = 2;
+    while (offset + 4 <= bytes.length && bytes[offset] === 0xff) {
+      while (bytes[offset] === 0xff) offset++;
+      const marker = bytes[offset++];
+      if (marker === 0xda || marker === 0xd9) break;
+      if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > bytes.length) break;
+      const length = bytes.readUInt16BE(offset);
+      if (length < 2 || offset + length > bytes.length) break;
+      if (marker === 0xfe) add(offset + 2, offset + length);
+      if (marker === 0xe1) {
+        const payload = bytes.subarray(offset + 2, offset + length);
+        const xmp = Buffer.from("http://ns.adobe.com/xap/1.0/\0");
+        if (payload.subarray(0, xmp.length).equals(xmp)) add(offset + 2 + xmp.length, offset + length);
+      }
+      offset += length;
+    }
+  } else if (extension === ".gif") {
+    if (!(hasAscii(bytes, 0, "GIF87a") || hasAscii(bytes, 0, "GIF89a")) || bytes.length < 13) return ranges;
+    let offset = 13;
+    const packed = bytes[10];
+    if (packed & 0x80) offset += 3 * (1 << ((packed & 7) + 1));
+    while (offset < bytes.length) {
+      const introducer = bytes[offset++];
+      if (introducer === 0x3b) break;
+      if (introducer === 0x2c) {
+        if (offset + 9 > bytes.length) break;
+        const flags = bytes[offset + 8];
+        offset += 9;
+        if (flags & 0x80) offset += 3 * (1 << ((flags & 7) + 1));
+        if (offset >= bytes.length) break;
+        offset++;
+        while (offset < bytes.length) { const n = bytes[offset++]; if (!n) break; offset += n; }
+      } else if (introducer === 0x21) {
+        if (offset >= bytes.length) break;
+        const label = bytes[offset++];
+        if (label === 0xfe) {
+          while (offset < bytes.length) {
+            const n = bytes[offset++];
+            if (!n) break;
+            add(offset, offset + n);
+            offset += n;
+          }
+        } else {
+          if (label === 0x01) offset += 12;
+          if (label === 0xff) offset += 12;
+          while (offset < bytes.length) { const n = bytes[offset++]; if (!n) break; offset += n; }
+        }
+      } else break;
+    }
+  } else if (extension === ".png") {
+    if (!hasPrefix(bytes, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return ranges;
+    let offset = 8;
+    while (offset + 12 <= bytes.length) {
+      const length = bytes.readUInt32BE(offset);
+      const type = bytes.toString("ascii", offset + 4, offset + 8);
+      const end = offset + 12 + length;
+      if (end > bytes.length) break;
+      if (type === "tEXt" && length > 0) {
+        const zero = bytes.indexOf(0, offset + 8);
+        if (zero >= 0 && zero < offset + 8 + length) add(zero + 1, offset + 8 + length);
+      } else if (type === "iTXt" && length > 0) {
+        const dataStart = offset + 8;
+        const keywordEnd = bytes.indexOf(0, dataStart);
+        if (keywordEnd >= dataStart && keywordEnd < offset + 8 + length) {
+          let p = keywordEnd + 3;
+          const languageEnd = bytes.indexOf(0, p);
+          if (languageEnd >= p && languageEnd < offset + 8 + length) {
+            p = languageEnd + 1;
+            const translatedEnd = bytes.indexOf(0, p);
+            if (translatedEnd >= p && translatedEnd < offset + 8 + length) add(translatedEnd + 1, offset + 8 + length);
+          }
+        }
+      }
+      offset = end;
+      if (type === "IEND") break;
+    }
+  } else if (extension === ".pdf") {
+    // Compressed PDF streams may contain arbitrary raster/font bytes. Scan PDF
+    // syntax and literal metadata outside stream bodies, not arbitrary streams.
+    const marker = Buffer.from("stream");
+    let cursor = 0;
+    while (cursor < bytes.length) {
+      const start = bytes.indexOf(marker, cursor);
+      if (start < 0) { add(cursor, bytes.length); break; }
+      add(cursor, start);
+      let bodyStart = start + marker.length;
+      if (bytes[bodyStart] === 0x0d && bytes[bodyStart + 1] === 0x0a) bodyStart += 2;
+      else if (bytes[bodyStart] === 0x0a || bytes[bodyStart] === 0x0d) bodyStart++;
+      const end = bytes.indexOf(Buffer.from("endstream"), bodyStart);
+      if (end < 0) break;
+      cursor = end + 9;
+    }
+  } else if (extension === ".zip") {
+    // Entry names are explicit text fields; compressed member data is not text.
+    let offset = 0;
+    while (offset + 30 <= bytes.length) {
+      if (bytes.readUInt32LE(offset) !== 0x04034b50) {
+        const next = bytes.indexOf(Buffer.from([0x50, 0x4b, 0x03, 0x04]), offset + 1);
+        if (next < 0) break;
+        offset = next;
+        continue;
+      }
+      const nameLength = bytes.readUInt16LE(offset + 26);
+      const extraLength = bytes.readUInt16LE(offset + 28);
+      if (offset + 30 + nameLength + extraLength > bytes.length) break;
+      add(offset + 30, offset + 30 + nameLength);
+      const flags = bytes.readUInt16LE(offset + 6);
+      const method = bytes.readUInt16LE(offset + 8);
+      const compressedSize = bytes.readUInt32LE(offset + 18);
+      offset += 30 + nameLength + extraLength;
+      if (flags & 8 || method !== 0) break;
+      offset += compressedSize;
+    }
+  }
+  return ranges;
+}
+
+/** Inspect valid UTF-8 only inside format-defined text/metadata regions. */
+
+function scanBinaryUnicode(bytes, filePath, extension) {
   const findings = [];
-  for (let offset = 0; offset < bytes.length;) {
+  const ranges = binaryTextRanges(bytes, extension);
+  for (const [rangeStart, rangeEnd] of ranges) {
+  for (let offset = rangeStart; offset < rangeEnd;) {
     const first = bytes[offset];
     let length = 0;
     let cp = 0;
@@ -159,6 +281,7 @@ function scanBinaryUnicode(bytes, filePath) {
       findings.push(finding(filePath, 1, offset + 1, codePointLabel(cp)));
     }
     offset += length;
+  }
   }
   return findings;
 }
@@ -225,7 +348,7 @@ function scanRepository(root = process.cwd()) {
     if (isKnownBinaryFile(relativePath, bytes)) {
       skippedBinary++;
       // Inspect valid UTF-8 Unicode sequences without decoding arbitrary binary data.
-      findings.push(...scanBinaryUnicode(bytes, relativePath.split(path.sep).join("/")));
+      findings.push(...scanBinaryUnicode(bytes, relativePath.split(path.sep).join("/"), path.extname(relativePath).toLowerCase()));
       continue;
     }
     let content;
@@ -261,4 +384,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { isInvisibleOrFormatting, scanText, scanFilename, isKnownBinaryFile, scanRepository };
+module.exports = { isInvisibleOrFormatting, scanText, scanFilename, isKnownBinaryFile, binaryTextRanges, scanBinaryUnicode, scanRepository };
