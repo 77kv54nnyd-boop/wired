@@ -27,7 +27,7 @@
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
   const { blogDateTime, visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
-  const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, exportCredit: exportCreditText, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph, buildPdf, buildZip, buildDocx } = ExportFormatting;
+  const { PAGE_BREAK, PDF_PAGE_BREAK, splitExportPages, exportBaseName, exportCredit: exportCreditText, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph, buildPdf, buildZip, buildDocx } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2735,11 +2735,7 @@
   // The LainScript renderer remains in the browser; only its resulting text blocks are passed to the pure formatter.
   function exportPlainLines(text, blog) {
     const bodyText = visibleBody(text);
-    const pageParts = [[]];
-    for (const row of bodyText.split("\n")) {
-      if (row.trim() === PAGE_BREAK) pageParts.push([]);
-      else pageParts[pageParts.length - 1].push(row);
-    }
+    const pageParts = splitExportPages(bodyText);
     const renderedParts = pageParts.map((rows) => {
       const body = document.createElement("div");
       renderLainScript(body, rows.join("\n"));
