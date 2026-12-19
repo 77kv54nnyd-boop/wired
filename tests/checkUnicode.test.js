@@ -91,7 +91,7 @@ function makeIccMluc(hidden) {
   const p=Buffer.alloc(144+tag.length);p.writeUInt32BE(p.length,0);p.write("acsp",36,"ascii");p.writeUInt32BE(1,128);p.write("cprt",132,"ascii");p.writeUInt32BE(144,136);p.writeUInt32BE(tag.length,140);tag.copy(p,144);return p;
 }
 function makeIccDesc(ascii,unicode) {
-  const asciiBytes=Buffer.from(ascii+"\\0","ascii");
+  const asciiBytes=Buffer.from(ascii+"\0","ascii");
   const unicodeLe=Buffer.from(unicode,"utf16le"),unicodeBe=Buffer.alloc(unicodeLe.length);
   for(let i=0;i<unicodeLe.length;i+=2){unicodeBe[i]=unicodeLe[i+1];unicodeBe[i+1]=unicodeLe[i];}
   const tag=Buffer.alloc(20+asciiBytes.length+unicodeBe.length);
