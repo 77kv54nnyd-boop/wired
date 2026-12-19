@@ -974,6 +974,25 @@ test("PDF rejects malformed UTF-16BE and UTF-16LE lengths and surrogate sequence
   assert.deepEqual(scanBinaryUnicode(makePdf(bytes,"Title",true),"valid-utf16-"+label+"-hex.pdf",".pdf").map(x=>x.codePoint),["U+FEFF"]);
  }
 });
+test("PDF stream classification ignores comments and literal strings in dictionaries", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const content=Buffer.concat([Buffer.from("BT ("),hidden,Buffer.from(") Tj ET")]);
+  const makeStream=(decoy)=>Buffer.concat([
+    Buffer.from("%PDF-1.7\\n<< /Length "+content.length+" "+decoy+" >>\\nstream\\n"),
+    content,Buffer.from("\\nendstream\\n")
+  ]);
+  const cases=[
+    ["comment-image","% /Subtype /Image\\n"],
+    ["comment-font","% /Type /Font\\n"],
+    ["literal-image","/Note (/Subtype /Image)"],
+    ["literal-font","/Note (/Type /Font)"]
+  ];
+  for(const [label,decoy] of cases) {
+    const findings=scanBinaryUnicode(makeStream(decoy),label+".pdf",".pdf");
+    assert.ok(findings.some(x=>x.codePoint==="U+200B"),label+" must not hide page text");
+  }
+});
+
 test("PDF scans text-showing operators in plain and Flate content streams but skips image streams", () => {
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const plain=Buffer.from("BT ("+hidden.toString("utf8")+") Tj ET");
