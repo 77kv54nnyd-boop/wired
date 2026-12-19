@@ -996,12 +996,16 @@ function decodePdfName(raw) {
 }
 function normalizePdfTextBytes(value) {
   if(value.length>=2&&value[0]===0xfe&&value[1]===0xff) {
-    const swapped=Buffer.alloc(value.length);
-    for(let i=0;i<value.length;i+=2){swapped[i]=value[i+1];swapped[i+1]=value[i];}
-    return Buffer.from(swapped.toString("utf16le"),"utf8");
+    if(value.length%2)return null;
+    const swapped=Buffer.alloc(value.length-2);
+    for(let i=2;i<value.length;i+=2){swapped[i-2]=value[i+1];swapped[i-1]=value[i];}
+    try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(swapped),"utf8");}
+    catch{return null;}
   }
   if(value.length>=2&&value[0]===0xff&&value[1]===0xfe) {
-    return Buffer.from(value.toString("utf16le"),"utf8");
+    if(value.length%2)return null;
+    try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(value.subarray(2)),"utf8");}
+    catch{return null;}
   }
   return value;
 }
@@ -1038,14 +1042,14 @@ const delim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||[0
         else out.push(v);
       }
       if(depth){errors.push("UNTERMINATED_PDF_CONTENT_STRING");return;}
-      operands.push(normalizePdfTextBytes(Buffer.from(out)));continue;
+      const normalized=normalizePdfTextBytes(Buffer.from(out));if(!normalized){errors.push("INVALID_PDF_UTF16_TEXT");return;}operands.push(normalized);continue;
     }
     if(c===0x3c&&bytes[p+1]!==0x3c) {
       const start=++p;while(p<bytes.length&&bytes[p]!==0x3e)p++;
       if(p>=bytes.length){errors.push("UNTERMINATED_PDF_CONTENT_HEX");return;}
       const raw=bytes.subarray(start,p).toString("ascii").replace(/\s/g,"");
       if(!/^[0-9a-f]*$/i.test(raw)){errors.push("INVALID_PDF_CONTENT_HEX");return;}
-      operands.push(normalizePdfTextBytes(Buffer.from(raw.length%2?raw+"0":raw,"hex")));p++;continue;
+      const normalized=normalizePdfTextBytes(Buffer.from(raw.length%2?raw+"0":raw,"hex"));if(!normalized){errors.push("INVALID_PDF_UTF16_TEXT");return;}operands.push(normalized);p++;continue;
     }
     if(c===0x3c&&bytes[p+1]===0x3c){p+=2;operands.push(null);continue;}
     if(c===0x3e&&bytes[p+1]===0x3e){p+=2;operands.push(null);continue;}
@@ -1100,8 +1104,9 @@ function extractPdfText(bytes, segments, errors, context={depth:0,budget:{remain
         else decoded.push(v);
       }
       if(depth){errors.push("UNTERMINATED_PDF_STRING");return;}
-      if(/^(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)$/i.test(lastPdfName))
-        segments.push(normalizePdfTextBytes(Buffer.from(decoded)));
+      if(/^(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)$/i.test(lastPdfName)) {
+        const normalized=normalizePdfTextBytes(Buffer.from(decoded));if(!normalized){errors.push("INVALID_PDF_UTF16_TEXT");return;}segments.push(normalized);
+      }
       lastPdfName="";continue;
     }
     if(c===0x3c&&bytes[p+1]===0x3c) { dictStack.push(p); p+=2; continue; }
@@ -1119,7 +1124,7 @@ function extractPdfText(bytes, segments, errors, context={depth:0,budget:{remain
       if(!/^[0-9a-f]*$/i.test(raw)){errors.push("INVALID_PDF_HEX_STRING");return;}
       if(/^(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)$/i.test(lastPdfName)){
         const even=raw.length%2?raw+"0":raw;
-        segments.push(normalizePdfTextBytes(Buffer.from(even,"hex")));
+        const normalized=normalizePdfTextBytes(Buffer.from(even,"hex"));if(!normalized){errors.push("INVALID_PDF_UTF16_TEXT");return;}segments.push(normalized);
       }
       lastPdfName="";p++;continue;
     }
