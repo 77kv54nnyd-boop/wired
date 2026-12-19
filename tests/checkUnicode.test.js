@@ -83,9 +83,7 @@ function makeZipEntries(entries) {
 }
 
 function makeTiffWithGpsUserComment(hidden) {
-  const b=Buffer.alloc(96),w16=(p,v)=>b.writeUInt16LE(v,p),w32=(p,v)=>b.writeUInt32LE(v,p);
-  b.write("II",0,"ascii");w16(2,42);w32(4,8);w16(8,1);w16(10,0x8825);w16(12,4);w32(14,1);w32(18,26);w32(22,0);
-  w16(26,1);w16(28,0x001b);w16(30,7);w32(32,8+hidden.length);w32(36,56);w32(40,0);Buffer.from("ASCII\0\0\0").copy(b,56);hidden.copy(b,64);return b.subarray(0,64+hidden.length);
+  return makeTiffGpsText(0x001b,"UNICODE\0",utf16be(hidden.toString("utf8")));
 }
 
 function makeTiffGpsText(tag,designator,payload,byteOrder="II") {
