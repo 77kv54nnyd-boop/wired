@@ -328,3 +328,24 @@ test("ICO validates image extents and rejects appended hidden payloads", () => {
   const appended=Buffer.concat([valid,Buffer.from(String.fromCodePoint(0x200b),"utf8")]);
   assert.ok(scanBinaryUnicode(appended,"spoofed-icon.ico",".ico").some(x=>x.codePoint==="TRAILING_ICO_DATA"));
 });
+
+
+test("PDF scans text-showing operators in plain and Flate content streams but skips image streams", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const plain=Buffer.from("BT ("+hidden.toString("utf8")+") Tj ET");
+  const plainPdf=Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Length "+plain.length+" >>\nstream\n"),plain,Buffer.from("\nendstream\n")
+  ]);
+  assert.ok(scanBinaryUnicode(plainPdf,"page-text.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+  const compressed=zlib.deflateSync(plain);
+  const compressedPdf=Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Length "+compressed.length+" /Filter /FlateDecode >>\nstream\n"),
+    compressed,Buffer.from("\nendstream\n")
+  ]);
+  assert.ok(scanBinaryUnicode(compressedPdf,"compressed-page-text.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+  const image=Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Subtype /Image /Length "+plain.length+" >>\nstream\n"),
+    plain,Buffer.from("\nendstream\n")
+  ]);
+  assert.equal(scanBinaryUnicode(image,"image-object.pdf",".pdf").some(x=>x.codePoint==="U+200B"),false);
+});
