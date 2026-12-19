@@ -27,13 +27,15 @@
     return name.slice(4, 8) + name.slice(2, 4) + name.slice(0, 2) + name.slice(8);
   }
 
+  function capitalized(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
+
   function sizeText(bytes) {
     if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + " GB";
     if (bytes >= 1e6) return (bytes / 1e6).toFixed(1) + " MB";
     return Math.max(1, Math.round(bytes / 1e3)) + " KB";
   }
 
-  const api = Object.freeze({ safeWebUrl, symbolsText, lsSortKey, sizeText });
+  const api = Object.freeze({ safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainUtils = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
