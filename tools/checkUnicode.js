@@ -350,70 +350,81 @@ function extractPngText(bytes, segments, errors) {
 
 function extractPdfText(bytes, segments, errors) {
   if(!hasAscii(bytes,0,"%PDF-")) { errors.push("MALFORMED_PDF"); return; }
-  let p=0, segmentStart=0;
-  const isDelim=(b)=>b===undefined||b===0||b===9||b===10||b===12||b===13||b===32||"()<>[]{}/%".includes(String.fromCharCode(b));
+  let p=0, segmentStart=0, lastDictStart=-1;
+  const dictStack=[];
+  const isDelim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||"()<>[]{}/%".includes(String.fromCharCode(v));
   while(p<bytes.length) {
-    const b=bytes[p];
-    if(b===0x25) { while(p<bytes.length&&bytes[p]!==10&&bytes[p]!==13)p++; continue; }
-    if(b===0x2f) { p++; while(p<bytes.length&&!isDelim(bytes[p]))p++; continue; }
-    if(b===0x28) {
+    const c=bytes[p];
+    if(c===0x25) { while(p<bytes.length&&bytes[p]!==10&&bytes[p]!==13)p++; continue; }
+    if(c===0x2f) { p++; while(p<bytes.length&&!isDelim(bytes[p]))p++; continue; }
+    if(c===0x28) {
       p++; let depth=1;
       while(p<bytes.length&&depth) {
         if(bytes[p]===0x5c) { p+=2; continue; }
-        if(bytes[p]===0x28) depth++;
-        else if(bytes[p]===0x29) depth--;
+        if(bytes[p]===0x28)depth++;
+        else if(bytes[p]===0x29)depth--;
         p++;
       }
       if(depth) { errors.push("UNTERMINATED_PDF_STRING"); return; }
       continue;
     }
-    if(b===0x3c && bytes[p+1]!==0x3c) {
+    if(c===0x3c&&bytes[p+1]===0x3c) { dictStack.push(p); p+=2; continue; }
+    if(c===0x3e&&bytes[p+1]===0x3e) {
+      const start=dictStack.pop();
+      if(start===undefined) { errors.push("UNMATCHED_PDF_DICTIONARY_END"); return; }
+      if(dictStack.length===0)lastDictStart=start;
+      p+=2; continue;
+    }
+    if(c===0x3c&&bytes[p+1]!==0x3c) {
       const hexStart=++p;
       while(p<bytes.length&&bytes[p]!==0x3e)p++;
       if(p>=bytes.length) { errors.push("UNTERMINATED_PDF_HEX_STRING"); return; }
       const raw=bytes.subarray(hexStart,p).toString("ascii").replace(/\s/g,"");
-      if(/^[0-9a-f]*$/i.test(raw)) {
+      if(!/^[0-9a-f]*$/i.test(raw)) { errors.push("INVALID_PDF_HEX_STRING"); return; }
+      const context=bytes.subarray(Math.max(0,hexStart-128),hexStart).toString("latin1");
+      if(/\/(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)\s*$/i.test(context)) {
         const even=raw.length%2?raw+"0":raw;
         segments.push(Buffer.from(even,"hex"));
-      } else errors.push("INVALID_PDF_HEX_STRING");
+      }
       p++; continue;
     }
-    if(b===0x73 && hasAscii(bytes,p,"stream") && isDelim(bytes[p-1]) && isDelim(bytes[p+6])) {
+    if(c===0x73&&hasAscii(bytes,p,"stream")&&isDelim(bytes[p-1])&&isDelim(bytes[p+6])) {
       segments.push(bytes.subarray(segmentStart,p));
-      const dictStart=bytes.lastIndexOf(Buffer.from("<<"),p);
-      const dict=dictStart>=0?bytes.subarray(dictStart,p).toString("latin1"):"";
+      const dict=lastDictStart>=0?bytes.subarray(lastDictStart,p).toString("latin1"):"";
       const m=dict.match(/\/Length\s+(\d+)\b(?!\s+\d+\s+R)/);
       if(!m) { errors.push("UNSCANNED_PDF_STREAM_LENGTH"); return; }
+      const metadata=/\/Type\s*\/Metadata\b|\/Subtype\s*\/XML\b/.test(dict);
+      const hasFilter=/\/Filter\b/.test(dict);
+      const flateOnly=/\/Filter\s*\/FlateDecode\b/.test(dict)&&!/\[\s*\/FlateDecode\b/.test(dict);
+      if(metadata&&hasFilter&&!flateOnly) { errors.push("UNSCANNED_PDF_METADATA_FILTER"); return; }
       let body=p+6;
-      if(bytes[body]===13&&bytes[body+1]===10) body+=2;
-      else if(bytes[body]===10||bytes[body]===13) body++;
+      if(bytes[body]===13&&bytes[body+1]===10)body+=2;
+      else if(bytes[body]===10||bytes[body]===13)body++;
       const length=Number(m[1]), bodyEnd=body+length;
       if(!Number.isSafeInteger(length)||bodyEnd>bytes.length) { errors.push("INVALID_PDF_STREAM_LENGTH"); return; }
       let tail=bodyEnd;
       if(bytes[tail]===13)tail++;
       if(bytes[tail]===10)tail++;
       if(!hasAscii(bytes,tail,"endstream")||!isDelim(bytes[tail+9])) { errors.push("INVALID_PDF_ENDSTREAM"); return; }
-      if(/\/Type\s*\/Metadata\b|\/Subtype\s*\/XML\b/.test(dict)) {
+      if(metadata) {
         const raw=bytes.subarray(body,bodyEnd);
-        if(/\/FlateDecode\b/.test(dict)) {
-          try { segments.push(zlib.inflateSync(raw, { maxOutputLength: 4 * 1024 * 1024 })); }
+        if(flateOnly) {
+          try { segments.push(zlib.inflateSync(raw,{maxOutputLength:4*1024*1024})); }
           catch { errors.push("INVALID_PDF_METADATA_COMPRESSION"); return; }
         } else segments.push(raw);
       }
-      p=tail+9; segmentStart=p; continue;
+      p=tail+9; segmentStart=p; lastDictStart=-1; dictStack.length=0; continue;
     }
-    if(b===0x42 && hasAscii(bytes,p,"BI") && isDelim(bytes[p-1]) && isDelim(bytes[p+2])) {
+    if(c===0x42&&hasAscii(bytes,p,"BI")&&isDelim(bytes[p-1])&&isDelim(bytes[p+2])) {
       segments.push(bytes.subarray(segmentStart,p));
-      // Inline image data has no reliable universal length. Stop rather than
-      // interpreting arbitrary image bytes as PDF syntax.
       errors.push("UNSCANNED_PDF_INLINE_IMAGE");
       return;
     }
     p++;
   }
+  if(dictStack.length) { errors.push("UNTERMINATED_PDF_DICTIONARY"); return; }
   segments.push(bytes.subarray(segmentStart));
 }
-
 function zipUnicodePath(extra, rawName) {
   let p=0;
   while(p+4<=extra.length) {
