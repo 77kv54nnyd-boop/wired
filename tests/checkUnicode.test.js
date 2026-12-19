@@ -151,8 +151,7 @@ function jpegSegment(marker,payload) {
 }
 
 test("accepts ordinary ASCII, international text, tabs, CRLF, and valid emoji/text presentation sequences", () => {
-  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — ⚙️ ⚙︎\tvalue\r
-next", "sample.txt"), []);
+  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — ⚙️ ⚙︎\tvalue\r\nnext", "sample.txt"), []);
 });
 
 test("rejects zero-width spaces, joiners, and bidi formatting controls", () => {
@@ -188,13 +187,10 @@ test("pins the complete Unicode Emoji 18.0.0 variation-base projection by SHA-25
 
   // A same-size substitution must fail too; count and sentinel checks alone
   // would not detect a changed allowlist with the same number of bases.
-  const tampered = rawData.replace("0023
-", "0024
-");
+  const tampered = rawData.replace("0023\n", "0024\n");
   assert.notEqual(tampered, rawData);
   assert.throws(() => loadEmojiVariationBases(tampered), /SHA-256 mismatch/);
-  assert.throws(() => loadEmojiVariationBases(rawData + "# changed
-"), /SHA-256 mismatch/);
+  assert.throws(() => loadEmojiVariationBases(rawData + "# changed\n"), /SHA-256 mismatch/);
 });
 
 test("rejects variation selectors outside recognized emoji presentation sequences", () => {
@@ -239,8 +235,7 @@ test("allows only the exact documented database marker on its allowlisted line",
 });
 
 test("reports line and Unicode code-point column for multiline input", () => {
-  const findings = scanText("first
-🙂" + String.fromCodePoint(0x200b) + "last", "sample.txt");
+  const findings = scanText("first\n🙂" + String.fromCodePoint(0x200b) + "last", "sample.txt");
   assert.deepEqual(findings, [{ file: "sample.txt", line: 2, column: 2, codePoint: "U+200B" }]);
 });
 
@@ -250,11 +245,9 @@ test("rejects embedded C0/C1 controls but preserves tabs and CRLF line endings",
     assert.equal(findings.length, 1, cp.toString(16));
     assert.equal(findings[0].codePoint, "U+" + cp.toString(16).toUpperCase().padStart(4, "0"));
   }
-  assert.deepEqual(scanText("first\r
-second\tvalue", "crlf.txt"), []);
+  assert.deepEqual(scanText("first\r\nsecond\tvalue", "crlf.txt"), []);
   assert.deepEqual(scanText("safe\r", "lone-cr.txt").map((item) => item.codePoint), ["U+000D"]);
-  assert.deepEqual(scanText("safe\r
-", "crlf-final.txt"), []);
+  assert.deepEqual(scanText("safe\r\n", "crlf-final.txt"), []);
 });
 
 test("scans generated PDF.js worker for invisible Unicode while tolerating embedded font control bytes", () => {
@@ -323,19 +316,10 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
     Buffer.from([0, 0, 0, 0, 1, 0, 1, 0, 0, 2, hiddenUtf8.length]), hiddenUtf8, Buffer.from([0, 0x3b])
   ]));
   fs.writeFileSync(path.join(root, "payload.pdf"), Buffer.concat([
-    Buffer.from("%PDF-1.7
-1 0 obj << /Title ("), hiddenUtf8, Buffer.from(") >> endobj
-%%EOF
-")
+    Buffer.from("%PDF-1.7\n1 0 obj << /Title ("), hiddenUtf8, Buffer.from(") >> endobj\n%%EOF\n")
   ]));
   fs.writeFileSync(path.join(root, "stream-data.pdf"), Buffer.concat([
-    Buffer.from("%PDF-1.7
-<< /Length " + hiddenUtf8.length + " >>
-stream
-"), hiddenUtf8, Buffer.from("
-endstream
-%%EOF
-")
+    Buffer.from("%PDF-1.7\n<< /Length " + hiddenUtf8.length + " >>\nstream\n"), hiddenUtf8, Buffer.from("\nendstream\n%%EOF\n")
   ]));
   fs.writeFileSync(path.join(root, "payload.zip"), makeZip(
     Buffer.from(String.fromCodePoint(0x200b), "utf8"), Buffer.from("compressed entry"),
@@ -426,28 +410,14 @@ test("PDF skips length-delimited streams, scans Flate-compressed XMP, and does n
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const compressed=zlib.deflateSync(hidden);
   const pdf=Buffer.concat([
-    Buffer.from("%PDF-1.7
-/Title (the word stream is literal)
-"),
-    Buffer.from("<< /Type /Metadata /Subtype /XML /Filter /FlateDecode /Length "+compressed.length+" >>
-stream
-"),
-    compressed,Buffer.from("
-endstream
-%%EOF
-")
+    Buffer.from("%PDF-1.7\n/Title (the word stream is literal)\n"),
+    Buffer.from("<< /Type /Metadata /Subtype /XML /Filter /FlateDecode /Length "+compressed.length+" >>\nstream\n"),
+    compressed,Buffer.from("\nendstream\n%%EOF\n")
   ]);
   assert.ok(scanBinaryUnicode(pdf,"metadata.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
   const image=Buffer.concat([
-    Buffer.from("%PDF-1.7
-<< /Length "+hidden.length+" >>
-stream
-"),
-    hidden,Buffer.from("
-endstream
-/Title (visible)
-%%EOF
-")
+    Buffer.from("%PDF-1.7\n<< /Length "+hidden.length+" >>\nstream\n"),
+    hidden,Buffer.from("\nendstream\n/Title (visible)\n%%EOF\n")
   ]);
   assert.equal(scanBinaryUnicode(image,"image-stream.pdf",".pdf").some(x=>x.codePoint==="U+200B"),false);
 });
@@ -544,13 +514,7 @@ test("ZIP scans CRC-validated Unicode Path extra fields even without the UTF-8 f
 });
 
 test("PDF reports unsupported indirect stream lengths instead of silently abandoning later objects", () => {
-  const pdf=Buffer.from("%PDF-1.7
-<< /Length 4 0 R >>
-stream
-abc
-endstream
-%%EOF
-");
+  const pdf=Buffer.from("%PDF-1.7\n<< /Length 4 0 R >>\nstream\nabc\nendstream\n%%EOF\n");
   assert.ok(scanBinaryUnicode(pdf,"indirect-length.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_STREAM_LENGTH"));
 });
 
@@ -571,14 +535,10 @@ test("JPEG scans IPTC datasets and metadata markers between progressive scans", 
 });
 
 test("PDF scans UTF-8 bytes encoded in hex strings and fails closed on inline images", () => {
-  const pdf=Buffer.from("%PDF-1.7
-/stream /Title <E2808B>
-");
+  const pdf=Buffer.from("%PDF-1.7\n/stream /Title <E2808B>\n");
   assert.ok(scanBinaryUnicode(pdf,"hex-title.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
   assert.equal(scanBinaryUnicode(pdf,"hex-title.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_STREAM_LENGTH"),false);
-  const inline=Buffer.from("%PDF-1.7
-BI /W 1 /H 1 ID abc EI
-");
+  const inline=Buffer.from("%PDF-1.7\nBI /W 1 /H 1 ID abc EI\n");
   assert.ok(scanBinaryUnicode(inline,"inline-image.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_INLINE_IMAGE"));
 });
 
@@ -656,33 +616,18 @@ test("PDF scans text-showing operators in plain and Flate content streams but sk
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const plain=Buffer.from("BT ("+hidden.toString("utf8")+") Tj ET");
   const plainPdf=Buffer.concat([
-    Buffer.from("%PDF-1.7
-<< /Length "+plain.length+" >>
-stream
-"),plain,Buffer.from("
-endstream
-")
+    Buffer.from("%PDF-1.7\n<< /Length "+plain.length+" >>\nstream\n"),plain,Buffer.from("\nendstream\n")
   ]);
   assert.ok(scanBinaryUnicode(plainPdf,"page-text.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
   const compressed=zlib.deflateSync(plain);
   const compressedPdf=Buffer.concat([
-    Buffer.from("%PDF-1.7
-<< /Length "+compressed.length+" /Filter /FlateDecode >>
-stream
-"),
-    compressed,Buffer.from("
-endstream
-")
+    Buffer.from("%PDF-1.7\n<< /Length "+compressed.length+" /Filter /FlateDecode >>\nstream\n"),
+    compressed,Buffer.from("\nendstream\n")
   ]);
   assert.ok(scanBinaryUnicode(compressedPdf,"compressed-page-text.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
   const image=Buffer.concat([
-    Buffer.from("%PDF-1.7
-<< /Subtype /Image /Length "+plain.length+" >>
-stream
-"),
-    plain,Buffer.from("
-endstream
-")
+    Buffer.from("%PDF-1.7\n<< /Subtype /Image /Length "+plain.length+" >>\nstream\n"),
+    plain,Buffer.from("\nendstream\n")
   ]);
   assert.equal(scanBinaryUnicode(image,"image-object.pdf",".pdf").some(x=>x.codePoint==="U+200B"),false);
 });
@@ -693,13 +638,8 @@ test("ZIP malformed extra fields and PDF unsupported stream filters fail closed"
   assert.ok(scanBinaryUnicode(zip,"bad-extra.zip",".zip").some(x=>x.codePoint==="MALFORMED_ZIP_EXTRA_FIELD"));
   const body=Buffer.from("opaque");
   const pdf=Buffer.concat([
-    Buffer.from("%PDF-1.7
-<< /Length "+body.length+" /Filter /ASCII85Decode >>
-stream
-"),
-    body,Buffer.from("
-endstream
-")
+    Buffer.from("%PDF-1.7\n<< /Length "+body.length+" /Filter /ASCII85Decode >>\nstream\n"),
+    body,Buffer.from("\nendstream\n")
   ]);
   assert.ok(scanBinaryUnicode(pdf,"unsupported-filter.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_STREAM_FILTER"));
 });
@@ -715,22 +655,12 @@ test("PDF scans apostrophe and double-quote text operators adjacent to string op
  for(const [label,content] of cases){
   for(const [encoding,body] of [["plain",Buffer.from(content)],["flate",zlib.deflateSync(Buffer.from(content))]]){
    const filter=encoding==="flate"?" /Filter /FlateDecode":"";
-   const pdf=Buffer.concat([Buffer.from("%PDF-1.7
-<< /Length "+body.length+filter+" >>
-stream
-"),body,Buffer.from("
-endstream
-")]);
+   const pdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Length "+body.length+filter+" >>\nstream\n"),body,Buffer.from("\nendstream\n")]);
    assert.ok(scanBinaryUnicode(pdf,label+"-"+encoding+".pdf",".pdf").some(x=>x.codePoint==="U+200B"),label+" "+encoding);
   }
  }
  const malformed=Buffer.from("BT 2 3 \"(unterminated");
- const badPdf=Buffer.concat([Buffer.from("%PDF-1.7
-<< /Length "+malformed.length+" >>
-stream
-"),malformed,Buffer.from("
-endstream
-")]);
+ const badPdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Length "+malformed.length+" >>\nstream\n"),malformed,Buffer.from("\nendstream\n")]);
  assert.ok(scanBinaryUnicode(badPdf,"malformed-quote.pdf",".pdf").some(x=>x.codePoint==="UNTERMINATED_PDF_CONTENT_STRING"));
 });
 
@@ -968,12 +898,7 @@ test("UTF-16 BOMs remain visible in JPEG, PDF, and ICC metadata fields",()=>{
 
   for(const [label,payload] of [["pdf-le",utf16le],["pdf-be",utf16be]]){
     const compressed=zlib.deflateSync(payload);
-    const pdf=Buffer.concat([Buffer.from("%PDF-1.7
-<< /Type /Metadata /Subtype /XML /Length "+compressed.length+" /Filter /FlateDecode >>
-stream
-"),compressed,Buffer.from("
-endstream
-%%EOF")]);
+    const pdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Type /Metadata /Subtype /XML /Length "+compressed.length+" /Filter /FlateDecode >>\nstream\n"),compressed,Buffer.from("\nendstream\n%%EOF")]);
     assert.ok(scanBinaryUnicode(pdf,label+".pdf",".pdf").some(x=>x.codePoint==="U+FEFF"),label);
   }
 
@@ -1271,19 +1196,9 @@ test("ICO scans BITMAPV5 embedded ICC profiles and rejects malformed profile off
 
 test("PDF decodes UTF-16 XMP metadata streams and rejects trailing Flate bytes",()=>{
  const le=Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>","utf16le")]),compressed=zlib.deflateSync(le);
- const pdf=Buffer.concat([Buffer.from("%PDF-1.7
-<< /Type /Metadata /Subtype /XML /Length "+compressed.length+" /Filter /FlateDecode >>
-stream
-"),compressed,Buffer.from("
-endstream
-%%EOF")]);
+ const pdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Type /Metadata /Subtype /XML /Length "+compressed.length+" /Filter /FlateDecode >>\nstream\n"),compressed,Buffer.from("\nendstream\n%%EOF")]);
  assert.ok(scanBinaryUnicode(pdf,"utf16-xmp.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
- const trailing=Buffer.concat([compressed,Buffer.from([0x41])]),bad=Buffer.concat([Buffer.from("%PDF-1.7
-<< /Type /Metadata /Subtype /XML /Length "+trailing.length+" /Filter /FlateDecode >>
-stream
-"),trailing,Buffer.from("
-endstream
-%%EOF")]);
+ const trailing=Buffer.concat([compressed,Buffer.from([0x41])]),bad=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Type /Metadata /Subtype /XML /Length "+trailing.length+" /Filter /FlateDecode >>\nstream\n"),trailing,Buffer.from("\nendstream\n%%EOF")]);
  assert.ok(scanBinaryUnicode(bad,"trailing-xmp.pdf",".pdf").some(x=>x.codePoint==="INVALID_PDF_METADATA_COMPRESSION_OR_BUDGET"));
 });
 
@@ -1301,13 +1216,9 @@ test("TIFF scans arbitrary ASCII metadata tags and Windows XP UTF-16 fields",()=
 
 test("PDF decodes escaped metadata names before matching text keys",()=>{
  const hidden=String.fromCodePoint(0x200b);
- const pdf=Buffer.from("%PDF-1.7
-/Tit#6ce (title "+hidden+") /Actu#61lText <"+Buffer.from(hidden).toString("hex")+">
-%%EOF");
+ const pdf=Buffer.from("%PDF-1.7\n/Tit#6ce (title "+hidden+") /Actu#61lText <"+Buffer.from(hidden).toString("hex")+">\n%%EOF");
  assert.ok(scanBinaryUnicode(pdf,"escaped-metadata.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
- const malformed=Buffer.from("%PDF-1.7
-/Tit#6xle (hidden)
-");
+ const malformed=Buffer.from("%PDF-1.7\n/Tit#6xle (hidden)\n");
  assert.ok(scanBinaryUnicode(malformed,"bad-name-escape.pdf",".pdf").some(x=>x.codePoint==="INVALID_PDF_NAME_ESCAPE"));
 });
 
@@ -1410,8 +1321,7 @@ test("ICC desc scans legacy ScriptCode bytes and rejects unexplained trailing by
 
 
 test("pins the ISO code lists used by ICC mluc validation",()=>{
- const readCodes=name=>fs.readFileSync(path.join(__dirname,"../tools/data",name),"ascii").split(/\r?
-/).flatMap(line=>line.replace(/#.*$/,"").trim().split(/\s+/)).filter(Boolean);
+ const readCodes=name=>fs.readFileSync(path.join(__dirname,"../tools/data",name),"ascii").split(/\r?\n/).flatMap(line=>line.replace(/#.*$/,"").trim().split(/\s+/)).filter(Boolean);
  const languages=readCodes("icc-iso-639-1.txt"),countries=readCodes("icc-iso-3166-1-alpha2.txt");
  assert.equal(languages.length,183);
  assert.equal(new Set(languages).size,languages.length);
