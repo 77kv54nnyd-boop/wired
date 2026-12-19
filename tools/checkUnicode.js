@@ -198,7 +198,15 @@ function extractJpegText(bytes, segments, errors) {
               let exifIfd=null;
               for(let i=0;i<count;i++) {
                 const q=ifd+2+i*12,tag=u16(q),type=u16(q+2),n=u32(q+4),value=u32(q+8);
-                if(tag===0x8769&&type===4&&n===1)exifIfd=value;
+                if(tag===0x8769) {
+                  // ExifIFDPointer is a single LONG value stored inline. If the
+                  // pointer tag is present but malformed, do not silently skip
+                  // the Exif IFD: it may contain the UserComment we must inspect.
+                  if(type!==4||n!==1||value===null||exifIfd!==null) {
+                    errors.push("INVALID_JPEG_EXIF_IFD_POINTER");return;
+                  }
+                  exifIfd=value;
+                }
                 if(tag===0x9286&&n>0) {
                   const unit=({1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8})[type];
                   if(!unit||n>Math.floor(tiff.length/unit)){errors.push("INVALID_JPEG_EXIF_USERCOMMENT_TYPE");return;}
