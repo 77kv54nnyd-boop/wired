@@ -997,6 +997,46 @@ test("PDF stream classification ignores comments and literal strings in dictiona
   }
 });
 
+test("PDF stream classification ignores nested dictionary decoys and rejects duplicate critical keys", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const content=Buffer.concat([Buffer.from("BT ("),hidden,Buffer.from(") Tj ET")]);
+  const makeStream=(dictionary)=>Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Length "+content.length+" "+dictionary+" >>\nstream\n"),
+    content,Buffer.from("\nendstream\n")
+  ]);
+  for(const [label,decoy] of [
+    ["nested-subtype","/DecodeParms << /Subtype /Image >>"],
+    ["nested-type","/Resources << /Type /Font >>"],
+    ["nested-fontfile","/DecodeParms << /FontFile2 17 0 R >>"],
+    ["nested-length","/DecodeParms << /Length1 123 >>"],
+    ["nested-filter","/DecodeParms << /Filter /DCTDecode >>"]
+  ]) {
+    const findings=scanBinaryUnicode(makeStream(decoy),label+".pdf",".pdf");
+    assert.ok(findings.some(x=>x.codePoint==="U+200B"),label+" must not classify a text stream from nested keys");
+  }
+  for(const [label,duplicate] of [
+    ["length","/Length 0"],
+    ["subtype","/Subtype /Image"],
+    ["filter","/Filter /ASCII85Decode"],
+    ["type","/Type /Font"],
+    ["fontfile","/FontFile2 17"]
+  ]) {
+    const findings=scanBinaryUnicode(makeStream(duplicate),label+"-duplicate.pdf",".pdf");
+    assert.ok(findings.some(x=>x.codePoint==="AMBIGUOUS_PDF_STREAM_DICTIONARY_KEY"),
+      label+" duplicate critical key must fail closed");
+  }
+  const nestedValid=makeStream("/DecodeParms << /Predictor 1 /Columns 1 >> /Filter /FlateDecode");
+  // A nested dictionary is harmless when it does not shadow a top-level key;
+  // the top-level Flate filter remains supported.
+  const compressed=zlib.deflateSync(content);
+  const flate=Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Length "+compressed.length+" /DecodeParms << /Predictor 1 /Columns 1 >> /Filter /FlateDecode >>\nstream\n"),
+    compressed,Buffer.from("\nendstream\n")
+  ]);
+  assert.ok(scanBinaryUnicode(flate,"nested-decodeparms-flate.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+  assert.ok(scanBinaryUnicode(nestedValid,"nested-valid-plain.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+});
+
 test("PDF scans text-showing operators in plain and Flate content streams but skips image streams", () => {
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const plain=Buffer.from("BT ("+hidden.toString("utf8")+") Tj ET");
