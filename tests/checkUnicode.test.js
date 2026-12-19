@@ -950,7 +950,7 @@ test("JPEG rejects malformed ExifIFDPointer type, count, duplicate pointers, and
   const b=Buffer.alloc(80),w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p),w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
   b.write(little?"II":"MM",0,"ascii");w16(2,42);w32(4,8);w16(8,duplicate?2:1);
   w16(10,0x8769);w16(12,type);w32(14,count);w32(18,target);
-  if(duplicate){w16(22,0x8769);w16(24,4);w32(26,1);w32(30,26);}
+  if(duplicate){w16(22,0x8769);w16(24,4);w32(26,1);w32(30,target);}
   w32(duplicate?34:22,0);
   // A valid target IFD containing a Unicode UserComment, used by the valid
   // control case and to prove malformed pointers cannot be silently ignored.
@@ -962,7 +962,7 @@ test("JPEG rejects malformed ExifIFDPointer type, count, duplicate pointers, and
  const valid=scanBinaryUnicode(makeJ(makeTiff()),"valid-exif-pointer.jpg",".jpg");
  assert.ok(valid.some(x=>x.codePoint===hidden),"valid ExifIFDPointer must expose UserComment");
  for(const [label,opts] of [
-  ["wrong type",{type:3}],["wrong count",{count:2}],["duplicate pointer",{duplicate:true}],
+  ["wrong type",{type:3}],["wrong count",{count:2}],["duplicate pointer",{duplicate:true,target:40}],
   ["out-of-range target",{target:0xfffffff0}]
  ]){
   const findings=scanBinaryUnicode(makeJ(makeTiff(opts)),label+".jpg",".jpg");
