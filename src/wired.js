@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.567";
+  const APP_VERSION = "0.1.568";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -631,6 +631,8 @@
   const audioMimeForExtension = audioHelpers.audioMimeForExtension;
   // Pure QR transfer framing and parsing are shared with browser-independent Node tests.
   const transferHelpers = window.LainTransfer;
+  const qrTransfer = window.LainQrTransfer;
+  const { buildCodes, makeQr, codeImage, codePixels } = qrTransfer;
   const buildTransferFrames = transferHelpers.buildTransferFrames;
   const joinCodeParts = transferHelpers.joinCodeParts;
   const parseCodeHeader = transferHelpers.parseCodeHeader;
@@ -4390,45 +4392,6 @@
     const bytes = await encryptBackup(new Uint8Array(await zip.arrayBuffer()), password);
     const session = Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => "0123456789abcdefghijklmnopqrstuvwxyz"[byte % 36]).join("");
     return { bytes, session };
-  }
-  // The codes of a sealed backup, each a QR code in byte mode. A normal code starts with WIRED2|session|index|count|.
-  // A speed test code starts with WIRED3|session|index|count|fps|, so the other device knows the speed of its pass.
-  function buildCodes(sealed, fps) {
-    const { bytes, session } = sealed;
-    const codes = buildTransferFrames(bytes, session, fps);
-    // Every code of a set has the same size: the largest code's size is used for all of them, so the pictures match
-    let largest = 0;
-    for (const code of codes) largest = Math.max(largest, makeQr(code).getModuleCount());
-    /** @type {any} */ (codes).typeNumber = (largest - 17) / 4;
-    return codes;
-  }
-  // typeNumber is the size of the code (1 to 40). 0 lets the library choose the smallest that fits.
-  function makeQr(bytes, typeNumber = 0) {
-    let text = "";
-    for (const byte of bytes) text += String.fromCharCode(byte);
-    const qr = qrcode(typeNumber, "L");
-    qr.addData(text, "Byte");
-    qr.make();
-    return qr;
-  }
-  function codeImage(bytes, typeNumber) {
-    return makeQr(bytes, typeNumber).createDataURL(6, 4);
-  }
-  // The pixels of one code for the GIF: 1 is a black module, 0 is white. The code is centred in a square of size pixels.
-  function codePixels(qr, scale, size) {
-    const moduleCount = qr.getModuleCount();
-    const px = new Uint8Array(size * size);
-    const start = Math.floor((size - moduleCount * scale) / 2);
-    for (let row2 = 0; row2 < moduleCount; row2++) {
-      for (let char = 0; char < moduleCount; char++) {
-        if (!qr.isDark(row2, char)) continue;
-        for (let year = 0; year < scale; year++) {
-          const row = (start + row2 * scale + year) * size + start + char * scale;
-          px.fill(1, row, row + scale);
-        }
-      }
-    }
-    return px;
   }
   // The QR libraries load only when a device transfer starts, not on every page start
   let qrLibsReady = null;
