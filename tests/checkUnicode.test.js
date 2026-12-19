@@ -365,8 +365,8 @@ test("ICO enforces one aggregate PNG text decompression budget across embedded i
     ["IDAT",Buffer.from([0])],
     ["IEND",Buffer.alloc(0)]
   ]);
-  const firstText=Buffer.alloc(2.2*1024*1024,0x41);
-  const secondText=Buffer.concat([Buffer.alloc(2.2*1024*1024,0x42),hidden]);
+  const firstText=Buffer.alloc(2*1024*1024+200*1024,0x41);
+  const secondText=Buffer.concat([Buffer.alloc(2*1024*1024+200*1024,0x42),hidden]);
   const first=makeTextPng(firstText), second=makeTextPng(secondText);
   // Each image is individually below the 4 MiB allowance and independently
   // exposes its metadata; together they exceed the per-file ICO allowance.
