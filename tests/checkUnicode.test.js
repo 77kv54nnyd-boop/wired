@@ -165,7 +165,7 @@ function makeIccPseqTag(entries) {
   const parts=[Buffer.alloc(12)];
   parts[0].write("pseq",0,"ascii");parts[0].writeUInt32BE(entries.length,8);
   for(const entry of entries){
-    const fixed=Buffer.alloc(20);fixed.write(entry.manufacturer??"TEST",0,"ascii");fixed.write(entry.model??"MODL",4,"ascii");
+    const fixed=Buffer.alloc(20);fixed.write(entry.manufacturer??"TEST",0,"ascii");fixed.write(entry.model??"MODL",4,"ascii");fixed.write(entry.technology??"",16,"ascii");
     parts.push(fixed,padIccElement(entry.manufacturerDescription??makeIccMlucTag([])),padIccElement(entry.modelDescription??makeIccMlucTag([])));
   }
   return Buffer.concat(parts);
@@ -1228,6 +1228,22 @@ test("ICC pseq scans nested manufacturer and model mluc descriptions",()=>{
  // ICC placeholder descriptions with zero localized records are valid.
  const placeholder=makeIccProfile("pseq",makeIccPseqTag([{}]));
  assert.deepEqual(scanBinaryUnicode(wrapIccInPng(placeholder),"placeholder-icc-pseq.png",".png"),[]);
+});
+test("ICC pseq validates manufacturer, model and technology signatures as raw ASCII",()=>{
+ const safe=makeIccProfile("pseq",makeIccPseqTag([{
+  manufacturer:"ACME",model:"MODL",technology:"CRT ",manufacturerDescription:makeIccMlucTag([]),modelDescription:makeIccMlucTag([])
+ }]));
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(safe),"ascii-icc-pseq.png",".png"),[]);
+ // An all-zero technology signature remains a valid unspecified value.
+ const unspecified=makeIccProfile("pseq",makeIccPseqTag([{}]));
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(unspecified),"zero-tech-icc-pseq.png",".png"),[]);
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ for(const [field,at] of [["manufacturer",12],["model",16],["technology",28]]){
+  const tag=makeIccPseqTag([{}]);
+  hidden.copy(tag,at);
+  const findings=scanBinaryUnicode(wrapIccInPng(makeIccProfile("pseq",tag)),"hidden-pseq-"+field+".png",".png");
+  assert.ok(findings.some(x=>x.codePoint==="INVALID_PNG_ICC_PSEQ_SIGNATURE_ASCII"),field);
+ }
 });
 test("ICC pseq rejects malformed headers, nested mluc bounds and trailing payload",()=>{
  const valid=makeIccPseqTag([{}]);
