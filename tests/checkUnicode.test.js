@@ -101,6 +101,26 @@ function makeTiffGpsText(tag,designator,payload,byteOrder="II",fieldType=7) {
  return b;
 }
 
+function makeTiffGpsSharedReference(tag,byteOrder="II") {
+ const little=byteOrder==="II",field=Buffer.concat([
+  Buffer.from("UNICODE\0","binary"),Buffer.from([0x20,0x0b,0x00])
+ ]);
+ // Root reaches an Exif IFD and a GPS IFD. The Exif IFD's SubIFD
+ // pointer reaches the GPS target first under the ordinary metadata role.
+ const gpsOffset=56,dataOffset=74,b=Buffer.alloc(dataOffset+field.length);
+ const w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p);
+ const w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
+ b.write(byteOrder,0,"ascii");w16(2,42);w32(4,8);
+ w16(8,2);
+ w16(10,0x8769);w16(12,4);w32(14,1);w32(18,38);
+ w16(22,0x8825);w16(24,4);w32(26,1);w32(30,gpsOffset);w32(34,0);
+ w16(38,1);w16(40,0x014a);w16(42,4);w32(44,1);w32(48,gpsOffset);w32(52,0);
+ w16(gpsOffset,1);w16(gpsOffset+2,tag);w16(gpsOffset+4,2);
+ w32(gpsOffset+6,field.length);w32(gpsOffset+10,dataOffset);
+ w32(gpsOffset+14,0);field.copy(b,dataOffset);
+ return b;
+}
+
 function makeTiffFields(fields) {
  const tableEnd=8+2+fields.length*12+4,parts=[],entries=[];
  let offset=tableEnd;
@@ -1460,6 +1480,15 @@ test("TIFF rejects ASCII-typed GPS text fields in valid GPS IFDs before generic 
    "GPS tag "+tag+" in GPSInfoIFD must reject TIFF ASCII type in "+order+" byte order");
  }
 });
+test("TIFF rejects IFD offsets shared between ordinary and GPS traversal in both byte orders",()=>{
+ for(const tag of [0x001b,0x001c])for(const order of ["II","MM"]){
+  const shared=makeTiffGpsSharedReference(tag,order);
+  const findings=scanBinaryUnicode(shared,"gps-shared-"+tag+"-"+order+".tif",".tif");
+  assert.ok(findings.some(x=>x.codePoint==="TIFF_IFD_ROLE_CONFLICT"),
+   "shared ordinary/GPS IFD must not be silently skipped for tag "+tag+" in "+order+" byte order");
+ }
+});
+
 test("TIFF applies GPS text typing only inside the GPSInfoIFD",()=>{
  for(const tag of [0x001b,0x001c]){
   const ordinary=makeTiffFields([{tag,type:2,data:Buffer.from("Ordinary ASCII\0","binary")}]);
