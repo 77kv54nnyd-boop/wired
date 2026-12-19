@@ -116,13 +116,13 @@ test("EPUB ZIP local headers and central directory agree on entries, CRCs, sizes
   assert.deepEqual([...entries.keys()], ["mimetype", "META-INF/container.xml", "OEBPS/content.opf", "OEBPS/nav.xhtml", "OEBPS/toc.ncx", "OEBPS/copyright.xhtml", "OEBPS/text.xhtml"]);
   assert.equal(entries.get("mimetype").method, 0);
   assert.equal(text(entries.get("mimetype")), "application/epub+zip");
-  assert.match(text(entries.get("META-INF/container.xml")), /full-path="OEBPS\\/content\\.opf"/);
+  assert.match(text(entries.get("META-INF/container.xml")), /full-path="OEBPS\/content\.opf"/);
   const opf = text(entries.get("OEBPS/content.opf"));
-  assert.match(opf, /version="3\\.0" unique-identifier="bookid"/);
-  assert.match(opf, /<dc:identifier id="bookid">urn:uuid:test-id<\\/dc:identifier>/);
-  assert.match(opf, /<dc:language>en<\\/dc:language>/);
+  assert.match(opf, /version="3\.0" unique-identifier="bookid"/);
+  assert.match(opf, /<dc:identifier id="bookid">urn:uuid:test-id<\/dc:identifier>/);
+  assert.match(opf, /<dc:language>en<\/dc:language>/);
   assert.match(opf, /dcterms:modified">2026-12-19T12:34:56Z/);
-  assert.match(opf, /Epub created with Wired 0\\.1\\.566/);
+  assert.match(opf, /Epub created with Wired 0\.1\.566/);
 });
 
 test("rejects corrupted central-directory CRCs and local-header CRCs", () => {
@@ -154,12 +154,12 @@ test("preserves blog metadata, XML escaping, ISBN and copyright", () => {
   const z = zipEntries(buildEpub(["Text & <more>"], null, blog, "fallback", fixed));
   const opf = text(z.get("OEBPS/content.opf"));
   assert.match(opf, /urn:isbn:9781234567890/);
-  assert.match(opf, /<dc:title id="maintitle">A &amp; B &lt;C&gt;<\\/dc:title>/);
-  assert.match(opf, /<dc:creator>A &amp; B<\\/dc:creator>/);
-  assert.match(opf, /<dc:publisher>P &amp; Q<\\/dc:publisher>/);
-  assert.match(opf, /<dc:subject>Two &amp; Three<\\/dc:subject>/);
+  assert.match(opf, /<dc:title id="maintitle">A &amp; B &lt;C&gt;<\/dc:title>/);
+  assert.match(opf, /<dc:creator>A &amp; B<\/dc:creator>/);
+  assert.match(opf, /<dc:publisher>P &amp; Q<\/dc:publisher>/);
+  assert.match(opf, /<dc:subject>Two &amp; Three<\/dc:subject>/);
   assert.match(text(z.get("OEBPS/text.xhtml")), /xml:lang="fr-CA"/);
-  assert.match(text(z.get("OEBPS/text.xhtml")), /<p>Text &amp; &lt;more&gt;<\\/p>/);
+  assert.match(text(z.get("OEBPS/text.xhtml")), /<p>Text &amp; &lt;more&gt;<\/p>/);
   assert.match(text(z.get("OEBPS/copyright.xhtml")), /Rights &lt;reserved&gt;/);
 });
 
@@ -170,7 +170,7 @@ test("preserves page breaks and embeds JPEG cover bytes", () => {
   const opf = text(z.get("OEBPS/content.opf"));
   const chapter = text(z.get("OEBPS/text.xhtml"));
   assert.match(opf, /properties="cover-image"/);
-  assert.match(chapter, /<img src="image\\.jpeg" alt=""/);
+  assert.match(chapter, /<img src="image\.jpeg" alt=""/);
   assert.match(chapter, /class="pagebreak"/);
   assert.deepEqual([...z.get("OEBPS/image.jpeg").bytes], [...jpeg]);
 });
@@ -178,5 +178,5 @@ test("preserves page breaks and embeds JPEG cover bytes", () => {
 test("uses sanitized document language and generated copyright year for non-blog article", () => {
   const z = zipEntries(buildEpub(["Plain"], null, null, "plain", { ...fixed, documentLanguage: "de_AT" }));
   assert.match(text(z.get("OEBPS/text.xhtml")), /xml:lang="deAT"/);
-  assert.match(text(z.get("OEBPS/copyright.xhtml")), /Copyright © 2026\\. All rights reserved\\./);
+  assert.match(text(z.get("OEBPS/copyright.xhtml")), /Copyright © 2026\. All rights reserved\./);
 });
