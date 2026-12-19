@@ -349,10 +349,18 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
           let end=field.length;
           while(end>0&&field[end-1]===0)end--;
           const ascii=field.subarray(0,end);
-          if(ascii.some(byte=>byte>0x7e||(byte<0x20&&byte!==0x09&&byte!==0x0a&&byte!==0x0d))){
+          if(ascii.some(byte=>byte<0x20&&byte!==0x09&&byte!==0x0a&&byte!==0x0d)){
             errors.push("INVALID_"+prefix+"_USERCOMMENT_ASCII");active.delete(ifd);return;
           }
-          field=ascii;
+          // Some legacy writers place UTF-8 text after the EXIF ASCII
+          // designator. Preserve compatibility only when the complete byte
+          // sequence is valid UTF-8; decode it so hidden Unicode is still
+          // scanned. Invalid high-bit bytes remain a hard validation error.
+          if(ascii.some(byte=>byte>0x7e)){
+            const decoded=decodeMetadataText(ascii);
+            if(!decoded){errors.push("INVALID_"+prefix+"_USERCOMMENT_ASCII");active.delete(ifd);return;}
+            field=decoded;
+          }else field=ascii;
         }
         else if(field.subarray(0,8).equals(Buffer.from("UNICODE\0"))){
           field=field.subarray(8);
