@@ -8,7 +8,7 @@ The guard rejects Unicode format characters (`General_Category=Cf`) and characte
 
 For compatibility with ordinary text and emoji, U+FE0E (text presentation) and U+FE0F (emoji presentation) are explicitly accepted. Other variation selectors, including supplementary ideographic variation selectors, are rejected. Ordinary non-ASCII language text and combining marks are accepted.
 
-C0/C1 control characters are rejected in tracked text and filenames, except horizontal tab and normal LF/CRLF line endings. NUL bytes are reported explicitly. This prevents terminal-control and log-display manipulation while preserving conventional source formatting.
+C0/C1 control characters are rejected in tracked text and filenames, except horizontal tab and normal LF/CRLF line endings. NUL bytes are reported explicitly. This prevents terminal-control and log-display manipulation while preserving conventional source formatting. The generated `lainpdf.worker.mjs` file contains embedded PDF.js font/CMap byte strings; control-byte checks are narrowly disabled for that exact file, while invisible/default-ignorable Unicode checks remain active.
 
 ## File and filename handling
 
