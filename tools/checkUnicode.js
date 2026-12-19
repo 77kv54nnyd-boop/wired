@@ -241,7 +241,32 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
   const count=profile.readUInt32BE(128);if(count>4096||132+count*12>profile.length){errors.push("INVALID_"+prefix+"_TAG_TABLE");return;}
   const textTags=new Set(["desc","cprt","dmnd","dmdd","mluc","text"]);
   for(let i=0;i<count;i++){const p=132+i*12,sig=profile.toString("ascii",p,p+4),off=profile.readUInt32BE(p+4),len=profile.readUInt32BE(p+8);if(off<132+count*12||len<8||off+len>profile.length){errors.push("INVALID_"+prefix+"_TAG_BOUNDS");return;}if(!textTags.has(sig))continue;const tag=profile.subarray(off,off+len),kind=tag.toString("ascii",0,4);
-    if(kind==="mluc"){if(len<16){errors.push("INVALID_"+prefix+"_MLUC_HEADER");return;}const n=tag.readUInt32BE(8),rs=tag.readUInt32BE(12);if(n>4096||rs!==12||16+n*rs>len){errors.push("INVALID_"+prefix+"_MLUC_RECORDS");return;}const recordEnd=16+n*rs,ranges=[];for(let j=0;j<n;j++){const r=16+j*rs,l=tag.readUInt32BE(r+4),at=tag.readUInt32BE(r+8);if((l&1)||at<recordEnd||at+l>len){errors.push("INVALID_"+prefix+"_MLUC_TEXT_BOUNDS");return;}ranges.push([at,at+l]);const b=Buffer.alloc(l);for(let k=0;k<l;k+=2){b[k]=tag[at+k+1];b[k+1]=tag[at+k];}try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(b),"utf8"));}catch{errors.push("INVALID_"+prefix+"_MLUC_TEXT");return;}}ranges.sort((a,b)=>a[0]-b[0]);let covered=recordEnd;for(const [start,end] of ranges){if(start!==covered){errors.push("INVALID_"+prefix+"_MLUC_UNACCOUNTED_DATA");return;}covered=end;}if(covered!==len){errors.push("INVALID_"+prefix+"_MLUC_UNACCOUNTED_DATA");return;}}
+    if(kind==="mluc"){
+      if(len<16){errors.push("INVALID_"+prefix+"_MLUC_HEADER");return;}
+      const n=tag.readUInt32BE(8),rs=tag.readUInt32BE(12);
+      if(n>4096||rs!==12||16+n*rs>len){errors.push("INVALID_"+prefix+"_MLUC_RECORDS");return;}
+      const recordEnd=16+n*rs,ranges=[];
+      for(let j=0;j<n;j++){
+        const r=16+j*rs;
+        // ICC mluc locale identifiers are two-byte ISO language and country
+        // codes encoded as ASCII. Do not ignore these fields: reject any
+        // non-ASCII value rather than allowing hidden Unicode in the locale.
+        const languageCode=tag.toString("ascii",r,r+2);
+        const countryCode=tag.toString("ascii",r+2,r+4);
+        if(!/^[A-Za-z]{2}$/.test(languageCode)){errors.push("INVALID_"+prefix+"_MLUC_LANGUAGE_CODE");return;}
+        if(!/^[A-Za-z]{2}$/.test(countryCode)){errors.push("INVALID_"+prefix+"_MLUC_COUNTRY_CODE");return;}
+        const l=tag.readUInt32BE(r+4),at=tag.readUInt32BE(r+8);
+        if((l&1)||at<recordEnd||at+l>len){errors.push("INVALID_"+prefix+"_MLUC_TEXT_BOUNDS");return;}
+        ranges.push([at,at+l]);
+        const b=Buffer.alloc(l);
+        for(let k=0;k<l;k+=2){b[k]=tag[at+k+1];b[k+1]=tag[at+k];}
+        try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(b),"utf8"));}
+        catch{errors.push("INVALID_"+prefix+"_MLUC_TEXT");return;}
+      }
+      ranges.sort((a,b)=>a[0]-b[0]);let covered=recordEnd;
+      for(const [start,end] of ranges){if(start!==covered){errors.push("INVALID_"+prefix+"_MLUC_UNACCOUNTED_DATA");return;}covered=end;}
+      if(covered!==len){errors.push("INVALID_"+prefix+"_MLUC_UNACCOUNTED_DATA");return;}
+    }
     else if(kind==="desc"){
       if(len<12){errors.push("INVALID_"+prefix+"_DESC");return;}
       const asciiCount=tag.readUInt32BE(8);
