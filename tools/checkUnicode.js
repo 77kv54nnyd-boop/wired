@@ -352,7 +352,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
           let end=field.length;
           while(end>0&&field[end-1]===0)end--;
           const ascii=field.subarray(0,end);
-          if(ascii.some(byte=>byte<0x20&&byte!==0x09&&byte!==0x0a)){
+          if(ascii.some((byte,index)=>byte<0x20&&byte!==0x09&&byte!==0x0a&&!(byte===0x0d&&ascii[index+1]===0x0a))){
             errors.push("INVALID_"+prefix+"_USERCOMMENT_ASCII");active.delete(ifd);return;
           }
           // Some legacy writers place UTF-8 text after the EXIF ASCII
