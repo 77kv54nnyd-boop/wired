@@ -1186,6 +1186,69 @@ test("UTF-16 BOMs remain visible in JPEG, PDF, and ICC metadata fields",()=>{
   assert.ok(scanBinaryUnicode(pngDesc,"icc-desc-bom.png",".png").some(x=>x.codePoint==="U+FEFF"),"ICC desc");
 });
 
+
+test("PDF literal and hexadecimal metadata strings preserve UTF-16 BOMs in both byte orders",()=>{
+ const hidden="Visible "+String.fromCodePoint(0x200b);
+ const le=Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from(hidden,"utf16le")]);
+ const be=Buffer.concat([Buffer.from([0xfe,0xff]),utf16be(hidden)]);
+ for(const [order,payload] of [["le",le],["be",be]]){
+  const hex=Buffer.from(payload).toString("hex");
+  const literal=Buffer.concat([Buffer.from("%PDF-1.7\\n<< /Title ("),payload,Buffer.from(") >>\\n%%EOF")]);
+  const hexadecimal=Buffer.from("%PDF-1.7\\n<< /Title <"+hex+"> >>\\n%%EOF");
+  for(const [form,pdf] of [["literal",literal],["hex",hexadecimal]]){
+   const findings=scanBinaryUnicode(pdf,"pdf-"+order+"-"+form+"-bom.pdf",".pdf");
+   assert.ok(findings.some(x=>x.codePoint==="U+FEFF"),order+" "+form+" BOM");
+   assert.ok(findings.some(x=>x.codePoint==="U+200B"),order+" "+form+" hidden Unicode");
+  }
+ }
+});
+
+test("unknown TIFF UNDEFINED fields scan recognizable UTF-8 and UTF-16 but retain opaque binary compatibility",()=>{
+ const hidden=String.fromCodePoint(0x200b);
+ const utf8=makeTiffFields([{tag:0xc001,type:7,data:Buffer.from("Visible "+hidden,"utf8")}]);
+ assert.ok(scanBinaryUnicode(utf8,"unknown-undefined-utf8.tif",".tif").some(x=>x.codePoint==="U+200B"));
+ for(const [order,payload] of [
+  ["le",Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from("Visible "+hidden,"utf16le")])],
+  ["be",Buffer.concat([Buffer.from([0xfe,0xff]),utf16be("Visible "+hidden)])]
+ ]){
+  const tiff=makeTiffFields([{tag:0xc002,type:7,data:payload}]);
+  const findings=scanBinaryUnicode(tiff,"unknown-undefined-"+order+".tif",".tif");
+  assert.ok(findings.some(x=>x.codePoint==="U+FEFF"),order+" BOM");
+  assert.ok(findings.some(x=>x.codePoint==="U+200B"),order+" hidden Unicode");
+ }
+ const opaque=makeTiffFields([{tag:0xc003,type:7,data:Buffer.from([0x00,0xff,0x01,0x80,0x7f])}]);
+ assert.deepEqual(scanBinaryUnicode(opaque,"unknown-undefined-opaque.tif",".tif"),[]);
+});
+
+test("nested ZIP TIFF recursively scans UTF-16 metadata in both byte orders",()=>{
+ const hidden="Visible "+String.fromCodePoint(0x200b);
+ for(const [order,payload] of [
+  ["le",Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from(hidden,"utf16le")])],
+  ["be",Buffer.concat([Buffer.from([0xfe,0xff]),utf16be(hidden)])]
+ ]){
+  const tiff=makeTiffFields([{tag:0xc010,type:7,data:payload}]);
+  const zip=makeZipEntries([{name:Buffer.from("photo.tif"),data:tiff}]);
+  const findings=scanBinaryUnicode(zip,"nested-tiff-"+order+".zip",".zip");
+  assert.ok(findings.some(x=>x.codePoint==="U+FEFF"),order+" BOM");
+  assert.ok(findings.some(x=>x.codePoint==="U+200B"),order+" hidden Unicode");
+ }
+});
+
+test("ICC header signature fields reject hidden Unicode while preserving zero and printable signatures",()=>{
+ const fields=[4,48,52,80];
+ const safe=makeIccProfile("cprt",Buffer.from("text\\0\\0\\0\\0Visible\\0","binary"));
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(safe),"icc-zero-header-signatures.png",".png"),[]);
+ const printable=Buffer.from(safe);
+ for(const offset of fields)Buffer.from("TEST","ascii").copy(printable,offset);
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(printable),"icc-printable-header-signatures.png",".png"),[]);
+ for(const offset of fields){
+  const hidden=Buffer.from(safe);
+  Buffer.from([0xe2,0x80,0x8b,0x20]).copy(hidden,offset);
+  assert.ok(scanBinaryUnicode(wrapIccInPng(hidden),"icc-hidden-header-"+offset+".png",".png")
+   .some(x=>x.codePoint==="INVALID_PNG_ICC_HEADER_SIGNATURE"),"header offset "+offset);
+ }
+});
+
 test("ZIP fails closed on NUL-obfuscated UTF-8 text entries that are not valid UTF-16",()=>{
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const payload=Buffer.concat([Buffer.from("ordinary\0text"),hidden]);
