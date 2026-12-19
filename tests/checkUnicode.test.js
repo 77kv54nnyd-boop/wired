@@ -61,7 +61,7 @@ test("repository scan checks symlink targets without following them, including d
   execFileSync("git", ["init", "-q"], { cwd: root });
 
   const hiddenTarget = "missing-" + String.fromCodePoint(0x200b) + ".txt";
-  fs.symlinkSync(hiddenTarget, path.join(root, "hidden-link"));
+  fs.symlinkSync(hiddenTarget, path.join(root, "hidden-link.png"));
   fs.symlinkSync("does-not-exist.txt", path.join(root, "dangling-link"));
   execFileSync("git", ["add", "--all"], { cwd: root });
 
