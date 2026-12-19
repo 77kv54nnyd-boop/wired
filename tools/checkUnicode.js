@@ -647,16 +647,19 @@ function extractJpegText(bytes, segments, errors, depth=0) {
           if(payload.length<14){errors.push("INVALID_JPEG_JFIF_HEADER");return;}
           const width=payload[12],height=payload[13],expected=14+3*width*height;
           if(payload.length!==expected){errors.push("INVALID_JPEG_JFIF_THUMBNAIL_BOUNDS");return;}
-        }else if(payload.subarray(0,5).equals(Buffer.from("JFXX\0","ascii"))){
-          if(payload.length<8){errors.push("INVALID_JPEG_JFXX_HEADER");return;}
-          const kind=payload[5],width=payload[6],height=payload[7],pixels=width*height;
+        }else if(payload.subarray(0,5).equals(Buffer.from("JFXX\\0","ascii"))){
+          if(payload.length<6){errors.push("INVALID_JPEG_JFXX_HEADER");return;}
+          const kind=payload[5];
           if(kind===0x10){
-            extractJpegText(payload.subarray(8),segments,errors,depth+1);
+            // The JPEG-compressed JFXX form has no separate width/height bytes.
+            extractJpegText(payload.subarray(6),segments,errors,depth+1);
             if(errors.length)return;
-          }else if(kind===0x11){
-            if(payload.length!==8+768+pixels){errors.push("INVALID_JPEG_JFXX_PALETTE_BOUNDS");return;}
-          }else if(kind===0x13){
-            if(payload.length!==8+3*pixels){errors.push("INVALID_JPEG_JFXX_RGB_BOUNDS");return;}
+          }else if(kind===0x11||kind===0x13){
+            if(payload.length<8||payload[6]===0||payload[7]===0){errors.push("INVALID_JPEG_JFXX_DIMENSIONS");return;}
+            const pixels=payload[6]*payload[7];
+            if(kind===0x11){
+              if(payload.length!==8+768+pixels){errors.push("INVALID_JPEG_JFXX_PALETTE_BOUNDS");return;}
+            }else if(payload.length!==8+3*pixels){errors.push("INVALID_JPEG_JFXX_RGB_BOUNDS");return;}
           }else {errors.push("UNSUPPORTED_JPEG_JFXX_THUMBNAIL");return;}
         }else {errors.push("UNSCANNED_JPEG_APP0");return;}
       }else if(marker===0xe2){
