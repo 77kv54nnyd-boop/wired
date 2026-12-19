@@ -20,7 +20,7 @@ test("exports a frozen API with the seven export-formatting helpers", () => {
     "PAGE_BREAK", "PDF_PAGE_BREAK", "docxParagraph", "epubProblem", "escapeExportHtml",
     "exportBaseName", "exportCredit", "exportPlainLines", "wrapPdfLines"
   ]);
-  for (const helper of [exportBaseName, exportCredit, api.epubProblem, exportPlainLines, escapeExportHtml, wrapPdfLines, docxParagraph]) {
+  for (const helper of [exportBaseName, exportCredit, api.epubProblem, exportPlainLines, escapeExportHtml, wrapPdfLines, docxParagraph, api.buildPdf]) {
     assert.equal(typeof helper, "function");
   }
 });
