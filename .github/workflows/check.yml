@@ -120,6 +120,10 @@ jobs:
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
+      - name: Reject unapproved invisible Unicode in tracked text files
+        run: node tools/checkUnicode.js
+      - name: Test invisible Unicode source guard
+        run: node --test tests/checkUnicode.test.js
       - name: Run browser-independent parser tests
         run: node --test tests/lainRegex.test.js
       - name: Run browser-independent file validation and media-type tests
