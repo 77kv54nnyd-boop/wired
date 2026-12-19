@@ -2208,6 +2208,16 @@ test("TIFF EXIF ASCII UserComment validates bytes and preserves compatible comme
   .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_ASCII"));
  const crlf=makeComment(Buffer.from([0x41,0x0d,0x0a]));
  assert.deepEqual(scanBinaryUnicode(crlf,"crlf-ascii-usercomment.tif",".tif"),[]);
+ const crlfWithText=makeComment(Buffer.from([0x41,0x0d,0x0a,0x42]));
+ assert.deepEqual(scanBinaryUnicode(crlfWithText,"crlf-text-ascii-usercomment.tif",".tif"),[]);
+ const repeatedCrLf=makeComment(Buffer.from([0x41,0x0d,0x0a,0x42,0x0d,0x0a]));
+ assert.deepEqual(scanBinaryUnicode(repeatedCrLf,"repeated-crlf-ascii-usercomment.tif",".tif"),[]);
+ const crBeforeText=makeComment(Buffer.from([0x41,0x0d,0x42]));
+ assert.ok(scanBinaryUnicode(crBeforeText,"cr-before-text-ascii-usercomment.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_ASCII"));
+ const crAtEnd=makeComment(Buffer.from([0x41,0x0d]));
+ assert.ok(scanBinaryUnicode(crAtEnd,"cr-at-end-ascii-usercomment.tif",".tif")
+  .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_ASCII"));
  const wrongType=makeTiffFields([{tag:0x9286,type:2,data:Buffer.concat([ascii,Buffer.from("ordinary\\0")])}]);
  assert.ok(scanBinaryUnicode(wrongType,"wrong-type-usercomment.tif",".tif")
   .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_TYPE"));
