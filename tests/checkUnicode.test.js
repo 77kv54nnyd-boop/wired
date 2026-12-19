@@ -349,3 +349,15 @@ test("PDF scans text-showing operators in plain and Flate content streams but sk
   ]);
   assert.equal(scanBinaryUnicode(image,"image-object.pdf",".pdf").some(x=>x.codePoint==="U+200B"),false);
 });
+
+
+test("ZIP malformed extra fields and PDF unsupported stream filters fail closed", () => {
+  const zip=makeZip(Buffer.from("a"),Buffer.from("x"),{flags:0,method:0,extra:Buffer.from([0x75])});
+  assert.ok(scanBinaryUnicode(zip,"bad-extra.zip",".zip").some(x=>x.codePoint==="MALFORMED_ZIP_EXTRA_FIELD"));
+  const body=Buffer.from("opaque");
+  const pdf=Buffer.concat([
+    Buffer.from("%PDF-1.7\n<< /Length "+body.length+" /Filter /ASCII85Decode >>\nstream\n"),
+    body,Buffer.from("\nendstream\n")
+  ]);
+  assert.ok(scanBinaryUnicode(pdf,"unsupported-filter.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_STREAM_FILTER"));
+});
