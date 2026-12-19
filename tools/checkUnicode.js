@@ -1180,7 +1180,7 @@ function parsePdfStreamDictionary(dict) {
     return decoded;
   };
   const skipComposite=(open,close)=>{
-    p++;
+    p+=open==="<<"?2:1;
     let depth=1;
     while(p<dict.length&&depth){
       if(dict[p]==="%"){while(p<dict.length&&dict[p]!=="\\r"&&dict[p]!=="\\n")p++;continue;}
