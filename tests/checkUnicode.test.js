@@ -1193,8 +1193,8 @@ test("PDF literal and hexadecimal metadata strings preserve UTF-16 BOMs in both 
  const be=Buffer.concat([Buffer.from([0xfe,0xff]),utf16be(hidden)]);
  for(const [order,payload] of [["le",le],["be",be]]){
   const hex=Buffer.from(payload).toString("hex");
-  const literal=Buffer.concat([Buffer.from("%PDF-1.7\\n<< /Title ("),payload,Buffer.from(") >>\\n%%EOF")]);
-  const hexadecimal=Buffer.from("%PDF-1.7\\n<< /Title <"+hex+"> >>\\n%%EOF");
+  const literal=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Title ("),payload,Buffer.from(") >>\n%%EOF")]);
+  const hexadecimal=Buffer.from("%PDF-1.7\n<< /Title <"+hex+"> >>\n%%EOF");
   for(const [form,pdf] of [["literal",literal],["hex",hexadecimal]]){
    const findings=scanBinaryUnicode(pdf,"pdf-"+order+"-"+form+"-bom.pdf",".pdf");
    assert.ok(findings.some(x=>x.codePoint==="U+FEFF"),order+" "+form+" BOM");
@@ -1236,7 +1236,7 @@ test("nested ZIP TIFF recursively scans UTF-16 metadata in both byte orders",()=
 
 test("ICC header signature fields reject hidden Unicode while preserving zero and printable signatures",()=>{
  const fields=[4,48,52,80];
- const safe=makeIccProfile("cprt",Buffer.from("text\\0\\0\\0\\0Visible\\0","binary"));
+ const safe=makeIccProfile("cprt",Buffer.from("text\0\0\0\0Visible\0","binary"));
  assert.deepEqual(scanBinaryUnicode(wrapIccInPng(safe),"icc-zero-header-signatures.png",".png"),[]);
  const printable=Buffer.from(safe);
  for(const offset of fields)Buffer.from("TEST","ascii").copy(printable,offset);
@@ -2274,7 +2274,7 @@ test("TIFF rejects unknown field types and unsupported UserComment encodings",()
  const unknownType=makeTiffFields([{tag:0xc001,type:99,data:Buffer.from([0x41,0x42,0x43,0x44])}]);
  assert.ok(scanBinaryUnicode(unknownType,"unknown-tiff-field-type.tif",".tif")
   .some(x=>x.codePoint==="UNSUPPORTED_TIFF_FIELD_TYPE"));
- const userComment=Buffer.concat([Buffer.from("JUNK\\0\\0\\0\\0","binary"),Buffer.from("hidden")]);
+ const userComment=Buffer.concat([Buffer.from("JUNK\0\0\0\0","binary"),Buffer.from("hidden")]);
  const badComment=makeTiffFields([{tag:0x9286,type:7,data:userComment}]);
  assert.ok(scanBinaryUnicode(badComment,"unknown-usercomment-encoding.tif",".tif")
   .some(x=>x.codePoint==="UNSUPPORTED_TIFF_USERCOMMENT_ENCODING"));
@@ -2314,7 +2314,7 @@ test("TIFF EXIF ASCII UserComment validates bytes and preserves compatible comme
  const crAtEnd=makeComment(Buffer.from([0x41,0x0d]));
  assert.ok(scanBinaryUnicode(crAtEnd,"cr-at-end-ascii-usercomment.tif",".tif")
   .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_ASCII"));
- const wrongType=makeTiffFields([{tag:0x9286,type:2,data:Buffer.concat([ascii,Buffer.from("ordinary\\0")])}]);
+ const wrongType=makeTiffFields([{tag:0x9286,type:2,data:Buffer.concat([ascii,Buffer.from("ordinary\0")])}]);
  assert.ok(scanBinaryUnicode(wrongType,"wrong-type-usercomment.tif",".tif")
   .some(x=>x.codePoint==="INVALID_TIFF_USERCOMMENT_TYPE"));
  const validUtf8Hidden=makeComment(Buffer.concat([Buffer.from("visible "),Buffer.from(String.fromCodePoint(0x200b),"utf8")]));
@@ -2327,7 +2327,7 @@ test("nested ZIP TIFF and TIFF UserComment hidden Unicode are scanned",()=>{
  const tiff=makeTiffFields([{tag:0x010e,type:7,data:Buffer.concat([Buffer.from("Visible "),hidden])}]);
  const nested=makeZipEntries([{name:Buffer.from("photo.tif"),data:tiff}]);
  assert.ok(scanBinaryUnicode(nested,"nested-tiff.zip",".zip").some(x=>x.codePoint==="U+200B"));
- const unknown=Buffer.concat([Buffer.from("JUNK\\0\\0\\0\\0","binary"),hidden]);
+ const unknown=Buffer.concat([Buffer.from("JUNK\0\0\0\0","binary"),hidden]);
  const comment=makeTiffFields([{tag:0x9286,type:7,data:unknown}]);
  assert.ok(scanBinaryUnicode(comment,"hidden-unknown-usercomment.tif",".tif")
   .some(x=>x.codePoint==="UNSUPPORTED_TIFF_USERCOMMENT_ENCODING"));
