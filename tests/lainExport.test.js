@@ -14,7 +14,7 @@ const {
   escapeExportHtml, wrapPdfLines, docxParagraph
 } = api;
 
-test("exports a frozen API with the ten export helpers", () => {
+test("exports a frozen API including the browser-independent PDF builder", () => {
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), [
     "PAGE_BREAK", "PDF_PAGE_BREAK", "buildPdf", "docxParagraph", "epubProblem", "escapeExportHtml",
