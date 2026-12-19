@@ -316,6 +316,34 @@ test("binary formats without a metadata parser fail closed instead of being sile
 });
 
 
+test("ZIP rejects duplicate Unicode Path and Unicode Comment extra fields instead of allowing overwrite", () => {
+  const rawName=Buffer.from("entry.txt");
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const benign=Buffer.from("ordinary");
+  const unicodeExtra=(id,raw,value)=>{
+    const field=Buffer.alloc(9+value.length);
+    field.writeUInt16LE(id,0);field.writeUInt16LE(5+value.length,2);
+    field[4]=1;field.writeUInt32LE(testCrc32(raw),5);value.copy(field,9);
+    return field;
+  };
+  const duplicatePath=Buffer.concat([
+    unicodeExtra(0x7075,rawName,hidden),
+    unicodeExtra(0x7075,rawName,benign)
+  ]);
+  const pathZip=makeZip(rawName,Buffer.from("data"),{flags:0,extra:duplicatePath});
+  assert.ok(scanBinaryUnicode(pathZip,"duplicate-unicode-path.zip",".zip")
+    .some(x=>x.codePoint==="MALFORMED_ZIP_EXTRA_FIELD"));
+
+  const rawComment=Buffer.from("");
+  const duplicateComment=Buffer.concat([
+    unicodeExtra(0x6375,rawComment,hidden),
+    unicodeExtra(0x6375,rawComment,benign)
+  ]);
+  const commentZip=makeZip(rawName,Buffer.from("data"),{flags:0,extra:duplicateComment});
+  assert.ok(scanBinaryUnicode(commentZip,"duplicate-unicode-comment.zip",".zip")
+    .some(x=>x.codePoint==="MALFORMED_ZIP_EXTRA_FIELD"));
+});
+
 test("ZIP scans CRC-validated Unicode Path extra fields even without the UTF-8 flag", () => {
   const rawName=Buffer.from("entry.txt");
   const unicode=Buffer.from(String.fromCodePoint(0x200b),"utf8");
