@@ -31,3 +31,6 @@ The exception is line-exact, not a file-wide exemption. Adding a legitimate invi
 ## Scope and limitations
 
 The guard scans tracked files only. It does not detect encoded payloads assembled only at runtime, invisible content inside images, or malicious content represented using ordinary visible characters. Known binary assets are scanned for well-formed UTF-8 encodings of prohibited Unicode code points, but not arbitrary embedded text, other encodings, steganography, or OCR-hidden content; structural validation prevents simple signature-prefix spoofing and appended data for formats with explicit end checks. Review untrusted text at input boundaries as well as repository source.
+
+
+The binary metadata parsers enforce per-file decompression limits and fail closed on malformed JPEG EXIF/IPTC structures, unsupported PDF structures, and malformed ZIP metadata.
