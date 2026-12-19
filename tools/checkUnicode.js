@@ -451,6 +451,23 @@ function extractZipText(bytes, segments, errors) {
   if(p!==eocd||count!==total) errors.push("ZIP_ENTRY_COUNT_MISMATCH");
 }
 
+function extractIcoText(bytes, segments, errors) {
+  if(bytes.length<6 || bytes.readUInt16LE(0)!==0 || bytes.readUInt16LE(2)!==1) { errors.push("MALFORMED_ICO_HEADER"); return; }
+  const count=bytes.readUInt16LE(4), directoryEnd=6+count*16;
+  if(count===0||directoryEnd>bytes.length) { errors.push("MALFORMED_ICO_DIRECTORY"); return; }
+  for(let i=0;i<count;i++) {
+    const p=6+i*16, size=bytes.readUInt32LE(p+8), offset=bytes.readUInt32LE(p+12);
+    if(size===0||offset<directoryEnd||offset+size>bytes.length) { errors.push("INVALID_ICO_IMAGE_BOUNDS"); return; }
+    const image=bytes.subarray(offset,offset+size);
+    if(hasPrefix(image,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])) {
+      extractPngText(image,segments,errors);
+    } else if(image.length<40 || image.readUInt32LE(0)<40 || image.readUInt32LE(0)>image.length) {
+      errors.push("UNSUPPORTED_OR_MALFORMED_ICO_IMAGE");
+      return;
+    }
+  }
+}
+
 function binaryTextRanges(bytes, extension) {
   const segments=[], errors=[];
   if(extension===".jpg"||extension===".jpeg") extractJpegText(bytes,segments,errors);
@@ -458,6 +475,7 @@ function binaryTextRanges(bytes, extension) {
   else if(extension===".png") extractPngText(bytes,segments,errors);
   else if(extension===".pdf") extractPdfText(bytes,segments,errors);
   else if(extension===".zip") extractZipText(bytes,segments,errors);
+  else if(extension===".ico") extractIcoText(bytes,segments,errors);
   else errors.push("UNSCANNED_BINARY_FORMAT");
   return {segments,errors};
 }
