@@ -102,6 +102,20 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
   fs.writeFileSync(path.join(root, "payload.png"), "plain text " + String.fromCodePoint(0x200b));
   const realPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jk9sAAAAASUVORK5CYII=", "base64");
   fs.writeFileSync(path.join(root, "real-image.png"), realPng);
+  const hiddenUtf8 = Buffer.from(String.fromCodePoint(0x200b), "utf8");
+  // Plausible signatures with hidden Unicode embedded in the binary payload.
+  fs.writeFileSync(path.join(root, "payload.jpg"), Buffer.concat([
+    Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04]), hiddenUtf8, Buffer.from([0xff, 0xd9])
+  ]));
+  fs.writeFileSync(path.join(root, "payload.gif"), Buffer.concat([
+    Buffer.from("GIF89a"), Buffer.from([0x01, 0x00, 0x01, 0x00, 0x80, 0x00, 0x00]), hiddenUtf8, Buffer.from([0x3b])
+  ]));
+  fs.writeFileSync(path.join(root, "payload.pdf"), Buffer.concat([
+    Buffer.from("%PDF-1.7\\n"), hiddenUtf8, Buffer.from("\\n%%EOF\\n")
+  ]));
+  fs.writeFileSync(path.join(root, "payload.zip"), Buffer.concat([
+    Buffer.from([0x50, 0x4b, 0x03, 0x04]), hiddenUtf8, Buffer.from([0x50, 0x4b, 0x05, 0x06])
+  ]));
   // A magic prefix plus appended UTF-8 payload is not a structurally valid PNG.
   fs.writeFileSync(path.join(root, "spoofed-image.png"), Buffer.concat([realPng, Buffer.from("metadata " + String.fromCodePoint(0x200b))]));
   const deceptiveName = "hidden" + String.fromCodePoint(0x200b) + ".txt";
@@ -116,6 +130,9 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
   assert.ok(result.findings.some((item) => item.file === deceptiveName && item.codePoint === "U+200B"));
   assert.ok(result.findings.some((item) => item.file === "payload.png" && item.codePoint === "U+200B"));
   assert.ok(result.findings.some((item) => item.file === "spoofed-image.png" && item.codePoint === "U+200B"));
+  for (const file of ["payload.jpg", "payload.gif", "payload.pdf", "payload.zip"]) {
+    assert.ok(result.findings.some((item) => item.file === file && item.codePoint === "U+200B"), file);
+  }
   assert.equal(result.findings.some((item) => item.file === "real-image.png" && item.codePoint === "INVALID_UTF8"), false);
-  assert.equal(result.skippedBinary, 1);
+  assert.equal(result.skippedBinary, 5);
 });
