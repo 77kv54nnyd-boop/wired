@@ -347,8 +347,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
           if(!little){const b=Buffer.alloc(field.length);for(let j=0;j<field.length;j+=2){b[j]=field[j+1];b[j+1]=field[j];}field=b;}
           try{field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(field),"utf8");}
           catch{errors.push("INVALID_"+prefix+"_UNICODE_TEXT");active.delete(ifd);return;}
-        }
-      }else{errors.push("UNSUPPORTED_"+prefix+"_USERCOMMENT_ENCODING");active.delete(ifd);return;}
+        }else{errors.push("UNSUPPORTED_"+prefix+"_USERCOMMENT_ENCODING");active.delete(ifd);return;}
       }else if(type===7){
         const d=decodeMetadataText(field);
         if(d)field=d;
@@ -808,9 +807,8 @@ function extractJpegText(bytes, segments, errors, depth=0) {
                     if(field.length%2){errors.push("INVALID_JPEG_EXIF_UNICODE_LENGTH");return;}
                     try{if(!little){const swapped=Buffer.alloc(field.length);for(let j=0;j<field.length;j+=2){swapped[j]=field[j+1];swapped[j+1]=field[j];}field=swapped;}field=Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(field),"utf8");}
                     catch{errors.push("INVALID_JPEG_EXIF_UNICODE");return;}
-                  }
-}else{errors.push("UNSUPPORTED_JPEG_EXIF_USERCOMMENT_ENCODING");return;}
-                                    segments.push(field);
+                  }else{errors.push("UNSUPPORTED_JPEG_EXIF_USERCOMMENT_ENCODING");return;}
+                  segments.push(field);
                 }
               }
               if(exifIfd!==null)visit(exifIfd,depth+1);
