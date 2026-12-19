@@ -175,3 +175,8 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 ### Export credit line
 
 - `exportCredit()` lives in `src/lainExport.js`; it formats the shared Wired export credit and accepts an optional year for deterministic tests. Export generation and current-year selection remain compatible with `wired.js`.
+
+
+### PDF generation
+
+- `buildPdf()` lives in `src/lainExport.js`; it creates the existing PDF 1.4 byte stream, paginates text and embeds the optional JPEG cover image. Browser image loading and canvas conversion remain in `wired.js`. The generated PDF structure, page-break behavior, text escaping, and JPEG embedding are covered by Node tests.

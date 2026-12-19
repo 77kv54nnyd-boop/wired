@@ -14,13 +14,13 @@ const {
   escapeExportHtml, wrapPdfLines, docxParagraph
 } = api;
 
-test("exports a frozen API with the seven export-formatting helpers", () => {
+test("exports a frozen API including the browser-independent PDF builder", () => {
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), [
-    "PAGE_BREAK", "PDF_PAGE_BREAK", "docxParagraph", "epubProblem", "escapeExportHtml",
+    "PAGE_BREAK", "PDF_PAGE_BREAK", "buildPdf", "docxParagraph", "epubProblem", "escapeExportHtml",
     "exportBaseName", "exportCredit", "exportPlainLines", "wrapPdfLines"
   ]);
-  for (const helper of [exportBaseName, exportCredit, api.epubProblem, exportPlainLines, escapeExportHtml, wrapPdfLines, docxParagraph]) {
+  for (const helper of [exportBaseName, exportCredit, api.epubProblem, exportPlainLines, escapeExportHtml, wrapPdfLines, docxParagraph, api.buildPdf]) {
     assert.equal(typeof helper, "function");
   }
 });
