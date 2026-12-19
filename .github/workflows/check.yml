@@ -63,6 +63,8 @@ jobs:
         run: node --test tests/lainScript-visibleBody.test.js
       - name: Run browser-independent code block parser tests
         run: node --test tests/lainScript-codeBlocks.test.js
+      - name: Run browser-independent EPUB metadata validation tests
+        run: node --test tests/lainExport-epubProblem.test.js
       - name: Run browser-independent visible-body tests
         run: node --test tests/lainScript-visibleBody.test.js
       - name: Run browser-independent recovery and restore-summary tests
@@ -128,6 +130,8 @@ jobs:
         run: node --test tests/lainScript-visibleText.test.js
       - name: Run browser-independent code block parser tests
         run: node --test tests/lainScript-codeBlocks.test.js
+      - name: Run browser-independent EPUB metadata validation tests
+        run: node --test tests/lainExport-epubProblem.test.js
       - name: Run browser-independent legacy-entry conversion tests
         run: node --test tests/lainRecovery-convertLegacyEntry.test.js
       - name: Run browser-independent database-sealed marker tests

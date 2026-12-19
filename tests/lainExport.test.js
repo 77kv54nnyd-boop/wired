@@ -17,10 +17,10 @@ const {
 test("exports a frozen API with the five export-formatting helpers", () => {
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), [
-    "PAGE_BREAK", "PDF_PAGE_BREAK", "docxParagraph", "escapeExportHtml",
+    "PAGE_BREAK", "PDF_PAGE_BREAK", "docxParagraph", "epubProblem", "escapeExportHtml",
     "exportBaseName", "exportPlainLines", "wrapPdfLines"
   ]);
-  for (const helper of [exportBaseName, exportPlainLines, escapeExportHtml, wrapPdfLines, docxParagraph]) {
+  for (const helper of [exportBaseName, api.epubProblem, exportPlainLines, escapeExportHtml, wrapPdfLines, docxParagraph]) {
     assert.equal(typeof helper, "function");
   }
 });

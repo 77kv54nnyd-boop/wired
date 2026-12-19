@@ -46,6 +46,9 @@
 
 ## AI handover log
 
+- **2026-12-19 — EPUB metadata validation extraction (OpenAI assistant):** Moves the existing Apple Books/Amazon EPUB metadata validation into `src/lainExport.js`, with the translation function injected by `wired.js`. Preserves validation order, labels, de-duplication, and localized messages. Adds focused Node tests to both required PR checks. Target is `development`; `main` and production unchanged.
+
+
 - **2026-12-19 — Files row preview extraction (OpenAI assistant):** PR branch `refactor/lain-files-preview-20261219`; moves the pure `previewOf()` formatter into `src/lainFiles.js` with the existing translation function injected by `wired.js`. Adds Node tests for media labels, markup cleanup, code labels, and empty text, integrated into both required PR jobs. Target is `development`; `main` and production unchanged.
 
 

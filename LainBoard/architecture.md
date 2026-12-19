@@ -156,3 +156,8 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 ### Mixed-backup post grouping
 
 - `mixedPostOf()` lives in `src/lainBackup.js`; it gets or creates the existing per-ID text/media record while parsing mixed-media backup entries. ZIP traversal, media decoding, and restore writes remain in `wired.js`.
+
+
+### EPUB metadata validation
+
+- `epubProblem()` lives in `src/lainExport.js` and receives the existing translation function from `wired.js`. It preserves the Apple Books/Amazon required-field rules, validation order, and localized error messages; EPUB creation and UI notices remain in `wired.js`.
