@@ -54,6 +54,7 @@ function codePointLabel(cp) {
 
 function scanText(text, filePath = "<input>") {
   const findings = [];
+  const checkControls = !CONTROL_CHARACTER_EXEMPT_FILES.has(filePath);
   const lines = text.split("\n");
   for (let lineIndex = 0; lineIndex < lines.length; lineIndex++) {
     // A CR immediately before LF is a normal CRLF line ending; embedded CR is not.
