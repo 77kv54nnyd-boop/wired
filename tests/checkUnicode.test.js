@@ -613,6 +613,18 @@ test("JPEG rejects malformed ExifIFDPointer type, count, duplicate pointers, and
 });
 
 
+test("ZIP rejects unknown extra fields containing hidden Unicode in local and central headers",()=>{
+  const raw=Buffer.from("entry.txt"),hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const unknown=Buffer.alloc(4+hidden.length);
+  unknown.writeUInt16LE(0xcafe,0);unknown.writeUInt16LE(hidden.length,2);hidden.copy(unknown,4);
+  const central=makeZip(raw,Buffer.from("data"),{flags:0,extra:unknown});
+  const local=addLocalZipExtra(makeZip(raw,Buffer.from("data"),{flags:0}),unknown);
+  for(const [name,zip] of [["central",central],["local",local]]) {
+    assert.ok(scanBinaryUnicode(zip,name+"-unknown-extra.zip",".zip")
+      .some(x=>x.codePoint==="UNSUPPORTED_ZIP_EXTRA_FIELD"),name);
+  }
+});
+
 test("ZIP fails closed on CRC-mismatched Unicode metadata in either header", () => {
   const raw=Buffer.from("entry.txt"),hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const field=Buffer.alloc(9+hidden.length);
