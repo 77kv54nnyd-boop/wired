@@ -1635,6 +1635,10 @@ test("JPEG fails closed on unrecognized APP markers and APP2 payloads",()=>{
   "unknown-app0.jpg",".jpg").some(x=>x.codePoint==="UNSCANNED_JPEG_APP0"));
  assert.ok(scanBinaryUnicode(makeJpeg(0xee,Buffer.concat([Buffer.from("Adobe"),hidden])),
   "malformed-app14.jpg",".jpg").some(x=>x.codePoint==="UNSCANNED_JPEG_APP14"));
+ const forgedAdobe=Buffer.alloc(12);forgedAdobe.write("Adobe",0,"ascii");forgedAdobe.writeUInt16BE(100,5);
+ forgedAdobe[7]=0xe2;forgedAdobe[8]=0x80;
+ assert.ok(scanBinaryUnicode(makeJpeg(0xee,forgedAdobe),"forged-app14-flags.jpg",".jpg")
+  .some(x=>x.codePoint==="UNSCANNED_JPEG_APP14"));
 });
 
 test("JPEG accepts structurally valid JFIF, JFXX and Adobe APP14 compatibility payloads",()=>{
