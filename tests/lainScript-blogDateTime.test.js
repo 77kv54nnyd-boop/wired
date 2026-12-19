@@ -25,7 +25,7 @@ test("treats null and undefined time values as absent", () => {
 });
 
 test("preserves whitespace in a present time value", () => {
-  assert.equal(blogDateTime({ date: "  19 December 2026  ", time: " 09:45 " }), "  19 December 2026   09:45 ");
+  assert.equal(blogDateTime({ date: "  19 December 2026  ", time: " 09:45 " }), "  19 December 2026    09:45 ");
   assert.equal(blogDateTime({ date: "19 December 2026", time: "   " }), "19 December 2026    ");
 });
 
