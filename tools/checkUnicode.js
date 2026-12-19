@@ -395,7 +395,9 @@ function normalizePdfTextBytes(value) {
 
 function extractPdfContentText(bytes, segments, errors) {
   let p=0; const operands=[];
-  const delim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||"()<>[]{}/%".includes(String.fromCharCode(v));
+  // PDF delimiters include both quote operators. Without them, a quote immediately
+  // following a numeric operand can be absorbed into that token and hide its operator.
+  const delim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||"()<>[]{}/%'"".includes(String.fromCharCode(v));
   while(p<bytes.length) {
     const c=bytes[p];
     if(c===0||c===9||c===10||c===12||c===13||c===32){p++;continue;}
