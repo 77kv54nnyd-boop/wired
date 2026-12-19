@@ -29,6 +29,8 @@ jobs:
         run: node --test tests/lainTransfer.test.js
       - name: Run browser-independent QR encoding and raster tests
         run: node --test tests/lainQrTransfer.test.js
+      - name: Run browser-independent sealed-text codec tests
+        run: node --test tests/lainCapsule.test.js
       - name: Run browser-independent recovery and restore-summary tests
         run: node --test tests/lainRecovery.test.js
       - name: Run browser-independent legacy-entry conversion tests
