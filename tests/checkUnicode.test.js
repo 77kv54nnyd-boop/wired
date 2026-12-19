@@ -321,6 +321,37 @@ test("ZIP inspects UTF-8 central/local names across Deflate and data descriptors
   assert.ok(scanBinaryUnicode(malformed,"truncated.zip",".zip").some(x=>x.codePoint==="MALFORMED_ZIP_EOCD"));
 });
 
+test("ZIP scans stored and Deflate entry contents and rejects corrupt or unsupported payloads", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  for(const method of [0,8]) {
+    const zip=makeZip(Buffer.from("entry.txt"),Buffer.concat([Buffer.from("ordinary text "),hidden]),{flags:0x0800,method});
+    assert.ok(scanBinaryUnicode(zip,"hidden-entry-"+method+".zip",".zip").some(x=>x.codePoint==="U+200B"),
+      "entry contents must be scanned for compression method "+method);
+  }
+  const corrupt=makeZip(Buffer.from("entry.txt"),Buffer.from("clean text"),{flags:0,method:8});
+  const eocd=corrupt.length-22,central=corrupt.readUInt32LE(eocd+16);
+  corrupt.writeUInt32LE(corrupt.readUInt32LE(central+16)^1,central+16);
+  assert.ok(scanBinaryUnicode(corrupt,"bad-entry-crc.zip",".zip").some(x=>x.codePoint==="ZIP_ENTRY_SIZE_OR_CRC_MISMATCH"));
+
+  const unsupported=makeZip(Buffer.from("entry.txt"),Buffer.from("opaque"),{flags:0,method:12});
+  assert.ok(scanBinaryUnicode(unsupported,"unsupported-method.zip",".zip").some(x=>x.codePoint==="UNSUPPORTED_ZIP_COMPRESSION_METHOD"));
+});
+
+test("ZIP bounds decompressed entry output per entry and across the archive", () => {
+  const perEntry=makeZip(Buffer.from("large.txt"),Buffer.alloc(4*1024*1024+1,0x41),{flags:0,method:8});
+  assert.ok(scanBinaryUnicode(perEntry,"oversized-entry.zip",".zip").some(x=>x.codePoint==="ZIP_DECOMPRESSED_TEXT_BUDGET_EXCEEDED"));
+
+  const multi=makeZipEntries([
+    {name:Buffer.from("one.txt"),data:Buffer.alloc(3*1024*1024,0x41),method:8},
+    {name:Buffer.from("two.txt"),data:Buffer.alloc(3*1024*1024,0x42),method:8},
+    {name:Buffer.from("three.txt"),data:Buffer.alloc(3*1024*1024,0x43),method:8},
+    {name:Buffer.from("four.txt"),data:Buffer.alloc(3*1024*1024,0x44),method:8},
+    {name:Buffer.from("five.txt"),data:Buffer.alloc(3*1024*1024,0x45),method:8},
+    {name:Buffer.from("six.txt"),data:Buffer.concat([Buffer.alloc(1024*1024,0x46),Buffer.from(String.fromCodePoint(0x200b),"utf8")]),method:8}
+  ]);
+  assert.ok(scanBinaryUnicode(multi,"aggregate-oversized.zip",".zip").some(x=>x.codePoint==="ZIP_DECOMPRESSED_TEXT_BUDGET_EXCEEDED"));
+});
+
 test("binary formats without a metadata parser fail closed instead of being silently skipped", () => {
   const webp=Buffer.from("RIFFxxxxWEBPdata");
   assert.ok(scanBinaryUnicode(webp,"unparsed.webp",".webp").some(x=>x.codePoint==="UNSCANNED_BINARY_FORMAT"));
