@@ -83,7 +83,22 @@
     return kind[ending ? ending[1] : ""] || "archive";
   }
 
-  const api = Object.freeze({ signatureMatches, mediaEndingOf, fileKind, sniffMime, backupMime, fileIconOf });
+  // A short preview for a Files row; localized labels are supplied by the caller.
+  function previewOf(name, value, translate) {
+    if (typeof value === "object") {
+      const kind = String(value.mime || "");
+      return kind.startsWith("video/") ? translate("kindVideo") : kind.startsWith("image/") ? translate("kindPicture") : kind.startsWith("audio/") ? translate("music") : "PDF";
+    }
+    const first = String(value).split("\n").map((line) => line.trim()).filter((line) => line && line !== "{{" && line !== "}}").join(" ")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/\*\*|~~|\|\||\{\{|\}\}|\*/g, "")
+      .replace(/^[#>-]\s*/, "")
+      .trim();
+    const text = first || "(empty)";
+    return name.endsWith(".lcode") ? translate("codeColon") + text : text;
+  }
+
+  const api = Object.freeze({ signatureMatches, mediaEndingOf, fileKind, sniffMime, backupMime, fileIconOf, previewOf });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainFiles = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
