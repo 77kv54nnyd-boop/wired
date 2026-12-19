@@ -9,7 +9,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainRecovery.js");
-const { recoveryText, recoveryBytes, restoreSummaryText, isDbSealed } = api;
+const { DB_MARK, recoveryText, recoveryBytes, restoreSummaryText, isDbSealed } = api;
 
 const messages = {
   restoredPostOne: "1 post restored",
@@ -23,8 +23,11 @@ const translate = (key) => messages[key];
 
 test("exports a frozen API with recovery and restore-summary helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["convertLegacyEntry", "isDbSealed", "recoveryBytes", "recoveryText", "restoreSummaryText"]);
-  for (const fn of Object.values(api)) assert.equal(typeof fn, "function");
+  assert.deepEqual(Object.keys(api).sort(), ["DB_MARK", "convertLegacyEntry", "isDbSealed", "recoveryBytes", "recoveryText", "restoreSummaryText"]);
+  assert.equal(DB_MARK, "⁣db1:");
+  for (const [key, value] of Object.entries(api)) {
+    if (key !== "DB_MARK") assert.equal(typeof value, "function");
+  }
 });
 
 test("formats singular post and file counts", () => {
