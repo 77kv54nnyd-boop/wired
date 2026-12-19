@@ -20,7 +20,7 @@ test("exports a frozen API including browser-independent PDF and DOCX builders",
     "PAGE_BREAK", "PDF_PAGE_BREAK", "buildDocx", "buildPdf", "buildZip", "docxParagraph", "epubProblem", "escapeExportHtml",
     "exportBaseName", "exportCredit", "exportPlainLines", "wrapPdfLines"
   ]);
-  for (const helper of [exportBaseName, exportCredit, api.epubProblem, exportPlainLines, escapeExportHtml, wrapPdfLines, docxParagraph, api.buildPdf]) {
+  for (const helper of [exportBaseName, exportCredit, api.epubProblem, exportPlainLines, escapeExportHtml, wrapPdfLines, docxParagraph, api.buildPdf, api.buildZip, api.buildDocx]) {
     assert.equal(typeof helper, "function");
   }
 });
