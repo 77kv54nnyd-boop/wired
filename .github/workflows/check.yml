@@ -37,6 +37,8 @@ jobs:
         run: node tools/generateEmojiVariationBases.js --check
       - name: Reject unapproved invisible Unicode in tracked text files
         run: node tools/checkUnicode.js
+      - name: Test Unicode Emoji variation projection generator
+        run: node --test tests/generateEmojiVariationBases.test.js
       - name: Test invisible Unicode source guard
         run: node --test tests/checkUnicode.test.js
       - name: Run browser-independent parser tests
@@ -126,6 +128,8 @@ jobs:
         run: node tools/generateEmojiVariationBases.js --check
       - name: Reject unapproved invisible Unicode in tracked text files
         run: node tools/checkUnicode.js
+      - name: Test Unicode Emoji variation projection generator
+        run: node --test tests/generateEmojiVariationBases.test.js
       - name: Test invisible Unicode source guard
         run: node --test tests/checkUnicode.test.js
       - name: Run browser-independent parser tests

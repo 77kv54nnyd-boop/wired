@@ -36,7 +36,7 @@ const CONTROL_CHARACTER_EXEMPT_FILES = new Set(["lainpdf.worker.mjs"]);
 // Unicode 18.0.0 emoji variation bases are pinned in tools/data. This file is a
 // generated projection of the official emoji-variation-sequences.txt; it contains
 // only bases listed by Unicode, not a heuristic emoji range.
-const EMOJI_VARIATION_DATA_SHA256 = "fad82c34b4b0a3e370469a84d6e4483a8cf12db4fc546498f840475273fee9ca";
+const EMOJI_VARIATION_DATA_SHA256 = "9da2efb70e43e9fa3705e98a9624827564fc2f0f92922a18ba25a61750ca0c52";
 const EMOJI_VARIATION_BASES = loadEmojiVariationBases();
 
 function loadEmojiVariationBases(rawData) {

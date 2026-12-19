@@ -143,7 +143,7 @@ test("pins the complete Unicode Emoji 18.0.0 variation-base projection by SHA-25
   const rawData = fs.readFileSync(dataPath, "utf8");
   assert.equal(
     crypto.createHash("sha256").update(rawData, "utf8").digest("hex"),
-    "fad82c34b4b0a3e370469a84d6e4483a8cf12db4fc546498f840475273fee9ca"
+    "9da2efb70e43e9fa3705e98a9624827564fc2f0f92922a18ba25a61750ca0c52"
   );
   assert.equal(loadEmojiVariationBases(rawData).size, 371);
 

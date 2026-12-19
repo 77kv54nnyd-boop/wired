@@ -44,7 +44,7 @@ test("parses complete paired variation sequences and renders deterministic range
     "0031 FE0E  ; text style;  # DIGIT ONE",
     "0031 FE0F  ; emoji style; # DIGIT ONE"
   ]);
-  const bases = parseVariationSource(source, 3);
+  const bases = parseVariationSource(source, 4);
   assert.deepEqual(bases, [0x23, 0x2a, 0x30, 0x31]);
   const projection = renderProjection(bases);
   assert.match(projection, /0023\n002A\n0030-0031\n$/);

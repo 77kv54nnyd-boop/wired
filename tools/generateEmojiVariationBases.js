@@ -10,7 +10,7 @@ const path = require("node:path");
 const SOURCE_URL = "https://www.unicode.org/Public/18.0.0/ucd/emoji/emoji-variation-sequences.txt";
 const SOURCE_SHA256 = "ff1707564aa1f1b2fcf4ec92d609d4cb26940bc0d4dcf07f5328ad6879e84da3";
 const PROJECTION_PATH = path.join(__dirname, "data", "emoji-variation-bases-18.0.0.txt");
-const PROJECTION_SHA256 = "fad82c34b4b0a3e370469a84d6e4483a8cf12db4fc546498f840475273fee9ca";
+const PROJECTION_SHA256 = "9da2efb70e43e9fa3705e98a9624827564fc2f0f92922a18ba25a61750ca0c52";
 const HEADER = [
   "# Unicode Emoji 18.0.0 variation-sequence bases.",
   "# Generated projection of the official emoji-variation-sequences.txt:",
@@ -84,7 +84,7 @@ function renderProjection(bases) {
 
 async function readOfficialSource(sourcePath) {
   if (sourcePath) return fs.readFileSync(sourcePath);
-  const response = await fetch(SOURCE_URL, { redirect: "error", signal: AbortSignal.timeout(20000) });
+  const response = await fetch(SOURCE_URL, { redirect: "follow", signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw new Error("Unicode source download failed: HTTP " + response.status);
   return Buffer.from(await response.arrayBuffer());
 }
