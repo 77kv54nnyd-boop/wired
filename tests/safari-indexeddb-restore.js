@@ -18,6 +18,7 @@ const root = path.join(__dirname, "..");
 const wired = fs.readFileSync(path.join(root, "src/wired.js"), "utf8");
 const lain = fs.readFileSync(path.join(root, "src/lain.js"), "utf8");
 const lainZip = fs.readFileSync(path.join(root, "src/lainZip.js"), "utf8");
+const lainBackup = fs.readFileSync(path.join(root, "src/lainBackup.js"), "utf8");
 function section(source, start, end) {
   const a = source.indexOf(start);
   const b = source.indexOf(end, a);
@@ -55,8 +56,13 @@ const server = http.createServer((req, res) => {
     res.end(lainZip);
     return;
   }
+  if (req.url === "/lainBackup.js") {
+    res.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" });
+    res.end(lainBackup);
+    return;
+  }
   res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-  res.end('<!doctype html><meta charset="utf-8"><title>Wired Safari IndexedDB tests</title><script src="/lain.js"></script><script src="/lainZip.js"></script><main id="result">ready</main>');
+  res.end('<!doctype html><meta charset="utf-8"><title>Wired Safari IndexedDB tests</title><script src="/lain.js"></script><script src="/lainZip.js"></script><script src="/lainBackup.js"></script><main id="result">ready</main>');
 });
 
 (async () => {
@@ -109,7 +115,7 @@ const server = http.createServer((req, res) => {
           "textEndingOf", "now", "bytesToDataUrl", "backupMime", "sniffMime",
           "mediaEndingOf", "sealedMedia", "sealStored", "isEncryptedBackup",
           "askPasswordAndDecrypt", "showNotice", "renderList", "restoreSummaryText",
-          "saveEntries",
+          "saveEntries", "mixedPostOf",
           restoreCode + "return { buildZip: makeZip, restoreBackup };"
         );
         const saveEntries = (entries, onFail, onDone) => {
@@ -131,7 +137,7 @@ const server = http.createServer((req, res) => {
           async (value) => value, () => false, async () => null,
           async (...args) => notices.push(args), () => {},
           (postCount, fileCount, skipped) => [postCount, fileCount, skipped].join("/"),
-          saveEntries
+          saveEntries, window.LainBackup.mixedPostOf
         );
         const backupFile = (blob) => ({ size: blob.size, arrayBuffer: async () => blob.arrayBuffer() });
         const resetMemory = () => { posts.length = 0; notices.length = 0; mediaUrls.clear(); mediaInfo.clear(); };

@@ -146,3 +146,8 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 ### Files row preview
 
 - `previewOf()` lives in `src/lainFiles.js`; it receives the existing translation function from `wired.js` and returns a localized media-kind/code label or a cleaned first-line text preview. Files-list rendering remains in `wired.js`.
+
+
+### Mixed-backup post grouping
+
+- `mixedPostOf()` lives in `src/lainBackup.js`; it gets or creates the existing per-ID text/media record while parsing mixed-media backup entries. ZIP traversal, media decoding, and restore writes remain in `wired.js`.

@@ -69,6 +69,8 @@ jobs:
         run: node --test tests/lainBackup-isEncryptedBackup.test.js
       - name: Run browser-independent encrypted-backup base64 helper tests
         run: node --test tests/lainBackup-bytesBase64.test.js
+      - name: Run browser-independent mixed-backup post grouping tests
+        run: node --test tests/lainBackup-mixedPostOf.test.js
       - name: Run browser-independent ZIP archive writer tests
         run: node --test tests/lainZip.test.js
       - name: Run browser-independent ZIP archive reader tests
@@ -130,6 +132,8 @@ jobs:
         run: node --test tests/lainBackup-isEncryptedBackup.test.js
       - name: Run browser-independent encrypted-backup base64 helper tests
         run: node --test tests/lainBackup-bytesBase64.test.js
+      - name: Run browser-independent mixed-backup post grouping tests
+        run: node --test tests/lainBackup-mixedPostOf.test.js
       - name: Run browser-independent ZIP archive writer tests
         run: node --test tests/lainZip.test.js
       - name: Run browser-independent ZIP archive reader tests
