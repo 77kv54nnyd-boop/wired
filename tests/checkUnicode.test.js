@@ -1152,6 +1152,46 @@ test("JPEG reassembles ICC_PROFILE APP2 chunks and scans ICC text tags",()=>{
  assert.ok(scanBinaryUnicode(inconsistent,"inconsistent-icc-app2.jpg",".jpg").some(x=>x.codePoint==="INVALID_JPEG_ICC_CHUNK_SEQUENCE"));
 });
 
+test("ICC dict metadata scans UTF-16 names, values, and localized mluc display strings",()=>{
+ const hidden=String.fromCodePoint(0x200b);
+ const safeTag=makeIccDictTag([{name:"ProfilePurpose",value:"Photo"}]);
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(makeIccProfile("meta",safeTag)),"safe-icc-meta.png",".png"),[]);
+ for(const record of [
+  {name:"Name"+hidden,value:"Photo"},
+  {name:"ProfilePurpose",value:"Photo"+hidden},
+  {name:"ProfilePurpose",value:"Photo",displayName:makeIccMlucTag([{language:"en",country:"US",text:"Display"+hidden}])}
+ ]){
+  const profile=makeIccProfile("meta",makeIccDictTag([record]));
+  assert.ok(scanBinaryUnicode(wrapIccInPng(profile),"hidden-icc-dict.png",".png").some(x=>x.codePoint==="U+200B"));
+ }
+});
+test("ICC dict metadata rejects malformed offsets, record layouts, and non-dict meta types",()=>{
+ const valid=makeIccDictTag([{name:"ProfilePurpose",value:"Photo"}]);
+ const badOffset=Buffer.from(valid);badOffset.writeUInt32BE(valid.length+4,16);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("meta",badOffset)),"bad-icc-dict-offset.png",".png").some(x=>x.codePoint==="INVALID_PNG_DICT_STRING_BOUNDS"));
+ const badRecord=Buffer.from(valid);badRecord.writeUInt32BE(20,12);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("meta",badRecord)),"bad-icc-dict-record.png",".png").some(x=>x.codePoint==="INVALID_PNG_DICT_RECORDS"));
+ const wrongType=Buffer.alloc(12);wrongType.write("text",0,"ascii");wrongType.writeUInt32BE(0,4);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("meta",wrongType)),"wrong-icc-meta-type.png",".png").some(x=>x.codePoint==="UNSUPPORTED_PNG_META_TAG_TYPE"));
+});
+test("ICC namedColor2 scans all fixed ASCII name fields and rejects hidden Unicode",()=>{
+ const safe=makeIccProfile("ncl2",makeIccNcl2Tag({prefix:"Brand",suffix:"Matte",name:"Ocean Blue",count:2,deviceCoordinates:3}));
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(safe),"safe-icc-ncl2.png",".png"),[]);
+ for(const at of [20,52,116]){
+  const tag=makeIccNcl2Tag({prefix:"Brand",suffix:"Matte",name:"Ocean Blue"});
+  tag[at]=0xe2;tag[at+1]=0x80;tag[at+2]=0x8b;
+  const profile=makeIccProfile("ncl2",tag);
+  assert.ok(scanBinaryUnicode(wrapIccInPng(profile),"hidden-icc-ncl2.png",".png").some(x=>x.codePoint==="INVALID_PNG_NCL2_ASCII"));
+ }
+ const malformed=makeIccNcl2Tag();malformed.writeUInt32BE(0xffffffff,12);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("ncl2",malformed)),"bad-icc-ncl2-count.png",".png").some(x=>x.codePoint==="INVALID_PNG_NCL2_BOUNDS"));
+});
+test("ICC text-bearing tag types are parsed independently of their tag signatures",()=>{
+ const hidden=makeIccMlucTag([{language:"en",country:"US",text:"Private tag "+String.fromCodePoint(0x200b)}]);
+ const profile=makeIccProfile("zzzz",hidden);
+ assert.ok(scanBinaryUnicode(wrapIccInPng(profile),"private-icc-mluc.png",".png").some(x=>x.codePoint==="U+200B"));
+});
+
 test("JPEG rejects hidden payload bytes after the first EOI marker",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  const makeJpeg=()=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.concat([Buffer.from("http://ns.adobe.com/xap/1.0/\0"),Buffer.from("ordinary metadata")])),Buffer.from([0xff,0xda,0,2,0x11,0x22,0xff,0xd9])]);
