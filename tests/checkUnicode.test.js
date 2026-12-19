@@ -111,8 +111,8 @@ function jpegSegment(marker,payload) {
   return Buffer.concat([head,payload]);
 }
 
-test("accepts ordinary ASCII, international text, tabs, CRLF, and standard text/emoji presentation selectors", () => {
-  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — ⚙️︎\tvalue\r\nnext", "sample.txt"), []);
+test("accepts ordinary ASCII, international text, tabs, CRLF, and valid emoji/text presentation sequences", () => {
+  assert.deepEqual(scanText("Hello — Ελληνικά — 日本語 — ⚙️ ⚙︎\tvalue\r\nnext", "sample.txt"), []);
 });
 
 test("rejects zero-width spaces, joiners, and bidi formatting controls", () => {
