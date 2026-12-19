@@ -1062,7 +1062,7 @@ test("JPEG reassembles ICC_PROFILE APP2 chunks and scans ICC text tags",()=>{
 
 test("JPEG rejects hidden payload bytes after the first EOI marker",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
- const makeJpeg=()=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.from("ordinary metadata")),Buffer.from([0xff,0xda,0,2,0x11,0x22,0xff,0xd9])]);
+ const makeJpeg=()=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.concat([Buffer.from("http://ns.adobe.com/xap/1.0/\\0"),Buffer.from("ordinary metadata")])),Buffer.from([0xff,0xda,0,2,0x11,0x22,0xff,0xd9])]);
  const valid=makeJpeg();
  assert.deepEqual(scanBinaryUnicode(valid,"valid.jpg",".jpg"),[]);
  const payloadAfterEoi=Buffer.concat([valid,hidden,Buffer.from([0xff,0xd9])]);
