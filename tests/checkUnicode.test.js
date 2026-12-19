@@ -616,7 +616,7 @@ test("JPEG rejects malformed ExifIFDPointer type, count, duplicate pointers, and
 test("ZIP safely accepts common binary timestamp and Unix ownership extra fields in both headers",()=>{
   const raw=Buffer.from("entry.txt"),data=Buffer.from("ordinary");
   const extended=Buffer.from([0x55,0x54,5,0,0x07,1,2,3,4]); // mtime, atime, ctime
-  const ntfs=Buffer.alloc(4+4+24);ntfs.writeUInt16LE(0x0a,0);ntfs.writeUInt16LE(24,2);
+  const ntfs=Buffer.alloc(4+4+4+24);ntfs.writeUInt16LE(0x0a,0);ntfs.writeUInt16LE(24,2);
   ntfs.writeUInt16LE(1,8);ntfs.writeUInt16LE(24,10); // tag 1: three FILETIMEs
   const unix=Buffer.from([0x75,0x78,7,0,1,1,0x2a,1,0x2b]); // UID=42, GID=43
   const combined=Buffer.concat([extended,ntfs,unix]);
