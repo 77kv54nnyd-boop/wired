@@ -9,7 +9,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainFiles.js");
-const { signatureMatches, mediaEndingOf, fileKind, sniffMime, backupMime } = api;
+const { signatureMatches, mediaEndingOf, fileKind, sniffMime, backupMime, previewOf } = api;
 
 const bytes = (...values) => Uint8Array.from(values);
 const ascii = (value, length = 16) => {
@@ -18,9 +18,9 @@ const ascii = (value, length = 16) => {
   return out;
 };
 
-test("exports a frozen API with the six file helpers", () => {
+test("exports a frozen API with the seven file helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["backupMime", "fileIconOf", "fileKind", "mediaEndingOf", "signatureMatches", "sniffMime"]);
+  assert.deepEqual(Object.keys(api).sort(), ["backupMime", "fileIconOf", "fileKind", "mediaEndingOf", "previewOf", "signatureMatches", "sniffMime"]);
   for (const fn of Object.values(api)) assert.equal(typeof fn, "function");
 });
 

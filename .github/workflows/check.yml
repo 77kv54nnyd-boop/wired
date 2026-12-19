@@ -37,6 +37,8 @@ jobs:
         run: node --test tests/lainFiles.test.js
       - name: Run browser-independent file icon classification tests
         run: node --test tests/lainFiles-fileIconOf.test.js
+      - name: Run browser-independent Files preview tests
+        run: node --test tests/lainFiles-previewOf.test.js
       - name: Run browser-independent media reference, URL resolution, data URL byte, Blob conversion and backup extension tests
         run: node --test tests/lainMedia.test.js tests/lainMedia-unusedMediaKeys.test.js tests/lainMedia-resolveMediaRefs.test.js tests/lainMedia-dataUrlBytes.test.js tests/lainMedia-mimeOf.test.js tests/lainMedia-dataUrlToBlob.test.js tests/lainMedia-extOf.test.js
       - name: Run browser-independent mail-link helper tests
@@ -104,6 +106,8 @@ jobs:
         run: node --test tests/lainFiles.test.js
       - name: Run browser-independent file icon classification tests
         run: node --test tests/lainFiles-fileIconOf.test.js
+      - name: Run browser-independent Files preview tests
+        run: node --test tests/lainFiles-previewOf.test.js
       - name: Run browser-independent media reference, URL resolution, data URL byte, Blob conversion and backup extension tests
         run: node --test tests/lainMedia.test.js tests/lainMedia-unusedMediaKeys.test.js tests/lainMedia-resolveMediaRefs.test.js tests/lainMedia-dataUrlBytes.test.js tests/lainMedia-mimeOf.test.js tests/lainMedia-dataUrlToBlob.test.js tests/lainMedia-extOf.test.js
       - name: Run browser-independent mail-link helper tests
