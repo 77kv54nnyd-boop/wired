@@ -223,7 +223,7 @@ function extractJpegText(bytes, segments, errors) {
         }
       }
     }
-    if(marker===0xed&&payload.subarray(0,14).toString("ascii")==="Photoshop 3.0\\0"){
+    if(marker===0xed&&payload.subarray(0,14).toString("ascii")==="Photoshop 3.0\0"){
       let q=14;
       while(q<payload.length){
         if(q+8>payload.length||payload.toString("ascii",q,q+4)!=="8BIM"){errors.push("MALFORMED_JPEG_PHOTOSHOP_RESOURCE");return;}
