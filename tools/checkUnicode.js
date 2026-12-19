@@ -306,9 +306,9 @@ function extractGifText(bytes, segments, errors) {
   if(!trailer || p!==bytes.length) errors.push("MALFORMED_GIF_TRAILER");
 }
 
-function extractPngText(bytes, segments, errors) {
+function extractPngText(bytes, segments, errors, budget={remaining:4*1024*1024}) {
   if(!hasPrefix(bytes,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])) { errors.push("MALFORMED_PNG"); return; }
-  let p=8, first=true, sawIend=false, sawIdat=false, idatEnded=false, inflateRemaining=4*1024*1024;
+  let p=8, first=true, sawIend=false, sawIdat=false, idatEnded=false;
   while(p+12<=bytes.length) {
     const n=bytes.readUInt32BE(p), type=bytes.toString("ascii",p+4,p+8), end=p+12+n;
     if(end>bytes.length) { errors.push("TRUNCATED_PNG_CHUNK"); return; }
@@ -325,7 +325,7 @@ function extractPngText(bytes, segments, errors) {
     } else if(type==="zTXt") {
       const z=data.indexOf(0);
       if(z<1||z+2>data.length||data[z+1]!==0) { errors.push("INVALID_PNG_zTXt"); return; }
-      try{const out=zlib.inflateSync(data.subarray(z+2),{maxOutputLength:inflateRemaining});inflateRemaining-=out.length;segments.push(out);}catch{errors.push("INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET");return;}
+      try{if(budget.remaining<=0)throw new Error("PNG text budget exhausted");const out=zlib.inflateSync(data.subarray(z+2),{maxOutputLength:budget.remaining});budget.remaining-=out.length;segments.push(out);}catch{errors.push("INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET");return;}
     } else if(type==="iTXt") {
       const k=data.indexOf(0);
       if(k<1||k+2>=data.length) { errors.push("INVALID_PNG_iTXt"); return; }
@@ -337,7 +337,7 @@ function extractPngText(bytes, segments, errors) {
       if(translatedEnd<0) { errors.push("INVALID_PNG_iTXt_KEYWORD"); return; }
       const text=data.subarray(translatedEnd+1);
       if(flag===1) {
-        try{const out=zlib.inflateSync(text,{maxOutputLength:inflateRemaining});inflateRemaining-=out.length;segments.push(out);}catch{errors.push("INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET");return;}
+        try{if(budget.remaining<=0)throw new Error("PNG text budget exhausted");const out=zlib.inflateSync(text,{maxOutputLength:budget.remaining});budget.remaining-=out.length;segments.push(out);}catch{errors.push("INVALID_PNG_COMPRESSED_TEXT_OR_BUDGET");return;}
       } else segments.push(text);
       segments.push(data.subarray(langEnd+1,translatedEnd));
     }
@@ -584,6 +584,8 @@ function extractIcoText(bytes, segments, errors) {
   const count=bytes.readUInt16LE(4), directoryEnd=6+count*16;
   if(count===0||directoryEnd>bytes.length) { errors.push("MALFORMED_ICO_DIRECTORY"); return; }
   const ranges=[]; let maxEnd=directoryEnd;
+  // Share one decompression allowance across every embedded PNG in this ICO.
+  const pngTextBudget={remaining:4*1024*1024};
   for(let i=0;i<count;i++) {
     const p=6+i*16, size=bytes.readUInt32LE(p+8), offset=bytes.readUInt32LE(p+12), end=offset+size;
     if(size===0||offset<directoryEnd||end>bytes.length) { errors.push("INVALID_ICO_IMAGE_BOUNDS"); return; }
@@ -591,7 +593,7 @@ function extractIcoText(bytes, segments, errors) {
     ranges.push([offset,end]); maxEnd=Math.max(maxEnd,end);
     const image=bytes.subarray(offset,end);
     if(hasPrefix(image,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])) {
-      extractPngText(image,segments,errors);
+      extractPngText(image,segments,errors,pngTextBudget);
     } else if(image.length<40||image.readUInt32LE(0)<40||image.readUInt32LE(0)>image.length) {
       errors.push("UNSUPPORTED_OR_MALFORMED_ICO_IMAGE"); return;
     }
