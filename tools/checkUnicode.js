@@ -238,7 +238,7 @@ function decodeMetadataText(bytes) {
 }
 function extractTiffText(tiff,segments,errors,prefix="TIFF"){
   if(tiff.length<8){errors.push("TRUNCATED_"+prefix+"_HEADER");return;}
-  const little=tiff.toString("ascii",0,2)==="II",big=tiff.toString("ascii",0,2)==="MM";
+  const little=tiff[0]===0x49&&tiff[1]===0x49,big=tiff[0]===0x4d&&tiff[1]===0x4d;
   if(!little&&!big){errors.push("INVALID_"+prefix+"_BYTE_ORDER");return;}
   const u16=p=>p+2<=tiff.length?(little?tiff.readUInt16LE(p):tiff.readUInt16BE(p)):null;
   const u32=p=>p+4<=tiff.length?(little?tiff.readUInt32LE(p):tiff.readUInt32BE(p)):null;
@@ -585,7 +585,7 @@ function extractJpegText(bytes, segments, errors) {
         extractTiffText(tiff,segments,errors,"JPEG_EXIF");if(errors.length)return;
         if(tiff.length<8){errors.push("TRUNCATED_JPEG_EXIF_HEADER");return;}
         {
-          const little=tiff.toString("ascii",0,2)==="II", big=tiff.toString("ascii",0,2)==="MM";
+          const little=tiff[0]===0x49&&tiff[1]===0x49, big=tiff[0]===0x4d&&tiff[1]===0x4d;
           if(!little&&!big){errors.push("INVALID_JPEG_EXIF_BYTE_ORDER");return;}
           if((little?tiff.readUInt16LE(2):tiff.readUInt16BE(2))!==42){errors.push("INVALID_JPEG_EXIF_MAGIC");return;}
           const u16=(p)=>p+2<=tiff.length?(little?tiff.readUInt16LE(p):tiff.readUInt16BE(p)):null;
