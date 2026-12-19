@@ -67,7 +67,7 @@ function scanText(text, filePath = "<input>", options = {}) {
     for (const ch of line) {
       column++;
       const cp = ch.codePointAt(0);
-      if (cp === 0) {
+      if (cp === 0 && options.checkNul !== false) {
         findings.push(finding(filePath, lineIndex + 1, column, "NUL_BYTE"));
         continue;
       }
@@ -170,7 +170,7 @@ function scanRepository(root = process.cwd()) {
       // appended payloads. Decode lossily and scan Unicode policy characters,
       // while ignoring expected binary control bytes.
       const decoded = new TextDecoder("utf-8", { fatal: false, ignoreBOM: true }).decode(bytes);
-      findings.push(...scanText(decoded, relativePath.split(path.sep).join("/"), { checkControls: false }));
+      findings.push(...scanText(decoded, relativePath.split(path.sep).join("/"), { checkControls: false, checkNul: false }));
       skippedBinary++;
       continue;
     }
