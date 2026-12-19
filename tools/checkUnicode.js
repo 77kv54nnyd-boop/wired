@@ -253,6 +253,11 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
     const next=u32(ifd+2+count*12);for(const target of pointers)visit(target,depth+1);if(next)visit(next,depth+1);}
   const first=u32(4);if(first===null||first===0){errors.push("INVALID_"+prefix+"_IFD_OFFSET");return;}visit(first,0);
 }
+function isPrintableIccSignature(bytes, offset=0) {
+  if(offset<0||offset+4>bytes.length)return false;
+  for(let i=0;i<4;i++)if(bytes[offset+i]<0x20||bytes[offset+i]>0x7e)return false;
+  return true;
+}
 function decodeIccUtf16Be(bytes, prefix, code) {
   if(bytes.length%2)throw new Error("odd UTF-16BE length");
   const little=Buffer.alloc(bytes.length);
@@ -295,7 +300,7 @@ function extractIccMlucTag(tag,segments,errors,prefix,allowPadding=false){
 }
 function readIccMlucElementLength(container,offset,limit,prefix,errorCode){
   const fail=()=>{return null;};
-  if(offset<0||offset+16>limit||container.toString("ascii",offset,offset+4)!=="mluc")return fail();
+  if(offset<0||offset+16>limit||!container.subarray(offset,offset+4).equals(Buffer.from("mluc")))return fail();
   if(container.readUInt32BE(offset+4)!==0)return fail();
   const count=container.readUInt32BE(offset+8),recordSize=container.readUInt32BE(offset+12);
   if(count>4096||recordSize!==12)return fail();
@@ -432,7 +437,7 @@ function extractIccDictTag(tag,segments,errors,prefix){
       }else if(size!==0){
         if(size<28)return fail("MLUC_BOUNDS");
         const nested=tag.subarray(offset,offset+size);
-        if(nested.toString("ascii",0,4)!=="mluc")return fail("MLUC_TYPE");
+        if(!nested.subarray(0,4).equals(Buffer.from("mluc")))return fail("MLUC_TYPE");
         if(!extractIccMlucTag(nested,segments,errors,prefix))return false;
       }
       if(size)ranges.push([offset,offset+size]);
@@ -475,12 +480,16 @@ function extractIccNcl2Tag(tag,segments,errors,prefix){
   return true;
 }
 function extractIccText(profile,segments,errors,prefix="ICC"){
-  if(profile.length<132||profile.readUInt32BE(0)!==profile.length||profile.toString("ascii",36,40)!=="acsp"){errors.push("INVALID_"+prefix+"_PROFILE");return;}
+  if(profile.length<132||profile.readUInt32BE(0)!==profile.length||!profile.subarray(36,40).equals(Buffer.from("acsp"))){errors.push("INVALID_"+prefix+"_PROFILE");return;}
   const count=profile.readUInt32BE(128);if(count>4096||132+count*12>profile.length){errors.push("INVALID_"+prefix+"_TAG_TABLE");return;}
   for(let i=0;i<count;i++){
-    const p=132+i*12,sig=profile.toString("ascii",p,p+4),off=profile.readUInt32BE(p+4),len=profile.readUInt32BE(p+8);
+    const p=132+i*12,off=profile.readUInt32BE(p+4),len=profile.readUInt32BE(p+8);
+    if(!isPrintableIccSignature(profile,p)){errors.push("INVALID_"+prefix+"_TAG_SIGNATURE");return;}
+    const sig=profile.toString("latin1",p,p+4);
     if(off<132+count*12||len<8||off+len>profile.length){errors.push("INVALID_"+prefix+"_TAG_BOUNDS");return;}
-    const tag=profile.subarray(off,off+len),kind=tag.toString("ascii",0,4);
+    const tag=profile.subarray(off,off+len);
+    if(!isPrintableIccSignature(tag,0)){errors.push("INVALID_"+prefix+"_TYPE_SIGNATURE");return;}
+    const kind=tag.toString("latin1",0,4);
     if(sig==="meta"&&kind!=="dict"){errors.push("UNSUPPORTED_"+prefix+"_META_TAG_TYPE");return;}
     if(sig==="ncl2"&&kind!=="ncl2"){errors.push("UNSUPPORTED_"+prefix+"_NCL2_TAG_TYPE");return;}
     if(sig==="pseq"&&kind!=="pseq"){errors.push("UNSUPPORTED_"+prefix+"_PSEQ_TAG_TYPE");return;}
