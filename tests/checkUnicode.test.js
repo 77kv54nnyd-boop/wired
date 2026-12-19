@@ -947,16 +947,17 @@ test("JPEG malformed EXIF and IPTC metadata fail closed and EXIF UTF-16 follows 
 test("JPEG rejects malformed ExifIFDPointer type, count, duplicate pointers, and out-of-range targets",()=>{
  const makeJ=(payload)=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.concat([Buffer.from("Exif\0\0"),payload])),Buffer.from([0xff,0xda,0,2,0xff,0,0xff,0xd9])]);
  const makeTiff=({little=true,type=4,count=1,target=26,duplicate=false}={})=>{
-  const b=Buffer.alloc(80),w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p),w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
+  const b=Buffer.alloc(96),child=duplicate?40:26;
+  const w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p),w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
   b.write(little?"II":"MM",0,"ascii");w16(2,42);w32(4,8);w16(8,duplicate?2:1);
   w16(10,0x8769);w16(12,type);w32(14,count);w32(18,target);
   if(duplicate){w16(22,0x8769);w16(24,4);w32(26,1);w32(30,target);}
   w32(duplicate?34:22,0);
   // A valid target IFD containing a Unicode UserComment, used by the valid
   // control case and to prove malformed pointers cannot be silently ignored.
-  w16(26,1);w16(28,0x9286);w16(30,7);w32(32,11);w32(36,44);w32(40,0);
-  Buffer.from("ASCII\0\0\0").copy(b,44);Buffer.from(String.fromCodePoint(0x200b),"utf8").copy(b,52);
-  return b.subarray(0,55);
+  w16(child,1);w16(child+2,0x9286);w16(child+4,7);w32(child+6,11);w32(child+10,child+18);w32(child+14,0);
+  Buffer.from("ASCII\0\0\0").copy(b,child+18);Buffer.from(String.fromCodePoint(0x200b),"utf8").copy(b,child+26);
+  return b.subarray(0,child+29);
  };
  const hidden="U+200B";
  const valid=scanBinaryUnicode(makeJ(makeTiff()),"valid-exif-pointer.jpg",".jpg");
