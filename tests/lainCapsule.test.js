@@ -4,9 +4,9 @@ const assert = require("node:assert/strict");
 const { webcrypto } = require("node:crypto");
 const LainCapsule = require("../src/lainCapsule.js");
 
-const CAPSULE_RE = /^\\[capsule (\\d{4})-(\\d{2})-(\\d{2})(?: (\\d{2}):(\\d{2}))?\\]\\n?/;
-const SEAL_MARK = "\\u2063sealed1:";
-const DB_MARK = "\\u2063db1:";
+const CAPSULE_RE = /^\[capsule (\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?\]\n?/;
+const SEAL_MARK = "\u2063sealed1:";
+const DB_MARK = "\u2063db1:";
 const bytesToB64 = (bytes) => Buffer.from(bytes).toString("base64");
 const b64ToBytes = (text) => Uint8Array.from(Buffer.from(text, "base64"));
 
@@ -37,7 +37,7 @@ test("capsule format round-trips and preserves its readable date line", async ()
   const { codec } = await fixture();
   const plain = "[capsule 2031-04-05 09:30]\nprivate body\nwith Unicode 🧪";
   const sealed = await codec.sealText(plain);
-  assert.match(sealed, /^\\[capsule 2031-04-05 09:30\\]\\n\\u2063sealed1:/);
+  assert.match(sealed, /^\[capsule 2031-04-05 09:30\]\n\u2063sealed1:/);
   assert.equal(codec.isSealed(sealed), true);
   assert.equal(await codec.openText(sealed), plain);
   assert.equal(await codec.sealText(sealed), sealed);
