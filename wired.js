@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.553";
+  const APP_VERSION = "0.1.554";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -21,7 +21,7 @@
   const blogOf = window.blogOf;
   const metaBodyOf = window.metaBodyOf;
   const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, extOf: extOfValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue } = LainMedia;
-  const { monthOfTime, durationText, clockText } = LainTime;
+  const { monthOfTime, timeOnScreen: timeOnScreenValue, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
   const { visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
@@ -3428,14 +3428,8 @@
     if (isEnglish()) return now(date);
     return new Intl.DateTimeFormat(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
   }
-  // A stored post time such as "Fri 13. Nov 2026 @ 07:59 AM", shown in the chosen language
-  function timeOnScreen(text) {
-    const match = /^\w{3} (\d{1,2})\. (\w{3}) (\d{4}) @ (\d{1,2}):(\d{2}) (AM|PM)$/.exec(text || "");
-    const month = match ? MONTHS_EN.indexOf(match[2]) : -1;
-    if (!match || month < 0 || isEnglish()) return text;
-    const hour = (+match[4] % 12) + (match[6] === "PM" ? 12 : 0);
-    return dateTextOnScreen(new Date(+match[3], month, +match[1], hour, +match[5]));
-  }
+  // Stored timestamps are interpreted by LainTime with the current locale dependencies.
+  const timeOnScreen = (text) => timeOnScreenValue(text, isEnglish, MONTHS_EN, dateTextOnScreen);
   // The name of a month, starting with a capital letter
   function monthOnScreen(index) {
     if (isEnglish()) return MONTH_NAMES[index];
