@@ -1320,10 +1320,10 @@ test("ICC desc scans legacy ScriptCode bytes and rejects unexplained trailing by
 
 
 test("ICC mluc validates raw locale bytes, assigned ISO codes, and reserved bytes",()=>{
- const wrap=profile=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const wrap=profile=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  const expectCode=(profile,code)=>assert.ok(scanBinaryUnicode(wrap(profile),"icc-mluc-validation.png",".png").some(x=>x.codePoint===code),code);
  // High-bit bytes must not be masked into ASCII letters by Buffer's ascii decoder.
- expectCode(makeIccMlucRecords([{languageBytes:Buffer.from([0xc5,0x45]),country:"US",text:"x"}]),"INVALID_PNG_ICC_MLUC_LANGUAGE_CODE");
+ expectCode(makeIccMlucRecords([{languageBytes:Buffer.from([0xe5,0x6e]),country:"US",text:"x"}]),"INVALID_PNG_ICC_MLUC_LANGUAGE_CODE");
  expectCode(makeIccMlucRecords([{language:"en",countryBytes:Buffer.from([0xc5,0x53]),text:"x"}]),"INVALID_PNG_ICC_MLUC_COUNTRY_CODE");
  // Two-letter but unassigned codes are not ISO 639-1 / ISO 3166-1 values.
  expectCode(makeIccMlucRecords([{language:"zz",country:"US",text:"x"}]),"INVALID_PNG_ICC_MLUC_LANGUAGE_CODE");
@@ -1334,7 +1334,7 @@ test("ICC mluc validates raw locale bytes, assigned ISO codes, and reserved byte
 });
 
 test("ICC mluc accepts identical shared string ranges but rejects partial overlap",()=>{
- const wrap=profile=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const wrap=profile=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  const shared=makeIccMlucRecords([
   {language:"en",country:"US",text:"shared",storageKey:"same"},
   {language:"en",country:"GB",text:"shared",storageKey:"same"}
