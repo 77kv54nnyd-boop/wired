@@ -9,7 +9,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const zlib = require("node:zlib");
-const { scanBinaryUnicode, binaryTextRanges, loadEmojiVariationBases } = require("../tools/checkUnicode.js");
+const { scanBinaryUnicode, binaryTextRanges, loadEmojiVariationBases, loadIccCodeSet } = require("../tools/checkUnicode.js");
 const { scanText, scanFilename, scanRepository } = require("../tools/checkUnicode.js");
 
 
@@ -1331,6 +1331,21 @@ test("pins the ISO code lists used by ICC mluc validation",()=>{
  assert.equal(new Set(countries).size,countries.length);
  assert.ok(countries.includes("US")&&countries.includes("NL"));
  assert.ok(!countries.includes("ZZ"));
+});
+test("ICC ISO code-list SHA-256 pins reject same-length tampering",()=>{
+ const files=["icc-iso-639-1.txt","icc-iso-3166-1-alpha2.txt"];
+ for(const name of files){
+  const original=fs.readFileSync(path.join(__dirname,"../tools/data",name));
+  assert.doesNotThrow(()=>loadIccCodeSet(name,original),name+" valid pinned bytes");
+  const tampered=Buffer.from(original);
+  const index=tampered.indexOf(0x0a)+1;
+  tampered[index]=tampered[index]===0x61?0x62:0x61;
+  assert.equal(tampered.length,original.length);
+  assert.throws(()=>loadIccCodeSet(name,tampered),/Pinned ICC ISO code list SHA-256 mismatch/,name+" same-length tampering");
+  const appended=Buffer.concat([original,Buffer.from("XX\n","ascii")]);
+  assert.throws(()=>loadIccCodeSet(name,appended),/Pinned ICC ISO code list SHA-256 mismatch/,name+" appended data");
+ }
+ assert.throws(()=>loadIccCodeSet("unlisted-iso.txt",Buffer.from("en\n")),/Unpinned ICC ISO code list/);
 });
 test("ICC mluc validates raw locale bytes, assigned ISO codes, and reserved bytes",()=>{
  const wrap=profile=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
