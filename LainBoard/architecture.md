@@ -131,3 +131,8 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 ### Time-capsule post text
 
 - `visibleText()` lives in `src/lainScript.js` and receives the existing `capsuleOf()` parser as a dependency. It removes only the recognized capsule header and otherwise preserves the original text; capsule parsing and lock/encryption behavior remain in `tools/lainRegex.js` and `wired.js`.
+
+
+### Localized stored-time display
+
+- `timeOnScreen()` lives in `src/lainTime.js` and receives the existing English-month list, language predicate, and date formatter from `wired.js`. It preserves stored English timestamps and formats recognized timestamps only when a non-English locale is active.
