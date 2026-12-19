@@ -2114,6 +2114,15 @@ test("TIFF rejects empty root and child IFDs",()=>{
  child.writeUInt16LE(0,34);
  assert.ok(scanBinaryUnicode(child,"empty-subifd.tif",".tif").some(x=>x.codePoint==="EMPTY_TIFF_IFD"));
 });
+test("TIFF rejects empty next-IFDs and misaligned out-of-line metadata",()=>{
+ const next=makeTiffSubIfdFixture({hidden:false});
+ next.writeUInt32LE(34,22);
+ next.writeUInt16LE(0,34);
+ assert.ok(scanBinaryUnicode(next,"empty-next-ifd.tif",".tif").some(x=>x.codePoint==="EMPTY_TIFF_IFD"));
+ const metadata=makeTiffSubIfdFixture({hidden:false});
+ metadata.writeUInt32LE(89,44);
+ assert.ok(scanBinaryUnicode(metadata,"odd-metadata-offset.tif",".tif").some(x=>x.codePoint==="MISALIGNED_TIFF_TEXT_FIELD_OFFSET"));
+});
 test("TIFF rejects odd IFD, SubIFD target and external offset-array offsets",()=>{
  const root=makeTiffSubIfdFixture();
  root.writeUInt32LE(9,4);
