@@ -420,7 +420,7 @@ function extractPdfText(bytes, segments, errors) {
     if(c===0x25) { while(p<bytes.length&&bytes[p]!==10&&bytes[p]!==13)p++; continue; }
     if(c===0x2f) { p++; while(p<bytes.length&&!isDelim(bytes[p]))p++; continue; }
     if(c===0x28) {
-      p++;let depth=1;const decoded=[];
+      const literalStart=p;p++;let depth=1;const decoded=[];
       while(p<bytes.length&&depth){
         const v=bytes[p++];
         if(v===0x5c){if(p>=bytes.length)break;const e=bytes[p++];
