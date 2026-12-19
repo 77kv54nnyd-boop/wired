@@ -1297,7 +1297,7 @@ test("ICC tag-table and embedded type signatures reject high-bit and UTF-8 invis
   bytes.copy(nested,32);
   const nestedProfile=makeIccProfile("pseq",nested);
   assert.ok(scanBinaryUnicode(wrapIccInPng(nestedProfile),"bad-nested-icc-type-"+label+".png",".png")
-   .some(x=>x.codePoint==="INVALID_PNG_ICC_PSEQ_MLUC_BOUNDS"),label+" nested mluc");
+   .some(x=>x.codePoint==="INVALID_PNG_ICC_PSEQ_DESCRIPTION_TYPE"),label+" nested mluc");
  }
  const valid=makeIccProfile("desc",makeIccMlucTag([{text:"ordinary"}]));
  assert.deepEqual(scanBinaryUnicode(wrapIccInPng(valid),"valid-icc-signatures.png",".png"),[]);
