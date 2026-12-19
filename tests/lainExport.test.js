@@ -10,7 +10,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainExport.js");
 const {
-  PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, exportCredit, exportPlainLines,
+  PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, exportCredit, exportPlainLines, splitExportPages,
   escapeExportHtml, wrapPdfLines, docxParagraph
 } = api;
 
@@ -18,9 +18,9 @@ test("exports a frozen API including browser-independent PDF and DOCX builders",
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), [
     "PAGE_BREAK", "PDF_PAGE_BREAK", "buildDocx", "buildPdf", "buildZip", "docxParagraph", "epubProblem", "escapeExportHtml",
-    "exportBaseName", "exportCredit", "exportPlainLines", "wrapPdfLines"
+    "exportBaseName", "exportCredit", "exportPlainLines", "splitExportPages", "wrapPdfLines"
   ]);
-  for (const helper of [exportBaseName, exportCredit, api.epubProblem, exportPlainLines, escapeExportHtml, wrapPdfLines, docxParagraph, api.buildPdf, api.buildZip, api.buildDocx]) {
+  for (const helper of [exportBaseName, exportCredit, api.epubProblem, exportPlainLines, splitExportPages, escapeExportHtml, wrapPdfLines, docxParagraph, api.buildPdf, api.buildZip, api.buildDocx]) {
     assert.equal(typeof helper, "function");
   }
 });
@@ -43,6 +43,15 @@ test("formats the export credit with an optional author and supplied year", () =
 
 test("uses the current calendar year when no year is supplied", () => {
   assert.equal(exportCredit(null), "Exported by Wired © " + new Date().getFullYear());
+});
+
+
+test("splits export text into pages while preserving empty pages and whitespace", () => {
+  assert.deepEqual(splitExportPages("before\\n  ---page---  \\n\\n---page---\\nafter"), [
+    ["before"], [""], ["after"]
+  ]);
+  assert.deepEqual(splitExportPages(""), [[""]]);
+  assert.deepEqual(splitExportPages("one\\ntwo"), [["one", "two"]]);
 });
 
 test("formats article metadata and rendered body blocks as plain lines", () => {
