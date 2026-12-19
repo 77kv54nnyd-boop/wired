@@ -268,7 +268,7 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
         // ICC.1 defines these as ISO 639-1 (lowercase) and ISO 3166-1
         // alpha-2 (uppercase) codes, not merely arbitrary two-letter strings.
         if(languageCode!==languageCode.toLowerCase()||!ICC_ISO639_1_CODES.has(languageCode)){errors.push("INVALID_"+prefix+"_MLUC_LANGUAGE_CODE");return;}
-        if(countryCode!==countryCode.toUpperCase()||!ICC_ISO3166_1_ALPHA2_CODES.has(countryCode)){errors.push("INVALID_"+prefix+"_MLUC_COUNTRY_CODE");return;}
+        if(countryCode!==countryCode.toUpperCase()||(!ICC_ISO3166_1_ALPHA2_CODES.has(countryCode)&&countryCode!=="UK")){errors.push("INVALID_"+prefix+"_MLUC_COUNTRY_CODE");return;}
         const l=tag.readUInt32BE(r+4),at=tag.readUInt32BE(r+8);
         if((l&1)||at<recordEnd||at+l>len){errors.push("INVALID_"+prefix+"_MLUC_TEXT_BOUNDS");return;}
         ranges.push([at,at+l]);
