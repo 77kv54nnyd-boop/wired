@@ -1319,6 +1319,19 @@ test("ICC desc scans legacy ScriptCode bytes and rejects unexplained trailing by
 });
 
 
+
+test("pins the ISO code lists used by ICC mluc validation",()=>{
+ const readCodes=name=>fs.readFileSync(path.join(__dirname,"../tools/data",name),"ascii").split(/\\s+/).filter(line=>line&&!line.startsWith("#"));
+ const languages=readCodes("icc-iso-639-1.txt"),countries=readCodes("icc-iso-3166-1-alpha2.txt");
+ assert.equal(languages.length,183);
+ assert.equal(new Set(languages).size,languages.length);
+ assert.ok(languages.includes("en")&&languages.includes("nl"));
+ assert.ok(!languages.includes("zz"));
+ assert.equal(countries.length,249);
+ assert.equal(new Set(countries).size,countries.length);
+ assert.ok(countries.includes("US")&&countries.includes("NL"));
+ assert.ok(!countries.includes("ZZ"));
+});
 test("ICC mluc validates raw locale bytes, assigned ISO codes, and reserved bytes",()=>{
  const wrap=profile=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  const expectCode=(profile,code)=>assert.ok(scanBinaryUnicode(wrap(profile),"icc-mluc-validation.png",".png").some(x=>x.codePoint===code),code);
