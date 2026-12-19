@@ -399,13 +399,22 @@ function makeIccDictTag(records) {
   }));
   let p=storageStart;for(const part of parts){part.copy(tag,p);p+=part.length;}return tag;
 }
-function makeIccNcl2Tag({prefix="Brand",suffix="",name="Color",count=1,deviceCoordinates=0}={}) {
-  const tag=Buffer.alloc(116+count*(38+2*deviceCoordinates));
+function makeIccNcl2Tag({prefix="Brand",suffix="",name="Color",names=[],count=1,deviceCoordinates=0,coordinateBytes=null}={}) {
+  // ICC.1:2022 Table 66: 84-byte fixed header, then 32-byte root
+  // name + 6 PCS-coordinate bytes + optional 16-bit device coordinates.
+  const tag=Buffer.alloc(84+count*(38+2*deviceCoordinates));
   tag.write("ncl2",0,"ascii");tag.writeUInt32BE(0,4);tag.writeUInt32BE(0,8);
   tag.writeUInt32BE(count,12);tag.writeUInt32BE(deviceCoordinates,16);
   const writeName=(text,at)=>Buffer.from(text,"ascii").copy(tag,at,0,Math.min(31,text.length));
   writeName(prefix,20);writeName(suffix,52);
-  let p=116;for(let i=0;i<count;i++){writeName(name,p);p+=38+2*deviceCoordinates;}
+  let p=84;
+  for(let i=0;i<count;i++){
+    writeName(names[i]??name,p);
+    for(let j=0;j<3;j++)tag.writeUInt16BE(0x1234+j,p+32+j*2);
+    for(let j=0;j<deviceCoordinates;j++)tag.writeUInt16BE(0x4000+j,p+38+j*2);
+    if(coordinateBytes)Buffer.from(coordinateBytes).copy(tag,p+32,0,Math.min(coordinateBytes.length,6+2*deviceCoordinates));
+    p+=38+2*deviceCoordinates;
+  }
   return tag;
 }
 function wrapIccInPng(profile) {
@@ -1635,17 +1644,33 @@ test("ICC dict metadata rejects malformed offsets, record layouts, and non-dict 
  const wrongType=Buffer.alloc(12);wrongType.write("text",0,"ascii");wrongType.writeUInt32BE(0,4);
  assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("meta",wrongType)),"wrong-icc-meta-type.png",".png").some(x=>x.codePoint==="UNSUPPORTED_PNG_ICC_META_TAG_TYPE"));
 });
-test("ICC namedColor2 scans all fixed ASCII name fields and rejects hidden Unicode",()=>{
- const safe=makeIccProfile("ncl2",makeIccNcl2Tag({prefix:"Brand",suffix:"Matte",name:"Ocean Blue",count:2,deviceCoordinates:3}));
- assert.deepEqual(scanBinaryUnicode(wrapIccInPng(safe),"safe-icc-ncl2.png",".png"),[]);
- for(const at of [20,52,116]){
-  const tag=makeIccNcl2Tag({prefix:"Brand",suffix:"Matte",name:"Ocean Blue"});
-  tag[at]=0xe2;tag[at+1]=0x80;tag[at+2]=0x8b;
+test("ICC namedColor2 follows Table 66 offsets, scans every root name, and preserves coordinate compatibility",()=>{
+ const hidden=Buffer.from([0xe2,0x80,0x8b]);
+ const safe=makeIccProfile("ncl2",makeIccNcl2Tag({
+  prefix:"Brand",suffix:"Matte",names:["Ocean Blue","Warm Gray"],count:2,deviceCoordinates:3,
+  // These are numeric PCS/device coordinate bytes, not ASCII name fields.
+  // Include the byte sequence for UTF-8 U+200B to prove coordinates are not
+  // misclassified as text.
+  coordinateBytes:Buffer.from([0xe2,0x80,0x8b,0x12,0x34,0x56,0xe2,0x80,0x8b,0x00,0x00,0x01])
+ }));
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(safe),"safe-icc-ncl2-coordinates.png",".png"),[]);
+ const zeroDevice=makeIccProfile("ncl2",makeIccNcl2Tag({name:"No Device Coordinates"}));
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(zeroDevice),"safe-icc-ncl2-no-device.png",".png"),[]);
+ const empty=makeIccProfile("ncl2",makeIccNcl2Tag({count:0}));
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(empty),"safe-icc-ncl2-empty.png",".png"),[]);
+ for(const at of [20,52,84,84+(38+2*3)]){
+  const tag=makeIccNcl2Tag({prefix:"Brand",suffix:"Matte",names:["Ocean Blue","Warm Gray"],count:2,deviceCoordinates:3});
+  hidden.copy(tag,at);
   const profile=makeIccProfile("ncl2",tag);
-  assert.ok(scanBinaryUnicode(wrapIccInPng(profile),"hidden-icc-ncl2.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_NCL2_ASCII"));
+  assert.ok(scanBinaryUnicode(wrapIccInPng(profile),"hidden-icc-ncl2-"+at+".png",".png")
+   .some(x=>x.codePoint==="INVALID_PNG_ICC_NCL2_ASCII"),"hidden Unicode in name field at byte "+at+" must be rejected");
  }
  const malformed=makeIccNcl2Tag();malformed.writeUInt32BE(0xffffffff,12);
- assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("ncl2",malformed)),"bad-icc-ncl2-count.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_NCL2_BOUNDS"));
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("ncl2",malformed)),"bad-icc-ncl2-count.png",".png")
+  .some(x=>x.codePoint==="INVALID_PNG_ICC_NCL2_BOUNDS"));
+ const truncated=Buffer.alloc(83);truncated.write("ncl2",0,"ascii");
+ assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("ncl2",truncated)),"short-icc-ncl2-header.png",".png")
+  .some(x=>x.codePoint==="INVALID_PNG_ICC_NCL2_HEADER"));
 });
 test("ICC pseq scans nested manufacturer and model mluc descriptions",()=>{
  const hidden=String.fromCodePoint(0x200b);
