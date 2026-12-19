@@ -1293,7 +1293,7 @@ test("ICC mluc rejects hidden Unicode in languageCode and countryCode",()=>{
  const valid=makeIccMluc(Buffer.from("visible","utf8"));
  const wrap=profile=>makePng([
   ["IHDR",Buffer.alloc(13)],
-  ["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(profile)])],
+  ["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(profile)])],
   ["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]
  ]);
  assert.deepEqual(scanBinaryUnicode(wrap(valid),"valid-mluc-locale.png",".png"),[]);
