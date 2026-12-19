@@ -312,6 +312,35 @@ function readIccMlucElementLength(container,offset,limit,prefix,errorCode){
   if(container.subarray(offset+end,offset+aligned).some(byte=>byte!==0))return fail();
   return aligned;
 }
+function readIccDescElementLength(container,offset,limit){
+  if(offset<0||offset+12>limit||!container.subarray(offset,offset+4).equals(Buffer.from("desc")))return null;
+  if(container.readUInt32BE(offset+4)!==0)return null;
+  const asciiCount=container.readUInt32BE(offset+8);
+  if(asciiCount<1||asciiCount>limit-offset-12)return null;
+  const unicodeHeader=offset+12+asciiCount;
+  if(unicodeHeader+8>limit)return null;
+  const unicodeCount=container.readUInt32BE(unicodeHeader+4);
+  const unicodeStart=unicodeHeader+8,unicodeBytes=unicodeCount*2;
+  if(unicodeBytes>limit-unicodeStart-70)return null;
+  return unicodeStart+unicodeBytes+70-offset;
+}
+function extractIccDescTag(tag,segments,errors,prefix){
+  const fail=code=>{errors.push("INVALID_"+prefix+"_DESC_"+code);return false;};
+  if(tag.length<12||tag.readUInt32BE(4)!==0)return fail("HEADER");
+  const asciiCount=tag.readUInt32BE(8);
+  if(asciiCount<1||asciiCount>tag.length-12)return fail("ASCII_BOUNDS");
+  const unicodeHeader=12+asciiCount;
+  if(unicodeHeader+8>tag.length)return fail("UNICODE_HEADER");
+  const unicodeCount=tag.readUInt32BE(unicodeHeader+4),unicodeStart=unicodeHeader+8,unicodeBytes=unicodeCount*2;
+  if(unicodeBytes>tag.length-unicodeStart-70||unicodeStart+unicodeBytes+70!==tag.length)return fail("UNICODE_BOUNDS");
+  segments.push(tag.subarray(12,12+asciiCount));
+  try{segments.push(decodeIccUtf16Be(tag.subarray(unicodeStart,unicodeStart+unicodeBytes),prefix,"DESC_UNICODE_TEXT"));}
+  catch{return fail("UNICODE_TEXT");}
+  const scriptCount=tag[unicodeStart+unicodeBytes+2];
+  if(scriptCount>67)return fail("SCRIPT_CODE_COUNT");
+  segments.push(tag.subarray(unicodeStart+unicodeBytes+3,unicodeStart+unicodeBytes+70));
+  return true;
+}
 function extractIccPseqTag(tag,segments,errors,prefix){
   const fail=code=>{errors.push("INVALID_"+prefix+"_PSEQ_"+code);return false;};
   if(tag.length<12||tag.readUInt32BE(4)!==0)return fail("HEADER");
@@ -333,10 +362,20 @@ function extractIccPseqTag(tag,segments,errors,prefix){
     // The eight device-attributes bytes are binary, not text.
     p+=20;
     for(let j=0;j<2;j++){
-      const size=readIccMlucElementLength(tag,p,tag.length,prefix,"PSEQ");
-      if(size===null)return fail("MLUC_BOUNDS");
-      if(!extractIccMlucTag(tag.subarray(p,p+size),segments,errors,prefix,true))return false;
-      p+=size;
+      // ICC v2 profileSequenceDescType embeds complete textDescriptionType
+      // (desc) tags; v4 uses mluc. Accept both without assuming alignment
+      // between the two variable-length legacy descriptions.
+      if(tag.subarray(p,p+4).equals(Buffer.from("mluc"))){
+        const size=readIccMlucElementLength(tag,p,tag.length,prefix,"PSEQ");
+        if(size===null)return fail("MLUC_BOUNDS");
+        if(!extractIccMlucTag(tag.subarray(p,p+size),segments,errors,prefix,true))return false;
+        p+=size;
+      }else if(tag.subarray(p,p+4).equals(Buffer.from("desc"))){
+        const size=readIccDescElementLength(tag,p,tag.length);
+        if(size===null)return fail("DESC_BOUNDS");
+        if(!extractIccDescTag(tag.subarray(p,p+size),segments,errors,prefix))return false;
+        p+=size;
+      }else return fail("DESCRIPTION_TYPE");
     }
   }
   if(p!==tag.length)return fail("TRAILING_DATA");
@@ -451,20 +490,7 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
     else if(kind==="ncl2"){if(!extractIccNcl2Tag(tag,segments,errors,prefix))return;}
     else if(kind==="pseq"){if(!extractIccPseqTag(tag,segments,errors,prefix))return;}
     else if(kind==="psid"){if(!extractIccPsidTag(tag,segments,errors,prefix))return;}
-    else if(kind==="desc"){
-      if(len<12){errors.push("INVALID_"+prefix+"_DESC");return;}
-      const asciiCount=tag.readUInt32BE(8);
-      if(asciiCount<1||asciiCount>len-12){errors.push("INVALID_"+prefix+"_DESC_BOUNDS");return;}
-      segments.push(tag.subarray(12,12+asciiCount));
-      const unicodeHeader=12+asciiCount;
-      if(unicodeHeader+8>len){errors.push("INVALID_"+prefix+"_DESC_UNICODE_HEADER");return;}
-      const unicodeCount=tag.readUInt32BE(unicodeHeader+4),unicodeStart=unicodeHeader+8,unicodeBytes=unicodeCount*2;
-      if(unicodeCount>Math.floor((len-unicodeStart-70)/2)||unicodeStart+unicodeBytes+70!==len){errors.push("INVALID_"+prefix+"_DESC_UNICODE_BOUNDS");return;}
-      try{segments.push(decodeIccUtf16Be(tag.subarray(unicodeStart,unicodeStart+unicodeBytes),prefix,"DESC_UNICODE_TEXT"));}
-      catch{errors.push("INVALID_"+prefix+"_DESC_UNICODE_TEXT");return;}
-      const scriptCount=tag[unicodeStart+unicodeBytes+2];if(scriptCount>67){errors.push("INVALID_"+prefix+"_DESC_SCRIPT_CODE_COUNT");return;}
-      segments.push(tag.subarray(unicodeStart+unicodeBytes+3,unicodeStart+unicodeBytes+70));
-    }
+    else if(kind==="desc"){if(!extractIccDescTag(tag,segments,errors,prefix))return;}
     else if(kind==="text"){
       if(tag.readUInt32BE(4)!==0){errors.push("INVALID_"+prefix+"_TEXT_RESERVED");return;}
       segments.push(tag.subarray(8));
