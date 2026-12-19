@@ -110,18 +110,38 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
   // Place the UTF-8 sequence directly beside non-text binary bytes: no
   // printable-ASCII context is present before or after the hidden character.
   // Plausible signatures with hidden Unicode embedded in the binary payload.
-  fs.writeFileSync(path.join(root, "payload.jpg"), Buffer.concat([
-    Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04]), hiddenUtf8, Buffer.from([0xff, 0xd9])
-  ]));
+  const jpegComment = Buffer.alloc(4 + hiddenUtf8.length);
+  jpegComment.set([0xff, 0xfe, 0x00, hiddenUtf8.length + 2], 0);
+  hiddenUtf8.copy(jpegComment, 4);
+  fs.writeFileSync(path.join(root, "payload.jpg"), Buffer.concat([Buffer.from([0xff, 0xd8]), jpegComment, Buffer.from([0xff, 0xd9])]));
+  // Incidental UTF-8-shaped bytes in JPEG image data are not text metadata.
+  fs.writeFileSync(path.join(root, "photo-data.jpg"), Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02]), hiddenUtf8, Buffer.from([0xff, 0xd9])]));
   fs.writeFileSync(path.join(root, "payload.gif"), Buffer.concat([
-    Buffer.from("GIF89a"), Buffer.from([0x01, 0x00, 0x01, 0x00, 0x80, 0x00, 0x00]), hiddenUtf8, Buffer.from([0x3b])
+    Buffer.from("GIF89a"), Buffer.from([0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x21, 0xfe, hiddenUtf8.length]), hiddenUtf8, Buffer.from([0x00, 0x3b])
+  ]));
+  // Image-data sub-blocks are binary and must not trigger on incidental byte patterns.
+  fs.writeFileSync(path.join(root, "photo-data.gif"), Buffer.concat([
+    Buffer.from("GIF89a"), Buffer.from([0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x2c]),
+    Buffer.from([0, 0, 0, 0, 1, 0, 1, 0, 0, 2, hiddenUtf8.length]), hiddenUtf8, Buffer.from([0, 0x3b])
   ]));
   fs.writeFileSync(path.join(root, "payload.pdf"), Buffer.concat([
-    Buffer.from("%PDF-1.7\\n"), hiddenUtf8, Buffer.from("\\n%%EOF\\n")
+    Buffer.from("%PDF-1.7\\n1 0 obj << /Title ("), hiddenUtf8, Buffer.from(") >> endobj\\n%%EOF\\n")
   ]));
-  fs.writeFileSync(path.join(root, "payload.zip"), Buffer.concat([
-    Buffer.from([0x50, 0x4b, 0x03, 0x04]), hiddenUtf8, Buffer.from([0x50, 0x4b, 0x05, 0x06])
+  fs.writeFileSync(path.join(root, "stream-data.pdf"), Buffer.concat([
+    Buffer.from("%PDF-1.7\\nstream\\n"), hiddenUtf8, Buffer.from("\\nendstream\\n%%EOF\\n")
   ]));
+  const zipHeader = Buffer.alloc(30);
+  zipHeader.writeUInt32LE(0x04034b50, 0);
+  zipHeader.writeUInt16LE(0x0800, 6);
+  zipHeader.writeUInt16LE(0, 8);
+  zipHeader.writeUInt16LE(hiddenUtf8.length, 26);
+  fs.writeFileSync(path.join(root, "payload.zip"), Buffer.concat([zipHeader, hiddenUtf8]));
+  const zipDataHeader = Buffer.alloc(30);
+  zipDataHeader.writeUInt32LE(0x04034b50, 0);
+  zipDataHeader.writeUInt16LE(0x0000, 6);
+  zipDataHeader.writeUInt16LE(0, 8);
+  zipDataHeader.writeUInt32LE(hiddenUtf8.length, 18);
+  fs.writeFileSync(path.join(root, "archive-data.zip"), Buffer.concat([zipDataHeader, Buffer.from("x"), hiddenUtf8]));
   // A magic prefix plus appended UTF-8 payload is not a structurally valid PNG.
   fs.writeFileSync(path.join(root, "spoofed-image.png"), Buffer.concat([realPng, Buffer.from("metadata " + String.fromCodePoint(0x200b))]));
   const deceptiveName = "hidden" + String.fromCodePoint(0x200b) + ".txt";
@@ -140,5 +160,8 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
     assert.ok(result.findings.some((item) => item.file === file && item.codePoint === "U+200B"), file);
   }
   assert.equal(result.findings.some((item) => item.file === "real-image.png" && item.codePoint === "INVALID_UTF8"), false);
-  assert.equal(result.skippedBinary, 5);
+  for (const file of ["photo-data.jpg", "photo-data.gif", "stream-data.pdf", "archive-data.zip"]) {
+    assert.equal(result.findings.some((item) => item.file === file && item.codePoint === "U+200B"), false, file);
+  }
+  assert.equal(result.skippedBinary, 8);
 });
