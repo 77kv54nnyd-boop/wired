@@ -120,7 +120,7 @@ function makeIccMlucRecords(records, options={}) {
     (record.countryBytes??Buffer.from(record.country??"US","ascii")).copy(tag,at+2,0,2);
     tag.writeUInt32BE(storedText.bytes.length,at+4);tag.writeUInt32BE(storedText.offset,at+8);
   });
-  let p=recordEnd+16;
+  let p=recordEnd;
   for(const bytes of parts){bytes.copy(tag,p);p+=bytes.length;}
   const profile=Buffer.alloc(144+tag.length);profile.writeUInt32BE(profile.length,0);profile.write("acsp",36,"ascii");
   profile.writeUInt32BE(1,128);profile.write("cprt",132,"ascii");profile.writeUInt32BE(144,136);profile.writeUInt32BE(tag.length,140);tag.copy(profile,144);
