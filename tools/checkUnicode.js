@@ -691,11 +691,17 @@ function extractZipText(bytes, segments, errors) {
   }
   if(p!==eocd||count!==total) { errors.push("ZIP_ENTRY_COUNT_MISMATCH"); return; }
   localRanges.sort((a,b)=>a[0]-b[0]);
-  for(let i=1;i<localRanges.length;i++) {
-    if(localRanges[i][0]<localRanges[i-1][1]) {
-      errors.push("OVERLAPPING_ZIP_LOCAL_RECORDS"); return;
-    }
+  // The supported ZIP layout has local records covering the entire byte range
+  // from offset zero to the central directory. Reject orphan records, gaps,
+  // prepended stubs/self-extracting prefixes, and unparsed archive data rather
+  // than assuming another ZIP reader will interpret those bytes identically.
+  let coveredUntil=0;
+  for(const [start,end] of localRanges) {
+    if(start<coveredUntil) { errors.push("OVERLAPPING_ZIP_LOCAL_RECORDS"); return; }
+    if(start>coveredUntil) { errors.push("UNREFERENCED_ZIP_LOCAL_DATA"); return; }
+    coveredUntil=end;
   }
+  if(coveredUntil!==cdOffset) { errors.push("UNREFERENCED_ZIP_LOCAL_DATA"); return; }
 
   // Only structurally valid archives reach this phase.
   const zipTextBudget={remaining:16*1024*1024},maxEntryText=4*1024*1024;
