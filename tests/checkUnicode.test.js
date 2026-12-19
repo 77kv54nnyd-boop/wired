@@ -1272,7 +1272,8 @@ test("ICC v2 pseq rejects malformed nested desc headers and lengths",()=>{
   const truncated=good.subarray(0,good.length-1);
   for(const [name,desc] of [["reserved",reserved],["script-count",badScript],["truncated",truncated]]){
     const tag=makeIccPseqTag([{manufacturerDescription:desc,modelDescription:makeIccDescTag()}]);
-    assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("pseq",tag)),"malformed-legacy-pseq-"+name+".png",".png").some(x=>x.codePoint.startsWith("INVALID_PNG_ICC_PSEQ_DESC")),name);
+    const expected=name==="script-count"?"INVALID_PNG_DESC_SCRIPT_CODE_COUNT":"INVALID_PNG_ICC_PSEQ_DESC_BOUNDS";
+    assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("pseq",tag)),"malformed-legacy-pseq-"+name+".png",".png").some(x=>x.codePoint===expected),name);
   }
 });
 test("ICC pseq validates manufacturer, model and technology signatures as raw ASCII",()=>{
