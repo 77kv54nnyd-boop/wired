@@ -125,6 +125,41 @@ function isWellFormedPng(bytes) {
   return false;
 }
 
+/**
+ * Inspect valid UTF-8 sequences in binary bytes without decoding arbitrary
+ * binary data as text. This catches embedded Unicode policy characters even
+ * when a file has a convincing magic signature.
+ */
+function scanBinaryUnicode(bytes, filePath) {
+  const findings = [];
+  for (let offset = 0; offset < bytes.length;) {
+    const first = bytes[offset];
+    let length = 0;
+    let cp = 0;
+    if (first >= 0xc2 && first <= 0xdf) { length = 2; cp = first & 0x1f; }
+    else if (first >= 0xe0 && first <= 0xef) { length = 3; cp = first & 0x0f; }
+    else if (first >= 0xf0 && first <= 0xf4) { length = 4; cp = first & 0x07; }
+    else { offset++; continue; }
+    if (offset + length > bytes.length) { offset++; continue; }
+    let valid = true;
+    for (let index = 1; index < length; index++) {
+      const next = bytes[offset + index];
+      if ((next & 0xc0) !== 0x80) { valid = false; break; }
+      cp = (cp << 6) | (next & 0x3f);
+    }
+    const minimum = length === 2 ? 0x80 : length === 3 ? 0x800 : 0x10000;
+    if (!valid || cp < minimum || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+      offset++;
+      continue;
+    }
+    if (isInvisibleOrFormatting(cp)) {
+      findings.push(finding(filePath, 1, offset + 1, codePointLabel(cp)));
+    }
+    offset += length;
+  }
+  return findings;
+}
+
 // Extensions are only hints. Skip a file only when its bytes also match a
 // recognized format signature; a text file renamed to image.png is still scanned.
 function isKnownBinaryFile(relativePath, bytes) {
@@ -186,6 +221,8 @@ function scanRepository(root = process.cwd()) {
     const bytes = fs.readFileSync(absolutePath);
     if (isKnownBinaryFile(relativePath, bytes)) {
       skippedBinary++;
+      // Inspect valid UTF-8 Unicode sequences without decoding arbitrary binary data.
+      findings.push(...scanBinaryUnicode(bytes, relativePath.split(path.sep).join("/")));
       continue;
     }
     let content;
