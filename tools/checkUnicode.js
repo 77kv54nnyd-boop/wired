@@ -39,7 +39,11 @@ const EMOJI_VARIATION_BASES = loadEmojiVariationBases();
 
 function loadEmojiVariationBases() {
   const dataPath = path.join(__dirname, "data", "emoji-variation-bases-16.0.0.txt");
-  const lines = fs.readFileSync(dataPath, "utf8").split(/\r?\n/);
+  const rawData = fs.readFileSync(dataPath, "utf8");
+  if (!rawData.startsWith("# Unicode Emoji 16.0.0 variation-sequence bases.")) {
+    throw new Error("Unexpected pinned Unicode emoji variation data version");
+  }
+  const lines = rawData.split(/\r?\n/);
   const bases = new Set();
   for (const raw of lines) {
     const line = raw.replace(/#.*/, "").trim();
