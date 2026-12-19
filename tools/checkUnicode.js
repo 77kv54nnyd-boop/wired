@@ -85,11 +85,13 @@ function scanText(text, filePath = "<input>", options = {}) {
       const cp = ch.codePointAt(0);
       if (cp === 0 && options.checkNul !== false) {
         findings.push(finding(filePath, lineIndex + 1, column, "NUL_BYTE"));
+        charIndex += ch.length;
         continue;
       }
       // Tabs are permitted. Other C0/C1 controls are rejected.
       if (checkControls && cp !== 0x09 && CONTROL_CHARACTER.test(ch)) {
         findings.push(finding(filePath, lineIndex + 1, column, codePointLabel(cp)));
+        charIndex += ch.length;
         continue;
       }
       if (!isInvisibleOrFormatting(cp)) { charIndex += ch.length; continue; }
