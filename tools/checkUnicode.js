@@ -24,18 +24,16 @@ const ALLOWED_LINES = Object.freeze({
   ]
 });
 
-const BINARY_EXTENSIONS = /\.(?:png|jpe?g|gif|webp|ico|pdf|zip|gz|woff2?|ttf|otf|eot|mp3|mp4|webm|mov|wasm|bin)$/i;
+const BINARY_EXTENSIONS = /\.(?:png|jpe?g|gif|webp|avif|heic|ico|icns|bmp|tiff?|pdf|zip|gz|br|7z|rar|tar|woff2?|ttf|otf|eot|mp3|m4a|aac|flac|ogg|mp4|m4v|webm|mov|avi|mpeg?|wasm|bin|sqlite3?|db)$/i;
 const FORMAT_CHARACTER = /\p{Cf}/u;
+const DEFAULT_IGNORABLE = /\p{Default_Ignorable_Code_Point}/u;
 
+// Preserve the conventional text/emoji presentation selectors; reject all other
+// Default_Ignorable_Code_Point characters, including supplementary selectors.
 function isInvisibleOrFormatting(cp) {
+  if (cp === 0xfe0e || cp === 0xfe0f) return false;
   const ch = String.fromCodePoint(cp);
-  return FORMAT_CHARACTER.test(ch) ||
-    cp === 0x034f || // Combining Grapheme Joiner
-    cp === 0x115f || cp === 0x1160 || // Hangul fillers
-    cp === 0x17b4 || cp === 0x17b5 || // Khmer inherent-vowel controls
-    cp === 0x180b || cp === 0x180c || cp === 0x180d || cp === 0x180f ||
-    cp === 0x2800 || // Braille Pattern Blank
-    cp === 0x3164 || cp === 0xffa0; // Hangul fillers
+  return FORMAT_CHARACTER.test(ch) || DEFAULT_IGNORABLE.test(ch);
 }
 
 function allowedLine(filePath, line) {
@@ -45,6 +43,10 @@ function allowedLine(filePath, line) {
   return markerCount === 1 && expected.some((value) =>
     value.replaceAll("<U+2063>", INVISIBLE_SEPARATOR) === line
   );
+}
+
+function finding(file, line, column, codePoint) {
+  return { file, line, column, codePoint };
 }
 
 function scanText(text, filePath = "<input>") {
@@ -57,14 +59,32 @@ function scanText(text, filePath = "<input>") {
     for (const ch of line) {
       column++;
       const cp = ch.codePointAt(0);
+      if (cp === 0) {
+        findings.push(finding(filePath, lineIndex + 1, column, "NUL_BYTE"));
+        continue;
+      }
       if (!isInvisibleOrFormatting(cp)) continue;
       if (cp === 0x2063 && permittedMarkerLine) continue;
-      findings.push({
-        file: filePath,
-        line: lineIndex + 1,
-        column,
-        codePoint: "U+" + cp.toString(16).toUpperCase().padStart(4, "0")
-      });
+      findings.push(finding(
+        filePath, lineIndex + 1, column,
+        "U+" + cp.toString(16).toUpperCase().padStart(4, "0")
+      ));
+    }
+  }
+  return findings;
+}
+
+function scanFilename(relativePath) {
+  const findings = [];
+  let column = 0;
+  for (const ch of relativePath) {
+    column++;
+    const cp = ch.codePointAt(0);
+    if (isInvisibleOrFormatting(cp)) {
+      findings.push(finding(
+        relativePath, 0, column,
+        "U+" + cp.toString(16).toUpperCase().padStart(4, "0")
+      ));
     }
   }
   return findings;
@@ -78,26 +98,19 @@ function scanRepository(root = process.cwd()) {
   let skippedBinary = 0;
 
   for (const relativePath of tracked) {
+    findings.push(...scanFilename(relativePath));
     if (BINARY_EXTENSIONS.test(relativePath)) {
       skippedBinary++;
       continue;
     }
     const absolutePath = path.join(root, relativePath);
     const bytes = fs.readFileSync(absolutePath);
-    if (bytes.includes(0)) {
-      skippedBinary++;
-      continue;
-    }
     let content;
     try {
-      content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      // ignoreBOM:true preserves U+FEFF in the decoded string so it is rejected.
+      content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
     } catch {
-      findings.push({
-        file: relativePath,
-        line: 1,
-        column: 1,
-        codePoint: "INVALID_UTF8"
-      });
+      findings.push(finding(relativePath, 1, 1, "INVALID_UTF8"));
       continue;
     }
     scanned++;
@@ -110,13 +123,16 @@ if (require.main === module) {
   const result = scanRepository();
   if (result.findings.length) {
     for (const item of result.findings) {
-      process.stderr.write(`${item.file}:${item.line}:${item.column}: ${item.codePoint}\n`);
+      const location = item.line === 0
+        ? `filename:column ${item.column}`
+        : `${item.line}:${item.column}`;
+      process.stderr.write(`${JSON.stringify(item.file)}:${location}: ${item.codePoint}\n`);
     }
     process.stderr.write(`Unicode guard: ${result.findings.length} unapproved finding(s) across ${result.scanned} text files.\n`);
     process.exitCode = 1;
   } else {
-    process.stdout.write(`Unicode guard: ${result.scanned} tracked text files scanned; ${result.skippedBinary} binary files skipped; no unapproved invisible/formatting characters found.\n`);
+    process.stdout.write(`Unicode guard: ${result.scanned} tracked text files scanned; ${result.skippedBinary} known binary files skipped; no unapproved invisible/formatting characters found.\n`);
   }
 }
 
-module.exports = { isInvisibleOrFormatting, scanText, scanRepository };
+module.exports = { isInvisibleOrFormatting, scanText, scanFilename, scanRepository };
