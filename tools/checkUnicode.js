@@ -435,6 +435,8 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
     const tag=profile.subarray(off,off+len),kind=tag.toString("ascii",0,4);
     if(sig==="meta"&&kind!=="dict"){errors.push("UNSUPPORTED_"+prefix+"_META_TAG_TYPE");return;}
     if(sig==="ncl2"&&kind!=="ncl2"){errors.push("UNSUPPORTED_"+prefix+"_NCL2_TAG_TYPE");return;}
+    if(sig==="pseq"&&kind!=="pseq"){errors.push("UNSUPPORTED_"+prefix+"_PSEQ_TAG_TYPE");return;}
+    if(sig==="psid"&&kind!=="psid"){errors.push("UNSUPPORTED_"+prefix+"_PSID_TAG_TYPE");return;}
     if(kind==="mluc"){if(!extractIccMlucTag(tag,segments,errors,prefix))return;}
     else if(kind==="dict"){if(!extractIccDictTag(tag,segments,errors,prefix))return;}
     else if(kind==="ncl2"){if(!extractIccNcl2Tag(tag,segments,errors,prefix))return;}
