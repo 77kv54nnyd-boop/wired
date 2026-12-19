@@ -1418,21 +1418,21 @@ test("ICC mluc rejects hidden Unicode in unreferenced trailing bytes and accepts
 test("TIFF GPS text honors EXIF character-code designators in both byte orders",()=>{
  const hidden=String.fromCodePoint(0x200b);
  for(const tag of [0x001b,0x001c])for(const order of ["II","MM"]){
-  const unicode=makeTiffGpsText(tag,"UNICODE\\0",utf16be("Visible "+hidden),order);
+  const unicode=makeTiffGpsText(tag,"UNICODE\0",utf16be("Visible "+hidden),order);
   assert.ok(scanBinaryUnicode(unicode,"gps-unicode-"+tag+"-"+order+".tif",".tif")
    .some(x=>x.codePoint==="U+200B"),"UTF-16BE hidden character, GPS tag "+tag+" "+order);
-  const bom=makeTiffGpsText(tag,"UNICODE\\0",Buffer.concat([Buffer.from([0xfe,0xff]),utf16be("Visible")]),order);
+  const bom=makeTiffGpsText(tag,"UNICODE\0",Buffer.concat([Buffer.from([0xfe,0xff]),utf16be("Visible")]),order);
   assert.ok(scanBinaryUnicode(bom,"gps-bom-"+tag+"-"+order+".tif",".tif")
    .some(x=>x.codePoint==="U+FEFF"),"content BOM remains visible");
-  const ascii=makeTiffGpsText(tag,"ASCII\\0\\0\\0",Buffer.from("Visible ASCII\\0","ascii"),order);
+  const ascii=makeTiffGpsText(tag,"ASCII\0\0\0",Buffer.from("Visible ASCII\0","ascii"),order);
   assert.deepEqual(scanBinaryUnicode(ascii,"gps-ascii-"+tag+"-"+order+".tif",".tif"),[]);
-  const odd=makeTiffGpsText(tag,"UNICODE\\0",Buffer.from([0x20,0x0b,0x41]),order);
+  const odd=makeTiffGpsText(tag,"UNICODE\0",Buffer.from([0x20,0x0b,0x41]),order);
   assert.ok(scanBinaryUnicode(odd,"gps-odd-"+tag+"-"+order+".tif",".tif")
    .some(x=>x.codePoint==="INVALID_TIFF_GPS_UNICODE_LENGTH"));
-  const badAscii=makeTiffGpsText(tag,"ASCII\\0\\0\\0",Buffer.from([0x41,0x80]),order);
+  const badAscii=makeTiffGpsText(tag,"ASCII\0\0\0",Buffer.from([0x41,0x80]),order);
   assert.ok(scanBinaryUnicode(badAscii,"gps-bad-ascii-"+tag+"-"+order+".tif",".tif")
    .some(x=>x.codePoint==="INVALID_TIFF_GPS_ASCII_TEXT"));
-  const unknown=makeTiffGpsText(tag,"JIS\\0\\0\\0\\0",Buffer.from("text"),order);
+  const unknown=makeTiffGpsText(tag,"JIS\0\0\0\0",Buffer.from("text"),order);
   assert.ok(scanBinaryUnicode(unknown,"gps-jis-"+tag+"-"+order+".tif",".tif")
    .some(x=>x.codePoint==="UNSUPPORTED_TIFF_GPS_TEXT_ENCODING"));
  }
