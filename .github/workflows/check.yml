@@ -85,6 +85,8 @@ jobs:
         run: node --test tests/lainTime.test.js
       - name: Run browser-independent date display formatting tests
         run: node --test tests/lainTime-dateFormatting.test.js
+      - name: Run browser-independent date display formatting tests
+        run: node --test tests/lainTime-dateFormatting.test.js
       - name: Run browser-independent localized time-display tests
         run: node --test tests/lainTime-timeOnScreen.test.js
       - name: Run browser-independent time formatting tests
