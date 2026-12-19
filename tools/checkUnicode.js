@@ -38,12 +38,22 @@ const CONTROL_CHARACTER_EXEMPT_FILES = new Set(["lainpdf.worker.mjs"]);
 // only bases listed by Unicode, not a heuristic emoji range.
 const EMOJI_VARIATION_DATA_SHA256 = "9da2efb70e43e9fa3705e98a9624827564fc2f0f92922a18ba25a61750ca0c52";
 const EMOJI_VARIATION_BASES = loadEmojiVariationBases();
+const ICC_ISO_CODE_LIST_SHA256 = Object.freeze({
+  "icc-iso-639-1.txt": "49b96431c57c1dd352da0583582d376a2a412e073d0632662c9bc59b5b55cf77",
+  "icc-iso-3166-1-alpha2.txt": "1852721320ff20194d37256b82d323c3d08ddd3489b53dcfcd3f14d4bba50b3f"
+});
 const ICC_ISO639_1_CODES = loadIccCodeSet("icc-iso-639-1.txt");
 const ICC_ISO3166_1_ALPHA2_CODES = loadIccCodeSet("icc-iso-3166-1-alpha2.txt");
 
-function loadIccCodeSet(filename) {
-  const dataPath = path.join(__dirname, "data", filename);
-  return new Set(fs.readFileSync(dataPath, "ascii").split(/\r?\n/).flatMap(line => line.replace(/#.*$/, "").trim().split(/\s+/)).filter(Boolean));
+function loadIccCodeSet(filename, rawData) {
+  const expectedDigest = ICC_ISO_CODE_LIST_SHA256[filename];
+  if (!expectedDigest) throw new Error("Unpinned ICC ISO code list: " + filename);
+  const bytes = rawData === undefined
+    ? fs.readFileSync(path.join(__dirname, "data", filename))
+    : Buffer.isBuffer(rawData) ? rawData : Buffer.from(rawData, "ascii");
+  const actualDigest = crypto.createHash("sha256").update(bytes).digest("hex");
+  if (actualDigest !== expectedDigest) throw new Error("Pinned ICC ISO code list SHA-256 mismatch: " + filename);
+  return new Set(bytes.toString("ascii").split(/\r?\n/).flatMap(line => line.replace(/#.*$/, "").trim().split(/\s+/)).filter(Boolean));
 }
 
 function loadEmojiVariationBases(rawData) {
