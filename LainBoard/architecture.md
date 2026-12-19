@@ -162,3 +162,8 @@ An actual backup was rejected because the parser prohibited colons in filenames.
 ### EPUB metadata validation
 
 - `epubProblem()` lives in `src/lainExport.js` and receives the existing translation function from `wired.js`. It preserves the Apple Books/Amazon required-field rules, validation order, and localized error messages; EPUB creation and UI notices remain in `wired.js`.
+
+
+### Export credit line
+
+- `exportCredit()` lives in `src/lainExport.js`; it formats the shared Wired export credit and accepts an optional year for deterministic tests. Export generation and current-year selection remain compatible with `wired.js`.
