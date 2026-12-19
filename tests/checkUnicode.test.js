@@ -615,13 +615,16 @@ test("JPEG rejects malformed ExifIFDPointer type, count, duplicate pointers, and
 
 test("ZIP safely accepts common binary timestamp and Unix ownership extra fields in both headers",()=>{
   const raw=Buffer.from("entry.txt"),data=Buffer.from("ordinary");
-  const extended=Buffer.from([0x55,0x54,5,0,0x07,1,2,3,4]); // mtime, atime, ctime
-  const ntfs=Buffer.alloc(4+4+4+24);ntfs.writeUInt16LE(0x0a,0);ntfs.writeUInt16LE(24,2);
+  // APPNOTE permits only mtime in the central record; local records may carry all three.
+  const centralTimestamp=Buffer.from([0x55,0x54,5,0,0x01,1,2,3,4]);
+  const localTimestamp=Buffer.from([0x55,0x54,13,0,0x07,1,2,3,4,5,6,7,8,9,10,11,12]);
+  const ntfs=Buffer.alloc(4+4+4+24);ntfs.writeUInt16LE(0x0a,0);ntfs.writeUInt16LE(32,2);
   ntfs.writeUInt16LE(1,8);ntfs.writeUInt16LE(24,10); // tag 1: three FILETIMEs
-  const unix=Buffer.from([0x75,0x78,7,0,1,1,0x2a,1,0x2b]); // UID=42, GID=43
-  const combined=Buffer.concat([extended,ntfs,unix]);
-  const central=makeZip(raw,data,{flags:0,extra:combined});
-  const local=addLocalZipExtra(makeZip(raw,data,{flags:0}),combined);
+  const unix=Buffer.from([0x75,0x78,5,0,1,1,0x2a,1,0x2b]); // UID=42, GID=43
+  const centralExtra=Buffer.concat([centralTimestamp,ntfs,unix]);
+  const localExtra=Buffer.concat([localTimestamp,ntfs,unix]);
+  const central=makeZip(raw,data,{flags:0,extra:centralExtra});
+  const local=addLocalZipExtra(makeZip(raw,data,{flags:0,extra:centralExtra}),localExtra);
   for(const [label,zip] of [["central",central],["local",local]]) {
     assert.deepEqual(scanBinaryUnicode(zip,label+"-standard-extra.zip",".zip"),[],label);
   }
