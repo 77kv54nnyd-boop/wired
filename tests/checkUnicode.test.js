@@ -161,6 +161,24 @@ function makeIccDescTag({ascii="Legacy",unicode="",script=Buffer.alloc(0),script
   tag[tail+2]=Math.min(scriptBytes.length,67);scriptBytes.copy(tag,tail+3,0,67);
   return tag;
 }
+function makeIccProfileWithTags(entries) {
+ const tableEnd=132+entries.length*12;
+ let offset=(tableEnd+3)&~3;
+ const locations=entries.map(entry=>{
+  offset=(offset+3)&~3;
+  const result={...entry,offset};
+  offset+=entry.tag.length;
+  return result;
+ });
+ const profile=Buffer.alloc(offset);profile.writeUInt32BE(profile.length,0);
+ profile.write("acsp",36,"ascii");profile.writeUInt32BE(entries.length,128);
+ locations.forEach((entry,i)=>{
+  const p=132+i*12;profile.write(entry.signature,p,"ascii");
+  profile.writeUInt32BE(entry.offset,p+4);profile.writeUInt32BE(entry.tag.length,p+8);
+  entry.tag.copy(profile,entry.offset);
+ });
+ return profile;
+}
 function makeIccProfile(signature,tag) {
   const profile=Buffer.alloc(144+tag.length);profile.writeUInt32BE(profile.length,0);
   profile.write("acsp",36,"ascii");profile.writeUInt32BE(1,128);
@@ -1758,4 +1776,41 @@ test("ICC nested dict and psid mluc signatures reject high-bit and UTF-8 invisib
   assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",badPsid)),"bad-nested-psid-mluc-"+label+".png",".png")
    .some(x=>x.codePoint==="INVALID_PNG_ICC_PSID_MLUC_BOUNDS"),label+" nested psid mluc signature");
  }
+});
+
+test("ICC tag table enforces alignment, unique signatures, and non-overlapping data while allowing exact sharing",()=>{
+ const wrap=profile=>wrapIccInPng(profile);
+ const textTag=Buffer.from("text\\0\\0\\0\\0Visible\\0","binary");
+ const hiddenTag=Buffer.from("text\\0\\0\\0\\0Hidden\\0","binary");
+ const safe=makeIccProfileWithTags([
+  {signature:"tst1",tag:textTag},
+  {signature:"tst2",tag:hiddenTag}
+ ]);
+ assert.deepEqual(scanBinaryUnicode(wrap(safe),"valid-distinct-icc-tags.png",".png"),[]);
+ const shared=makeIccProfileWithTags([
+  {signature:"tst1",tag:textTag},
+  {signature:"tst2",tag:textTag}
+ ]);
+ // Point both entries at the same complete data block; exact sharing is valid.
+ shared.writeUInt32BE(shared.readUInt32BE(136),148);
+ assert.deepEqual(scanBinaryUnicode(wrap(shared),"shared-icc-tag-data.png",".png"),[]);
+ const duplicate=Buffer.from(safe);
+ duplicate.write("tst1",144,"ascii");
+ assert.ok(scanBinaryUnicode(wrap(duplicate),"duplicate-icc-tag-signature.png",".png")
+  .some(x=>x.codePoint==="INVALID_PNG_ICC_DUPLICATE_TAG_SIGNATURE"));
+ const misaligned=Buffer.from(safe);
+ misaligned.writeUInt32BE(misaligned.readUInt32BE(136)+1,136);
+ assert.ok(scanBinaryUnicode(wrap(misaligned),"misaligned-icc-tag-data.png",".png")
+  .some(x=>x.codePoint==="INVALID_PNG_ICC_TAG_ALIGNMENT"));
+ // Both overlapping regions independently begin with a valid "text" type
+ // signature and reserved field, so the failure is specifically range overlap.
+ const overlapBytes=Buffer.from("text\\0\\0\\0\\0text\\0\\0\\0\\0","binary");
+ const overlap=makeIccProfileWithTags([
+  {signature:"tst1",tag:overlapBytes},
+  {signature:"tst2",tag:Buffer.from("text\\0\\0\\0\\0","binary")}
+ ]);
+ const firstOffset=overlap.readUInt32BE(136);
+ overlap.writeUInt32BE(firstOffset+8,148);
+ assert.ok(scanBinaryUnicode(wrap(overlap),"partial-icc-tag-overlap.png",".png")
+  .some(x=>x.codePoint==="INVALID_PNG_ICC_TAG_OVERLAP"));
 });
