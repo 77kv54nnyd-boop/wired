@@ -2138,6 +2138,12 @@ test("TIFF rejects odd IFD, SubIFD target and external offset-array offsets",()=
  array.writeUInt32LE(27,18);
  assert.ok(scanBinaryUnicode(array,"odd-subifd-array.tif",".tif").some(x=>x.codePoint==="MISALIGNED_TIFF_SUBIFD_ARRAY_OFFSET"));
 });
+test("TIFF validates alignment of out-of-line values in unknown tags",()=>{
+ const unknown=makeTiffSubIfdFixture({hidden:false});
+ unknown.writeUInt16LE(0xc001,10);unknown.writeUInt32LE(2,14);unknown.writeUInt32LE(27,18);
+ assert.ok(scanBinaryUnicode(unknown,"odd-unknown-value-offset.tif",".tif")
+  .some(x=>x.codePoint==="MISALIGNED_TIFF_VALUE_OFFSET"));
+});
 test("TIFF accepts shared SubIFD references and big-endian offset arrays",()=>{
  const shared=makeTiffSharedSubIfdFixture({hidden:true});
  assert.ok(scanBinaryUnicode(shared,"shared-subifd-hidden.tif",".tif").some(x=>x.codePoint==="U+200B"));
