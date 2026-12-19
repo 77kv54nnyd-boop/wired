@@ -621,3 +621,59 @@ test("ZIP rejects descriptor fields that disagree with central-directory sizes",
   assert.ok(scanBinaryUnicode(zip,"bad-descriptor.zip",".zip")
     .some(x=>x.codePoint==="INVALID_ZIP_DATA_DESCRIPTOR"));
 });
+
+
+test("ZIP scans UTF-16LE and UTF-16BE entry text, including embedded NUL bytes",()=>{
+  const hidden=String.fromCodePoint(0x200b);
+  const cases=[
+    ["utf16le-bom",Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from("safe "+hidden,"utf16le")])],
+    ["utf16be-bom",Buffer.concat([Buffer.from([0xfe,0xff]),Buffer.from("safe "+hidden,"utf16le").swap16()])],
+    ["utf16le-no-bom",Buffer.from("safe "+hidden,"utf16le")],
+    ["utf16be-no-bom",Buffer.from("safe "+hidden,"utf16le").swap16()]
+  ];
+  for(const [label,data] of cases){
+    const zip=makeZip(Buffer.from("payload.txt"),data,{flags:0,method:8});
+    assert.ok(scanBinaryUnicode(zip,label+".zip",".zip").some(x=>x.codePoint==="U+200B"),label);
+  }
+});
+
+test("ZIP fails closed on NUL-obfuscated UTF-8 text entries that are not valid UTF-16",()=>{
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const payload=Buffer.concat([Buffer.from("ordinary\\0text"),hidden]);
+  const zip=makeZip(Buffer.from("payload.txt"),payload,{flags:0,method:8});
+  assert.ok(scanBinaryUnicode(zip,"nul-obfuscated.txt.zip",".zip")
+    .some(x=>x.codePoint==="UNSCANNABLE_NUL_TEXT_ZIP_ENTRY"));
+});
+
+test("ZIP validates every local record before inflating any entry",()=>{
+  const archive=makeZipEntries([
+    {name:Buffer.from("first.txt"),data:Buffer.from("ordinary"),method:8},
+    {name:Buffer.from("second.txt"),data:Buffer.from("hidden"),method:8}
+  ]);
+  const eocd=archive.length-22,cdOffset=archive.readUInt32LE(eocd+16);
+  const firstName=archive.readUInt16LE(cdOffset+28),firstExtra=archive.readUInt16LE(cdOffset+30);
+  const second=cdOffset+46+firstName+firstExtra+archive.readUInt16LE(cdOffset+32);
+  // Corrupt the second local filename after central metadata was generated.
+  const secondLocal=archive.readUInt32LE(second+42);
+  archive[secondLocal+30]^=0x01;
+  assert.ok(scanBinaryUnicode(archive,"late-structure-error.zip",".zip")
+    .some(x=>x.codePoint==="ZIP_LOCAL_CENTRAL_NAME_MISMATCH"));
+});
+
+test("ZIP rejects trailing bytes and concatenated streams after a valid Deflate stream",()=>{
+  const rawName=Buffer.from("payload.txt"),data=Buffer.from("ordinary text");
+  const zip=makeZip(rawName,data,{flags:0,method:8});
+  const eocd=zip.length-22,central=zip.readUInt32LE(eocd+16);
+  const local=zip.readUInt32LE(central+42);
+  const nameLen=zip.readUInt16LE(local+26),extraLen=zip.readUInt16LE(local+28);
+  const dataStart=local+30+nameLen+extraLen;
+  const compressed=zip.readUInt32LE(central+20);
+  const insertAt=dataStart+compressed;
+  const mutated=Buffer.concat([zip.subarray(0,insertAt),Buffer.from([0x41,0x42]),zip.subarray(insertAt)]);
+  const newEocd=mutated.length-22,newCentral=mutated.readUInt32LE(newEocd+16);
+  mutated.writeUInt32LE(compressed+2,newCentral+20);
+  const newLocal=mutated.readUInt32LE(newCentral+42);
+  mutated.writeUInt32LE(compressed+2,newLocal+18);
+  assert.ok(scanBinaryUnicode(mutated,"deflate-trailing.zip",".zip")
+    .some(x=>x.codePoint==="ZIP_DEFLATE_TRAILING_DATA"||x.codePoint==="INVALID_OR_OVERSIZED_DEFLATED_ZIP_ENTRY"));
+});
