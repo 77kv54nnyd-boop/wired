@@ -10,7 +10,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainExport.js");
 const {
-  PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, exportPlainLines,
+  PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, exportCredit, exportPlainLines,
   escapeExportHtml, wrapPdfLines, docxParagraph
 } = api;
 
@@ -18,9 +18,9 @@ test("exports a frozen API with the five export-formatting helpers", () => {
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), [
     "PAGE_BREAK", "PDF_PAGE_BREAK", "docxParagraph", "epubProblem", "escapeExportHtml",
-    "exportBaseName", "exportPlainLines", "wrapPdfLines"
+    "exportBaseName", "exportCredit", "exportPlainLines", "wrapPdfLines"
   ]);
-  for (const helper of [exportBaseName, api.epubProblem, exportPlainLines, escapeExportHtml, wrapPdfLines, docxParagraph]) {
+  for (const helper of [exportBaseName, exportCredit, api.epubProblem, exportPlainLines, escapeExportHtml, wrapPdfLines, docxParagraph]) {
     assert.equal(typeof helper, "function");
   }
 });
@@ -30,6 +30,19 @@ test("uses the blog File name and falls back when it is absent", () => {
   assert.equal(exportBaseName({ file: "" }), "wired-article");
   assert.equal(exportBaseName({}), "wired-article");
   assert.equal(exportBaseName(null), "wired-article");
+});
+
+
+test("formats the export credit with an optional author and supplied year", () => {
+  assert.equal(exportCredit(null, 2026), "Exported by Wired © 2026");
+  assert.equal(exportCredit({}, 2026), "Exported by Wired © 2026");
+  assert.equal(exportCredit({ author: "@writer" }, 2026), "Exported by Wired © 2026 by @writer");
+  assert.equal(exportCredit({ author: "writer" }, 2026), "Exported by Wired © 2026 by @writer");
+  assert.equal(exportCredit({ author: "" }, 2026), "Exported by Wired © 2026");
+});
+
+test("uses the current calendar year when no year is supplied", () => {
+  assert.equal(exportCredit(null), "Exported by Wired © " + new Date().getFullYear());
 });
 
 test("formats article metadata and rendered body blocks as plain lines", () => {
