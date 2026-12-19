@@ -20,6 +20,15 @@
     return month < 0 ? null : { year: +match[3], month };
   }
 
+  // Convert the stored English timestamp to the selected display locale.
+  function timeOnScreen(text, isEnglish, months, dateTextOnScreen) {
+    const match = /^\w{3} (\d{1,2})\. (\w{3}) (\d{4}) @ (\d{1,2}):(\d{2}) (AM|PM)$/.exec(text || "");
+    const month = match ? months.indexOf(match[2]) : -1;
+    if (!match || month < 0 || isEnglish()) return text;
+    const hour = (+match[4] % 12) + (match[6] === "PM" ? 12 : 0);
+    return dateTextOnScreen(new Date(+match[3], month, +match[1], hour, +match[5]));
+  }
+
   // Format a duration in words, using the supplied translation function.
   function durationText(seconds, t) {
     const seconds2 = Math.max(0, Math.round(seconds));
@@ -41,7 +50,7 @@
     return t("minSec").replace("{m}", String(minutes)).replace("{s}", String(rest));
   }
 
-  const api = Object.freeze({ monthOfTime, durationText, clockText });
+  const api = Object.freeze({ monthOfTime, timeOnScreen, durationText, clockText });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainTime = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

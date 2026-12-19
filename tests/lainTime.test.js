@@ -9,12 +9,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainTime.js");
-const { monthOfTime, durationText, clockText } = api;
+const { monthOfTime, timeOnScreen, durationText, clockText } = api;
 
 test("exports a frozen API with the three time helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["clockText", "durationText", "monthOfTime"]);
-  for (const fn of [monthOfTime, durationText, clockText]) assert.equal(typeof fn, "function");
+  assert.deepEqual(Object.keys(api).sort(), ["clockText", "durationText", "monthOfTime", "timeOnScreen"]);
+  for (const fn of [monthOfTime, timeOnScreen, durationText, clockText]) assert.equal(typeof fn, "function");
 });
 
 test("parses English post month and year from the displayed timestamp", () => {
