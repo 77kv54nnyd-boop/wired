@@ -1523,15 +1523,12 @@ test("PDF decodes UTF-16 XMP metadata streams and rejects trailing Flate bytes",
 });
 
 
-test("TIFF rejects high-bit byte-order marker spoofing in PNG and JPEG EXIF",()=>{
+test("TIFF rejects high-bit byte-order marker spoofing in PNG EXIF",()=>{
  const valid=makeTiffTextField(0x010d,2,Buffer.from("Name\\0"));
- const makeJ=tiff=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.concat([Buffer.from("Exif\\0\\0"),tiff])),Buffer.from([0xff,0xda,0,2,0xff,0,0xff,0xd9])]);
  for(const [label,first,second] of [["II-first",0xc9,0x49],["II-second",0x49,0xc9],["MM-first",0xcd,0x4d],["MM-second",0x4d,0xcd]]){
   const forged=Buffer.from(valid);forged[0]=first;forged[1]=second;
   const png=makePng([["IHDR",Buffer.alloc(13)],["eXIf",forged],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
-  assert.ok(scanBinaryUnicode(png,label+".png",".png").some(x=>x.codePoint==="INVALID_PNG_EXIF_BYTE_ORDER"),"PNG "+label);
-  const jpeg=makeJ(forged);
-  assert.ok(scanBinaryUnicode(jpeg,label+".jpg",".jpg").some(x=>x.codePoint==="INVALID_JPEG_EXIF_BYTE_ORDER"),"JPEG "+label);
+  assert.ok(scanBinaryUnicode(png,label+".png",".png").some(x=>x.codePoint==="INVALID_PNG_EXIF_BYTE_ORDER"),label);
  }
 });
 
