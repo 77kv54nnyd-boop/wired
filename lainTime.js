@@ -11,7 +11,7 @@
   "use strict";
 
   const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const MONTHS_EN = Object.freeze(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]);
   const DATE_LOCALES = Object.freeze({ en: "en-GB", es: "es-ES", fr: "fr-FR", de: "de-DE", pt: "pt-PT", nl: "nl-NL" });
 
   function isEnglish(language) {
@@ -87,7 +87,7 @@
     return t("minSec").replace("{m}", String(minutes)).replace("{s}", String(rest));
   }
 
-  const api = Object.freeze({ monthOfTime, timeOnScreen, durationText, clockText, isEnglish, dateLocale, now, dateTextOnScreen, monthOnScreen, dayOnScreen });
+  const api = Object.freeze({ monthOfTime, timeOnScreen, durationText, clockText, MONTHS_EN, isEnglish, dateLocale, now, dateTextOnScreen, monthOnScreen, dayOnScreen });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainTime = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
