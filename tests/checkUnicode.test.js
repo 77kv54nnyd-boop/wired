@@ -434,7 +434,7 @@ test("JPEG malformed EXIF and IPTC metadata fail closed and EXIF UTF-16 follows 
 
 
 test("JPEG rejects malformed ExifIFDPointer type, count, duplicate pointers, and out-of-range targets",()=>{
- const makeJ=(payload)=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.concat([Buffer.from("Exif\\0\\0"),payload])),Buffer.from([0xff,0xda,0,2,0xff,0,0xff,0xd9])]);
+ const makeJ=(payload)=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,Buffer.concat([Buffer.from("Exif\0\0"),payload])),Buffer.from([0xff,0xda,0,2,0xff,0,0xff,0xd9])]);
  const makeTiff=({little=true,type=4,count=1,target=26,duplicate=false}={})=>{
   const b=Buffer.alloc(80),w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p),w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
   b.write(little?"II":"MM",0,"ascii");w16(2,42);w32(4,8);w16(8,duplicate?2:1);
@@ -444,7 +444,7 @@ test("JPEG rejects malformed ExifIFDPointer type, count, duplicate pointers, and
   // A valid target IFD containing a Unicode UserComment, used by the valid
   // control case and to prove malformed pointers cannot be silently ignored.
   w16(26,1);w16(28,0x9286);w16(30,7);w32(32,11);w32(36,44);w32(40,0);
-  Buffer.from("ASCII\\0\\0\\0").copy(b,44);Buffer.from(String.fromCodePoint(0x200b),"utf8").copy(b,52);
+  Buffer.from("ASCII\0\0\0").copy(b,44);Buffer.from(String.fromCodePoint(0x200b),"utf8").copy(b,52);
   return b.subarray(0,55);
  };
  const hidden="U+200B";
