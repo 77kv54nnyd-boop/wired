@@ -61,7 +61,7 @@
     };
   }
 
-  const api = Object.freeze({ recoveryText, recoveryBytes, restoreSummaryText, convertLegacyEntry, isDbSealed });
+  const api = Object.freeze({ DB_MARK, recoveryText, recoveryBytes, restoreSummaryText, convertLegacyEntry, isDbSealed });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainRecovery = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
