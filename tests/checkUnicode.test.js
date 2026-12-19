@@ -134,7 +134,23 @@ test("rejects Default_Ignorable_Code_Point characters beyond General_Category Cf
   for (const cp of [0x034f, 0x115f, 0x1160, 0x17b4, 0x17b5, 0x180b, 0x180e, 0x2800, 0x3164, 0xfe00, 0xe0100]) {
     assert.equal(scanText(String.fromCodePoint(cp), "sample.txt").length, 1, cp.toString(16));
   }
-  assert.equal(scanText(String.fromCodePoint(0xfe0f), "emoji.txt").length, 0);
+  for (const cp of [0xfe0e, 0xfe0f]) assert.equal(scanText(String.fromCodePoint(cp), "emoji.txt").length, 1);
+});
+
+test("rejects variation selectors outside recognized emoji presentation sequences", () => {
+  const textSelector = String.fromCodePoint(0xfe0e);
+  const emojiSelector = String.fromCodePoint(0xfe0f);
+  for (const [label, value] of [
+    ["identifier", "const secret" + textSelector + "Name = 1;"],
+    ["comment", "// trusted" + emojiSelector + " hidden"],
+    ["unknown base", "A" + emojiSelector],
+    ["repeated selector", "⚙️" + emojiSelector]
+  ]) {
+    assert.ok(scanText(value, label + ".js").some(x => x.codePoint === (value.includes(textSelector) ? "U+FE0E" : "U+FE0F")), label);
+  }
+  assert.deepEqual(scanText("⚙️ and ⚙︎", "valid-emoji.txt"), []);
+  assert.equal(scanFilename("folder/emoji" + emojiSelector + ".js").length, 1);
+  assert.equal(scanFilename("folder/emoji" + textSelector + ".js").length, 1);
 });
 
 test("allows only the exact documented database marker on its allowlisted line", () => {
