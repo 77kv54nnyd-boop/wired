@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.568";
+  const APP_VERSION = "0.1.569";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -8,6 +8,7 @@
   const LainFileNames = window.LainFileNames;
   const { lsNameNow } = LainFileNames;
   const LainRecovery = window.LainRecovery;
+  const LainCapsule = window.LainCapsule;
   const { DB_MARK, restoreSummaryText, convertLegacyEntry, isDbSealed } = LainRecovery;
   const LainBackup = window.LainBackup;
   const LainZip = window.LainZip;
@@ -948,56 +949,22 @@
     }
     return capsuleKeyPromise;
   }
-  // A sealed text: the capsule line, a newline, the mark, then iv (12 bytes) and ciphertext in base64
-  function isSealed(text) {
-    const match = CAPSULE_RE.exec(text || "");
-    return !!match && match[0].endsWith("\n") && text.slice(match[0].length).startsWith(SEAL_MARK);
+  // The format codec is isolated; key lifecycle and passkey orchestration remain in wired.js.
+  async function isSealed(text) { return capsuleCodec.isSealed(text); }
+  async function sealText(text) { return capsuleCodec.sealText(text); }
+  async function openText(text) { return capsuleCodec.openText(text); }
+  async function sealAny(text) { return capsuleCodec.sealAny(text); }
+  async function openAny(text) { return capsuleCodec.openAny(text); }
+  // Text files (posts as files, LainTexts, LainCodes and the rest) use the same codec.
+  function sealStored(text) {
+    return capsuleOf(text) ? sealText(text) : sealAny(text);
   }
-  async function sealText(text) {
-    const match = CAPSULE_RE.exec(text || "");
-    if (!match || !match[0].endsWith("\n") || isSealed(text)) return text;
-    const head = match[0].slice(0, -1);
-    const key = await capsuleKey();
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode(head), tagLength: 128 }, key, new TextEncoder().encode(text.slice(match[0].length))));
-    const payload = new Uint8Array(12 + cipher.length);
-    payload.set(iv, 0);
-    payload.set(cipher, 12);
-    return head + "\n" + SEAL_MARK + bytesToB64(payload);
+  async function openStored(text) {
+    return openAny(await openText(text));
   }
-  // Returns the readable text, or the sealed text itself when it cannot be opened on this device
-  async function openText(text) {
-    if (!isSealed(text)) return text;
-    const match = CAPSULE_RE.exec(text);
-    const head = match[0].slice(0, -1);
-    try {
-      const payload = b64ToBytes(text.slice(match[0].length + SEAL_MARK.length));
-      const plain = await decryptFirst({ name: "AES-GCM", iv: payload.subarray(0, 12), additionalData: new TextEncoder().encode(head), tagLength: 128 }, payload.subarray(12));
-      return head + "\n" + new TextDecoder().decode(plain);
-    } catch {
-      return text;
-    }
-  }
-  // Other post text (not a time capsule) is encrypted in LainDB with the same key. The mark tells a sealed text from a plain one.
-  async function sealAny(text) {
-    if (typeof text !== "string" || isDbSealed(text)) return text;
-    const key = await capsuleKey();
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode("post"), tagLength: 128 }, key, new TextEncoder().encode(text)));
-    const payload = new Uint8Array(12 + cipher.length);
-    payload.set(iv, 0);
-    payload.set(cipher, 12);
-    return DB_MARK + bytesToB64(payload);
-  }
-  async function openAny(text) {
-    if (!isDbSealed(text)) return text;
-    try {
-      const payload = b64ToBytes(text.slice(DB_MARK.length));
-      const plain = await decryptFirst({ name: "AES-GCM", iv: payload.subarray(0, 12), additionalData: new TextEncoder().encode("post"), tagLength: 128 }, payload.subarray(12));
-      return new TextDecoder().decode(plain);
-    } catch {
-      return text;
-    }
+  // The text as a backup holds it: plain, except a time capsule, which stays encrypted
+  async function exportTextOf(text) {
+    return sealText(await openStored(text));
   }
   // Text files (posts as files, LainTexts, LainCodes and the rest) are sealed like the posts. A time capsule keeps its date line.
   function sealStored(text) {
@@ -1062,6 +1029,10 @@
     }
     throw err;
   }
+  const capsuleCodec = LainCapsule.create({
+    capsuleRe: CAPSULE_RE, sealMark: SEAL_MARK, dbMark: DB_MARK,
+    getKey: capsuleKey, decrypt: decryptFirst, bytesToB64, b64ToBytes, crypto
+  });
   async function passkeyUsable() {
     if (!window.PublicKeyCredential || !navigator.credentials) return false;
     try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { return false; }
