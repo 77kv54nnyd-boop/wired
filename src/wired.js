@@ -21,7 +21,7 @@
   const blogOf = window.blogOf;
   const metaBodyOf = window.metaBodyOf;
   const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, extOf: extOfValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue, mediaValue: mediaValueOf } = LainMedia;
-  const { monthOfTime, timeOnScreen: timeOnScreenValue, durationText, clockText, isEnglish: isEnglishValue, now: nowValue, dateTextOnScreen: dateTextOnScreenValue, monthOnScreen: monthOnScreenValue, dayOnScreen: dayOnScreenValue } = LainTime;
+  const { monthOfTime, timeOnScreen: timeOnScreenValue, durationText, clockText, MONTHS_EN, isEnglish: isEnglishValue, now: nowValue, dateTextOnScreen: dateTextOnScreenValue, monthOnScreen: monthOnScreenValue, dayOnScreen: dayOnScreenValue } = LainTime;
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
   const { blogDateTime, visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
@@ -3380,7 +3380,7 @@
   const now = (when) => nowValue(when);
   const isEnglish = () => isEnglishValue(window.wiredLang);
   const dateTextOnScreen = (date) => dateTextOnScreenValue(date, window.wiredLang);
-  const timeOnScreen = (text) => timeOnScreenValue(text, isEnglish, ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], dateTextOnScreen);
+  const timeOnScreen = (text) => timeOnScreenValue(text, isEnglish, MONTHS_EN, dateTextOnScreen);
   const monthOnScreen = (index) => monthOnScreenValue(index, window.wiredLang, capitalized);
   const dayOnScreen = (year, match, date) => dayOnScreenValue(year, match, date, window.wiredLang);
   // Shrink the photo so it fits into storage
