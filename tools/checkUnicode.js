@@ -505,18 +505,19 @@ function extractPdfText(bytes, segments, errors) {
   segments.push(bytes.subarray(segmentStart));
 }
 function zipUnicodePath(extra, rawName) {
-  let p=0;
-  while(p+4<=extra.length) {
-    const id=extra.readUInt16LE(p), n=extra.readUInt16LE(p+2); p+=4;
-    if(p+n>extra.length) return null;
-    if(id===0x7075 && n>=5 && extra[p]===1 && extra.readUInt32LE(p+1)===crc32(rawName)) {
-      return extra.subarray(p+5,p+n);
+  let p=0, value=null;
+  while(p<extra.length) {
+    if(p+4>extra.length)return {value:null,error:true};
+    const id=extra.readUInt16LE(p), n=extra.readUInt16LE(p+2);p+=4;
+    if(p+n>extra.length)return {value:null,error:true};
+    if(id===0x7075) {
+      if(n<5||extra[p]!==1)return {value:null,error:true};
+      if(extra.readUInt32LE(p+1)===crc32(rawName))value=extra.subarray(p+5,p+n);
     }
     p+=n;
   }
-  return null;
+  return {value,error:false};
 }
-
 function extractZipText(bytes, segments, errors) {
   let eocd=-1;
   const min=Math.max(0,bytes.length-65557);
@@ -552,14 +553,17 @@ function extractZipText(bytes, segments, errors) {
     if(!localName.equals(name)) { errors.push("ZIP_LOCAL_CENTRAL_NAME_MISMATCH"); return; }
     if(!(flags&8) && (localCrc!==bytes.readUInt32LE(p+16)||localCompressed!==compressed||localUncompressed!==bytes.readUInt32LE(p+24))) { errors.push("ZIP_LOCAL_CENTRAL_SIZE_MISMATCH"); return; }
     if(flags&8) {
+      const expectedCrc=bytes.readUInt32LE(p+16), expectedSize=bytes.readUInt32LE(p+24);
+      const validAt=(d)=>d+12<=cdOffset&&bytes.readUInt32LE(d)===expectedCrc&&bytes.readUInt32LE(d+4)===compressed&&bytes.readUInt32LE(d+8)===expectedSize;
       let d=dataEnd;
-      if(d+4<=cdOffset&&bytes.readUInt32LE(d)===0x08074b50)d+=4;
-      if(d+12>cdOffset||bytes.readUInt32LE(d)!==bytes.readUInt32LE(p+16)||bytes.readUInt32LE(d+4)!==compressed||bytes.readUInt32LE(d+8)!==bytes.readUInt32LE(p+24)) { errors.push("INVALID_ZIP_DATA_DESCRIPTOR"); return; }
+      if(!validAt(d)&&d+4<=cdOffset&&bytes.readUInt32LE(d)===0x08074b50&&validAt(d+4))d+=4;
+      if(!validAt(d)) { errors.push("INVALID_ZIP_DATA_DESCRIPTOR"); return; }
     }
     if(flags&0x0800) { segments.push(name); segments.push(localName); }
     const unicode=zipUnicodePath(extra,name), localUnicode=zipUnicodePath(localExtra,localName);
-    if(unicode) segments.push(unicode);
-    if(localUnicode) segments.push(localUnicode);
+    if(unicode.error||localUnicode.error) { errors.push("MALFORMED_ZIP_EXTRA_FIELD"); return; }
+    if(unicode.value) segments.push(unicode.value);
+    if(localUnicode.value) segments.push(localUnicode.value);
     if((flags&0x0800)&&entryComment.length) segments.push(entryComment);
     p=end; count++;
   }
