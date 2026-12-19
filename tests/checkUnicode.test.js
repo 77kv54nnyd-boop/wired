@@ -88,6 +88,16 @@ function makeTiffWithGpsUserComment(hidden) {
   w16(26,1);w16(28,0x001b);w16(30,7);w32(32,8+hidden.length);w32(36,56);w32(40,0);Buffer.from("ASCII\0\0\0").copy(b,56);hidden.copy(b,64);return b.subarray(0,64+hidden.length);
 }
 
+function makeTiffGpsText(tag,designator,payload,byteOrder="II") {
+ const little=byteOrder==="II",b=Buffer.alloc(8+2+12+4+8+payload.length);
+ const w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p);
+ const w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
+ b.write(byteOrder,0,"ascii");w16(2,42);w32(4,8);w16(8,1);
+ w16(10,tag);w16(12,7);w32(14,8+payload.length);w32(18,26);w32(22,0);
+ Buffer.from(designator,"binary").copy(b,26);payload.copy(b,34);
+ return b;
+}
+
 function makeTiffFields(fields) {
  const tableEnd=8+2+fields.length*12+4,parts=[],entries=[];
  let offset=tableEnd;
@@ -1405,6 +1415,29 @@ test("ICC mluc rejects hidden Unicode in unreferenced trailing bytes and accepts
  assert.ok(scanBinaryUnicode(bad,"icc-mluc-unaccounted.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_MLUC_UNACCOUNTED_DATA"));
 });
 
+test("TIFF GPS text honors EXIF character-code designators in both byte orders",()=>{
+ const hidden=String.fromCodePoint(0x200b);
+ for(const tag of [0x001b,0x001c])for(const order of ["II","MM"]){
+  const unicode=makeTiffGpsText(tag,"UNICODE\\0",utf16be("Visible "+hidden),order);
+  assert.ok(scanBinaryUnicode(unicode,"gps-unicode-"+tag+"-"+order+".tif",".tif")
+   .some(x=>x.codePoint==="U+200B"),"UTF-16BE hidden character, GPS tag "+tag+" "+order);
+  const bom=makeTiffGpsText(tag,"UNICODE\\0",Buffer.concat([Buffer.from([0xfe,0xff]),utf16be("Visible")]),order);
+  assert.ok(scanBinaryUnicode(bom,"gps-bom-"+tag+"-"+order+".tif",".tif")
+   .some(x=>x.codePoint==="U+FEFF"),"content BOM remains visible");
+  const ascii=makeTiffGpsText(tag,"ASCII\\0\\0\\0",Buffer.from("Visible ASCII\\0","ascii"),order);
+  assert.deepEqual(scanBinaryUnicode(ascii,"gps-ascii-"+tag+"-"+order+".tif",".tif"),[]);
+  const odd=makeTiffGpsText(tag,"UNICODE\\0",Buffer.from([0x20,0x0b,0x41]),order);
+  assert.ok(scanBinaryUnicode(odd,"gps-odd-"+tag+"-"+order+".tif",".tif")
+   .some(x=>x.codePoint==="INVALID_TIFF_GPS_UNICODE_LENGTH"));
+  const badAscii=makeTiffGpsText(tag,"ASCII\\0\\0\\0",Buffer.from([0x41,0x80]),order);
+  assert.ok(scanBinaryUnicode(badAscii,"gps-bad-ascii-"+tag+"-"+order+".tif",".tif")
+   .some(x=>x.codePoint==="INVALID_TIFF_GPS_ASCII_TEXT"));
+  const unknown=makeTiffGpsText(tag,"JIS\\0\\0\\0\\0",Buffer.from("text"),order);
+  assert.ok(scanBinaryUnicode(unknown,"gps-jis-"+tag+"-"+order+".tif",".tif")
+   .some(x=>x.codePoint==="UNSUPPORTED_TIFF_GPS_TEXT_ENCODING"));
+ }
+});
+
 test("PNG scans EXIF GPS text and ICC mluc strings, and rejects trailing compressed profile bytes",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  const exif=makePng([["IHDR",Buffer.alloc(13)],["eXIf",makeTiffWithGpsUserComment(hidden)],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
@@ -1425,7 +1458,7 @@ test("JPEG scans GPS IFD text and UTF-16 XMP",()=>{
  assert.ok(scanBinaryUnicode(xmp,"utf16-xmp.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
 });
 
-test("PNG preserves official Unicode 16 emoji variation pairs in metadata and rejects unlisted pairs",()=>{
+test("PNG preserves official Unicode 18 emoji variation pairs in metadata and rejects unlisted pairs",()=>{
  const validText="Comment\0Keycaps "+String.fromCodePoint(0x0031,0xfe0f,0x20e3)+" and mahjong "+String.fromCodePoint(0x1f004,0xfe0f)+" "+String.fromCodePoint(0x00a9,0xfe0f);
  const valid=makePng([["IHDR",Buffer.alloc(13)],["tEXt",Buffer.from(validText)],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.deepEqual(scanBinaryUnicode(valid,"unicode-16-emoji.png",".png"),[]);
