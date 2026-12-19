@@ -149,10 +149,10 @@ test("pins the complete Unicode Emoji 18.0.0 variation-base projection by SHA-25
 
   // A same-size substitution must fail too; count and sentinel checks alone
   // would not detect a changed allowlist with the same number of bases.
-  const tampered = rawData.replace("0023\\n", "0024\\n");
+  const tampered = rawData.replace("0023\n", "0024\n");
   assert.notEqual(tampered, rawData);
   assert.throws(() => loadEmojiVariationBases(tampered), /SHA-256 mismatch/);
-  assert.throws(() => loadEmojiVariationBases(rawData + "# changed\\n"), /SHA-256 mismatch/);
+  assert.throws(() => loadEmojiVariationBases(rawData + "# changed\n"), /SHA-256 mismatch/);
 });
 
 test("rejects variation selectors outside recognized emoji presentation sequences", () => {
