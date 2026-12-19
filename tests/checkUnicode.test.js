@@ -2125,7 +2125,7 @@ test("TIFF rejects empty next-IFDs and misaligned out-of-line metadata",()=>{
  assert.ok(nextFindings.some(x=>x.codePoint==="EMPTY_TIFF_IFD"),JSON.stringify(nextFindings));
  const metadata=makeTiffSubIfdFixture({hidden:false});
  metadata.writeUInt32LE(89,44);
- assert.ok(scanBinaryUnicode(metadata,"odd-metadata-offset.tif",".tif").some(x=>x.codePoint==="MISALIGNED_TIFF_TEXT_FIELD_OFFSET"));
+ assert.ok(scanBinaryUnicode(metadata,"odd-metadata-offset.tif",".tif").some(x=>x.codePoint==="MISALIGNED_TIFF_VALUE_OFFSET"));
 });
 test("TIFF rejects odd IFD, SubIFD target and external offset-array offsets",()=>{
  const root=makeTiffSubIfdFixture();
