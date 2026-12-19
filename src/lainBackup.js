@@ -30,7 +30,13 @@
     return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
   }
 
-  const api = Object.freeze({ BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup, bytesToB64, b64ToBytes });
+  // Get or create the grouped mixed-media post for one backup entry ID.
+  function mixedPostOf(mixed, id) {
+    if (!mixed.has(id)) mixed.set(id, { id: id, text: "", media: {} });
+    return mixed.get(id);
+  }
+
+  const api = Object.freeze({ BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup, bytesToB64, b64ToBytes, mixedPostOf });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainBackup = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
