@@ -81,6 +81,20 @@ function makeZipEntries(entries) {
   return Buffer.concat([...localParts,central,eocd]);
 }
 
+function makeTiffWithGpsUserComment(hidden) {
+  const b=Buffer.alloc(96),w16=(p,v)=>b.writeUInt16LE(v,p),w32=(p,v)=>b.writeUInt32LE(v,p);
+  b.write("II",0,"ascii");w16(2,42);w32(4,8);w16(8,1);w16(10,0x8825);w16(12,4);w32(14,1);w32(18,26);w32(22,0);
+  w16(26,1);w16(28,0x001b);w16(30,7);w32(32,8+hidden.length);w32(36,56);w32(40,0);Buffer.from("ASCII\0\0\0").copy(b,56);hidden.copy(b,64);return b.subarray(0,64+hidden.length);
+}
+function makeIccMluc(hidden) {
+  const text=Buffer.from(hidden.toString("utf8"),"utf16le"),tag=Buffer.alloc(28+text.length);tag.write("mluc",0,"ascii");tag.writeUInt32BE(1,8);tag.writeUInt32BE(12,12);tag.write("enUS",16,"ascii");tag.writeUInt32BE(text.length,20);tag.writeUInt32BE(28,24);text.copy(tag,28);
+  const p=Buffer.alloc(144+tag.length);p.writeUInt32BE(p.length,0);p.write("acsp",36,"ascii");p.writeUInt32BE(1,128);p.write("cprt",132,"ascii");p.writeUInt32BE(144,136);p.writeUInt32BE(tag.length,140);tag.copy(p,144);return p;
+}
+function makeGifApplication(app,data) {
+  const h=Buffer.from(app,"ascii"),parts=[];for(let p=0;p<data.length;p+=255){const b=data.subarray(p,p+255);parts.push(Buffer.from([b.length]),b);}parts.push(Buffer.from([0]));
+  return Buffer.concat([Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0,0x21,0xff,h.length]),h,...parts,Buffer.from([0x3b])]);
+}
+
 function jpegSegment(marker,payload) {
   const head=Buffer.alloc(4);head[0]=0xff;head[1]=marker;head.writeUInt16BE(payload.length+2,2);
   return Buffer.concat([head,payload]);
@@ -681,4 +695,49 @@ test("ZIP rejects trailing bytes and concatenated streams after a valid Deflate 
   mutated.writeUInt32LE(compressed+2,newLocal+18);
   assert.ok(scanBinaryUnicode(mutated,"deflate-trailing.zip",".zip")
     .some(x=>x.codePoint==="ZIP_DEFLATE_TRAILING_DATA"||x.codePoint==="INVALID_OR_OVERSIZED_DEFLATED_ZIP_ENTRY"));
+});
+
+test("PNG scans EXIF GPS text and ICC mluc strings, and rejects trailing compressed profile bytes",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const exif=makePng([["IHDR",Buffer.alloc(13)],["eXIf",makeTiffWithGpsUserComment(hidden)],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(exif,"gps-exif.png",".png").some(x=>x.codePoint==="U+200B"));
+ const profile=makeIccMluc(hidden),compressed=zlib.deflateSync(profile),iccp=Buffer.concat([Buffer.from("profile\0\0"),compressed]);
+ const png=makePng([["IHDR",Buffer.alloc(13)],["iCCP",iccp],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(png,"icc-mluc.png",".png").some(x=>x.codePoint==="U+200B"));
+ const bad=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),compressed,Buffer.from([0x41])])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(bad,"icc-trailing.png",".png").some(x=>x.codePoint==="INVALID_PNG_iCCP_COMPRESSION_OR_BUDGET"));
+});
+
+test("JPEG scans GPS IFD text and UTF-16 XMP",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8"),makeJ=payload=>Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xe1,payload),Buffer.from([0xff,0xda,0,2,0xff,0,0xff,0xd9])]);
+ const exif=makeJ(Buffer.concat([Buffer.from("Exif\0\0"),makeTiffWithGpsUserComment(hidden)]));
+ assert.ok(scanBinaryUnicode(exif,"gps-exif.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+ const le=Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>","utf16le"),be=Buffer.alloc(le.length);for(let i=0;i<le.length;i+=2){be[i]=le[i+1];be[i+1]=le[i];}
+ const xmp=makeJ(Buffer.concat([Buffer.from("http://ns.adobe.com/xap/1.0/\0"),Buffer.from([0xfe,0xff]),be]));
+ assert.ok(scanBinaryUnicode(xmp,"utf16-xmp.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+});
+
+test("GIF scans XMP application extensions, skips known animation controls, and rejects unknown applications",()=>{
+ const xmp=makeGifApplication("XMP DataXMP",Buffer.concat([Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>"),Buffer.from([1])]));
+ assert.ok(scanBinaryUnicode(xmp,"xmp.gif",".gif").some(x=>x.codePoint==="U+200B"));
+ const net=makeGifApplication("NETSCAPE2.0",Buffer.from([1,0,0,0]));assert.deepEqual(scanBinaryUnicode(net,"netscape.gif",".gif"),[]);
+ const unknown=makeGifApplication("UNKNOWN0000",Buffer.from("opaque"));
+ assert.ok(scanBinaryUnicode(unknown,"unknown-app.gif",".gif").some(x=>x.codePoint==="UNSCANNED_GIF_APPLICATION_EXTENSION"));
+});
+
+test("ICO scans BITMAPV5 embedded ICC profiles and rejects malformed profile offsets",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8"),profile=makeIccMluc(hidden),dib=Buffer.alloc(124+profile.length);
+ dib.writeUInt32LE(124,0);dib.writeUInt32LE(0x4d424544,56);dib.writeUInt32LE(124,112);dib.writeUInt32LE(profile.length,116);profile.copy(dib,124);
+ const ico=Buffer.alloc(22+dib.length);ico.writeUInt16LE(1,2);ico.writeUInt16LE(1,4);ico[6]=1;ico[7]=1;ico.writeUInt16LE(1,10);ico.writeUInt16LE(32,12);ico.writeUInt32LE(dib.length,14);ico.writeUInt32LE(22,18);dib.copy(ico,22);
+ assert.ok(scanBinaryUnicode(ico,"v5-icc.ico",".ico").some(x=>x.codePoint==="U+200B"));
+ const bad=Buffer.from(ico);bad.writeUInt32LE(0xfffffff0,22+112);
+ assert.ok(scanBinaryUnicode(bad,"bad-v5-icc.ico",".ico").some(x=>x.codePoint==="INVALID_ICO_DIB_PROFILE_BOUNDS"));
+});
+
+test("PDF decodes UTF-16 XMP metadata streams and rejects trailing Flate bytes",()=>{
+ const le=Buffer.concat([Buffer.from([0xff,0xfe]),Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>","utf16le")]),compressed=zlib.deflateSync(le);
+ const pdf=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Type /Metadata /Subtype /XML /Length "+compressed.length+" /Filter /FlateDecode >>\nstream\n"),compressed,Buffer.from("\nendstream\n%%EOF")]);
+ assert.ok(scanBinaryUnicode(pdf,"utf16-xmp.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+ const trailing=Buffer.concat([compressed,Buffer.from([0x41])]),bad=Buffer.concat([Buffer.from("%PDF-1.7\n<< /Type /Metadata /Subtype /XML /Length "+trailing.length+" /Filter /FlateDecode >>\nstream\n"),trailing,Buffer.from("\nendstream\n%%EOF")]);
+ assert.ok(scanBinaryUnicode(bad,"trailing-xmp.pdf",".pdf").some(x=>x.codePoint==="INVALID_PDF_METADATA_COMPRESSION_OR_BUDGET"));
 });
