@@ -479,7 +479,7 @@ function extractPdfText(bytes, segments, errors) {
           try { segments.push(zlib.inflateSync(raw,{maxOutputLength:4*1024*1024})); }
           catch { errors.push("INVALID_PDF_METADATA_COMPRESSION"); return; }
         } else segments.push(raw);
-      } else if(/\/Subtype\s*\/Image\b|\/Filter\s*\/(?:DCTDecode|JPXDecode|CCITTFaxDecode|JBIG2Decode)\b/.test(dict)) {
+      } else if(/\/Subtype\s*\/Image\b|\/Type\s*\/Font\b|\/FontFile[23]?\b|\/Length[123]\b|\/Type\s*\/EmbeddedFile\b|\/Filter\s*\/(?:DCTDecode|JPXDecode|CCITTFaxDecode|JBIG2Decode)\b/.test(dict)) {
         // Image payloads are binary, not PDF text content.
       } else if(hasFilter&&!flateOnly) {
         errors.push("UNSCANNED_PDF_STREAM_FILTER"); return;
