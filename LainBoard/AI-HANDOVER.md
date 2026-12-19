@@ -94,3 +94,5 @@
 
 
 - **2026-12-19 — Database-sealed marker helper extraction (OpenAI assistant):** Extracts the pure `isDbSealed()` marker check into `src/lainRecovery.js`, preserving the exact `⁣db1:` marker and string-only behavior. Adds Node coverage for marked, unmarked, empty, and non-string values; integrates the recovery test suite into both required PR jobs. Updates the recovery module cache reference and app patch version. Root copies are generated from `src/`; target is `development`, with `main` and production unchanged.
+
+- **2026-12-19 — Media value construction extraction (OpenAI assistant):** Moves `mediaValue()` into `src/lainMedia.js`, injecting MIME lookup from `wired.js` and preserving detected-type/fallback precedence and `{ mime, data }` shape. Adds focused Node tests to both required PR checks. Updates the app patch/cache references and synchronizes published root copies. Target is `development`; `main` and production unchanged.
