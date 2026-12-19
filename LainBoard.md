@@ -20,7 +20,7 @@ Status labels describe the evidence recorded in each topic. “Emulation-tested�
 
 The category and status views below show only the **20 newest topic entries**. When a new topic would make 21, move the oldest topic page from `LainBoard/topics/` into `LainBoard/archive/topics/`, remove it from every current category/status list, and add it to the [Archived topics index](LainBoard/archive/topics/README.md). Never delete the page or its history. The project-history page remains the complete chronological index.
 
-**Current latest-topic count:** 19 of 20.
+**Current latest-topic count:** 20 of 20.
 
 ## Topics by category
 
@@ -39,6 +39,8 @@ The category and status views below show only the **20 newest topic entries**. W
 ### Security & infrastructure
 
 | Status | Topic |
+|---|---|
+| **Completed / investigated** | [PR #65 Unicode guard hardening merged to development](LainBoard/topics/2026-12-19-pr-65-unicode-guard-merged-to-development.md) |
 |---|---|
 | **Completed / investigated** | [Hidden prompt-injection security audit](LainBoard/topics/2026-12-18-hidden-prompt-injection-security-audit.md) |
 | **Completed / investigated** | [Wired Preview workflow hardening and successful deployment verification](LainBoard/topics/2026-12-18-wired-preview-workflow-hardening-and-successful-deployment-verifi.md) |
@@ -77,6 +79,7 @@ These entries record a fix or release followed by an explicit owner-reported dev
 
 The investigation, audit, or comparison is complete; read each entry for scope and validation limits.
 
+- [PR #65 Unicode guard hardening — merged to development; required CI passed](LainBoard/topics/2026-12-19-pr-65-unicode-guard-merged-to-development.md)
 - [Hidden prompt-injection security audit](LainBoard/topics/2026-12-18-hidden-prompt-injection-security-audit.md)
 - [Preview workflow hardening and deployment verification](LainBoard/topics/2026-12-18-wired-preview-workflow-hardening-and-successful-deployment-verifi.md)
 - [Node.js CVE investigation](LainBoard/topics/2026-12-18-node-js-cve-2026-143945-investigation.md)

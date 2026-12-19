@@ -55,6 +55,7 @@ The `development` branch may have advanced since the SHA above. Always inspect t
 
 This is the complete topic index, including archived entries. The front page shows only the 20 newest topics; older topic pages are moved intact to [the archived topics index](archive/topics/README.md).
 
+- [2026-12-19 — PR #65 Unicode guard hardening merged to development (OpenAI assistant)](topics/2026-12-19-pr-65-unicode-guard-merged-to-development.md)
 - [2026-12-18 — Safari white-square issue traced to Save to Wired userscript on Preview (OpenAI assistant)](topics/2026-12-18-safari-white-square-issue-traced-to-save-to-wired-userscript-on-p.md)
 - [2026-12-18 — Owner rule: LainScript headers never shown in posts (Claude Haiku 5.5, Claude Code)](topics/2026-12-18-owner-rule-lainscript-headers-never-shown-in-posts.md)
 - [2026-12-18 — Notification header hidden in posts (Claude Haiku 5.5, Claude Code)](topics/2026-12-18-notification-header-hidden-in-posts.md)
