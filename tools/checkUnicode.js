@@ -350,7 +350,7 @@ function extractPngText(bytes, segments, errors) {
 
 function extractPdfText(bytes, segments, errors) {
   if(!hasAscii(bytes,0,"%PDF-")) { errors.push("MALFORMED_PDF"); return; }
-  let p=0, segmentStart=0, lastDictStart=-1;
+  let p=0, segmentStart=0, lastDictStart=-1, lastDictEnd=-1;
   const dictStack=[];
   const isDelim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||"()<>[]{}/%".includes(String.fromCharCode(v));
   while(p<bytes.length) {
@@ -372,7 +372,7 @@ function extractPdfText(bytes, segments, errors) {
     if(c===0x3e&&bytes[p+1]===0x3e) {
       const start=dictStack.pop();
       if(start===undefined) { errors.push("UNMATCHED_PDF_DICTIONARY_END"); return; }
-      if(dictStack.length===0)lastDictStart=start;
+      if(dictStack.length===0){lastDictStart=start;lastDictEnd=p+2;}
       p+=2; continue;
     }
     if(c===0x3c&&bytes[p+1]!==0x3c) {
@@ -390,7 +390,7 @@ function extractPdfText(bytes, segments, errors) {
     }
     if(c===0x73&&hasAscii(bytes,p,"stream")&&isDelim(bytes[p-1])&&isDelim(bytes[p+6])) {
       segments.push(bytes.subarray(segmentStart,p));
-      const dict=lastDictStart>=0?bytes.subarray(lastDictStart,p).toString("latin1"):"";
+      const dict=lastDictStart>=0&&bytes.subarray(lastDictEnd,p).toString("latin1").trim()===""?bytes.subarray(lastDictStart,p).toString("latin1"):"";
       const m=dict.match(/\/Length\s+(\d+)\b(?!\s+\d+\s+R)/);
       if(!m) { errors.push("UNSCANNED_PDF_STREAM_LENGTH"); return; }
       const metadata=/\/Type\s*\/Metadata\b|\/Subtype\s*\/XML\b/.test(dict);
@@ -413,7 +413,7 @@ function extractPdfText(bytes, segments, errors) {
           catch { errors.push("INVALID_PDF_METADATA_COMPRESSION"); return; }
         } else segments.push(raw);
       }
-      p=tail+9; segmentStart=p; lastDictStart=-1; dictStack.length=0; continue;
+      p=tail+9; segmentStart=p; lastDictStart=-1; lastDictEnd=-1; dictStack.length=0; continue;
     }
     if(c===0x42&&hasAscii(bytes,p,"BI")&&isDelim(bytes[p-1])&&isDelim(bytes[p+2])) {
       segments.push(bytes.subarray(segmentStart,p));
