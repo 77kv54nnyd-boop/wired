@@ -420,18 +420,22 @@ function extractPdfText(bytes, segments, errors) {
     if(c===0x25) { while(p<bytes.length&&bytes[p]!==10&&bytes[p]!==13)p++; continue; }
     if(c===0x2f) { const nameStart=++p; while(p<bytes.length&&!isDelim(bytes[p]))p++; lastPdfName=bytes.subarray(nameStart,p).toString("latin1"); continue; }
     if(c===0x28) {
-      p++;
+      p++;let depth=1;const decoded=[];
       while(p<bytes.length&&depth){
         const v=bytes[p++];
-        if(v===0x5c){if(p>=bytes.length)break;const e=bytes[p++];
+        if(v===0x5c){
+          if(p>=bytes.length)break;
+          const e=bytes[p++];
           if(e>=48&&e<=55){let oct=String.fromCharCode(e),n=1;while(n<3&&p<bytes.length&&bytes[p]>=48&&bytes[p]<=55){oct+=String.fromCharCode(bytes[p++]);n++;}decoded.push(parseInt(oct,8)&255);}
           else if(e===13||e===10){if(e===13&&bytes[p]===10)p++;}
           else decoded.push(({110:10,114:13,116:9,98:8,102:12})[e]??e);
-        }else if(v===40){depth++;decoded.push(v);}else if(v===41){depth--;if(depth)decoded.push(v);}else decoded.push(v);
+        }else if(v===40){depth++;decoded.push(v);}
+        else if(v===41){depth--;if(depth)decoded.push(v);}
+        else decoded.push(v);
       }
       if(depth){errors.push("UNTERMINATED_PDF_STRING");return;}
-      if(/^(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)$/i.test(lastPdfName))segments.push(normalizePdfTextBytes(Buffer.from(decoded)));
-      if(/\/(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)\s*$/i.test(context))segments.push(normalizePdfTextBytes(Buffer.from(decoded)));
+      if(/^(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)$/i.test(lastPdfName))
+        segments.push(normalizePdfTextBytes(Buffer.from(decoded)));
       lastPdfName="";continue;
     }
     if(c===0x3c&&bytes[p+1]===0x3c) { dictStack.push(p); p+=2; continue; }
@@ -444,15 +448,14 @@ function extractPdfText(bytes, segments, errors) {
     if(c===0x3c&&bytes[p+1]!==0x3c) {
       const hexStart=++p;
       while(p<bytes.length&&bytes[p]!==0x3e)p++;
-      if(p>=bytes.length) { errors.push("UNTERMINATED_PDF_HEX_STRING"); return; }
+      if(p>=bytes.length){errors.push("UNTERMINATED_PDF_HEX_STRING");return;}
       const raw=bytes.subarray(hexStart,p).toString("ascii").replace(/\s/g,"");
-      if(!/^[0-9a-f]*$/i.test(raw)) { errors.push("INVALID_PDF_HEX_STRING"); return; }
-      if(/^(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)$/i.test(lastPdfName)) {
-      if(/\/(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)\s*$/i.test(context)) {
+      if(!/^[0-9a-f]*$/i.test(raw)){errors.push("INVALID_PDF_HEX_STRING");return;}
+      if(/^(?:Title|Subject|Author|Keywords|Creator|Producer|Alt|ActualText|Lang)$/i.test(lastPdfName)){
         const even=raw.length%2?raw+"0":raw;
-        segments.push(Buffer.from(even,"hex"));
+        segments.push(normalizePdfTextBytes(Buffer.from(even,"hex")));
       }
-      lastPdfName="";p++; continue;
+      lastPdfName="";p++;continue;
     }
     if(c===0x73&&hasAscii(bytes,p,"stream")&&isDelim(bytes[p-1])&&isDelim(bytes[p+6])) {
       segments.push(bytes.subarray(segmentStart,p));
