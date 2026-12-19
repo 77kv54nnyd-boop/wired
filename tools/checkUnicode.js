@@ -254,10 +254,10 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
     if(visited.has(ifd))return;
     if(depth>MAX_IFD_DEPTH){errors.push("TIFF_IFD_DEPTH_LIMIT_EXCEEDED");return;}
     if(visited.size>=MAX_IFDS){errors.push("TIFF_IFD_COUNT_LIMIT_EXCEEDED");return;}
-    if(ifd<8||ifd+2>tiff.length){errors.push("INVALID_"+prefix+"_IFD_OFFSET");return;}
+    if(ifd<8||(ifd&1)!==0||ifd+2>tiff.length){errors.push((ifd&1)?"MISALIGNED_"+prefix+"_IFD_OFFSET":"INVALID_"+prefix+"_IFD_OFFSET");return;}
     visited.add(ifd);active.add(ifd);
     const count=u16(ifd);
-    if(count===null||count>4096||ifd+2+count*12+4>tiff.length){errors.push("INVALID_"+prefix+"_IFD_BOUNDS");active.delete(ifd);return;}
+    if(count===null||count===0||count>4096||ifd+2+count*12+4>tiff.length){errors.push(count===0?"EMPTY_"+prefix+"_IFD":"INVALID_"+prefix+"_IFD_BOUNDS");active.delete(ifd);return;}
     totalEntries+=count;
     if(totalEntries>MAX_TOTAL_ENTRIES){errors.push("TIFF_IFD_ENTRY_LIMIT_EXCEEDED");active.delete(ifd);return;}
     const pointers=[],subIfdPointers=[];
@@ -271,6 +271,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
           errors.push("INVALID_"+prefix+"_SUBIFD_POINTER");active.delete(ifd);return;
         }
         const bytes=n*4,at=bytes<=4?q+8:value;
+        if(bytes>4&&(value<8||(value&1)!==0)){errors.push("MISALIGNED_"+prefix+"_SUBIFD_ARRAY_OFFSET");active.delete(ifd);return;}
         if(at<0||at>tiff.length||bytes>tiff.length-at){
           errors.push("INVALID_"+prefix+"_SUBIFD_BOUNDS");active.delete(ifd);return;
         }
@@ -283,7 +284,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
         continue;
       }
       if(tag===0x8769||tag===0x8825||tag===0xa005){
-        if(type!==4||n!==1||value===null||value===0){errors.push("INVALID_"+prefix+"_IFD_POINTER");active.delete(ifd);return;}
+        if(type!==4||n!==1||value===null||value<8||(value&1)!==0){errors.push((value&1)?"MISALIGNED_"+prefix+"_IFD_POINTER":"INVALID_"+prefix+"_IFD_POINTER");active.delete(ifd);return;}
         pointers.push(value);continue;
       }
       // TIFF metadata-bearing extension tags are byte-oriented fields, not
@@ -292,6 +293,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
         const allowed=tag===0x02bc?[1]:[1,7];
         if(!n||!allowed.includes(type)){errors.push("INVALID_"+prefix+"_EXTENSION_METADATA_TYPE");active.delete(ifd);return;}
         const length=n,at=length<=4?q+8:value;
+        if(length>4&&(value<8||(value&1)!==0)){errors.push("MISALIGNED_"+prefix+"_METADATA_OFFSET");active.delete(ifd);return;}
         if(at<0||at>tiff.length||length>tiff.length-at){errors.push("INVALID_"+prefix+"_EXTENSION_METADATA_BOUNDS");active.delete(ifd);return;}
         const field=tiff.subarray(at,at+length);
         if(tag===0x02bc){
@@ -322,6 +324,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
       const unit=sizes[type];
       if(!unit||n>Math.floor(tiff.length/unit)){errors.push("INVALID_"+prefix+"_TEXT_FIELD_TYPE");active.delete(ifd);return;}
       const length=n*unit,at=length<=4?q+8:value;
+      if(length>4&&(value<8||(value&1)!==0)){errors.push("MISALIGNED_"+prefix+"_TEXT_FIELD_OFFSET");active.delete(ifd);return;}
       if(at<0||at+length>tiff.length){errors.push("INVALID_"+prefix+"_TEXT_FIELD_BOUNDS");active.delete(ifd);return;}
       let field=tiff.subarray(at,at+length);
       if(xpTextTag){
