@@ -21,7 +21,7 @@ test("exports epubProblem as part of the frozen export API", () => {
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), [
     "PAGE_BREAK", "PDF_PAGE_BREAK", "docxParagraph", "epubProblem",
-    "escapeExportHtml", "exportBaseName", "exportPlainLines", "wrapPdfLines"
+    "escapeExportHtml", "exportBaseName", "exportCredit", "exportPlainLines", "wrapPdfLines"
   ]);
   assert.equal(typeof epubProblem, "function");
 });
