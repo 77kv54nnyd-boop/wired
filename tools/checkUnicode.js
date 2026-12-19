@@ -260,7 +260,7 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
     if(count===null||count===0||count>4096||ifd+2+count*12+4>tiff.length){errors.push(count===0?"EMPTY_"+prefix+"_IFD":"INVALID_"+prefix+"_IFD_BOUNDS");active.delete(ifd);return;}
     totalEntries+=count;
     if(totalEntries>MAX_TOTAL_ENTRIES){errors.push("TIFF_IFD_ENTRY_LIMIT_EXCEEDED");active.delete(ifd);return;}
-    const pointers=[],subIfdPointers=[];
+    const pointers=[],subIfdPointers=[],pointerTags=new Set();
     for(let i=0;i<count;i++){
       const q=ifd+2+i*12,tag=u16(q),type=u16(q+2),n=u32(q+4),value=u32(q+8);
       if(tag===0x014a){
@@ -285,7 +285,8 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
       }
       if(tag===0x8769||tag===0x8825||tag===0xa005){
         if(type!==4||n!==1||value===null||value<8||(value&1)!==0){errors.push((value&1)?"MISALIGNED_"+prefix+"_IFD_POINTER":"INVALID_"+prefix+"_IFD_POINTER");active.delete(ifd);return;}
-        pointers.push(value);continue;
+        if(pointerTags.has(tag)||pointers.includes(value)){errors.push("INVALID_"+prefix+"_IFD_POINTER");active.delete(ifd);return;}
+        pointerTags.add(tag);pointers.push(value);continue;
       }
       // TIFF metadata-bearing extension tags are byte-oriented fields, not
       // generic UNDEFINED blobs. Parse their complete payloads explicitly.
