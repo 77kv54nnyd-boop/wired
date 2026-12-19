@@ -63,8 +63,6 @@ jobs:
         run: node --test tests/lainScript-visibleBody.test.js
       - name: Run browser-independent code block parser tests
         run: node --test tests/lainScript-codeBlocks.test.js
-      - name: Run browser-independent blog date-time formatting tests
-        run: node --test tests/lainScript-blogDateTime.test.js
       - name: Run browser-independent export formatting tests
         run: node --test tests/lainExport.test.js
       - name: Run browser-independent EPUB metadata validation tests
@@ -132,6 +130,8 @@ jobs:
         run: node --test tests/lainScript-headerPresent.test.js
       - name: Run browser-independent LainScript visible-text tests
         run: node --test tests/lainScript-visibleText.test.js
+      - name: Run browser-independent blog date-time formatting tests
+        run: node --test tests/lainScript-blogDateTime.test.js
       - name: Run browser-independent code block parser tests
         run: node --test tests/lainScript-codeBlocks.test.js
       - name: Run browser-independent export formatting tests
