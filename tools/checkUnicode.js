@@ -536,26 +536,27 @@ function extractZipText(bytes, segments, errors) {
   let eocd=-1;
   const min=Math.max(0,bytes.length-65557);
   for(let p=bytes.length-22;p>=min;p--) {
-    if(bytes.readUInt32LE(p)===0x06054b50) {
+    if(p+22<=bytes.length&&bytes.readUInt32LE(p)===0x06054b50) {
       const comment=bytes.readUInt16LE(p+20);
       if(p+22+comment===bytes.length) { eocd=p; break; }
     }
   }
   if(eocd<0) { errors.push("MALFORMED_ZIP_EOCD"); return; }
   const archiveCommentLength=bytes.readUInt16LE(eocd+20);
-  if(archiveCommentLength)segments.push(bytes.subarray(eocd+22,eocd+22+archiveCommentLength));
-  const disk=bytes.readUInt16LE(eocd+4), cdDisk=bytes.readUInt16LE(eocd+6);
-  const onDisk=bytes.readUInt16LE(eocd+8), total=bytes.readUInt16LE(eocd+10);
-  const cdSize=bytes.readUInt32LE(eocd+12), cdOffset=bytes.readUInt32LE(eocd+16);
+  const archiveComment=bytes.subarray(eocd+22,eocd+22+archiveCommentLength);
+  const disk=bytes.readUInt16LE(eocd+4),cdDisk=bytes.readUInt16LE(eocd+6);
+  const onDisk=bytes.readUInt16LE(eocd+8),total=bytes.readUInt16LE(eocd+10);
+  const cdSize=bytes.readUInt32LE(eocd+12),cdOffset=bytes.readUInt32LE(eocd+16);
   if(disk||cdDisk||onDisk!==total||total===0xffff||cdSize===0xffffffff||cdOffset===0xffffffff||
      cdOffset+cdSize!==eocd) {
     errors.push("UNSUPPORTED_OR_INVALID_ZIP_DIRECTORY"); return;
   }
+
+  // Phase one validates the complete archive structure before any entry is
+  // inflated or scanned. This prevents malformed later records from being
+  // discovered only after earlier attacker-controlled decompression work.
   let p=cdOffset,count=0;
-  const localRanges=[],localOffsets=new Set();
-  // Bound both individual entries and total expanded content to resist ZIP bombs.
-  const zipTextBudget={remaining:16*1024*1024};
-  const maxEntryText=4*1024*1024;
+  const entries=[],localRanges=[],localOffsets=new Set();
   while(p<eocd) {
     if(p+46>eocd||bytes.readUInt32LE(p)!==0x02014b50) {
       errors.push("MALFORMED_ZIP_CENTRAL_DIRECTORY"); return;
@@ -585,39 +586,6 @@ function extractZipText(bytes, segments, errors) {
     }
     if(flags&1) { errors.push("UNSUPPORTED_ENCRYPTED_ZIP_ENTRY"); return; }
     if(method!==0&&method!==8) { errors.push("UNSUPPORTED_ZIP_COMPRESSION_METHOD"); return; }
-    if(uncompressed>maxEntryText||uncompressed>zipTextBudget.remaining) {
-      errors.push("ZIP_DECOMPRESSED_TEXT_BUDGET_EXCEEDED"); return;
-    }
-    const compressedData=bytes.subarray(dataStart,dataEnd);
-    let entryText;
-    try {
-      if(method===0) {
-        if(compressed!==uncompressed) { errors.push("INVALID_STORED_ZIP_ENTRY_SIZE"); return; }
-        entryText=compressedData;
-      } else {
-        entryText=zlib.inflateRawSync(compressedData,{maxOutputLength:Math.max(1,Math.min(maxEntryText,zipTextBudget.remaining))});
-      }
-    } catch {
-      errors.push("INVALID_OR_OVERSIZED_DEFLATED_ZIP_ENTRY"); return;
-    }
-    if(entryText.length!==uncompressed||crc32(entryText)!==centralCrc) {
-      errors.push("ZIP_ENTRY_SIZE_OR_CRC_MISMATCH"); return;
-    }
-    zipTextBudget.remaining-=entryText.length;
-    // ZIP entries may contain images or arbitrary binary blobs. Scan the
-    // decompressed bytes only when they form strict, NUL-free UTF-8 text;
-    // otherwise binary payload bytes are not interpreted as characters.
-    if(entryText.length&&!entryText.includes(0)) {
-      try {
-        new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(entryText);
-        segments.push(entryText);
-      } catch {
-        // Invalid UTF-8 is expected in binary entries and is not text metadata.
-      }
-    }
-    const localName=bytes.subarray(local+30,local+30+localNameLen);
-    const localExtra=bytes.subarray(local+30+localNameLen,dataStart);
-    if(!localName.equals(name)) { errors.push("ZIP_LOCAL_CENTRAL_NAME_MISMATCH"); return; }
     if(!(flags&8) &&
        (localCrc!==centralCrc||localCompressed!==compressed||localUncompressed!==uncompressed)) {
       errors.push("ZIP_LOCAL_CENTRAL_SIZE_MISMATCH"); return;
@@ -628,6 +596,7 @@ function extractZipText(bytes, segments, errors) {
         (localUncompressed!==0&&localUncompressed!==uncompressed))) {
       errors.push("ZIP_LOCAL_CENTRAL_SIZE_MISMATCH"); return;
     }
+
     let recordEnd=dataEnd;
     if(flags&8) {
       const validAt=(d)=>d+12<=cdOffset&&bytes.readUInt32LE(d)===centralCrc&&
@@ -638,15 +607,15 @@ function extractZipText(bytes, segments, errors) {
       }
       if(!validAt(descriptor)) { errors.push("INVALID_ZIP_DATA_DESCRIPTOR"); return; }
       recordEnd=descriptor+12;
-      // The descriptor must end before the next local record or central directory.
       if(recordEnd>cdOffset) { errors.push("INVALID_ZIP_DATA_DESCRIPTOR"); return; }
     }
-    // A local Unicode Path is optional, but when both copies exist their
-    // CRC-validated decoded values must be byte-identical.
+
+    const localName=bytes.subarray(local+30,local+30+localNameLen);
+    const localExtra=bytes.subarray(local+30+localNameLen,dataStart);
+    if(!localName.equals(name)) { errors.push("ZIP_LOCAL_CENTRAL_NAME_MISMATCH"); return; }
     const unicode=zipUnicodePath(extra,name);
     const localUnicode=zipUnicodePath(localExtra,localName);
     const unicodeComment=zipUnicodeComment(extra,entryComment);
-    // Unicode Comment is defined for the central directory, not local headers.
     const localUnicodeComment=zipUnicodeComment(localExtra,Buffer.alloc(0));
     if(unicode.error||localUnicode.error||unicodeComment.error||localUnicodeComment.error) {
       errors.push("MALFORMED_ZIP_EXTRA_FIELD"); return;
@@ -657,23 +626,100 @@ function extractZipText(bytes, segments, errors) {
     if(localUnicodeComment.value) {
       errors.push("UNEXPECTED_LOCAL_ZIP_UNICODE_COMMENT"); return;
     }
-    if(flags&0x0800) { segments.push(name);segments.push(localName); }
-    if(unicode.value)segments.push(unicode.value);
-    if(localUnicode.value)segments.push(localUnicode.value);
-    if(unicodeComment.value)segments.push(unicodeComment.value);
-    if((flags&0x0800)&&entryComment.length)segments.push(entryComment);
     localRanges.push([local,recordEnd]);
+    entries.push({name,flags,method,centralCrc,compressed,uncompressed,dataStart,dataEnd,unicode,
+      localUnicode,unicodeComment,entryComment});
     p=end;count++;
   }
   if(p!==eocd||count!==total) { errors.push("ZIP_ENTRY_COUNT_MISMATCH"); return; }
-  // ZIP readers disagree on overlapping local records and duplicate offsets.
-  // Reject any intersecting header/name/extra/data/descriptor ranges.
   localRanges.sort((a,b)=>a[0]-b[0]);
   for(let i=1;i<localRanges.length;i++) {
     if(localRanges[i][0]<localRanges[i-1][1]) {
       errors.push("OVERLAPPING_ZIP_LOCAL_RECORDS"); return;
     }
   }
+
+  // Only structurally valid archives reach this phase.
+  const zipTextBudget={remaining:16*1024*1024},maxEntryText=4*1024*1024;
+  const textExtension=/\.(?:txt|text|md|markdown|csv|tsv|json|jsonl|xml|html?|xhtml|css|js|mjs|cjs|ts|tsx|jsx|yaml|yml|toml|ini|cfg|conf|log|svg|sql|sh|py|rb|java|c|h|cpp|rs|go|properties)$/i;
+  for(const entry of entries) {
+    const {name,flags,method,centralCrc,compressed,uncompressed,dataStart,dataEnd}=entry;
+    if(uncompressed>maxEntryText||uncompressed>zipTextBudget.remaining) {
+      errors.push("ZIP_DECOMPRESSED_TEXT_BUDGET_EXCEEDED"); return;
+    }
+    const compressedData=bytes.subarray(dataStart,dataEnd);
+    let entryText;
+    try {
+      if(method===0) {
+        if(compressed!==uncompressed) { errors.push("INVALID_STORED_ZIP_ENTRY_SIZE"); return; }
+        entryText=compressedData;
+      } else {
+        const inflated=zlib.inflateRawSync(compressedData,{
+          maxOutputLength:Math.max(1,Math.min(maxEntryText,zipTextBudget.remaining)),info:true
+        });
+        entryText=inflated.buffer;
+        // bytesWritten is the number of compressed input bytes actually
+        // consumed by the inflater. Reject trailing bytes and concatenated
+        // Deflate streams that some ZIP readers may interpret differently.
+        if(inflated.engine.bytesWritten!==compressedData.length) {
+          errors.push("ZIP_DEFLATE_TRAILING_DATA"); return;
+        }
+      }
+    } catch {
+      errors.push("INVALID_OR_OVERSIZED_DEFLATED_ZIP_ENTRY"); return;
+    }
+    if(entryText.length!==uncompressed||crc32(entryText)!==centralCrc) {
+      errors.push("ZIP_ENTRY_SIZE_OR_CRC_MISMATCH"); return;
+    }
+    zipTextBudget.remaining-=entryText.length;
+
+    // UTF-16 BOMs and unmarked UTF-16 ASCII-like text are decoded explicitly.
+    // NUL-containing files with text-like names must not silently become
+    // "binary" exemptions: decode UTF-16 if recognizable, otherwise fail closed.
+    let decoded=null;
+    if(entryText.length>=2&&entryText.length%2===0) {
+      if(entryText[0]===0xfe&&entryText[1]===0xff) {
+        const body=entryText.subarray(2),swapped=Buffer.alloc(body.length);
+        for(let i=0;i<body.length;i+=2){swapped[i]=body[i+1];swapped[i+1]=body[i];}
+        try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(swapped);}catch{}
+      } else if(entryText[0]===0xff&&entryText[1]===0xfe) {
+        try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(entryText.subarray(2));}catch{}
+      } else {
+        let evenZero=0,oddZero=0,sample=Math.min(entryText.length,4096);
+        for(let i=0;i<sample;i++){if(entryText[i]===0){if(i&1)oddZero++;else evenZero++;}}
+        const pairs=Math.floor(sample/2);
+        if(pairs>=4&&oddZero/pairs>0.30&&evenZero/pairs<0.10) {
+          try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(entryText);}catch{}
+        } else if(pairs>=4&&evenZero/pairs>0.30&&oddZero/pairs<0.10) {
+          const swapped=Buffer.alloc(entryText.length);
+          for(let i=0;i<entryText.length;i+=2){swapped[i]=entryText[i+1];swapped[i+1]=entryText[i];}
+          try{decoded=new TextDecoder("utf-16le",{fatal:true}).decode(swapped);}catch{}
+        }
+      }
+    }
+    const entryName=(flags&0x0800)?name.toString("utf8"):name.toString("latin1");
+    if(decoded!==null) {
+      segments.push(Buffer.from(decoded,"utf8"));
+    } else if(entryText.length&&!entryText.includes(0)) {
+      try {
+        new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(entryText);
+        segments.push(entryText);
+      } catch {
+        // Non-UTF-8 binary resources are not text. Text-like entries, however,
+        // must not use invalid encodings to evade the source guard.
+        if(textExtension.test(entryName)) { errors.push("UNSCANNABLE_TEXT_ZIP_ENTRY_ENCODING"); return; }
+      }
+    } else if(entryText.includes(0)&&textExtension.test(entryName)) {
+      errors.push("UNSCANNABLE_NUL_TEXT_ZIP_ENTRY"); return;
+    }
+
+    if((flags&0x0800)&&entryName)segments.push(name);
+    if(entry.unicode.value)segments.push(entry.unicode.value);
+    if(entry.localUnicode.value)segments.push(entry.localUnicode.value);
+    if(entry.unicodeComment.value)segments.push(entry.unicodeComment.value);
+    if((flags&0x0800)&&entry.entryComment.length)segments.push(entry.entryComment);
+  }
+  if(archiveComment.length)segments.push(archiveComment);
 }
 function extractIcoText(bytes, segments, errors) {
   if(bytes.length<6 || bytes.readUInt16LE(0)!==0 || bytes.readUInt16LE(2)!==1) { errors.push("MALFORMED_ICO_HEADER"); return; }
