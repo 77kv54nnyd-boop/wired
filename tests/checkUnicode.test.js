@@ -1780,8 +1780,8 @@ test("ICC nested dict and psid mluc signatures reject high-bit and UTF-8 invisib
 
 test("ICC tag table enforces alignment, unique signatures, and non-overlapping data while allowing exact sharing",()=>{
  const wrap=profile=>wrapIccInPng(profile);
- const textTag=Buffer.from("text\\0\\0\\0\\0Visible\\0","binary");
- const hiddenTag=Buffer.from("text\\0\\0\\0\\0Hidden\\0","binary");
+ const textTag=Buffer.from("text\0\0\0\0Visible\0","binary");
+ const hiddenTag=Buffer.from("text\0\0\0\0Hidden\0","binary");
  const safe=makeIccProfileWithTags([
   {signature:"tst1",tag:textTag},
   {signature:"tst2",tag:hiddenTag}
@@ -1804,10 +1804,10 @@ test("ICC tag table enforces alignment, unique signatures, and non-overlapping d
   .some(x=>x.codePoint==="INVALID_PNG_ICC_TAG_ALIGNMENT"));
  // Both overlapping regions independently begin with a valid "text" type
  // signature and reserved field, so the failure is specifically range overlap.
- const overlapBytes=Buffer.from("text\\0\\0\\0\\0text\\0\\0\\0\\0","binary");
+ const overlapBytes=Buffer.from("text\0\0\0\0text\0\0\0\0","binary");
  const overlap=makeIccProfileWithTags([
   {signature:"tst1",tag:overlapBytes},
-  {signature:"tst2",tag:Buffer.from("text\\0\\0\\0\\0","binary")}
+  {signature:"tst2",tag:Buffer.from("text\0\0\0\0","binary")}
  ]);
  const firstOffset=overlap.readUInt32BE(136);
  overlap.writeUInt32BE(firstOffset+8,148);
