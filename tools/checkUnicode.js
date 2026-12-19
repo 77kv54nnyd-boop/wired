@@ -846,34 +846,57 @@ function extractZipText(bytes, segments, errors) {
   }
   if(archiveComment.length)segments.push(archiveComment);
 }
-function extractIcoText(bytes, segments, errors) {
-  if(bytes.length<6 || bytes.readUInt16LE(0)!==0 || bytes.readUInt16LE(2)!==1) { errors.push("MALFORMED_ICO_HEADER"); return; }
-  const count=bytes.readUInt16LE(4), directoryEnd=6+count*16;
-  if(count===0||directoryEnd>bytes.length) { errors.push("MALFORMED_ICO_DIRECTORY"); return; }
-  const ranges=[];
-  // Share one decompression allowance across every embedded PNG in this ICO.
-  const pngTextBudget={remaining:4*1024*1024};
-  for(let i=0;i<count;i++) {
-    const p=6+i*16, size=bytes.readUInt32LE(p+8), offset=bytes.readUInt32LE(p+12), end=offset+size;
-    if(size===0||offset<directoryEnd||end>bytes.length) { errors.push("INVALID_ICO_IMAGE_BOUNDS"); return; }
-    ranges.push([offset,end]);const image=bytes.subarray(offset,end);
-    if(hasPrefix(image,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])){extractPngText(image,segments,errors,pngTextBudget);if(errors.length)return;}
-    else{if(image.length<40){errors.push("UNSUPPORTED_OR_MALFORMED_ICO_IMAGE");return;}const h=image.readUInt32LE(0);if(![40,52,56,108,124].includes(h)||h>image.length){errors.push("UNSUPPORTED_OR_MALFORMED_ICO_DIB_HEADER");return;}if(h===124){const po=image.readUInt32LE(112),ps=image.readUInt32LE(116),cs=image.readUInt32LE(56);if((po===0)!==(ps===0)){errors.push("INVALID_ICO_DIB_PROFILE_BOUNDS");return;}if(po||ps){if(po<h||po+ps>image.length||ps<132){errors.push("INVALID_ICO_DIB_PROFILE_BOUNDS");return;}extractIccText(image.subarray(po,po+ps),segments,errors,"ICO_ICC");if(errors.length)return;}if(cs===0x4c494e4b){errors.push("UNSUPPORTED_LINKED_ICO_ICC_PROFILE");return;}}}
-  }
-  ranges.sort((a,b)=>a[0]-b[0]);
-  let coveredUntil=directoryEnd;
-  for(const [start,end] of ranges) {
-    if(start<coveredUntil) { errors.push("OVERLAPPING_ICO_IMAGES"); return; }
-    // ICO permits alignment padding between the directory/images. Accept only
-    // zero-filled padding; never ignore arbitrary unreferenced bytes where
-    // hidden text could otherwise sit outside every image payload.
-    if(start>coveredUntil) {
-      const gap=bytes.subarray(coveredUntil,start);
-      if(gap.some(byte=>byte!==0)) { errors.push("UNREFERENCED_ICO_DATA"); return; }
+function extractIcoDibText(image,segments,errors) {
+  if(image.length<40){errors.push("UNSUPPORTED_OR_MALFORMED_ICO_IMAGE");return;}
+  const header=image.readUInt32LE(0);
+  if(![40,52,56,108,124].includes(header)||header>image.length){errors.push("UNSUPPORTED_OR_MALFORMED_ICO_DIB_HEADER");return;}
+  const width=image.readInt32LE(4),storedHeight=image.readInt32LE(8),planes=image.readUInt16LE(12),bpp=image.readUInt16LE(14);
+  const compression=image.readUInt32LE(16),colorsUsed=image.readUInt32LE(32);
+  if(width<1||width>32768||storedHeight===0||Math.abs(storedHeight)%2!==0||Math.abs(storedHeight)>65536||planes!==1||![1,4,8,16,24,32].includes(bpp)){errors.push("INVALID_ICO_DIB_DIMENSIONS_OR_FORMAT");return;}
+  if(![0,3,6].includes(compression)||(compression!==0&&bpp!==16&&bpp!==32)){errors.push("UNSUPPORTED_ICO_DIB_COMPRESSION");return;}
+  let pixelOffset=header;
+  if(header===40&&(compression===3||compression===6)){const masks=compression===6?16:12;if(pixelOffset+masks>image.length){errors.push("INVALID_ICO_DIB_MASK_BOUNDS");return;}pixelOffset+=masks;}
+  const paletteCount=bpp<=8?(colorsUsed||2**bpp):0;
+  if(paletteCount>2**bpp||paletteCount>256){errors.push("INVALID_ICO_DIB_PALETTE");return;}
+  pixelOffset+=paletteCount*4;
+  if(pixelOffset>image.length){errors.push("INVALID_ICO_DIB_PALETTE_BOUNDS");return;}
+  const height=Math.abs(storedHeight)/2,xorStride=Math.ceil(width*bpp/32)*4,maskStride=Math.ceil(width/32)*4;
+  const bitmapEnd=pixelOffset+xorStride*height+maskStride*height;
+  if(!Number.isSafeInteger(bitmapEnd)||bitmapEnd>image.length){errors.push("INVALID_ICO_DIB_PIXEL_BOUNDS");return;}
+  let expectedEnd=bitmapEnd;
+  if(header===124){
+    const profileOffset=image.readUInt32LE(112),profileSize=image.readUInt32LE(116);
+    if((profileOffset===0)!==(profileSize===0)){errors.push("INVALID_ICO_DIB_PROFILE_BOUNDS");return;}
+    if(profileOffset||profileSize){
+      if(profileOffset<bitmapEnd||profileOffset+profileSize>image.length||profileSize<132){errors.push("INVALID_ICO_DIB_PROFILE_BOUNDS");return;}
+      if(profileOffset>bitmapEnd&&image.subarray(bitmapEnd,profileOffset).some(byte=>byte!==0)){errors.push("UNPARSED_ICO_DIB_DATA");return;}
+      extractIccText(image.subarray(profileOffset,profileOffset+profileSize),segments,errors,"ICO_ICC");if(errors.length)return;
+      expectedEnd=profileOffset+profileSize;
     }
+    if(image.readUInt32LE(56)===0x4c494e4b){errors.push("UNSUPPORTED_LINKED_ICO_ICC_PROFILE");return;}
+  }
+  if(expectedEnd!==image.length)errors.push("UNPARSED_ICO_DIB_DATA");
+}
+function extractIcoText(bytes,segments,errors){
+  if(bytes.length<6||bytes.readUInt16LE(0)!==0||bytes.readUInt16LE(2)!==1){errors.push("MALFORMED_ICO_HEADER");return;}
+  const count=bytes.readUInt16LE(4),directoryEnd=6+count*16;
+  if(count===0||directoryEnd>bytes.length){errors.push("MALFORMED_ICO_DIRECTORY");return;}
+  const ranges=[],pngTextBudget={remaining:4*1024*1024};
+  for(let i=0;i<count;i++){
+    const p=6+i*16,size=bytes.readUInt32LE(p+8),offset=bytes.readUInt32LE(p+12),end=offset+size;
+    if(size===0||offset<directoryEnd||end>bytes.length){errors.push("INVALID_ICO_IMAGE_BOUNDS");return;}
+    ranges.push([offset,end]);const image=bytes.subarray(offset,end);
+    if(hasPrefix(image,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]))extractPngText(image,segments,errors,pngTextBudget);
+    else extractIcoDibText(image,segments,errors);
+    if(errors.length)return;
+  }
+  ranges.sort((x,y)=>x[0]-y[0]);let coveredUntil=directoryEnd;
+  for(const [start,end] of ranges){
+    if(start<coveredUntil){errors.push("OVERLAPPING_ICO_IMAGES");return;}
+    if(start>coveredUntil&&bytes.subarray(coveredUntil,start).some(byte=>byte!==0)){errors.push("UNREFERENCED_ICO_DATA");return;}
     coveredUntil=end;
   }
-  if(coveredUntil!==bytes.length) errors.push("TRAILING_ICO_DATA");
+  if(coveredUntil!==bytes.length)errors.push("TRAILING_ICO_DATA");
 }
 function binaryTextRanges(bytes, extension) {
   const segments=[], errors=[];

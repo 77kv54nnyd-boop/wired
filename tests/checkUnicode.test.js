@@ -485,18 +485,17 @@ test("ICO enforces one aggregate PNG text decompression budget across embedded i
     "ICO must fail closed when embedded PNG metadata exceeds the shared budget");
 });
 
-test("ICO validates image extents and rejects appended hidden payloads", () => {
-  const valid=Buffer.alloc(62);
-  valid.writeUInt16LE(0,0);valid.writeUInt16LE(1,2);valid.writeUInt16LE(1,4);
-  valid.writeUInt32LE(40,14);valid.writeUInt32LE(22,18);valid.writeUInt32LE(40,22);
-  assert.deepEqual(scanBinaryUnicode(valid,"icon.ico",".ico"),[]);
-  const appended=Buffer.concat([valid,Buffer.from(String.fromCodePoint(0x200b),"utf8")]);
-  assert.ok(scanBinaryUnicode(appended,"spoofed-icon.ico",".ico").some(x=>x.codePoint==="TRAILING_ICO_DATA"));
+test("ICO validates DIB extents and rejects appended hidden payloads",()=>{
+ const dib=Buffer.alloc(48);dib.writeUInt32LE(40,0);dib.writeInt32LE(1,4);dib.writeInt32LE(2,8);dib.writeUInt16LE(1,12);dib.writeUInt16LE(32,14);
+ const valid=Buffer.alloc(70);valid.writeUInt16LE(1,2);valid.writeUInt16LE(1,4);valid.writeUInt32LE(dib.length,14);valid.writeUInt32LE(22,18);dib.copy(valid,22);
+ assert.deepEqual(scanBinaryUnicode(valid,"icon.ico",".ico"),[]);
+ const full=Buffer.concat([valid,Buffer.from(String.fromCodePoint(0x200b),"utf8")]);full.writeUInt32LE(dib.length+3,14);
+ assert.ok(scanBinaryUnicode(full,"spoofed-icon.ico",".ico").some(x=>x.codePoint==="UNPARSED_ICO_DIB_DATA"));
 });
 
 test("ICO rejects hidden Unicode in gaps before the first image and between images", () => {
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
-  const dib=()=>{const image=Buffer.alloc(40);image.writeUInt32LE(40,0);return image;};
+  const dib=()=>{const image=Buffer.alloc(48);image.writeUInt32LE(40,0);image.writeInt32LE(1,4);image.writeInt32LE(2,8);image.writeUInt16LE(1,12);image.writeUInt16LE(32,14);return image;};
   const makeIcon=(images,gaps)=>{
     const directoryEnd=6+images.length*16;
     const directory=Buffer.alloc(directoryEnd);
@@ -985,9 +984,18 @@ test("GIF rejects malformed Graphic Control and Application Extension block size
  assert.ok(scanBinaryUnicode(gceBadTerm,"gce-terminator.gif",".gif").some(x=>x.codePoint==="INVALID_GIF_GRAPHIC_CONTROL_TERMINATOR"));
  assert.ok(scanBinaryUnicode(appBadSize,"app-size.gif",".gif").some(x=>x.codePoint==="INVALID_GIF_APPLICATION_HEADER_SIZE"));
 });
+test("ICO rejects hidden Unicode in unparsed DIB bytes after pixel and mask data",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8"),dib=Buffer.alloc(48+hidden.length);
+ dib.writeUInt32LE(40,0);dib.writeInt32LE(1,4);dib.writeInt32LE(2,8);dib.writeUInt16LE(1,12);dib.writeUInt16LE(32,14);hidden.copy(dib,48);
+ const ico=Buffer.alloc(22+dib.length);ico.writeUInt16LE(1,2);ico.writeUInt16LE(1,4);ico[6]=1;ico[7]=1;
+ ico.writeUInt16LE(1,10);ico.writeUInt16LE(32,12);ico.writeUInt32LE(dib.length,14);ico.writeUInt32LE(22,18);dib.copy(ico,22);
+ assert.ok(scanBinaryUnicode(ico,"hidden-unparsed-dib.ico",".ico").some(x=>x.codePoint==="UNPARSED_ICO_DIB_DATA"));
+});
+
 test("ICO scans BITMAPV5 embedded ICC profiles and rejects malformed profile offsets",()=>{
- const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8"),profile=makeIccMluc(hidden),dib=Buffer.alloc(124+profile.length);
- dib.writeUInt32LE(124,0);dib.writeUInt32LE(0x4d424544,56);dib.writeUInt32LE(124,112);dib.writeUInt32LE(profile.length,116);profile.copy(dib,124);
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8"),profile=makeIccMluc(hidden),dib=Buffer.alloc(132+profile.length);
+ dib.writeUInt32LE(124,0);dib.writeInt32LE(1,4);dib.writeInt32LE(2,8);dib.writeUInt16LE(1,12);dib.writeUInt16LE(32,14);
+ dib.writeUInt32LE(0x4d424544,56);dib.writeUInt32LE(132,112);dib.writeUInt32LE(profile.length,116);profile.copy(dib,132);
  const ico=Buffer.alloc(22+dib.length);ico.writeUInt16LE(1,2);ico.writeUInt16LE(1,4);ico[6]=1;ico[7]=1;ico.writeUInt16LE(1,10);ico.writeUInt16LE(32,12);ico.writeUInt32LE(dib.length,14);ico.writeUInt32LE(22,18);dib.copy(ico,22);
  assert.ok(scanBinaryUnicode(ico,"v5-icc.ico",".ico").some(x=>x.codePoint==="U+200B"));
  const bad=Buffer.from(ico);bad.writeUInt32LE(0xfffffff0,22+112);
