@@ -982,12 +982,15 @@ test("PDF stream classification ignores comments and literal strings in dictiona
     content,Buffer.from("\nendstream\n")
   ]);
   const cases=[
-    ["comment-image","% /Subtype /Image\n"],
-    ["comment-font","% /Type /Font\n"],
+    ["comment-image","% /Subtype /Image\\n"],
+    ["comment-font","% /Type /Font\\n"],
     ["literal-image","/Note (/Subtype /Image)"],
-    ["literal-font","/Note (/Type /Font)"]
-  ];
-  for(const [label,decoy] of cases) {
+    ["literal-font","/Note (/Type /Font)"],
+    ["hex-image","/Note <2F53756274797065202F496D616765>"],
+    ["hex-font","/Note <2F54797065202F466F6E74>"],
+    ["nested-literal-image","/Note (outer (inner /Subtype /Image) tail)"],
+    ["escaped-literal-font","/Note (escaped \\( /Type /Font \\) text)"]
+  ];  for(const [label,decoy] of cases) {
     const findings=scanBinaryUnicode(makeStream(decoy),label+".pdf",".pdf");
     assert.ok(findings.some(x=>x.codePoint==="U+200B"),label+" must not hide page text");
   }
