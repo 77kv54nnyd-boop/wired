@@ -25,7 +25,7 @@
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
   const { blogDateTime, visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
-  const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, exportCredit: exportCreditText, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
+  const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, exportCredit: exportCreditText, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph, buildPdf } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2758,66 +2758,6 @@
   }
   // A plain PDF with one font (Helvetica, WinAnsi encoding) and A4 pages; characters outside Latin-1 become "?"
   // Builds the PDF. An optional picture (JPEG bytes, pixel size) is drawn at the top of the first page, and the text starts below it.
-  function buildPdf(lines, picture) {
-    const scale = picture ? Math.min(495 / picture.width, 300 / picture.height) : 0;
-    const drawW = picture ? Math.round(picture.width * scale) : 0;
-    const drawH = picture ? Math.round(picture.height * scale) : 0;
-    const firstPageLines = picture ? Math.max(1, 52 - Math.ceil((drawH + 24) / 14)) : 52;
-    // Page 1 has less room when a picture is drawn; a page-break marker starts the next page
-    const pages = [[]];
-    let capacity = firstPageLines;
-    const newPage = () => { pages.push([]); capacity = 52; };
-    for (const line of lines) {
-      if (line === PDF_PAGE_BREAK) { if (pages[pages.length - 1].length) newPage(); continue; }
-      if (pages[pages.length - 1].length >= capacity) newPage();
-      pages[pages.length - 1].push(line);
-    }
-    const pdfText = (line) => line.replace(/[^\x20-\x7e\xa0-\xff]/g, "?").replace(/[\\()]/g, "\\$&");
-    const imageNumber = 4 + 2 * pages.length;
-    const objects = [];
-    objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-    objects[2] = "<< /Type /Pages /Count " + pages.length + " /Kids [" + pages.map((_, i) => (4 + 2 * i) + " 0 R").join(" ") + "] >>";
-    objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
-    pages.forEach((page, i) => {
-      const hasPicture = picture && i === 0;
-      const imageDraw = hasPicture ? "q " + drawW + " 0 0 " + drawH + " 50 " + (792 - drawH) + " cm /Im1 Do Q\n" : "";
-      const top = hasPicture ? 792 - drawH - 24 : 792;
-      const stream = imageDraw + "BT /F1 11 Tf 14 TL 50 " + top + " Td\n" + page.map((l) => "(" + pdfText(l) + ") Tj T*").join("\n") + "\nET";
-      const xobject = hasPicture ? " /XObject << /Im1 " + imageNumber + " 0 R >>" : "";
-      objects[4 + 2 * i] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >>" + xobject + " >> /Contents " + (5 + 2 * i) + " 0 R >>";
-      objects[5 + 2 * i] = "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream";
-    });
-    if (picture) {
-      objects[imageNumber] = { dict: "<< /Type /XObject /Subtype /Image /Width " + picture.width + " /Height " + picture.height
-        + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + picture.bytes.length + " >>", bytes: picture.bytes };
-    }
-    const latin1 = (text) => Uint8Array.from(text, (ch) => ch.charCodeAt(0) & 255);
-    const chunks = [];
-    let length = 0;
-    const push = (bytes) => { chunks.push(bytes); length += bytes.length; };
-    push(latin1("%PDF-1.4\n"));
-    const offsets = [];
-    for (let i = 1; i < objects.length; i++) {
-      offsets[i] = length;
-      const object = objects[i];
-      if (typeof object === "string") {
-        push(latin1(i + " 0 obj\n" + object + "\nendobj\n"));
-      } else {
-        push(latin1(i + " 0 obj\n" + object.dict + "\nstream\n"));
-        push(object.bytes);
-        push(latin1("\nendstream\nendobj\n"));
-      }
-    }
-    const xref = length;
-    let table = "xref\n0 " + objects.length + "\n0000000000 65535 f \n";
-    for (let i = 1; i < objects.length; i++) table += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
-    table += "trailer\n<< /Size " + objects.length + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
-    push(latin1(table));
-    const out = new Uint8Array(length);
-    let at = 0;
-    for (const chunk of chunks) { out.set(chunk, at); at += chunk.length; }
-    return out;
-  }
   // The picture of the edited post as JPEG bytes for the PDF. It is drawn on a white canvas, so any picture type works.
   async function pictureForPdf(src) {
     const data = await mediaDataUrl(src, "image/");
