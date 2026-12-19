@@ -1147,7 +1147,13 @@ function maskPdfCommentsAndStrings(raw) {
       }
       continue;
     }
-    if(chars[p]==="<"&&chars[p+1]!=="<") {
+    // Preserve both bytes of PDF dictionary delimiters. Otherwise the second
+    // '<' in '<<' is mistaken for a hex string and masks the rest of the dict.
+    if((chars[p]==="<"&&chars[p+1]==="<")||(chars[p]===">"&&chars[p+1]===">")) {
+      p+=2;
+      continue;
+    }
+    if(chars[p]==="<") {
       chars[p++]=" ";
       while(p<chars.length&&chars[p]!==">") {
         const c=chars[p];chars[p++]=c==="\r"||c==="\n"?c:" ";
