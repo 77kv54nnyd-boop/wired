@@ -340,7 +340,20 @@ function extractTiffText(tiff,segments,errors,prefix="TIFF"){
         catch{errors.push("INVALID_"+prefix+"_XP_TEXT_ENCODING");active.delete(ifd);return;}
       }else if(tag===0x9286){
         if(field.length<8){errors.push("INVALID_"+prefix+"_USERCOMMENT_PREFIX");active.delete(ifd);return;}
-        if(field.subarray(0,8).equals(Buffer.from("ASCII\0\0\0")))field=field.subarray(8);
+        if(field.subarray(0,8).equals(Buffer.from("ASCII\\0\\0\\0"))){
+          field=field.subarray(8);
+          // The EXIF ASCII designator is a byte-level promise. Reject high-bit
+          // bytes, embedded NULs, and control bytes that could conceal UTF-16
+          // or another encoding; allow ordinary whitespace and trailing NUL
+          // padding used by compatible writers.
+          let end=field.length;
+          while(end>0&&field[end-1]===0)end--;
+          const ascii=field.subarray(0,end);
+          if(ascii.some(byte=>byte>0x7e||(byte<0x20&&byte!==0x09&&byte!==0x0a&&byte!==0x0d))){
+            errors.push("INVALID_"+prefix+"_USERCOMMENT_ASCII");active.delete(ifd);return;
+          }
+          field=ascii;
+        }
         else if(field.subarray(0,8).equals(Buffer.from("UNICODE\0"))){
           field=field.subarray(8);
           if(field.length%2){errors.push("INVALID_"+prefix+"_UNICODE_LENGTH");active.delete(ifd);return;}
