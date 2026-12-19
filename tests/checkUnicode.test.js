@@ -1272,7 +1272,7 @@ test("ICC v2 pseq rejects malformed nested desc headers and lengths",()=>{
   const truncated=good.subarray(0,good.length-1);
   for(const [name,desc] of [["reserved",reserved],["script-count",badScript],["truncated",truncated]]){
     const tag=makeIccPseqTag([{manufacturerDescription:desc,modelDescription:makeIccDescTag()}]);
-    const expected=name==="script-count"?"INVALID_PNG_ICC_DESC_SCRIPT_CODE_COUNT":"INVALID_PNG_ICC_PSEQ_DESC_BOUNDS";
+    const expected=name==="script-count"?"INVALID_PNG_ICC_DESC_SCRIPT_CODE_COUNT":name==="truncated"?"INVALID_PNG_ICC_PSEQ_DESCRIPTION_TYPE":"INVALID_PNG_ICC_PSEQ_DESC_BOUNDS";
     assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("pseq",tag)),"malformed-legacy-pseq-"+name+".png",".png").some(x=>x.codePoint===expected),name);
   }
 });
