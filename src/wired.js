@@ -150,6 +150,9 @@
   // Posts of the first test versions were saved under this key
   const LEGACY_KEY = "kurznachrichten_test";
 
+  // Media of the posts (pictures, videos, music files, PDFs and their small pictures) is kept in LainDB (IndexedDB).
+  // The saved posts hold only a short reference to each one.
+  const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), get: () => Promise.resolve(undefined), keys: () => Promise.resolve([]), move: () => Promise.resolve(), all: () => Promise.resolve([]) };
   // LainDB media lifecycle is isolated in LainMediaStore; browser services and key access stay injected.
   let mediaOk = false;
   let mediaStore;
