@@ -1688,3 +1688,31 @@ test("ICC mluc rejects hidden Unicode in languageCode and countryCode",()=>{
   assert.ok(findings.some(x=>x.codePoint===expected),field);
  }
 });
+
+test("ICC nested dict and psid mluc signatures reject high-bit and UTF-8 invisible bytes",()=>{
+ const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+ const attacks=[
+  ["high-bit",Buffer.from([0xc1,0x6c,0x75,0x63])],
+  ["utf8-invisible",Buffer.concat([hidden,Buffer.from([0x6c])])]
+ ];
+ const safeDict=makeIccDictTag([{
+  name:"ProfilePurpose",value:"Photo",
+  displayName:makeIccMlucTag([{language:"en",country:"US",text:"Display"}])
+ }]);
+ const safeDictOffset=safeDict.readUInt32BE(32);
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(makeIccProfile("meta",safeDict)),"valid-nested-dict-mluc.png",".png"),[]);
+ const safePsid=makeIccPsidTag([{
+  profileId:Buffer.alloc(16,1),
+  description:makeIccMlucTag([{language:"en",country:"US",text:"Profile"}])
+ }]);
+ assert.deepEqual(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",safePsid)),"valid-nested-psid-mluc.png",".png"),[]);
+ for(const [label,bytes] of attacks){
+  const badDict=Buffer.from(safeDict);bytes.copy(badDict,safeDictOffset);
+  assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("meta",badDict)),"bad-nested-dict-mluc-"+label+".png",".png")
+   .some(x=>x.codePoint==="INVALID_PNG_ICC_DICT_MLUC_TYPE"),label+" nested dict mluc signature");
+  const badPsid=Buffer.from(safePsid),recordOffset=badPsid.readUInt32BE(12),nestedOffset=recordOffset+16;
+  bytes.copy(badPsid,nestedOffset);
+  assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("psid",badPsid)),"bad-nested-psid-mluc-"+label+".png",".png")
+   .some(x=>x.codePoint==="INVALID_PNG_ICC_PSID_MLUC_BOUNDS"),label+" nested psid mluc signature");
+ }
+});
