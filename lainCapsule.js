@@ -12,7 +12,7 @@
 
   function create(options = {}) {
     const {
-      capsuleRe, sealMark = "\\u2063sealed1:", dbMark,
+      capsuleRe, sealMark = "\u2063sealed1:", dbMark,
       getKey, decrypt, bytesToB64, b64ToBytes,
       crypto = root.crypto,
       TextEncoderCtor = root.TextEncoder,
