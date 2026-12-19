@@ -1119,6 +1119,35 @@ test("ICC desc scans UTF-16BE Unicode fallback as well as ASCII description",()=
  assert.ok(scanBinaryUnicode(malformedPng,"bad-desc-fallback.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_DESC_UNICODE_BOUNDS"));
 });
 
+test("ICC desc enforces strict NUL-terminated 7-bit ASCII and preserves valid legacy descriptions",()=>{
+ const wrap=tag=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(makeIccProfile("desc",tag))])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ const valid=makeIccDescTag({ascii:"Legacy description",unicode:"Fallback"});
+ assert.deepEqual(scanBinaryUnicode(wrap(valid),"valid-icc-desc.png",".png"),[]);
+ const highBit=makeIccDescTag({ascii:"Legacy",unicode:"Fallback"});highBit[12]=0xc1;
+ assert.ok(scanBinaryUnicode(wrap(highBit),"high-bit-icc-desc.png",".png").some(x=>x.codePoint==="INVALID_PNG_DESC_ASCII_TEXT"));
+ const invisible=makeIccDescTag({ascii:"Legacy "+String.fromCodePoint(0x200b),unicode:"Fallback"});
+ assert.ok(scanBinaryUnicode(wrap(invisible),"utf8-invisible-icc-desc.png",".png").some(x=>x.codePoint==="INVALID_PNG_DESC_ASCII_TEXT"));
+ const unterminated=makeIccDescTag({ascii:"Legacy",unicode:"Fallback"});unterminated[12+Buffer.byteLength("Legacy")]=0x41;
+ assert.ok(scanBinaryUnicode(wrap(unterminated),"unterminated-icc-desc.png",".png").some(x=>x.codePoint==="INVALID_PNG_DESC_ASCII_TEXT"));
+});
+
+test("ICC text type enforces strict NUL-terminated 7-bit ASCII and accepts valid text",()=>{
+ const makeText=data=>{const tag=Buffer.alloc(8+data.length);tag.write("text",0,"ascii");tag.writeUInt32BE(0,4);data.copy(tag,8);return tag;};
+ const wrap=data=>makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(makeIccProfile("tst0",makeText(data)))])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.deepEqual(scanBinaryUnicode(wrap(Buffer.from("Visible ICC text\\0","ascii")),"valid-icc-text.png",".png"),[]);
+ assert.ok(scanBinaryUnicode(wrap(Buffer.from([0x41,0xc1,0x00])),"high-bit-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_TEXT_ASCII"));
+ assert.ok(scanBinaryUnicode(wrap(Buffer.from("A"+String.fromCodePoint(0x200b)+"\\0","utf8")),"utf8-invisible-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_TEXT_ASCII"));
+ assert.ok(scanBinaryUnicode(wrap(Buffer.from("unterminated","ascii")),"unterminated-icc-text.png",".png").some(x=>x.codePoint==="INVALID_PNG_TEXT_ASCII"));
+});
+
+test("TIFF ASCII fields reject high-bit and UTF-8 invisible bytes but accept NUL-separated ASCII strings",()=>{
+ const scan=field=>scanBinaryUnicode(makeTiffTextField(0x010e,2,field),"ascii-field.tif",".tif");
+ assert.deepEqual(scan(Buffer.from("Visible description\\0Second string\\0","ascii")),[]);
+ assert.ok(scan(Buffer.from([0x41,0xc1,0x00])).some(x=>x.codePoint==="INVALID_TIFF_ASCII_TEXT"));
+ assert.ok(scan(Buffer.from("Visible "+String.fromCodePoint(0x200b)+"\\0","utf8")).some(x=>x.codePoint==="INVALID_TIFF_ASCII_TEXT"));
+ assert.ok(scan(Buffer.from("Missing terminator","ascii")).some(x=>x.codePoint==="INVALID_TIFF_ASCII_TEXT"));
+});
+
 test("PNG scans sPLT palette names and validates its sample entries",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  const badName=Buffer.concat([Buffer.from("Palette "),hidden,Buffer.from([0,8,1,2,3,4,0,1])]);
