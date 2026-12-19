@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.558";
+  const APP_VERSION = "0.1.559";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -25,7 +25,7 @@
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
   const { visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
-  const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
+  const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2993,25 +2993,6 @@
   }
   // EPUB needs the epub.lpm header. EPUB 3.3 needs a language; Apple Books and Amazon KDP need the fields of the store
   // chosen in Store. Returns the text of the first problem, or "" when the EPUB can be made.
-  function epubProblem(blog) {
-    if (!blog || !blog.epub) return t("epubNeedsHeader");
-    const e = blog.epub;
-    const missing = [];
-    if (!e.store) missing.push("Store");
-    if (!e.language) missing.push("Language");
-    if (e.store === "apple" || e.store === "both") {
-      if (e.description.length < 50) missing.push("Description (50+ characters)");
-      if (!e.category) missing.push("Category");
-      if (!e.publisher) missing.push("Publisher");
-      if (!e.originalDate) missing.push("Originaldate");
-    }
-    if (e.store === "amazon" || e.store === "both") {
-      if (!e.description) missing.push("Description");
-      if (!e.category) missing.push("Category");
-    }
-    const unique = [...new Set(missing)];
-    return unique.length ? t("epubMissingFields") + " " + unique.join(", ") : "";
-  }
   async function exportArticle(kind) {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     const blog = blogOf(text);
@@ -3082,7 +3063,7 @@
       saveExport(new Blob([buildPdf(lines, picture)], { type: "application/pdf" }), base + ".pdf");
     } else if (kind === "txt" || kind === "docx" || kind === "epub") {
       if (kind === "epub") {
-        const problem = epubProblem(blog);
+        const problem = epubProblem(blog, t);
         if (problem) { await showNotice("error", problem); return; }
       }
       const lines = exportPlainLines(text, blog);
