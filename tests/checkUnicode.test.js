@@ -361,7 +361,7 @@ test("ICO enforces one aggregate PNG text decompression budget across embedded i
   const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
   const makeTextPng=(text)=>makePng([
     ["IHDR",Buffer.alloc(13)],
-    ["zTXt",Buffer.concat([Buffer.from("Comment\\0\\0"),zlib.deflateSync(text)])],
+    ["zTXt",Buffer.concat([Buffer.from("Comment\0\0"),zlib.deflateSync(text)])],
     ["IDAT",Buffer.from([0])],
     ["IEND",Buffer.alloc(0)]
   ]);
