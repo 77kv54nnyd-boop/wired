@@ -348,6 +348,73 @@ function extractPngText(bytes, segments, errors) {
   if(!sawIend) errors.push("MISSING_PNG_IEND");
 }
 
+function normalizePdfTextBytes(value) {
+  if(value.length>=2&&value[0]===0xfe&&value[1]===0xff) {
+    const swapped=Buffer.alloc(value.length-2);
+    for(let i=2;i+1<value.length;i+=2){swapped[i-2]=value[i+1];swapped[i-1]=value[i];}
+    return Buffer.from(swapped.toString("utf16le"),"utf8");
+  }
+  if(value.length>=2&&value[0]===0xff&&value[1]===0xfe) {
+    return Buffer.from(value.subarray(2).toString("utf16le"),"utf8");
+  }
+  return value;
+}
+
+function extractPdfContentText(bytes, segments, errors) {
+  let p=0; const operands=[];
+  const delim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||"()<>[]{}/%".includes(String.fromCharCode(v));
+  while(p<bytes.length) {
+    const c=bytes[p];
+    if(c===0||c===9||c===10||c===12||c===13||c===32){p++;continue;}
+    if(c===0x25){while(p<bytes.length&&bytes[p]!==10&&bytes[p]!==13)p++;continue;}
+    if(c===0x2f){p++;while(p<bytes.length&&!delim(bytes[p]))p++;operands.push(null);continue;}
+    if(c===0x28) {
+      p++;let depth=1;const out=[];
+      while(p<bytes.length&&depth) {
+        const v=bytes[p++];
+        if(v===0x5c) {
+          if(p>=bytes.length)break;
+          const e=bytes[p++];
+          if(e>=0x30&&e<=0x37) {
+            let oct=String.fromCharCode(e),n=1;
+            while(n<3&&p<bytes.length&&bytes[p]>=0x30&&bytes[p]<=0x37){oct+=String.fromCharCode(bytes[p++]);n++;}
+            out.push(parseInt(oct,8)&0xff);
+          } else if(e===13||e===10) {
+            if(e===13&&bytes[p]===10)p++;
+          } else {
+            const map={110:10,114:13,116:9,98:8,102:12};
+            out.push(map[e]??e);
+          }
+        } else if(v===0x28){depth++;out.push(v);}
+        else if(v===0x29){depth--;if(depth)out.push(v);}
+        else out.push(v);
+      }
+      if(depth){errors.push("UNTERMINATED_PDF_CONTENT_STRING");return;}
+      operands.push(normalizePdfTextBytes(Buffer.from(out)));continue;
+    }
+    if(c===0x3c&&bytes[p+1]!==0x3c) {
+      const start=++p;while(p<bytes.length&&bytes[p]!==0x3e)p++;
+      if(p>=bytes.length){errors.push("UNTERMINATED_PDF_CONTENT_HEX");return;}
+      const raw=bytes.subarray(start,p).toString("ascii").replace(/\s/g,"");
+      if(!/^[0-9a-f]*$/i.test(raw)){errors.push("INVALID_PDF_CONTENT_HEX");return;}
+      operands.push(normalizePdfTextBytes(Buffer.from(raw.length%2?raw+"0":raw,"hex")));p++;continue;
+    }
+    if(c===0x3c&&bytes[p+1]===0x3c){p+=2;operands.push(null);continue;}
+    if(c===0x3e&&bytes[p+1]===0x3e){p+=2;operands.push(null);continue;}
+    if(c===0x5b||c===0x5d){p++;operands.push(null);continue;}
+    const start=p;while(p<bytes.length&&!delim(bytes[p]))p++;
+    if(p===start){p++;continue;}
+    const word=bytes.subarray(start,p).toString("latin1");
+    if(word==="BI"){errors.push("UNSCANNED_PDF_INLINE_IMAGE");return;}
+    if(word==="Tj"||word==="TJ"||word==="'"||word==='"') {
+      for(const value of operands)if(Buffer.isBuffer(value))segments.push(value);
+      operands.length=0;
+    } else if(!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(word)&&word!=="true"&&word!=="false"&&word!=="null") {
+      operands.length=0;
+    } else operands.push(null);
+  }
+}
+
 function extractPdfText(bytes, segments, errors) {
   if(!hasAscii(bytes,0,"%PDF-")) { errors.push("MALFORMED_PDF"); return; }
   let p=0, segmentStart=0, lastDictStart=-1, lastDictEnd=-1;
@@ -406,12 +473,24 @@ function extractPdfText(bytes, segments, errors) {
       if(bytes[tail]===13)tail++;
       if(bytes[tail]===10)tail++;
       if(!hasAscii(bytes,tail,"endstream")||!isDelim(bytes[tail+9])) { errors.push("INVALID_PDF_ENDSTREAM"); return; }
+      const raw=bytes.subarray(body,bodyEnd);
       if(metadata) {
-        const raw=bytes.subarray(body,bodyEnd);
         if(flateOnly) {
           try { segments.push(zlib.inflateSync(raw,{maxOutputLength:4*1024*1024})); }
           catch { errors.push("INVALID_PDF_METADATA_COMPRESSION"); return; }
         } else segments.push(raw);
+      } else if(/\/Subtype\s*\/Image\b|\/Filter\s*\/(?:DCTDecode|JPXDecode|CCITTFaxDecode|JBIG2Decode)\b/.test(dict)) {
+        // Image payloads are binary, not PDF text content.
+      } else if(hasFilter&&!flateOnly) {
+        errors.push("UNSCANNED_PDF_STREAM_FILTER"); return;
+      } else {
+        let content=raw;
+        if(flateOnly) {
+          try { content=zlib.inflateSync(raw,{maxOutputLength:4*1024*1024}); }
+          catch { errors.push("INVALID_PDF_CONTENT_COMPRESSION"); return; }
+        }
+        extractPdfContentText(content,segments,errors);
+        if(errors.length)return;
       }
       p=tail+9; segmentStart=p; lastDictStart=-1; lastDictEnd=-1; dictStack.length=0; continue;
     }
