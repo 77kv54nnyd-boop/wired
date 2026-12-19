@@ -32,13 +32,13 @@ const CONTROL_CHARACTER = /\p{Cc}/u;
 // Generated PDF.js embeds compact font/CMap byte strings; still scan it for invisible Unicode.
 const CONTROL_CHARACTER_EXEMPT_FILES = new Set(["lainpdf.worker.mjs"]);
 
-// Unicode 16.0.0 emoji variation bases are pinned in tools/data. This file is a
+// Unicode 18.0.0 emoji variation bases are pinned in tools/data. This file is a
 // generated projection of the official emoji-variation-sequences.txt; it contains
 // only bases listed by Unicode, not a heuristic emoji range.
 const EMOJI_VARIATION_BASES = loadEmojiVariationBases();
 
 function loadEmojiVariationBases() {
-  const dataPath = path.join(__dirname, "data", "emoji-variation-bases-16.0.0.txt");
+  const dataPath = path.join(__dirname, "data", "emoji-variation-bases-18.0.0.txt");
   const rawData = fs.readFileSync(dataPath, "utf8");
   if (!rawData.startsWith("# Unicode Emoji 16.0.0 variation-sequence bases.")) {
     throw new Error("Unexpected pinned Unicode emoji variation data version");
