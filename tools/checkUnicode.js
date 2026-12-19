@@ -32,10 +32,24 @@ const CONTROL_CHARACTER = /\p{Cc}/u;
 // Generated PDF.js embeds compact font/CMap byte strings; still scan it for invisible Unicode.
 const CONTROL_CHARACTER_EXEMPT_FILES = new Set(["lainpdf.worker.mjs"]);
 
+// Unicode emoji variation sequences are permitted only for recognized bases.
+// This intentionally narrow set covers the repository's conventional emoji/text
+// presentation forms; selectors elsewhere remain default-ignorable and blocked.
+const EMOJI_VARIATION_BASES = new Set([
+  0x231a,0x231b,0x2328,0x23cf,0x23e9,0x23ea,0x23eb,0x23ec,0x23ed,0x23ee,0x23ef,0x23f0,0x23f1,0x23f2,0x23f3,0x23f8,0x23f9,0x23fa,
+  0x24c2,0x25aa,0x25ab,0x25b6,0x25c0,0x25fb,0x25fc,0x25fd,0x25fe,0x2600,0x2601,0x2602,0x2603,0x2604,0x260e,0x2611,0x2614,0x2615,0x2618,0x261d,0x2620,0x2622,0x2623,0x2626,0x262a,0x262e,0x262f,0x2638,0x2639,0x263a,0x2640,0x2642,0x265f,0x2660,0x2663,0x2665,0x2666,0x2668,0x267b,0x267e,0x267f,0x2692,0x2693,0x2694,0x2695,0x2696,0x2697,0x2699,0x269b,0x269c,0x26a0,0x26a1,0x26aa,0x26ab,0x26b0,0x26b1,0x26bd,0x26be,0x26c4,0x26c5,0x26c8,0x26ce,0x26cf,0x26d1,0x26d3,0x26d4,0x26e9,0x26ea,0x26f0,0x26f1,0x26f2,0x26f3,0x26f4,0x26f5,0x26f7,0x26f8,0x26f9,0x26fa,0x26fd,0x2702,0x2705,0x2708,0x2709,0x270c,0x270d,0x270f,0x2712,0x2714,0x2716,0x271d,0x2721,0x2728,0x2733,0x2734,0x2744,0x2747,0x274c,0x274e,0x2753,0x2754,0x2755,0x2757,0x2763,0x2764,0x2795,0x2796,0x2797,0x27a1,0x27b0,0x27bf,0x2934,0x2935,0x2b05,0x2b06,0x2b07,0x2b1b,0x2b1c,0x2b50,0x2b55,0x3030,0x303d,0x3297,0x3299
+]);
+
 function isInvisibleOrFormatting(cp) {
-  if (cp === 0xfe0e || cp === 0xfe0f) return false;
   const ch = String.fromCodePoint(cp);
   return cp === 0x2800 || FORMAT_CHARACTER.test(ch) || DEFAULT_IGNORABLE.test(ch);
+}
+
+function isAllowedEmojiVariation(text, index, cp) {
+  if (cp !== 0xfe0e && cp !== 0xfe0f) return false;
+  if (index === 0) return false;
+  const previous = text.codePointAt(index - (text.charCodeAt(index - 1) >= 0xdc00 && text.charCodeAt(index - 1) <= 0xdfff ? 2 : 1));
+  return EMOJI_VARIATION_BASES.has(previous);
 }
 
 function allowedLine(filePath, line) {
@@ -65,6 +79,7 @@ function scanText(text, filePath = "<input>", options = {}) {
     const line = lineIndex < lines.length - 1 ? lines[lineIndex].replace(/\r$/, "") : lines[lineIndex];
     const permittedMarkerLine = allowedLine(filePath, line);
     let column = 0;
+    let charIndex = 0;
     for (const ch of line) {
       column++;
       const cp = ch.codePointAt(0);
@@ -77,9 +92,11 @@ function scanText(text, filePath = "<input>", options = {}) {
         findings.push(finding(filePath, lineIndex + 1, column, codePointLabel(cp)));
         continue;
       }
-      if (!isInvisibleOrFormatting(cp)) continue;
-      if (cp === 0x2063 && permittedMarkerLine) continue;
+      if (!isInvisibleOrFormatting(cp)) { charIndex += ch.length; continue; }
+      if ((cp === 0xfe0e || cp === 0xfe0f) && isAllowedEmojiVariation(line, charIndex, cp)) { charIndex += ch.length; continue; }
+      if (cp === 0x2063 && permittedMarkerLine) { charIndex += ch.length; continue; }
       findings.push(finding(filePath, lineIndex + 1, column, codePointLabel(cp)));
+      charIndex += ch.length;
     }
   }
   return findings;
@@ -952,18 +969,22 @@ function scanBinaryUnicode(bytes, filePath, extension) {
   const parsed=binaryTextRanges(bytes,extension);
   for(const error of parsed.errors) findings.push(finding(filePath,1,1,error));
   for(const segment of parsed.segments) {
+    let previousCodePoint = null;
     for(let offset=0;offset<segment.length;) {
       const first=segment[offset]; let length=0, cp=0;
       if(first>=0xc2&&first<=0xdf){length=2;cp=first&0x1f;}
       else if(first>=0xe0&&first<=0xef){length=3;cp=first&0x0f;}
       else if(first>=0xf0&&first<=0xf4){length=4;cp=first&0x07;}
-      else {offset++;continue;}
+      else { previousCodePoint = first; offset++; continue; }
       if(offset+length>segment.length){offset++;continue;}
       let valid=true;
       for(let i=1;i<length;i++){const next=segment[offset+i];if((next&0xc0)!==0x80){valid=false;break;}cp=(cp<<6)|(next&0x3f);}
       const min=length===2?0x80:length===3?0x800:0x10000;
-      if(!valid||cp<min||cp>0x10ffff||(cp>=0xd800&&cp<=0xdfff)){offset++;continue;}
-      if(isInvisibleOrFormatting(cp)) findings.push(finding(filePath,1,offset+1,codePointLabel(cp)));
+      if(!valid||cp<min||cp>0x10ffff||(cp>=0xd800&&cp<=0xdfff)){previousCodePoint=null;offset++;continue;}
+      if(isInvisibleOrFormatting(cp)) {
+        if(!((cp===0xfe0e||cp===0xfe0f)&&previousCodePoint!==null&&EMOJI_VARIATION_BASES.has(previousCodePoint))) findings.push(finding(filePath,1,offset+1,codePointLabel(cp)));
+      }
+      previousCodePoint=cp;
       offset+=length;
     }
   }
