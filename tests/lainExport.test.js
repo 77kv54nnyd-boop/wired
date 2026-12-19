@@ -47,11 +47,11 @@ test("uses the current calendar year when no year is supplied", () => {
 
 
 test("splits export text into pages while preserving empty pages and whitespace", () => {
-  assert.deepEqual(splitExportPages("before\\n  ---page---  \\n\\n---page---\\nafter"), [
+  assert.deepEqual(splitExportPages("before\n  ---page---  \n\n---page---\nafter"), [
     ["before"], [""], ["after"]
   ]);
   assert.deepEqual(splitExportPages(""), [[""]]);
-  assert.deepEqual(splitExportPages("one\\ntwo"), [["one", "two"]]);
+  assert.deepEqual(splitExportPages("one\ntwo"), [["one", "two"]]);
 });
 
 test("formats article metadata and rendered body blocks as plain lines", () => {
