@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.554";
+  const APP_VERSION = "0.1.555";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -23,7 +23,7 @@
   const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, extOf: extOfValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue } = LainMedia;
   const { monthOfTime, timeOnScreen: timeOnScreenValue, durationText, clockText } = LainTime;
   const { notificationOf } = LainNotifications;
-  const { safeWebUrl, symbolsText, lsSortKey, sizeText } = LainUtils;
+  const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
   const { visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
   const { PAGE_BREAK, PDF_PAGE_BREAK, exportBaseName, escapeExportHtml, wrapPdfLines, docxParagraph } = ExportFormatting;
   const KEY = "wired_chat";
@@ -3422,7 +3422,6 @@
   const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const isEnglish = () => !window.wiredLang || window.wiredLang === "en";
   function dateLocale() { return DATE_LOCALES[window.wiredLang] || "en-GB"; }
-  function capitalized(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
   // A date and time as text: the English form as before, or the chosen language
   function dateTextOnScreen(date) {
     if (isEnglish()) return now(date);
