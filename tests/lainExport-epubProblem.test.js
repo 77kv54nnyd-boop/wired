@@ -20,7 +20,7 @@ const translate = (key) => messages[key];
 test("exports epubProblem as part of the frozen export API", () => {
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), [
-    "PAGE_BREAK", "PDF_PAGE_BREAK", "buildPdf", "docxParagraph", "epubProblem",
+    "PAGE_BREAK", "PDF_PAGE_BREAK", "buildDocx", "buildPdf", "buildZip", "docxParagraph", "epubProblem",
     "escapeExportHtml", "exportBaseName", "exportCredit", "exportPlainLines", "wrapPdfLines"
   ]);
   assert.equal(typeof epubProblem, "function");
