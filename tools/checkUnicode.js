@@ -7,20 +7,20 @@ const path = require("node:path");
 
 const INVISIBLE_SEPARATOR = String.fromCodePoint(0x2063);
 const ALLOWED_LINES = Object.freeze({
-  "lainRecovery.js": ['  const DB_MARK = "<U+2063>db1:";'],
-  "src/lainRecovery.js": ['  const DB_MARK = "<U+2063>db1:";'],
-  "stats.js": ['  const DB_MARK = "<U+2063>db1:"; // the mark of a post text sealed in the database (same as wired.js)'],
-  "src/stats.js": ['  const DB_MARK = "<U+2063>db1:"; // the mark of a post text sealed in the database (same as wired.js)'],
+  "lainRecovery.js": ['  const DB_MARK = "⁣db1:";'],
+  "src/lainRecovery.js": ['  const DB_MARK = "⁣db1:";'],
+  "stats.js": ['  const DB_MARK = "⁣db1:"; // the mark of a post text sealed in the database (same as wired.js)'],
+  "src/stats.js": ['  const DB_MARK = "⁣db1:"; // the mark of a post text sealed in the database (same as wired.js)'],
   "tests/lainRecovery.test.js": [
-    '  assert.equal(DB_MARK, "<U+2063>db1:");',
-    '  assert.equal(isDbSealed("<U+2063>db1:payload"), true);',
-    '  for (const value of ["", "plain text", "db1:payload", null, undefined, 0, {}, new String("<U+2063>db1:payload")]) {'
+    '  assert.equal(DB_MARK, "⁣db1:");',
+    '  assert.equal(isDbSealed("⁣db1:payload"), true);',
+    '  for (const value of ["", "plain text", "db1:payload", null, undefined, 0, {}, new String("⁣db1:payload")]) {'
   ],
   "LainBoard/AI-HANDOVER.md": [
-    '- **2026-12-19 — Database-sealed marker helper extraction (OpenAI assistant):** Extracts the pure `isDbSealed()` marker check into `src/lainRecovery.js`, preserving the exact `<U+2063>db1:` marker and string-only behavior. Adds Node coverage for marked, unmarked, empty, and non-string values; integrates the recovery test suite into both required PR jobs. Updates the recovery module cache reference and app patch version. Root copies are generated from `src/`; target is `development`, with `main` and production unchanged.'
+    '- **2026-12-19 — Database-sealed marker helper extraction (OpenAI assistant):** Extracts the pure `isDbSealed()` marker check into `src/lainRecovery.js`, preserving the exact `⁣db1:` marker and string-only behavior. Adds Node coverage for marked, unmarked, empty, and non-string values; integrates the recovery test suite into both required PR jobs. Updates the recovery module cache reference and app patch version. Root copies are generated from `src/`; target is `development`, with `main` and production unchanged.'
   ],
   "LainBoard/architecture.md": [
-    '- `isDbSealed()` lives in `src/lainRecovery.js` and checks the existing `<U+2063>db1:` prefix on string values. Encryption, decryption, and storage operations remain in `wired.js`.'
+    '- `isDbSealed()` lives in `src/lainRecovery.js` and checks the existing `⁣db1:` prefix on string values. Encryption, decryption, and storage operations remain in `wired.js`.'
   ]
 });
 
@@ -42,7 +42,7 @@ function allowedLine(filePath, line) {
   if (!expected) return false;
   const markerCount = line.split(INVISIBLE_SEPARATOR).length - 1;
   return markerCount === 1 && expected.some((value) =>
-    value.replaceAll("<U+2063>", INVISIBLE_SEPARATOR) === line
+    value.replaceAll("⁣", INVISIBLE_SEPARATOR) === line
   );
 }
 
@@ -100,20 +100,21 @@ function scanRepository(root = process.cwd()) {
 
   for (const relativePath of tracked) {
     findings.push(...scanFilename(relativePath));
-    if (BINARY_EXTENSIONS.test(relativePath)) {
-      skippedBinary++;
-      continue;
-    }
     const absolutePath = path.join(root, relativePath);
     const stat = fs.lstatSync(absolutePath);
     if (stat.isSymbolicLink()) {
       // Scan the stored link target itself; never follow it (it may be dangling).
+      // The symlink's own extension must not suppress inspection of its target.
       const target = fs.readlinkSync(absolutePath);
       scanned++;
       findings.push(...scanText(target, relativePath + " (symlink target)"));
       continue;
     }
     if (!stat.isFile()) continue;
+    if (BINARY_EXTENSIONS.test(relativePath)) {
+      skippedBinary++;
+      continue;
+    }
     const bytes = fs.readFileSync(absolutePath);
     let content;
     try {
