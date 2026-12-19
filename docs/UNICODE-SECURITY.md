@@ -52,3 +52,12 @@ TIFF/EXIF scans every ASCII-typed IFD field, not only a fixed tag allowlist, and
 ## ICC locale code lists
 
 ICC `mluc` language and country fields are checked against the versioned ISO 639-1 and ISO 3166-1 alpha-2 snapshots in `tools/data/`. The exact bytes of `icc-iso-639-1.txt` are pinned to SHA-256 `49b96431c57c1dd352da0583582d376a2a412e073d0632662c9bc59b5b55cf77`; `icc-iso-3166-1-alpha2.txt` is pinned to SHA-256 `1852721320ff20194d37256b82d323c3d08ddd3489b53dcfcd3f14d4bba50b3f`. The runtime verifies each digest before parsing, and tests confirm that same-length substitutions and appended data are rejected. Update these snapshots only with an explicit standards-data review, digest update, and regression tests. The ICC-documented `UK` compatibility exception remains explicit and does not broaden the accepted ISO list.
+
+
+### TIFF and ICC fail-closed handling
+
+- Classic TIFF entries with unsupported field-type identifiers are rejected even when their tag is otherwise unknown; parsers must not silently skip a value whose size and encoding are unknown.
+- EXIF UserComment accepts only the defined ASCII and UNICODE prefixes. Short or unrecognized prefixes fail closed in both TIFF and JPEG EXIF parsing.
+- Nested ZIP archives route `.tif` and `.tiff` entries through the TIFF parser, subject to the existing shared recursion and decompression limits.
+- ICC `sig ` tag elements require the 12-byte structure, zero reserved word, and printable embedded signature.
+- ICC profile tag offsets remain bounds-checked and aligned, exact shared tag-data blocks remain supported, and partial overlaps are rejected. The parser does not require one contiguous zero-padded tag-data layout across ICC versions; unreferenced gaps and trailing bytes are scanned for hidden Unicode.
