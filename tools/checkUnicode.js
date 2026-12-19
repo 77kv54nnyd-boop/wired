@@ -1123,6 +1123,43 @@ const delim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||[0
   }
 }
 
+// Return a dictionary view in which PDF comments and string objects are masked.
+// A slash-name-looking byte sequence inside either construct is data, not a key
+// or value. Preserve line endings so token boundaries remain unchanged.
+function maskPdfCommentsAndStrings(raw) {
+  const chars=raw.split("");
+  let p=0;
+  while(p<chars.length) {
+    if(chars[p]==="%") {
+      while(p<chars.length&&chars[p]!=="\\r"&&chars[p]!=="\\n")chars[p++]=" ";
+      continue;
+    }
+    if(chars[p]==="(") {
+      let depth=1;chars[p++]=" ";
+      while(p<chars.length&&depth) {
+        const c=chars[p];
+        chars[p++] = c==="\\r"||c==="\\n"?c:" ";
+        if(c==="\\\\"&&p<chars.length) {
+          const escaped=chars[p];chars[p++]=escaped==="\\r"||escaped==="\\n"?escaped:" ";
+          if(escaped==="\\r"&&chars[p]==="\\n")chars[p++]="\\n";
+        } else if(c==="(")depth++;
+        else if(c===")")depth--;
+      }
+      continue;
+    }
+    if(chars[p]==="<"&&chars[p+1]!=="<") {
+      chars[p++]=" ";
+      while(p<chars.length&&chars[p]!==">") {
+        const c=chars[p];chars[p++]=c==="\\r"||c==="\\n"?c:" ";
+      }
+      if(p<chars.length)chars[p++]=" ";
+      continue;
+    }
+    p++;
+  }
+  return chars.join("");
+}
+
 function pdfEmbeddedExtension(dict) {
   const subtype=dict.match(/\/Subtype\s*\/([A-Za-z0-9.+-]+(?:\/[A-Za-z0-9.+-]+)?)/i);
   if(!subtype)return null;
@@ -1186,6 +1223,7 @@ function extractPdfText(bytes, segments, errors, context={depth:0,budget:{remain
     if(c===0x73&&hasAscii(bytes,p,"stream")&&isDelim(bytes[p-1])&&isDelim(bytes[p+6])) {
       segments.push(bytes.subarray(segmentStart,p));
       let dict=lastDictStart>=0&&bytes.subarray(lastDictEnd,p).toString("latin1").trim()===""?bytes.subarray(lastDictStart,p).toString("latin1"):"";
+      dict=maskPdfCommentsAndStrings(dict);
       dict=dict.replace(/#([0-9a-f]{2})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));if(/#(?![0-9a-f]{2})/i.test(dict)){errors.push("INVALID_PDF_NAME_ESCAPE");return;}
       const m=dict.match(/\/Length\s+(\d+)\b(?!\s+\d+\s+R)/);
       if(!m) { errors.push("UNSCANNED_PDF_STREAM_LENGTH"); return; }
