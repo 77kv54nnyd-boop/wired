@@ -1288,3 +1288,23 @@ test("ICC desc scans legacy ScriptCode bytes and rejects unexplained trailing by
  const badPng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(malformed)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.ok(scanBinaryUnicode(badPng,"icc-desc-trailing.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_PROFILE"));
 });
+
+test("ICC mluc rejects hidden Unicode in languageCode and countryCode",()=>{
+ const valid=makeIccMluc(Buffer.from("visible","utf8"));
+ const wrap=profile=>makePng([
+  ["IHDR",Buffer.alloc(13)],
+  ["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(profile)])],
+  ["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]
+ ]);
+ assert.deepEqual(scanBinaryUnicode(wrap(valid),"valid-mluc-locale.png",".png"),[]);
+ // U+200B encoded as one UTF-16BE code unit in each two-byte locale field.
+ for(const [field,offset,expected] of [
+  ["languageCode",160,"INVALID_PNG_MLUC_LANGUAGE_CODE"],
+  ["countryCode",162,"INVALID_PNG_MLUC_COUNTRY_CODE"]
+ ]){
+  const malformed=Buffer.from(valid);
+  malformed[ offset ]=0x20;malformed[offset+1]=0x0b;
+  const findings=scanBinaryUnicode(wrap(malformed),"hidden-mluc-"+field+".png",".png");
+  assert.ok(findings.some(x=>x.codePoint===expected),field);
+ }
+});
