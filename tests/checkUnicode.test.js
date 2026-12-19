@@ -131,6 +131,22 @@ function makeTiffSubIfdFixture({byteOrder="II",pointerType=4,hidden=false,cycle=
  }
  return b.subarray(0,cycle?child+18:child+subIfdCount*18+subIfdCount*Buffer.from(hidden?"Visible "+String.fromCodePoint(0x200b):"Visible","utf16le").length);
 }
+function makeTiffSharedSubIfdFixture({byteOrder="II",hidden=true}={}) {
+ const little=byteOrder==="II",b=Buffer.alloc(128);
+ const w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p);
+ const w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
+ b.write(byteOrder,0,"ascii");w16(2,42);w32(4,8);
+ // Root points to two child IFDs through an external offset array.
+ w16(8,1);w16(10,0x014a);w16(12,4);w32(14,2);w32(18,26);w32(22,0);
+ w32(26,34);w32(30,52);
+ // Both child IFDs point to the same grandchild IFD.
+ for(const at of [34,52]){
+  w16(at,1);w16(at+2,0x014a);w16(at+4,4);w32(at+6,1);w32(at+10,70);w32(at+14,0);
+ }
+ const value=Buffer.from(hidden?"Visible "+String.fromCodePoint(0x200b):"Visible","utf16le");
+ w16(70,1);w16(72,0x9c9c);w16(74,1);w32(76,value.length);w32(80,88);w32(84,0);value.copy(b,88);
+ return b.subarray(0,88+value.length);
+}
 function makeTiffSubIfdChain(depth,{byteOrder="II"}={}) {
  const little=byteOrder==="II",w16=(p,v)=>little?b.writeUInt16LE(v,p):b.writeUInt16BE(v,p),w32=(p,v)=>little?b.writeUInt32LE(v,p):b.writeUInt32BE(v,p);
  const b=Buffer.alloc(8+depth*18+64);b.write(byteOrder,0,"ascii");w16(2,42);w32(4,8);
@@ -2090,6 +2106,33 @@ test("TIFF validates SubIFD offset arrays and preserves multiple-child compatibi
   .some(x=>x.codePoint==="INVALID_TIFF_SUBIFD_OFFSET"));
 });
 
+test("TIFF rejects empty root and child IFDs",()=>{
+ const root=makeTiffSubIfdFixture();
+ root.writeUInt16LE(0,8);
+ assert.ok(scanBinaryUnicode(root,"empty-root-ifd.tif",".tif").some(x=>x.codePoint==="EMPTY_TIFF_IFD"));
+ const child=makeTiffSubIfdFixture();
+ child.writeUInt16LE(0,34);
+ assert.ok(scanBinaryUnicode(child,"empty-subifd.tif",".tif").some(x=>x.codePoint==="EMPTY_TIFF_IFD"));
+});
+test("TIFF rejects odd IFD, SubIFD target and external offset-array offsets",()=>{
+ const root=makeTiffSubIfdFixture();
+ root.writeUInt32LE(9,4);
+ assert.ok(scanBinaryUnicode(root,"odd-root-ifd.tif",".tif").some(x=>x.codePoint==="MISALIGNED_TIFF_IFD_OFFSET"));
+ const target=makeTiffSubIfdFixture();
+ target.writeUInt32LE(35,18);
+ assert.ok(scanBinaryUnicode(target,"odd-subifd-target.tif",".tif").some(x=>x.codePoint==="MISALIGNED_TIFF_IFD_OFFSET"));
+ const array=makeTiffSubIfdFixture({subIfdCount:2});
+ array.writeUInt32LE(27,18);
+ assert.ok(scanBinaryUnicode(array,"odd-subifd-array.tif",".tif").some(x=>x.codePoint==="MISALIGNED_TIFF_SUBIFD_ARRAY_OFFSET"));
+});
+test("TIFF accepts shared SubIFD references and big-endian offset arrays",()=>{
+ const shared=makeTiffSharedSubIfdFixture({hidden:true});
+ assert.ok(scanBinaryUnicode(shared,"shared-subifd-hidden.tif",".tif").some(x=>x.codePoint==="U+200B"));
+ const sharedVisible=makeTiffSharedSubIfdFixture({hidden:false});
+ assert.deepEqual(scanBinaryUnicode(sharedVisible,"shared-subifd-visible.tif",".tif"),[]);
+ const bigEndian=makeTiffSubIfdFixture({byteOrder:"MM",pointerType:13,subIfdCount:2,hidden:true});
+ assert.ok(scanBinaryUnicode(bigEndian,"big-endian-subifd-array.tif",".tif").some(x=>x.codePoint==="U+200B"));
+});
 test("TIFF SubIFD traversal detects cycles and rejects malformed pointer types",()=>{
  const cycle=makeTiffSubIfdFixture({cycle:true});
  assert.ok(scanBinaryUnicode(cycle,"subifd-cycle.tif",".tif").some(x=>x.codePoint==="TIFF_IFD_CYCLE"));
