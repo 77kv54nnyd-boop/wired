@@ -46,6 +46,9 @@
 
 ## AI handover log
 
+- **2026-12-19 — Blog date-time formatting extraction (OpenAI assistant):** Moves the pure `blogDateTime()` formatter into `src/lainScript.js`, preserving the existing date-plus-optional-time output. Adds deterministic Node coverage to both required PR checks. App/cache version advanced to `0.1.562`; published root copies synchronized. Target is `development`; `main` and production unchanged.
+
+
 - **2026-12-19 — EPUB metadata validation extraction (OpenAI assistant):** Moves the existing Apple Books/Amazon EPUB metadata validation into `src/lainExport.js`, with the translation function injected by `wired.js`. Preserves validation order, labels, de-duplication, and localized messages. Adds focused Node tests to both required PR checks. Target is `development`; `main` and production unchanged.
 
 
