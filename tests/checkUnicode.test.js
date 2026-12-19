@@ -294,3 +294,27 @@ test("PDF reports unsupported indirect stream lengths instead of silently abando
   const pdf=Buffer.from("%PDF-1.7\n<< /Length 4 0 R >>\nstream\nabc\nendstream\n%%EOF\n");
   assert.ok(scanBinaryUnicode(pdf,"indirect-length.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_STREAM_LENGTH"));
 });
+
+
+test("JPEG scans IPTC datasets and metadata markers between progressive scans", () => {
+  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
+  const dataset=Buffer.concat([Buffer.from([0x1c,0x02,0x78,0,hidden.length]),hidden]);
+  const resource=Buffer.alloc(12+dataset.length);
+  resource.write("8BIM",0,"ascii");resource.writeUInt16BE(0x0404,4);
+  resource[6]=0;resource[7]=0;resource.writeUInt32BE(dataset.length,8);dataset.copy(resource,12);
+  const app13=Buffer.concat([Buffer.from("Photoshop 3.0\0"),resource]);
+  const progressive=Buffer.concat([
+    Buffer.from([0xff,0xd8,0xff,0xda,0,2,0xff,0x00]),
+    jpegSegment(0xed,app13),
+    Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])
+  ]);
+  assert.ok(scanBinaryUnicode(progressive,"iptc-progressive.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+});
+
+test("PDF scans UTF-8 bytes encoded in hex strings and fails closed on inline images", () => {
+  const pdf=Buffer.from("%PDF-1.7\n/stream /Title <E2808B>\n");
+  assert.ok(scanBinaryUnicode(pdf,"hex-title.pdf",".pdf").some(x=>x.codePoint==="U+200B"));
+  assert.equal(scanBinaryUnicode(pdf,"hex-title.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_STREAM_LENGTH"),false);
+  const inline=Buffer.from("%PDF-1.7\nBI /W 1 /H 1 ID abc EI\n");
+  assert.ok(scanBinaryUnicode(inline,"inline-image.pdf",".pdf").some(x=>x.codePoint==="UNSCANNED_PDF_INLINE_IMAGE"));
+});
