@@ -587,13 +587,19 @@ function extractZipText(bytes, segments, errors) {
        (localCrc!==centralCrc||localCompressed!==compressed||localUncompressed!==uncompressed)) {
       errors.push("ZIP_LOCAL_CENTRAL_SIZE_MISMATCH"); return;
     }
+    if((flags&8) &&
+       ((localCrc!==0&&localCrc!==centralCrc)||
+        (localCompressed!==0&&localCompressed!==compressed)||
+        (localUncompressed!==0&&localUncompressed!==uncompressed))) {
+      errors.push("ZIP_LOCAL_CENTRAL_SIZE_MISMATCH"); return;
+    }
     let recordEnd=dataEnd;
     if(flags&8) {
       const validAt=(d)=>d+12<=cdOffset&&bytes.readUInt32LE(d)===centralCrc&&
         bytes.readUInt32LE(d+4)===compressed&&bytes.readUInt32LE(d+8)===uncompressed;
-      let descriptor=dataEnd,hasSignature=false;
+      let descriptor=dataEnd;
       if(!validAt(descriptor)&&descriptor+4<=cdOffset&&bytes.readUInt32LE(descriptor)===0x08074b50&&validAt(descriptor+4)) {
-        descriptor+=4;hasSignature=true;
+        descriptor+=4;
       }
       if(!validAt(descriptor)) { errors.push("INVALID_ZIP_DATA_DESCRIPTOR"); return; }
       recordEnd=descriptor+12;
