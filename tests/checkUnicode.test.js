@@ -3,12 +3,13 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const zlib = require("node:zlib");
-const { scanBinaryUnicode, binaryTextRanges } = require("../tools/checkUnicode.js");
+const { scanBinaryUnicode, binaryTextRanges, loadEmojiVariationBases } = require("../tools/checkUnicode.js");
 const { scanText, scanFilename, scanRepository } = require("../tools/checkUnicode.js");
 
 
@@ -135,6 +136,23 @@ test("rejects Default_Ignorable_Code_Point characters beyond General_Category Cf
     assert.equal(scanText(String.fromCodePoint(cp), "sample.txt").length, 1, cp.toString(16));
   }
   for (const cp of [0xfe0e, 0xfe0f]) assert.equal(scanText(String.fromCodePoint(cp), "emoji.txt").length, 1);
+});
+
+test("pins the complete Unicode Emoji 18.0.0 variation-base projection by SHA-256", () => {
+  const dataPath = path.join(__dirname, "../tools/data/emoji-variation-bases-18.0.0.txt");
+  const rawData = fs.readFileSync(dataPath, "utf8");
+  assert.equal(
+    crypto.createHash("sha256").update(rawData, "utf8").digest("hex"),
+    "fad82c34b4b0a3e370469a84d6e4483a8cf12db4fc546498f840475273fee9ca"
+  );
+  assert.equal(loadEmojiVariationBases(rawData).size, 371);
+
+  // A same-size substitution must fail too; count and sentinel checks alone
+  // would not detect a changed allowlist with the same number of bases.
+  const tampered = rawData.replace("0023\\n", "0024\\n");
+  assert.notEqual(tampered, rawData);
+  assert.throws(() => loadEmojiVariationBases(tampered), /SHA-256 mismatch/);
+  assert.throws(() => loadEmojiVariationBases(rawData + "# changed\\n"), /SHA-256 mismatch/);
 });
 
 test("rejects variation selectors outside recognized emoji presentation sequences", () => {
