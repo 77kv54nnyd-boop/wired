@@ -8,11 +8,13 @@ The guard rejects Unicode format characters (`General_Category=Cf`) and characte
 
 For compatibility with ordinary text and emoji, U+FE0E (text presentation) and U+FE0F (emoji presentation) are explicitly accepted. Other variation selectors, including supplementary ideographic variation selectors, are rejected. Ordinary non-ASCII language text and combining marks are accepted.
 
+C0/C1 control characters are rejected in tracked text and filenames, except horizontal tab and normal LF/CRLF line endings. NUL bytes are reported explicitly. This prevents terminal-control and log-display manipulation while preserving conventional source formatting.
+
 ## File and filename handling
 
-The guard scans both tracked file contents and tracked filenames. Filenames are obtained using Git's NUL-delimited output and are checked for invisible and formatting characters.
+The guard scans both tracked file contents and tracked filenames. Filenames are obtained using Git's NUL-delimited output and are checked for invisible, formatting, and control characters.
 
-Known binary formats are skipped by extension. Files not identified as known binary formats are treated as text: NUL bytes are reported as findings rather than causing the whole file to be skipped, and invalid UTF-8 fails closed. UTF-8 decoding preserves a leading BOM so it is detected. If a new binary format is added to the repository, add its extension to the explicit binary-extension list in `tools/checkUnicode.js` with a regression test; do not reintroduce a blanket NUL-byte bypass.
+File extensions are only hints, not sufficient grounds to skip content. A file is skipped as binary only when its extension and recognized file signature agree. A text file renamed with a binary extension is scanned as text; invalid UTF-8 fails closed. UTF-8 decoding preserves a leading BOM so it is detected. If a new binary format is added, add a signature check and regression test rather than a blanket extension or NUL-byte bypass.
 
 ## Narrow database-marker exception
 
