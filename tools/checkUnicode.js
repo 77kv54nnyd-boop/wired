@@ -504,16 +504,31 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
     entries.push({sig,off,len});
   }
   // ICC permits different tag signatures to share exactly the same tag-data
-  // block. Reject partial overlaps, which can make one tag reinterpret bytes
-  // belonging to another, while retaining exact shared ranges.
+  // block. Reject partial overlaps, then enforce the contiguous sequence and
+  // NULL padding required by ICC.1:2022 sections 7.1.2, 7.3.1 and 7.4.
   const ranges=entries.slice().sort((a,b)=>a.off-b.off||a.len-b.len);
-  let previous=null;
+  let previous=null,cursor=tableEnd;
   for(const entry of ranges){
     if(previous&&entry.off<previous.off+previous.len&&
        (entry.off!==previous.off||entry.len!==previous.len)){
       errors.push("INVALID_"+prefix+"_TAG_OVERLAP");return;
     }
-    if(!previous||entry.off!==previous.off||entry.len!==previous.len)previous=entry;
+    if(previous&&entry.off===previous.off&&entry.len===previous.len)continue;
+    if(entry.off!==cursor){
+      errors.push("INVALID_"+prefix+"_TAG_DATA_GAP");return;
+    }
+    const padding=(4-entry.len%4)%4,paddedEnd=entry.off+entry.len+padding;
+    if(paddedEnd>profile.length){
+      errors.push("INVALID_"+prefix+"_TAG_PADDING_BOUNDS");return;
+    }
+    for(let p=entry.off+entry.len;p<paddedEnd;p++){
+      if(profile[p]!==0){errors.push("INVALID_"+prefix+"_TAG_PADDING");return;}
+    }
+    cursor=paddedEnd;
+    previous=entry;
+  }
+  if(cursor!==profile.length){
+    errors.push("INVALID_"+prefix+"_TAG_TRAILING_BYTES");return;
   }
   for(const {sig,off,len} of entries){
     const tag=profile.subarray(off,off+len);
