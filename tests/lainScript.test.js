@@ -8,11 +8,11 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainScript.js");
-const { findNextCodeClosers, collectFootnotes, parseMoodRun, classifyLainScriptLine } = api;
+const { blogDateTime, findNextCodeClosers, collectFootnotes, parseMoodRun, classifyLainScriptLine } = api;
 
-test("exports a frozen API with seven pure helpers", () => {
+test("exports a frozen API with nine pure helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["classifyLainScriptLine", "codeBlocksOf", "collectFootnotes", "findNextCodeClosers", "headerPresent", "parseMoodRun", "visibleBody", "visibleText"]);
+  assert.deepEqual(Object.keys(api).sort(), ["blogDateTime", "classifyLainScriptLine", "codeBlocksOf", "collectFootnotes", "findNextCodeClosers", "headerPresent", "parseMoodRun", "visibleBody", "visibleText"]);
 });
 test("finds the next closing code delimiter", () => {
   assert.deepEqual(findNextCodeClosers(["{{", "one", "}}", "{{", "two"]), [2, 2, -1, -1, -1]);
