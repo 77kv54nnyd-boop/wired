@@ -160,7 +160,8 @@
     db: LainDB, getKey: capsuleKey, decryptFirst, crypto, Blob, dataUrlToBlob,
     mediaHelpers: LainMedia,
     createObjectURL: (blob) => URL.createObjectURL(blob),
-    revokeObjectURL: (url) => URL.revokeObjectURL(url)
+    revokeObjectURL: (url) => URL.revokeObjectURL(url),
+    onError: (...args) => console.error(...args)
   });
   const { mediaUrls, mediaInfo, sealedMedia, openMediaRecord, addMedia, keyForMedia, flushMedia, removeUnusedMedia } = mediaStore;
   // LainFiles of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
@@ -269,7 +270,7 @@
       }).then((sealed) => LainDB.compareAndPut(POSTS_KEY, sealed, "posts", postsVersion)).then((next) => {
         if (next === null) throw new Error("conflict");
         postsVersion = next;
-        if (mediaOk) removeUnusedMedia();
+        if (mediaOk) removeUnusedMedia(postsCache);
         if (onDone) onDone();
       }).catch((err) => {
         const rolledBack = postsCache === stored;
