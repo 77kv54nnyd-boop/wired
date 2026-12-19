@@ -1166,16 +1166,77 @@ function maskPdfCommentsAndStrings(raw) {
   return chars.join("");
 }
 
-function pdfEmbeddedExtension(dict) {
-  const subtype=dict.match(/\/Subtype\s*\/([A-Za-z0-9.+-]+(?:\/[A-Za-z0-9.+-]+)?)/i);
-  if(!subtype)return null;
+function parsePdfStreamDictionary(dict) {
+  const critical=new Set(["Length","Type","Subtype","Filter","FontFile","FontFile2","FontFile3","Length1","Length2","Length3"]);
+  const entries=new Map();
+  let p=2;
+  const ws=c=>c===" "||c==="\\t"||c==="\\r"||c==="\\n"||c==="\\f"||c==="\\0";
+  const skipSpace=()=>{while(p<dict.length&&ws(dict[p]))p++;};
+  const readName=()=>{
+    if(dict[p]!=="/")return null;
+    const start=++p;
+    while(p<dict.length&&!ws(dict[p])&&!"()<>[]{}/%".includes(dict[p]))p++;
+    const decoded=decodePdfName(Buffer.from(dict.slice(start,p),"latin1"));
+    return decoded;
+  };
+  const skipComposite=(open,close)=>{
+    p++;
+    let depth=1;
+    while(p<dict.length&&depth){
+      if(dict[p]==="%"){while(p<dict.length&&dict[p]!=="\\r"&&dict[p]!=="\\n")p++;continue;}
+      if(dict[p]==="("){
+        p++;let nested=1;
+        while(p<dict.length&&nested){const c=dict[p++];if(c==="\\\\"){if(p<dict.length)p++;}else if(c==="(")nested++;else if(c===")")nested--;}
+        continue;
+      }
+      if(open==="<<"&&dict[p]==="<"&&dict[p+1]==="<"){depth++;p+=2;continue;}
+      if(open==="<<"&&dict[p]===">"&&dict[p+1]===">"){depth--;p+=2;continue;}
+      if(open==="["&&dict[p]==="["){depth++;p++;continue;}
+      if(open==="["&&dict[p]==="]"){depth--;p++;continue;}
+      if(dict[p]==="<"&&dict[p+1]!=="<"){p++;while(p<dict.length&&dict[p]!==">")p++;if(p<dict.length)p++;continue;}
+      p++;
+    }
+    return depth===0;
+  };
+  const readValue=()=>{
+    skipSpace();
+    if(p>=dict.length-2)return null;
+    if(dict[p]==="<"&&dict[p+1]==="<"){const start=p;if(!skipComposite("<<",">>"))return null;return {kind:"composite",raw:dict.slice(start,p)};}
+    if(dict[p]==="["){const start=p;if(!skipComposite("[","]"))return null;return {kind:"array",raw:dict.slice(start,p)};}
+    if(dict[p]==="/"){const name=readName();return name===null?null:{kind:"name",value:name};}
+    const start=p;
+    while(p<dict.length-2&&!ws(dict[p])&&!"()<>[]{}/%".includes(dict[p]))p++;
+    if(start===p)return null;
+    return {kind:"word",value:dict.slice(start,p)};
+  };
+  if(!dict.startsWith("<<")||!dict.trimEnd().endsWith(">>"))return {error:"INVALID_PDF_STREAM_DICTIONARY"};
+  while(p<dict.length-2){
+    skipSpace();
+    if(p>=dict.length-2)break;
+    if(dict[p]!=="/")return {error:"INVALID_PDF_STREAM_DICTIONARY"};
+    const key=readName();
+    if(key===null)return {error:"INVALID_PDF_NAME_ESCAPE"};
+    const value=readValue();
+    if(!value)return {error:"INVALID_PDF_STREAM_DICTIONARY"};
+    if(critical.has(key)&&entries.has(key))return {error:"AMBIGUOUS_PDF_STREAM_DICTIONARY_KEY"};
+    if(critical.has(key))entries.set(key,value);
+  }
+  return {entries};
+}
+function pdfNameEntry(entries,key) {
+  const value=entries.get(key);
+  return value&&value.kind==="name"?value.value:null;
+}
+function pdfEmbeddedExtension(entries) {
+  const subtype=pdfNameEntry(entries,"Subtype");
+  if(subtype===null)return null;
   const types={
     "text/plain":".txt","text/xml":".xml","application/xml":".xml",
     "text/html":".html","application/json":".json","application/pdf":".pdf",
     "image/png":".png","image/jpeg":".jpg","image/gif":".gif",
     "image/tiff":".tif","image/x-icon":".ico","application/zip":".zip"
   };
-  return types[subtype[1].toLowerCase()]||"";
+  return types[subtype.toLowerCase()]||"";
 }
 function extractPdfText(bytes, segments, errors, context={depth:0,budget:{remaining:16*1024*1024}}) {
   if(context.depth>3){errors.push("PDF_EMBEDDED_FILE_DEPTH_EXCEEDED");return;}
@@ -1231,19 +1292,25 @@ function extractPdfText(bytes, segments, errors, context={depth:0,budget:{remain
       let dict=lastDictStart>=0&&bytes.subarray(lastDictEnd,p).toString("latin1").trim()===""?bytes.subarray(lastDictStart,p).toString("latin1"):"";
       dict=maskPdfCommentsAndStrings(dict);
       dict=dict.replace(/#([0-9a-f]{2})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));if(/#(?![0-9a-f]{2})/i.test(dict)){errors.push("INVALID_PDF_NAME_ESCAPE");return;}
-      const m=dict.match(/\/Length\s+(\d+)\b(?!\s+\d+\s+R)/);
-      if(!m) { errors.push("UNSCANNED_PDF_STREAM_LENGTH"); return; }
-      const metadata=/\/Type\s*\/Metadata\b|\/Subtype\s*\/XML\b/.test(dict);
-      const embeddedFile=/\/Type\s*\/EmbeddedFile\b/.test(dict);
-      const hasFilter=/\/Filter\b/.test(dict);
-      const flateOnly=/\/Filter\s*\/FlateDecode\b/.test(dict)&&! /\[\s*\/FlateDecode\b/.test(dict);
+      const parsed=parsePdfStreamDictionary(dict);
+      if(parsed.error){errors.push(parsed.error);return;}
+      const entries=parsed.entries;
+      const lengthEntry=entries.get("Length");
+      if(!lengthEntry||lengthEntry.kind!=="word"||!/^\\d+$/.test(lengthEntry.value)) { errors.push("UNSCANNED_PDF_STREAM_LENGTH"); return; }
+      const lengthValue=lengthEntry.value;
+      const type=pdfNameEntry(entries,"Type"),subtype=pdfNameEntry(entries,"Subtype");
+      const filterEntry=entries.get("Filter");
+      const hasFilter=!!filterEntry;
+      const flateOnly=!!filterEntry&&filterEntry.kind==="name"&&filterEntry.value==="FlateDecode";
+      const metadata=type==="Metadata"||subtype==="XML";
+      const embeddedFile=type==="EmbeddedFile";
       if((metadata||embeddedFile)&&hasFilter&&!flateOnly) {
         errors.push(embeddedFile?"UNSCANNED_PDF_EMBEDDED_FILE_FILTER":"UNSCANNED_PDF_METADATA_FILTER");return;
       }
       let body=p+6;
       if(bytes[body]===13&&bytes[body+1]===10)body+=2;
       else if(bytes[body]===10||bytes[body]===13)body++;
-      const length=Number(m[1]), bodyEnd=body+length;
+      const length=Number(lengthValue), bodyEnd=body+length;
       if(!Number.isSafeInteger(length)||bodyEnd>bytes.length) { errors.push("INVALID_PDF_STREAM_LENGTH"); return; }
       let tail=bodyEnd;
       if(bytes[tail]===13)tail++;
@@ -1270,7 +1337,7 @@ function extractPdfText(bytes, segments, errors, context={depth:0,budget:{remain
           inflateRemaining-=streamContent.length;
           context.budget.remaining-=streamContent.length;
         }
-        const extension=pdfEmbeddedExtension(dict);
+        const extension=pdfEmbeddedExtension(entries);
         if(extension===null) { errors.push("UNSCANNED_PDF_EMBEDDED_FILE_SUBTYPE");return; }
         if(!extension) { errors.push("UNSUPPORTED_PDF_EMBEDDED_FILE_TYPE");return; }
         if([".txt",".xml",".html",".json"].includes(extension)) {
@@ -1286,8 +1353,10 @@ function extractPdfText(bytes, segments, errors, context={depth:0,budget:{remain
         const decoded=decodeMetadataText(streamContent);
         if(!decoded){errors.push("INVALID_PDF_METADATA_COMPRESSION_OR_BUDGET");return;}
         segments.push(decoded);
-      } else if(/\/Subtype\s*\/Image\b|\/Type\s*\/Font\b|\/FontFile[23]?\b|\/Length[123]\b|\/Filter\s*\/(?:DCTDecode|JPXDecode|CCITTFaxDecode|JBIG2Decode)\b/.test(dict)) {
-        // Image and font streams are binary rendering resources, not PDF text.
+      } else if(subtype==="Image"||type==="Font"||entries.has("FontFile")||entries.has("FontFile2")||entries.has("FontFile3")||entries.has("Length1")||entries.has("Length2")||entries.has("Length3")||(
+        hasFilter&&filterEntry.kind==="name"&&["DCTDecode","JPXDecode","CCITTFaxDecode","JBIG2Decode"].includes(filterEntry.value)
+      )) {
+        // Only direct top-level dictionary entries can classify a binary stream.
       } else if(hasFilter&&!flateOnly) {
         errors.push("UNSCANNED_PDF_STREAM_FILTER"); return;
       } else {
