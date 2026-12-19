@@ -576,6 +576,7 @@ function zipUnicodeExtra(extra, raw, wantedId) {
     if(p+4>extra.length)return {value:null,error:true};
     const id=extra.readUInt16LE(p),n=extra.readUInt16LE(p+2);p+=4;
     if(p+n>extra.length)return {value:null,error:true};
+    if(id!==0x7075&&id!==0x6375)return {value:null,error:true,unsupported:true};
     if(id===wantedId){
       if(seen)return {value:null,error:true};
       seen=true;
@@ -676,7 +677,9 @@ function extractZipText(bytes, segments, errors) {
     const unicodeComment=zipUnicodeComment(extra,entryComment);
     const localUnicodeComment=zipUnicodeComment(localExtra,Buffer.alloc(0));
     if(unicode.error||localUnicode.error||unicodeComment.error||localUnicodeComment.error) {
-      errors.push("MALFORMED_ZIP_EXTRA_FIELD"); return;
+      const fields=[unicode,localUnicode,unicodeComment,localUnicodeComment];
+      errors.push(fields.some(field=>field.unsupported)
+        ?"UNSUPPORTED_ZIP_EXTRA_FIELD":"MALFORMED_ZIP_EXTRA_FIELD"); return;
     }
     if(unicode.value&&localUnicode.value&&!unicode.value.equals(localUnicode.value)) {
       errors.push("ZIP_LOCAL_CENTRAL_UNICODE_PATH_MISMATCH"); return;
