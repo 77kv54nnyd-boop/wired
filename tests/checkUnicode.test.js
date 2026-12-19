@@ -1666,7 +1666,7 @@ test("JPEG recursively scans JFXX JPEG thumbnails and rejects malformed thumbnai
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  const inner=Buffer.concat([
   Buffer.from([0xff,0xd8]),
-  jpegSegment(0xe1,Buffer.concat([Buffer.from("http://ns.adobe.com/xap/1.0\0"),hidden])),
+  jpegSegment(0xe1,Buffer.concat([Buffer.from("http://ns.adobe.com/xap/1.0/\0"),hidden])),
   Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])
  ]);
  const jfxx=Buffer.concat([Buffer.from("JFXX\0","ascii"),Buffer.from([0x10]),inner]);
