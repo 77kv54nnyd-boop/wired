@@ -1,12 +1,12 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.557";
+  const APP_VERSION = "0.1.558";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
   const LainNotifications = window.LainNotifications;
   const LainTime = window.LainTime;
   const LainRecovery = window.LainRecovery;
-  const { restoreSummaryText, convertLegacyEntry } = LainRecovery;
+  const { restoreSummaryText, convertLegacyEntry, isDbSealed } = LainRecovery;
   const LainBackup = window.LainBackup;
   const LainZip = window.LainZip;
   const { BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup, bytesToB64, b64ToBytes, mixedPostOf } = LainBackup;
@@ -984,10 +984,6 @@
     }
   }
   // Other post text (not a time capsule) is encrypted in LainDB with the same key. The mark tells a sealed text from a plain one.
-  const DB_MARK = "⁣db1:";
-  function isDbSealed(text) {
-    return typeof text === "string" && text.startsWith(DB_MARK);
-  }
   async function sealAny(text) {
     if (typeof text !== "string" || isDbSealed(text)) return text;
     const key = await capsuleKey();
