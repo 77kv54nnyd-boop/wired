@@ -850,13 +850,13 @@ function extractIcoText(bytes, segments, errors) {
   if(bytes.length<6 || bytes.readUInt16LE(0)!==0 || bytes.readUInt16LE(2)!==1) { errors.push("MALFORMED_ICO_HEADER"); return; }
   const count=bytes.readUInt16LE(4), directoryEnd=6+count*16;
   if(count===0||directoryEnd>bytes.length) { errors.push("MALFORMED_ICO_DIRECTORY"); return; }
-  const ranges=[]; let maxEnd=directoryEnd;
+  const ranges=[];
   // Share one decompression allowance across every embedded PNG in this ICO.
   const pngTextBudget={remaining:4*1024*1024};
   for(let i=0;i<count;i++) {
     const p=6+i*16, size=bytes.readUInt32LE(p+8), offset=bytes.readUInt32LE(p+12), end=offset+size;
     if(size===0||offset<directoryEnd||end>bytes.length) { errors.push("INVALID_ICO_IMAGE_BOUNDS"); return; }
-    ranges.push([offset,end]);maxEnd=Math.max(maxEnd,end);const image=bytes.subarray(offset,end);
+    ranges.push([offset,end]);const image=bytes.subarray(offset,end);
     if(hasPrefix(image,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])){extractPngText(image,segments,errors,pngTextBudget);if(errors.length)return;}
     else{if(image.length<40){errors.push("UNSUPPORTED_OR_MALFORMED_ICO_IMAGE");return;}const h=image.readUInt32LE(0);if(![40,52,56,108,124].includes(h)||h>image.length){errors.push("UNSUPPORTED_OR_MALFORMED_ICO_DIB_HEADER");return;}if(h===124){const po=image.readUInt32LE(112),ps=image.readUInt32LE(116),cs=image.readUInt32LE(56);if((po===0)!==(ps===0)){errors.push("INVALID_ICO_DIB_PROFILE_BOUNDS");return;}if(po||ps){if(po<h||po+ps>image.length||ps<132){errors.push("INVALID_ICO_DIB_PROFILE_BOUNDS");return;}extractIccText(image.subarray(po,po+ps),segments,errors,"ICO_ICC");if(errors.length)return;}if(cs===0x4c494e4b){errors.push("UNSUPPORTED_LINKED_ICO_ICC_PROFILE");return;}}}
   }
