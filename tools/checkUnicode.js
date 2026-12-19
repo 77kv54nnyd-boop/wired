@@ -412,13 +412,13 @@ function extractPdfContentText(bytes, segments, errors) {
 
 function extractPdfText(bytes, segments, errors) {
   if(!hasAscii(bytes,0,"%PDF-")) { errors.push("MALFORMED_PDF"); return; }
-  let p=0, segmentStart=0, lastDictStart=-1, lastDictEnd=-1, inflateRemaining=4*1024*1024;
+  let p=0, segmentStart=0, lastDictStart=-1, lastDictEnd=-1, inflateRemaining=4*1024*1024, lastPdfName="";
   const dictStack=[];
   const isDelim=(v)=>v===undefined||v===0||v===9||v===10||v===12||v===13||v===32||"()<>[]{}/%".includes(String.fromCharCode(v));
   while(p<bytes.length) {
     const c=bytes[p];
     if(c===0x25) { while(p<bytes.length&&bytes[p]!==10&&bytes[p]!==13)p++; continue; }
-    if(c===0x2f) { p++; while(p<bytes.length&&!isDelim(bytes[p]))p++; continue; }
+    if(c===0x2f) { const nameStart=++p; while(p<bytes.length&&!isDelim(bytes[p]))p++; lastPdfName=bytes.subarray(nameStart,p).toString("latin1"); continue; }
     if(c===0x28) {
       const literalStart=p;p++;let depth=1;const decoded=[];
       while(p<bytes.length&&depth){
@@ -452,7 +452,7 @@ function extractPdfText(bytes, segments, errors) {
         const even=raw.length%2?raw+"0":raw;
         segments.push(Buffer.from(even,"hex"));
       }
-      p++; continue;
+      lastPdfName="";p++; continue;
     }
     if(c===0x73&&hasAscii(bytes,p,"stream")&&isDelim(bytes[p-1])&&isDelim(bytes[p+6])) {
       segments.push(bytes.subarray(segmentStart,p));
