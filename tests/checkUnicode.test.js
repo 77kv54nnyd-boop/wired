@@ -117,7 +117,7 @@ function makeTiffSubIfdFixture({byteOrder="II",pointerType=4,hidden=false,cycle=
  w16(root,1);w16(rootEntry,0x014a);w16(rootEntry+2,pointerType);w32(rootEntry+4,subIfdCount);
  if(subIfdCount===1)w32(rootEntry+8,child);
  else {w32(rootEntry+8,rootEnd);for(let i=0;i<subIfdCount;i++)w32(rootEnd+i*4,child+i*18);}
- w32(rootEnd+(subIfdCount===1?0:0),0);
+ w32(22,0);
  if(cycle){
   w16(child,1);w16(child+2,0x014a);w16(child+4,4);w32(child+6,1);w32(child+10,root);w32(child+14,0);
  }else{
