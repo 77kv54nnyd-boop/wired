@@ -149,6 +149,13 @@ test("rejects variation selectors outside recognized emoji presentation sequence
     assert.ok(scanText(value, label + ".js").some(x => x.codePoint === (value.includes(textSelector) ? "U+FE0E" : "U+FE0F")), label);
   }
   assert.deepEqual(scanText("⚙️ and ⚙︎", "valid-emoji.txt"), []);
+  // Unicode 16.0.0 official data includes keycap bases and supplementary-plane bases.
+  for (const value of ["1️⃣", "#️⃣", "©️", "™︎", "🀄️", "🀄︎", "🀄️ 1️⃣"]) {
+    assert.deepEqual(scanText(value, "unicode-16-valid-emoji.txt"), [], value);
+  }
+  for (const value of ["🚀️", "A️", "🀄️️", "1️⃣️"]) {
+    assert.ok(scanText(value, "unicode-16-invalid-emoji.txt").some(x => x.codePoint === "U+FE0F"), value);
+  }
   assert.equal(scanFilename("folder/emoji" + emojiSelector + ".js").length, 1);
   assert.equal(scanFilename("folder/emoji" + textSelector + ".js").length, 1);
 });
@@ -959,6 +966,13 @@ test("JPEG scans GPS IFD text and UTF-16 XMP",()=>{
  const le=Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>","utf16le"),be=Buffer.alloc(le.length);for(let i=0;i<le.length;i+=2){be[i]=le[i+1];be[i+1]=le[i];}
  const xmp=makeJ(Buffer.concat([Buffer.from("http://ns.adobe.com/xap/1.0/\0"),Buffer.from([0xfe,0xff]),be]));
  assert.ok(scanBinaryUnicode(xmp,"utf16-xmp.jpg",".jpg").some(x=>x.codePoint==="U+200B"));
+});
+
+test("PNG preserves official Unicode 16 emoji variation pairs in metadata and rejects unlisted pairs",()=>{
+ const valid=makePng([["IHDR",Buffer.alloc(13)],["tEXt",Buffer.from("Comment\\0Keycaps 1️⃣ and mahjong 🀄️ ©️")],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.deepEqual(scanBinaryUnicode(valid,"unicode-16-emoji.png",".png"),[]);
+ const invalid=makePng([["IHDR",Buffer.alloc(13)],["tEXt",Buffer.from("Comment\\0unlisted rocket 🚀️")],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(invalid,"unlisted-emoji-variation.png",".png").some(x=>x.codePoint==="U+FE0F"));
 });
 
 test("JPEG reassembles ICC_PROFILE APP2 chunks and scans ICC text tags",()=>{
