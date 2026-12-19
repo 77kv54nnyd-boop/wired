@@ -1249,9 +1249,11 @@ test("JPEG scans Photoshop APP13 Pascal names and XMP resource 0x0424",()=>{
  const hidden=Buffer.from(String.fromCodePoint(0x200b),"utf8");
  const xmp=Buffer.from("<x>"+String.fromCodePoint(0x200b)+"</x>");
  const name=Buffer.concat([Buffer.from([hidden.length]),hidden]);
- const resource=Buffer.alloc(16+xmp.length);
+ const namePadding=(1+hidden.length)&1;
+ const sizeOffset=6+name.length+namePadding,xmpOffset=sizeOffset+4;
+ const resource=Buffer.alloc(xmpOffset+xmp.length);
  resource.write("8BIM",0,"ascii");resource.writeUInt16BE(0x0424,4);
- name.copy(resource,6);resource.writeUInt32BE(xmp.length,12);xmp.copy(resource,16);
+ name.copy(resource,6);resource.writeUInt32BE(xmp.length,sizeOffset);xmp.copy(resource,xmpOffset);
  const app13=Buffer.concat([Buffer.from("Photoshop 3.0\0"),resource]);
  const jpeg=Buffer.concat([Buffer.from([0xff,0xd8]),jpegSegment(0xed,app13),Buffer.from([0xff,0xda,0,2,0xff,0x00,0xff,0xd9])]);
  assert.ok(scanBinaryUnicode(jpeg,"photoshop-xmp.jpg",".jpg").some(x=>x.codePoint==="U+200B"),"hidden Pascal name and XMP resource");
