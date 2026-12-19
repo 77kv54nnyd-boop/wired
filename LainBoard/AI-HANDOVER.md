@@ -31,7 +31,7 @@
 
 ## 7. Recommended workflow for future changes
 
-1. Read `LainBoard.md`, `README.md`, and relevant source files.
+1. Read `LainBoard.md`, `README.md`, and relevant source files. Also read `LainBoard/AI-TOOLING.md` when planning an AI-assisted task or independent review.
 2. Check `git`/GitHub state: branch, latest SHA, working tree, open PRs, and recent commits.
 3. State the intended change and identify data-loss, security, browser-compatibility, and migration risks.
 4. Edit `src/` source files only for published app assets. Regenerate root copies with `node tools/syncRoot.js`.
