@@ -1192,7 +1192,9 @@ test("ICC mluc rejects hidden Unicode in unreferenced trailing bytes and accepts
  const good=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(profile)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.deepEqual(scanBinaryUnicode(good,"exact-mluc.png",".png"),[]);
  const tagOffset=144,tagLength=profile.readUInt32BE(140),tag=profile.subarray(tagOffset,tagOffset+tagLength);
- const extendedTag=Buffer.concat([tag,hidden]),malicious=Buffer.concat([profile,hidden]);
+ const extendedTag=Buffer.concat([tag,hidden]);
+ const padding=Buffer.alloc((4-extendedTag.length%4)%4);
+ const malicious=Buffer.concat([profile.subarray(0,tagOffset),extendedTag,padding]);
  malicious.writeUInt32BE(malicious.length,0);malicious.writeUInt32BE(extendedTag.length,140);extendedTag.copy(malicious,tagOffset);
  const bad=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\0\0"),zlib.deflateSync(malicious)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
  assert.ok(scanBinaryUnicode(bad,"icc-mluc-unaccounted.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_MLUC_UNACCOUNTED_DATA"));
