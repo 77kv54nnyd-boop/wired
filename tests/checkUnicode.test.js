@@ -117,5 +117,5 @@ test("repository scan catches NUL bytes, BOMs, invalid UTF-8, deceptive filename
   assert.ok(result.findings.some((item) => item.file === "payload.png" && item.codePoint === "U+200B"));
   assert.ok(result.findings.some((item) => item.file === "spoofed-image.png" && item.codePoint === "U+200B"));
   assert.equal(result.findings.some((item) => item.file === "real-image.png" && item.codePoint === "INVALID_UTF8"), false);
-  assert.equal(result.skippedBinary, 2);
+  assert.equal(result.skippedBinary, 1);
 });
