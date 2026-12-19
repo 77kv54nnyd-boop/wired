@@ -29,7 +29,6 @@ function section(start, end) {
 }
 
 
-const cryptoSource = section("  async function deriveBackupKey(password, salt, iterations, usage) {", "  // A dialog with an optional checkbox and password fields.");
 
 function makeContext(extra = {}) {
   const context = vm.createContext({
@@ -39,15 +38,9 @@ function makeContext(extra = {}) {
     ...LainBackup,
     buildZip: LainExport.buildZip,
     readZip: (bytes, limit) => LainZip.readZip(bytes, limit, (key) => key),
-    BACKUP_ITERATIONS: 600000,
-    BACKUP_MIN_ITERATIONS: 100000,
-    BACKUP_MAX_ITERATIONS: 2000000,
     ...extra
   });
-  vm.runInContext(cryptoSource
-    + "\nthis.api = { buildZip, readZip, isEncryptedBackup, encryptBackup, decryptBackup, BACKUP_HEADER, BACKUP_MIN_ITERATIONS, BACKUP_MAX_ITERATIONS };",
-    context, { filename: "src/wired.js (ZIP and backup helpers)" });
-  return context.api;
+  return Object.assign({}, context, { buildZip: LainExport.buildZip, readZip: (bytes, limit) => LainZip.readZip(bytes, limit, (key) => key) });
 }
 
 const api = makeContext();
@@ -129,11 +122,11 @@ test("ZIP reader rejects ZIP64 and multi-disk archive markers", async () => {
 
 test("encrypted backup round-trips and rejects a wrong password", async () => {
   const original = zipOf([["posts/one.txt", "secret backup"]]);
-  const encrypted = await api.encryptBackup(original, "correct horse");
+  const encrypted = await api.encryptBackup(original, "correct horse", { crypto: webcrypto });
   assert.equal(api.isEncryptedBackup(encrypted), true);
-  const decrypted = await api.decryptBackup(encrypted, "correct horse");
+  const decrypted = await api.decryptBackup(encrypted, "correct horse", { crypto: webcrypto });
   assert.deepEqual(Array.from(decrypted), Array.from(original));
-  await assert.rejects(api.decryptBackup(encrypted, "wrong password"), (error) => {
+  await assert.rejects(api.decryptBackup(encrypted, "wrong password", { crypto: webcrypto }), (error) => {
     assert.equal(error.wrongPassword, true);
     return true;
   });
@@ -141,13 +134,66 @@ test("encrypted backup round-trips and rejects a wrong password", async () => {
 
 test("encrypted backup rejects a tampered authenticated header and unsafe iteration count", async () => {
   const original = zipOf([["note.txt", "secret"]]);
-  const encrypted = await api.encryptBackup(original, "password");
+  const encrypted = await api.encryptBackup(original, "password", { crypto: webcrypto });
   const tampered = encrypted.slice();
   tampered[12] ^= 0x01;
-  await assert.rejects(api.decryptBackup(tampered, "password"), (error) => error.wrongPassword === true);
+  await assert.rejects(api.decryptBackup(tampered, "password", { crypto: webcrypto }), (error) => error.wrongPassword === true);
   const invalidIterations = encrypted.slice();
   new DataView(invalidIterations.buffer).setUint32(8, api.BACKUP_MIN_ITERATIONS - 1, false);
-  await assert.rejects(api.decryptBackup(invalidIterations, "password"), /backupDamaged/);
+  await assert.rejects(api.decryptBackup(invalidIterations, "password", { crypto: webcrypto }), /backupDamaged/);
+});
+
+
+test("encrypted backup format uses the documented header and supports deterministic randomness", async () => {
+  let next = 1;
+  const encrypted = await api.encryptBackup(enc("fixture payload"), "password", {
+    crypto: webcrypto,
+    randomBytes(target) { for (let i = 0; i < target.length; i++) target[i] = next++; }
+  });
+  assert.equal(dec(encrypted.subarray(0, 8)), "LAINENC1");
+  assert.equal(new DataView(encrypted.buffer).getUint32(8, false), api.BACKUP_ITERATIONS);
+  assert.deepEqual(Array.from(encrypted.subarray(12, 28)), Array.from({ length: 16 }, (_, i) => i + 1));
+  assert.deepEqual(Array.from(encrypted.subarray(28, 40)), Array.from({ length: 12 }, (_, i) => i + 17));
+  assert.equal(dec(await api.decryptBackup(encrypted, "password", { crypto: webcrypto })), "fixture payload");
+});
+
+test("encrypted backup decrypts typed-array views with non-zero offsets", async () => {
+  const original = enc("offset-safe backup");
+  const encrypted = await api.encryptBackup(original, "password", { crypto: webcrypto });
+  const wrapped = new Uint8Array(encrypted.length + 9);
+  wrapped.set(encrypted, 5);
+  const view = wrapped.subarray(5, 5 + encrypted.length);
+  assert.deepEqual(Array.from(await api.decryptBackup(view, "password", { crypto: webcrypto })), Array.from(original));
+});
+
+test("encrypted backup rejects tampering in salt, IV, ciphertext and authentication tag", async () => {
+  const encrypted = await api.encryptBackup(enc("tamper check"), "password", { crypto: webcrypto });
+  for (const offset of [12, 28, 40, encrypted.length - 1]) {
+    const changed = encrypted.slice();
+    changed[offset] ^= 0x80;
+    await assert.rejects(api.decryptBackup(changed, "password", { crypto: webcrypto }), (error) => error.wrongPassword === true);
+  }
+});
+
+test("encrypted backup enforces the iteration range when encrypting and decrypting", async () => {
+  await assert.rejects(api.encryptBackup(enc("x"), "password", { crypto: webcrypto, iterations: api.BACKUP_MIN_ITERATIONS - 1 }), /backupDamaged/);
+  await assert.rejects(api.encryptBackup(enc("x"), "password", { crypto: webcrypto, iterations: api.BACKUP_MAX_ITERATIONS + 1 }), /backupDamaged/);
+  const encrypted = await api.encryptBackup(enc("x"), "password", { crypto: webcrypto });
+  for (const count of [api.BACKUP_MIN_ITERATIONS - 1, api.BACKUP_MAX_ITERATIONS + 1]) {
+    const changed = encrypted.slice();
+    new DataView(changed.buffer).setUint32(8, count, false);
+    await assert.rejects(api.decryptBackup(changed, "password", { crypto: webcrypto }), /backupDamaged/);
+  }
+});
+
+test("encrypted backup maps malformed input and authentication failures to caller messages", async () => {
+  await assert.rejects(api.decryptBackup(new Uint8Array(4), "password", {
+    crypto: webcrypto, messages: { notEncryptedBackup: "localized-format" }
+  }), /localized-format/);
+  const encrypted = await api.encryptBackup(enc("x"), "password", { crypto: webcrypto });
+  await assert.rejects(api.decryptBackup(encrypted, "wrong", {
+    crypto: webcrypto, messages: { wrongPassword: "localized-password" }
+  }), (error) => error.message === "localized-password" && error.wrongPassword === true);
 });
 
 test("encrypted backup detection rejects short and unrelated files", () => {

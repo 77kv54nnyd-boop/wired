@@ -13,9 +13,12 @@ const { BACKUP_MAGIC, BACKUP_HEADER, isEncryptedBackup } = api;
 
 test("exports a frozen API with encrypted-backup format constants and detector", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["BACKUP_HEADER", "BACKUP_MAGIC", "b64ToBytes", "bytesToB64", "isEncryptedBackup", "mixedPostOf"]);
+  assert.deepEqual(Object.keys(api).sort(), ["BACKUP_HEADER", "BACKUP_ITERATIONS", "BACKUP_MAGIC", "BACKUP_MAX_ITERATIONS", "BACKUP_MIN_ITERATIONS", "b64ToBytes", "bytesToB64", "decryptBackup", "deriveBackupKey", "encryptBackup", "isEncryptedBackup", "mixedPostOf"]);
   assert.equal(BACKUP_MAGIC, "LAINENC1");
   assert.equal(BACKUP_HEADER, 40);
+  assert.equal(api.BACKUP_ITERATIONS, 600000);
+  assert.equal(api.BACKUP_MIN_ITERATIONS, 100000);
+  assert.equal(api.BACKUP_MAX_ITERATIONS, 2000000);
   assert.equal(typeof isEncryptedBackup, "function");
 });
 
