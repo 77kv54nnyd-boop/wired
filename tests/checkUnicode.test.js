@@ -147,7 +147,7 @@ function makeIccMlucTag(records) {
   });
   let p=recordEnd;for(const part of parts){part.copy(tag,p);p+=part.length;}return tag;
 }
-function makeIccDescTag({ascii="Legacy",unicode="",script=Buffer.alloc(67),scriptCode=0}={}) {
+function makeIccDescTag({ascii="Legacy",unicode="",script=Buffer.alloc(0),scriptCode=0}={}) {
   const asciiBytes=Buffer.concat([Buffer.from(ascii,"utf8"),Buffer.from([0])]);
   const unicodeBytes=utf16be(unicode);
   const tag=Buffer.alloc(12+asciiBytes.length+8+unicodeBytes.length+70);
