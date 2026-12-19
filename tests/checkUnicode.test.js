@@ -123,7 +123,7 @@ function makeIccMlucRecords(records, options={}) {
   });
   let p=recordEnd;
   for(const bytes of parts){bytes.copy(tag,p);p+=bytes.length;}
-  const profile=Buffer.alloc(144+tag.length);profile.writeUInt32BE(profile.length,0);profile.write("acsp",36,"ascii");
+  const profile=Buffer.alloc(144+((tag.length+3)&~3));profile.writeUInt32BE(profile.length,0);profile.write("acsp",36,"ascii");
   profile.writeUInt32BE(1,128);profile.write("cprt",132,"ascii");profile.writeUInt32BE(144,136);profile.writeUInt32BE(tag.length,140);tag.copy(profile,144);
   return profile;
 }
@@ -269,7 +269,7 @@ function makeIccDesc(ascii,unicode,scriptBytes=Buffer.alloc(67)) {
   const tag=Buffer.alloc(20+asciiBytes.length+unicodeBe.length+70);
   tag.write("desc",0,"ascii");tag.writeUInt32BE(asciiBytes.length,8);asciiBytes.copy(tag,12);
   const u=12+asciiBytes.length;tag.writeUInt32BE(0x656e5553,u);tag.writeUInt32BE(unicode.length,u+4);unicodeBe.copy(tag,u+8);scriptBytes.copy(tag,u+8+unicodeBe.length+3,0,67);
-  const profile=Buffer.alloc(144+tag.length);profile.writeUInt32BE(profile.length,0);profile.write("acsp",36,"ascii");
+  const profile=Buffer.alloc(144+((tag.length+3)&~3));profile.writeUInt32BE(profile.length,0);profile.write("acsp",36,"ascii");
   profile.writeUInt32BE(1,128);profile.write("desc",132,"ascii");profile.writeUInt32BE(144,136);profile.writeUInt32BE(tag.length,140);tag.copy(profile,144);
   return profile;
 }
