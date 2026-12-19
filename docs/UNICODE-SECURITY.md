@@ -42,3 +42,8 @@ Parser coverage includes PDF literal and hex metadata values with intervening co
 The scanner bounds decompression output across all inspected PDF and PNG text streams in each file.
 
 Adversarial tests exercise metadata strings, archive comments, EXIF fields, and translated image-text keywords.
+
+
+## Binary metadata parser coverage
+
+TIFF/EXIF scans every ASCII-typed IFD field, not only a fixed tag allowlist, and decodes Windows XPTitle/XPComment/XPAuthor/XPKeywords/XPSubject UTF-16LE fields. PDF metadata keys and stream filter names are matched after decoding PDF `#xx` name escapes; malformed escapes fail closed. PNG chunks outside the explicitly supported structural and metadata chunk set are rejected rather than silently skipped. ZIP entries with supported nested binary extensions (PNG, JPEG, GIF, PDF, ICO, and ZIP) are recursively parsed with a shared decompression budget and a nesting-depth limit. JPEG Photoshop APP13 resource Pascal names are scanned, and resource ID `0x0424` is decoded and scanned as XMP. ICC `desc` tags validate the complete legacy ScriptCode tail and scan its bytes as well as ASCII and UTF-16BE descriptions; unexplained trailing data is rejected. Unsupported metadata structures remain fail-closed by design.
