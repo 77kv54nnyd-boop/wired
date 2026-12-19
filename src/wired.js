@@ -5,6 +5,8 @@
   const LainUtils = window.LainUtils;
   const LainNotifications = window.LainNotifications;
   const LainTime = window.LainTime;
+  const LainFileNames = window.LainFileNames;
+  const { lsNameNow } = LainFileNames;
   const LainRecovery = window.LainRecovery;
   const { DB_MARK, restoreSummaryText, convertLegacyEntry, isDbSealed } = LainRecovery;
   const LainBackup = window.LainBackup;
@@ -226,15 +228,6 @@
   }
   // LainFiles of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
   const lsNames = new Set(); // every name in use (files and archive)
-  function lsNameNow(ext = ".ltext") {
-    const date = new Date();
-    const p2 = (count) => String(count).padStart(2, "0");
-    const base = p2(date.getDate()) + p2(date.getMonth() + 1) + date.getFullYear() + p2(date.getHours()) + p2(date.getMinutes()) + p2(date.getSeconds());
-    let name = base + ext;
-    for (let count2 = 2; lsNames.has(name); count2++) name = base + "-" + count2 + ext; // two saves in the same second
-    lsNames.add(name);
-    return name;
-  }
   // Keeps the text of a text-only post as a file. An edited post gets a new file; its old file goes to LainArchive.
   function keepTextFile(entry, replaced) {
     const oldName = replaced ? replaced.ls : null;
@@ -1637,7 +1630,7 @@
         text = await openStored(text);
         if (isSealed(text)) return; // a time capsule that cannot be opened here is not shared
       } else {
-        name = lsNameNow();
+        name = lsNameNow(lsNames);
         text = entry.text;
         await LainDB.put(name, await sealStored(text), "scripts");
         const entries = loadEntries();
@@ -1707,7 +1700,7 @@
   // A picture post with text saves both: the text and the picture, in one share sheet where the device offers it
   async function downloadPostWithPicture(entry, mediaFile) {
     try {
-      const text = new File([entry.text], lsNameNow(), { type: "text/plain" });
+      const text = new File([entry.text], lsNameNow(lsNames), { type: "text/plain" });
       const picture = fileOfMedia(mediaFile.src, mediaFile.name);
       const files = [text, picture];
       if (navigator.canShare && navigator.canShare({ files })) {
@@ -4307,7 +4300,7 @@
       return;
     }
     try {
-      const name = lsNameNow(kind.ext);
+      const name = lsNameNow(lsNames, kind.ext);
       if (!kind.text) {
         await LainDB.put(name, await sealedMedia(new Blob([file], { type: kind.mime })), "lm");
       } else {
@@ -5141,7 +5134,7 @@
       entries.push(entry);
     }
     // Only a text-only post is kept as a LainFile (pictures, videos and PDFs stay out)
-    if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) entry.ls = lsNameNow(textEndingOf(text));
+    if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) entry.ls = lsNameNow(lsNames, textEndingOf(text));
     if (!saveEntries(entries, () => { restoreDraft(draft); renderList(); })) return false;
     if (entries.includes(entry) && (entry.ls || replaced)) keepTextFile(entry, replaced);
     clearComposer();
