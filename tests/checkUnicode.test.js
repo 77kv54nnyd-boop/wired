@@ -90,6 +90,17 @@ function makeIccMluc(hidden) {
   const le=Buffer.from(hidden.toString("utf8"),"utf16le"),text=Buffer.alloc(le.length);for(let i=0;i<le.length;i+=2){text[i]=le[i+1];text[i+1]=le[i];}const tag=Buffer.alloc(28+text.length);tag.write("mluc",0,"ascii");tag.writeUInt32BE(1,8);tag.writeUInt32BE(12,12);tag.write("enUS",16,"ascii");tag.writeUInt32BE(text.length,20);tag.writeUInt32BE(28,24);text.copy(tag,28);
   const p=Buffer.alloc(144+tag.length);p.writeUInt32BE(p.length,0);p.write("acsp",36,"ascii");p.writeUInt32BE(1,128);p.write("cprt",132,"ascii");p.writeUInt32BE(144,136);p.writeUInt32BE(tag.length,140);tag.copy(p,144);return p;
 }
+function makeIccDesc(ascii,unicode) {
+  const asciiBytes=Buffer.from(ascii+"\\0","ascii");
+  const unicodeLe=Buffer.from(unicode,"utf16le"),unicodeBe=Buffer.alloc(unicodeLe.length);
+  for(let i=0;i<unicodeLe.length;i+=2){unicodeBe[i]=unicodeLe[i+1];unicodeBe[i+1]=unicodeLe[i];}
+  const tag=Buffer.alloc(20+asciiBytes.length+unicodeBe.length);
+  tag.write("desc",0,"ascii");tag.writeUInt32BE(asciiBytes.length,8);asciiBytes.copy(tag,12);
+  const u=12+asciiBytes.length;tag.writeUInt32BE(0x656e5553,u);tag.writeUInt32BE(unicode.length,u+4);unicodeBe.copy(tag,u+8);
+  const profile=Buffer.alloc(144+tag.length);profile.writeUInt32BE(profile.length,0);profile.write("acsp",36,"ascii");
+  profile.writeUInt32BE(1,128);profile.write("desc",132,"ascii");profile.writeUInt32BE(144,136);profile.writeUInt32BE(tag.length,140);tag.copy(profile,144);
+  return profile;
+}
 function makeGifApplication(app,data) {
   const h=Buffer.from(app,"ascii"),parts=[];for(let p=0;p<data.length;p+=255){const b=data.subarray(p,p+255);parts.push(Buffer.from([b.length]),b);}parts.push(Buffer.from([0]));
   return Buffer.concat([Buffer.from("GIF89a"),Buffer.from([1,0,1,0,0,0,0,0x21,0xff,h.length]),h,...parts,Buffer.from([0x3b])]);
@@ -707,6 +718,22 @@ test("ZIP rejects trailing bytes and concatenated streams after a valid Deflate 
   mutated.writeUInt32LE(compressed+2,newLocal+18);
   assert.ok(scanBinaryUnicode(mutated,"deflate-trailing.zip",".zip")
     .some(x=>x.codePoint==="ZIP_DEFLATE_TRAILING_DATA"||x.codePoint==="INVALID_OR_OVERSIZED_DEFLATED_ZIP_ENTRY"));
+});
+
+test("ICC desc scans UTF-16BE Unicode fallback as well as ASCII description",()=>{
+ const hidden=String.fromCodePoint(0x200b);
+ const safe=makeIccDesc("Visible ASCII","Unicode fallback");
+ const safeSegments=[],safeErrors=[];binaryTextRanges;
+ const safePng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(safe)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.deepEqual(scanBinaryUnicode(safePng,"safe-desc.png",".png"),[]);
+ const malicious=makeIccDesc("Visible ASCII","Fallback "+hidden+" text");
+ const badPng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(malicious)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(badPng,"hidden-desc-fallback.png",".png").some(x=>x.codePoint==="U+200B"),
+   "hidden Unicode in the UTF-16BE fallback must be detected");
+ const malformed=Buffer.from(malicious);
+ const descOffset=144;malformed.writeUInt32BE(0xffffffff,descOffset+12+Buffer.byteLength("Visible ASCII\\0","ascii")+4);
+ const malformedPng=makePng([["IHDR",Buffer.alloc(13)],["iCCP",Buffer.concat([Buffer.from("profile\\0\\0"),zlib.deflateSync(malformed)])],["IDAT",Buffer.from([0])],["IEND",Buffer.alloc(0)]]);
+ assert.ok(scanBinaryUnicode(malformedPng,"bad-desc-fallback.png",".png").some(x=>x.codePoint==="INVALID_PNG_ICC_DESC_UNICODE_BOUNDS"));
 });
 
 test("PNG scans EXIF GPS text and ICC mluc strings, and rejects trailing compressed profile bytes",()=>{
