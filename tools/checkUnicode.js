@@ -38,6 +38,13 @@ const CONTROL_CHARACTER_EXEMPT_FILES = new Set(["lainpdf.worker.mjs"]);
 // only bases listed by Unicode, not a heuristic emoji range.
 const EMOJI_VARIATION_DATA_SHA256 = "9da2efb70e43e9fa3705e98a9624827564fc2f0f92922a18ba25a61750ca0c52";
 const EMOJI_VARIATION_BASES = loadEmojiVariationBases();
+const ICC_ISO639_1_CODES = loadIccCodeSet("icc-iso-639-1.txt");
+const ICC_ISO3166_1_ALPHA2_CODES = loadIccCodeSet("icc-iso-3166-1-alpha2.txt");
+
+function loadIccCodeSet(filename) {
+  const dataPath = path.join(__dirname, "data", filename);
+  return new Set(fs.readFileSync(dataPath, "ascii").split(/\\s+/).filter(line => line && !line.startsWith("#")));
+}
 
 function loadEmojiVariationBases(rawData) {
   if (rawData === undefined) {
@@ -243,18 +250,25 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
   for(let i=0;i<count;i++){const p=132+i*12,sig=profile.toString("ascii",p,p+4),off=profile.readUInt32BE(p+4),len=profile.readUInt32BE(p+8);if(off<132+count*12||len<8||off+len>profile.length){errors.push("INVALID_"+prefix+"_TAG_BOUNDS");return;}if(!textTags.has(sig))continue;const tag=profile.subarray(off,off+len),kind=tag.toString("ascii",0,4);
     if(kind==="mluc"){
       if(len<16){errors.push("INVALID_"+prefix+"_MLUC_HEADER");return;}
+      if(tag.readUInt32BE(4)!==0){errors.push("INVALID_"+prefix+"_MLUC_RESERVED");return;}
       const n=tag.readUInt32BE(8),rs=tag.readUInt32BE(12);
       if(n>4096||rs!==12||16+n*rs>len){errors.push("INVALID_"+prefix+"_MLUC_RECORDS");return;}
       const recordEnd=16+n*rs,ranges=[];
       for(let j=0;j<n;j++){
         const r=16+j*rs;
-        // ICC mluc locale identifiers are two-byte ISO language and country
-        // codes encoded as ASCII. Do not ignore these fields: reject any
-        // non-ASCII value rather than allowing hidden Unicode in the locale.
-        const languageCode=tag.toString("ascii",r,r+2);
-        const countryCode=tag.toString("ascii",r+2,r+4);
-        if(!/^[A-Za-z]{2}$/.test(languageCode)){errors.push("INVALID_"+prefix+"_MLUC_LANGUAGE_CODE");return;}
-        if(!/^[A-Za-z]{2}$/.test(countryCode)){errors.push("INVALID_"+prefix+"_MLUC_COUNTRY_CODE");return;}
+        // Validate raw bytes before constructing strings: Buffer's "ascii"
+        // decoder masks high bits and can turn non-ASCII bytes into letters.
+        const languageFirst=tag[r],languageSecond=tag[r+1];
+        const countryFirst=tag[r+2],countrySecond=tag[r+3];
+        const asciiLetter=b=>(b>=0x41&&b<=0x5a)||(b>=0x61&&b<=0x7a);
+        if(!asciiLetter(languageFirst)||!asciiLetter(languageSecond)){errors.push("INVALID_"+prefix+"_MLUC_LANGUAGE_CODE");return;}
+        if(!asciiLetter(countryFirst)||!asciiLetter(countrySecond)){errors.push("INVALID_"+prefix+"_MLUC_COUNTRY_CODE");return;}
+        const languageCode=String.fromCharCode(languageFirst,languageSecond);
+        const countryCode=String.fromCharCode(countryFirst,countrySecond);
+        // ICC.1 defines these as ISO 639-1 (lowercase) and ISO 3166-1
+        // alpha-2 (uppercase) codes, not merely arbitrary two-letter strings.
+        if(languageCode!==languageCode.toLowerCase()||!ICC_ISO639_1_CODES.has(languageCode)){errors.push("INVALID_"+prefix+"_MLUC_LANGUAGE_CODE");return;}
+        if(countryCode!==countryCode.toUpperCase()||!ICC_ISO3166_1_ALPHA2_CODES.has(countryCode)){errors.push("INVALID_"+prefix+"_MLUC_COUNTRY_CODE");return;}
         const l=tag.readUInt32BE(r+4),at=tag.readUInt32BE(r+8);
         if((l&1)||at<recordEnd||at+l>len){errors.push("INVALID_"+prefix+"_MLUC_TEXT_BOUNDS");return;}
         ranges.push([at,at+l]);
@@ -263,8 +277,20 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
         try{segments.push(Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(b),"utf8"));}
         catch{errors.push("INVALID_"+prefix+"_MLUC_TEXT");return;}
       }
-      ranges.sort((a,b)=>a[0]-b[0]);let covered=recordEnd;
-      for(const [start,end] of ranges){if(start!==covered){errors.push("INVALID_"+prefix+"_MLUC_UNACCOUNTED_DATA");return;}covered=end;}
+      // Identical ranges are valid: ICC permits records to share one stored
+      // string. Deduplicate those ranges, but reject partial overlap and gaps.
+      ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+      const uniqueRanges=[];
+      for(const range of ranges){
+        const previous=uniqueRanges[uniqueRanges.length-1];
+        if(previous&&range[0]===previous[0]&&range[1]===previous[1])continue;
+        uniqueRanges.push(range);
+      }
+      let covered=recordEnd;
+      for(const [start,end] of uniqueRanges){
+        if(start!==covered){errors.push("INVALID_"+prefix+"_MLUC_UNACCOUNTED_DATA");return;}
+        covered=end;
+      }
       if(covered!==len){errors.push("INVALID_"+prefix+"_MLUC_UNACCOUNTED_DATA");return;}
     }
     else if(kind==="desc"){
