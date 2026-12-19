@@ -260,7 +260,7 @@ function decodeIccUtf16Be(bytes, prefix, code) {
   try{return Buffer.from(new TextDecoder("utf-16le",{fatal:true,ignoreBOM:true}).decode(little),"utf8");}
   catch{throw new Error(code);}
 }
-function extractIccMlucTag(tag,segments,errors,prefix){
+function extractIccMlucTag(tag,segments,errors,prefix,allowPadding=false){
   const fail=code=>{errors.push("INVALID_"+prefix+"_MLUC_"+code);return false;};
   if(tag.length<16)return fail("HEADER");
   if(tag.readUInt32BE(4)!==0)return fail("RESERVED");
@@ -287,6 +287,78 @@ function extractIccMlucTag(tag,segments,errors,prefix){
   for(const range of ranges){const previous=unique[unique.length-1];if(previous&&range[0]===previous[0]&&range[1]===previous[1])continue;unique.push(range);}
   let covered=recordEnd;
   for(const [a,b] of unique){if(a!==covered)return fail("UNACCOUNTED_DATA");covered=b;}
+  if(covered!==tag.length){
+    const padding=tag.subarray(covered);
+    if(!allowPadding||padding.length>3||padding.some(byte=>byte!==0))return fail("UNACCOUNTED_DATA");
+  }
+  return true;
+}
+function readIccMlucElementLength(container,offset,limit,prefix,errorCode){
+  const fail=()=>{return null;};
+  if(offset<0||offset+16>limit||container.toString("ascii",offset,offset+4)!=="mluc")return fail();
+  if(container.readUInt32BE(offset+4)!==0)return fail();
+  const count=container.readUInt32BE(offset+8),recordSize=container.readUInt32BE(offset+12);
+  if(count>4096||recordSize!==12)return fail();
+  const recordEnd=16+count*12;
+  if(offset+recordEnd>limit)return fail();
+  let end=recordEnd;
+  for(let i=0;i<count;i++){
+    const p=offset+16+i*12,size=container.readUInt32BE(p+4),at=container.readUInt32BE(p+8);
+    if((size&1)||at<recordEnd||at>limit-offset||size>limit-offset-at)return fail();
+    end=Math.max(end,at+size);
+  }
+  const aligned=(end+3)&~3;
+  if(offset+aligned>limit)return fail();
+  if(container.subarray(offset+end,offset+aligned).some(byte=>byte!==0))return fail();
+  return aligned;
+}
+function extractIccPseqTag(tag,segments,errors,prefix){
+  const fail=code=>{errors.push("INVALID_"+prefix+"_PSEQ_"+code);return false;};
+  if(tag.length<12||tag.readUInt32BE(4)!==0)return fail("HEADER");
+  const count=tag.readUInt32BE(8);
+  if(count>4096)return fail("COUNT");
+  let p=12;
+  for(let i=0;i<count;i++){
+    if(p+20>tag.length)return fail("ENTRY_BOUNDS");
+    // The fixed manufacturer/model/attributes/technology fields are binary
+    // signatures and numeric values; both following elements are full mluc tags.
+    p+=20;
+    for(let j=0;j<2;j++){
+      const size=readIccMlucElementLength(tag,p,tag.length,prefix,"PSEQ");
+      if(size===null)return fail("MLUC_BOUNDS");
+      if(!extractIccMlucTag(tag.subarray(p,p+size),segments,errors,prefix,true))return false;
+      p+=size;
+    }
+  }
+  if(p!==tag.length)return fail("TRAILING_DATA");
+  return true;
+}
+function extractIccPsidTag(tag,segments,errors,prefix){
+  const fail=code=>{errors.push("INVALID_"+prefix+"_PSID_"+code);return false;};
+  if(tag.length<12||tag.readUInt32BE(4)!==0)return fail("HEADER");
+  const count=tag.readUInt32BE(8),tableEnd=12+count*8;
+  if(count>4096||tableEnd>tag.length)return fail("POSITIONS");
+  const offsets=[];
+  for(let i=0;i<count;i++){
+    const offset=tag.readUInt32BE(12+i*8);
+    if(offset<tableEnd||offset%4!==0||offset+16>tag.length)return fail("OFFSET");
+    offsets.push(offset);
+  }
+  const unique=[...new Set(offsets)].sort((a,b)=>a-b);
+  let covered=tableEnd;
+  for(let i=0;i<unique.length;i++){
+    const offset=unique[i],gap=tag.subarray(covered,offset);
+    if(gap.length>3||gap.some(byte=>byte!==0))return fail("UNACCOUNTED_DATA");
+    const mlucOffset=offset+16;
+    const mlucSize=readIccMlucElementLength(tag,mlucOffset,tag.length,prefix,"PSID");
+    if(mlucSize===null)return fail("MLUC_BOUNDS");
+    if(!extractIccMlucTag(tag.subarray(mlucOffset,mlucOffset+mlucSize),segments,errors,prefix,true))return false;
+    covered=mlucOffset+mlucSize;
+    const next=unique[i+1]??tag.length;
+    const padding=tag.subarray(covered,next);
+    if(next<covered||padding.length>3||padding.some(byte=>byte!==0))return fail("STRUCTURE_BOUNDS");
+    covered=next;
+  }
   if(covered!==tag.length)return fail("UNACCOUNTED_DATA");
   return true;
 }
@@ -366,6 +438,8 @@ function extractIccText(profile,segments,errors,prefix="ICC"){
     if(kind==="mluc"){if(!extractIccMlucTag(tag,segments,errors,prefix))return;}
     else if(kind==="dict"){if(!extractIccDictTag(tag,segments,errors,prefix))return;}
     else if(kind==="ncl2"){if(!extractIccNcl2Tag(tag,segments,errors,prefix))return;}
+    else if(kind==="pseq"){if(!extractIccPseqTag(tag,segments,errors,prefix))return;}
+    else if(kind==="psid"){if(!extractIccPsidTag(tag,segments,errors,prefix))return;}
     else if(kind==="desc"){
       if(len<12){errors.push("INVALID_"+prefix+"_DESC");return;}
       const asciiCount=tag.readUInt32BE(8);
