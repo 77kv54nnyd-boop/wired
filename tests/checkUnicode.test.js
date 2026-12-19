@@ -147,6 +147,19 @@ function makeIccMlucTag(records) {
   });
   let p=recordEnd;for(const part of parts){part.copy(tag,p);p+=part.length;}return tag;
 }
+function makeIccDescTag({ascii="Legacy",unicode="",script=Buffer.alloc(67),scriptCode=0}={}) {
+  const asciiBytes=Buffer.concat([Buffer.from(ascii,"utf8"),Buffer.from([0])]);
+  const unicodeBytes=utf16be(unicode);
+  const tag=Buffer.alloc(12+asciiBytes.length+8+unicodeBytes.length+70);
+  tag.write("desc",0,"ascii");tag.writeUInt32BE(0,4);tag.writeUInt32BE(asciiBytes.length,8);
+  asciiBytes.copy(tag,12);
+  const h=12+asciiBytes.length;tag.writeUInt32BE(0,h);tag.writeUInt32BE(unicode.length,h+4);
+  unicodeBytes.copy(tag,h+8);
+  const tail=h+8+unicodeBytes.length;tag.writeUInt16BE(scriptCode,tail);
+  const scriptBytes=Buffer.isBuffer(script)?script:Buffer.from(script,"utf8");
+  tag[tail+2]=Math.min(scriptBytes.length,67);scriptBytes.copy(tag,tail+3,0,67);
+  return tag;
+}
 function makeIccProfile(signature,tag) {
   const profile=Buffer.alloc(144+tag.length);profile.writeUInt32BE(profile.length,0);
   profile.write("acsp",36,"ascii");profile.writeUInt32BE(1,128);
@@ -1228,6 +1241,38 @@ test("ICC pseq scans nested manufacturer and model mluc descriptions",()=>{
  // ICC placeholder descriptions with zero localized records are valid.
  const placeholder=makeIccProfile("pseq",makeIccPseqTag([{}]));
  assert.deepEqual(scanBinaryUnicode(wrapIccInPng(placeholder),"placeholder-icc-pseq.png",".png"),[]);
+});
+test("ICC v2 pseq accepts embedded legacy desc descriptions and placeholder tags",()=>{
+  const manufacturer=makeIccDescTag({ascii:"Legacy Maker",unicode:"Fabricant"});
+  const model=makeIccDescTag({ascii:"Legacy Model",unicode:"Modele"});
+  const profile=makeIccProfile("pseq",makeIccPseqTag([{manufacturerDescription:manufacturer,modelDescription:model}]));
+  assert.deepEqual(scanBinaryUnicode(wrapIccInPng(profile),"legacy-v2-pseq.png",".png"),[]);
+  const placeholder=makeIccDescTag({ascii:"",unicode:""});
+  assert.deepEqual(scanBinaryUnicode(wrapIccInPng(makeIccProfile("pseq",makeIccPseqTag([{manufacturerDescription:placeholder,modelDescription:placeholder}]))),"legacy-v2-pseq-placeholder.png",".png"),[]);
+});
+test("ICC v2 pseq scans hidden Unicode in all legacy desc text fields",()=>{
+  const hidden=String.fromCodePoint(0x200b);
+  for(const [field,description] of [
+    ["manufacturer ASCII",makeIccDescTag({ascii:"Maker"+hidden})],
+    ["manufacturer Unicode",makeIccDescTag({unicode:"Maker"+hidden})],
+    ["manufacturer ScriptCode",makeIccDescTag({script:Buffer.from("Maker"+hidden,"utf8")})],
+    ["model ASCII",makeIccDescTag({ascii:"Model"+hidden})],
+    ["model Unicode",makeIccDescTag({unicode:"Model"+hidden})],
+    ["model ScriptCode",makeIccDescTag({script:Buffer.from("Model"+hidden,"utf8")})]
+  ]){
+    const profile=makeIccProfile("pseq",makeIccPseqTag([{manufacturerDescription:field.startsWith("manufacturer")?description:makeIccDescTag(),modelDescription:field.startsWith("model")?description:makeIccDescTag()}]));
+    assert.ok(scanBinaryUnicode(wrapIccInPng(profile),"hidden-legacy-pseq.png",".png").some(x=>x.codePoint==="U+200B"),field);
+  }
+});
+test("ICC v2 pseq rejects malformed nested desc headers and lengths",()=>{
+  const good=makeIccDescTag();
+  const reserved=Buffer.from(good);reserved.writeUInt32BE(1,4);
+  const badScript=Buffer.from(good);badScript[badScript.length-68]=68;
+  const truncated=good.subarray(0,good.length-1);
+  for(const [name,desc] of [["reserved",reserved],["script-count",badScript],["truncated",truncated]]){
+    const tag=makeIccPseqTag([{manufacturerDescription:desc,modelDescription:makeIccDescTag()}]);
+    assert.ok(scanBinaryUnicode(wrapIccInPng(makeIccProfile("pseq",tag)),"malformed-legacy-pseq-"+name+".png",".png").some(x=>x.codePoint.startsWith("INVALID_PNG_ICC_PSEQ_DESC")),name);
+  }
 });
 test("ICC pseq validates manufacturer, model and technology signatures as raw ASCII",()=>{
  const safe=makeIccProfile("pseq",makeIccPseqTag([{
