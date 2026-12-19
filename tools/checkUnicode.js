@@ -860,8 +860,20 @@ function extractIcoText(bytes, segments, errors) {
     if(hasPrefix(image,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a])){extractPngText(image,segments,errors,pngTextBudget);if(errors.length)return;}
     else{if(image.length<40){errors.push("UNSUPPORTED_OR_MALFORMED_ICO_IMAGE");return;}const h=image.readUInt32LE(0);if(![40,52,56,108,124].includes(h)||h>image.length){errors.push("UNSUPPORTED_OR_MALFORMED_ICO_DIB_HEADER");return;}if(h===124){const po=image.readUInt32LE(112),ps=image.readUInt32LE(116),cs=image.readUInt32LE(56);if((po===0)!==(ps===0)){errors.push("INVALID_ICO_DIB_PROFILE_BOUNDS");return;}if(po||ps){if(po<h||po+ps>image.length||ps<132){errors.push("INVALID_ICO_DIB_PROFILE_BOUNDS");return;}extractIccText(image.subarray(po,po+ps),segments,errors,"ICO_ICC");if(errors.length)return;}if(cs===0x4c494e4b){errors.push("UNSUPPORTED_LINKED_ICO_ICC_PROFILE");return;}}}
   }
-  ranges.sort((a,b)=>a[0]-b[0]);for(let i=1;i<ranges.length;i++)if(ranges[i][0]<ranges[i-1][1]){errors.push("OVERLAPPING_ICO_IMAGES");return;}
-  if(maxEnd!==bytes.length) errors.push("TRAILING_ICO_DATA");
+  ranges.sort((a,b)=>a[0]-b[0]);
+  let coveredUntil=directoryEnd;
+  for(const [start,end] of ranges) {
+    if(start<coveredUntil) { errors.push("OVERLAPPING_ICO_IMAGES"); return; }
+    // ICO permits alignment padding between the directory/images. Accept only
+    // zero-filled padding; never ignore arbitrary unreferenced bytes where
+    // hidden text could otherwise sit outside every image payload.
+    if(start>coveredUntil) {
+      const gap=bytes.subarray(coveredUntil,start);
+      if(gap.some(byte=>byte!==0)) { errors.push("UNREFERENCED_ICO_DATA"); return; }
+    }
+    coveredUntil=end;
+  }
+  if(coveredUntil!==bytes.length) errors.push("TRAILING_ICO_DATA");
 }
 function binaryTextRanges(bytes, extension) {
   const segments=[], errors=[];
