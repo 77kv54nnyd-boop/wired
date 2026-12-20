@@ -29,8 +29,8 @@ test("Stats uses the two approved illustration assets without cropping", () => {
   assert.match(sourceHtml, /\.statsHeroPanel\{[^}]*min-height:100px/);
   assert.match(sourceHtml, /\.statsHead\{position:absolute/);
   assert.match(sourceHtml, /padding:max\(22px,env\(safe-area-inset-top\)\) 16px 12px/);
-  assert.match(sourceHtml, /\.statsHero\{position:relative/);
-  assert.match(sourceHtml, /\.statsHero img\{display:block;width:100%;height:auto/);
+  assert.match(sourceHtml, /\.statsHero\{position:absolute/);
+  assert.match(sourceHtml, /\.statsHero img\{display:block;width:100%;height:100%;max-height:none;object-fit:contain/);
   assert.doesNotMatch(sourceHtml, /object-position|statsHeroPanel\{[^}]*min-height:2/);
   assert.match(sourceHtml, /data-theme=dark/);
   assert.doesNotMatch(sourceHtml, /statsThemeMark|statsSun|statsMoon/);
