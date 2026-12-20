@@ -49,9 +49,9 @@
   "invalid": [
     "https://xn--.com",
     "https://xn--a.com",
-    "https://a\\u200db.com",
+    "https://a‍b.com",
     "https://אa.com",
-    "https://\\uD800.com"
+    "https://\ud800.com"
   ],
   "nonHttps": [
     "http://bücher.de",
