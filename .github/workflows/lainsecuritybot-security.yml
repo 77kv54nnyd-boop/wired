@@ -47,4 +47,5 @@ jobs:
           "$(go env GOPATH)/bin/gitleaks" version
 
       - name: Scan the complete Git history for exposed secrets
-        run: "$(go env GOPATH)/bin/gitleaks" git --log-opts=--all --redact --exit-code 1 --no-banner .
+        run: |
+          "$(go env GOPATH)/bin/gitleaks" git --log-opts=--all --redact --exit-code 1 --no-banner .
