@@ -11,6 +11,9 @@ const assert = require("node:assert/strict");
 const api = require("../src/lainUtils.js");
 const { safeWebUrl, safeGitHubUrl, symbolsText, lsSortKey, sizeText, capitalized } = api;
 
+const SHA = "0123456789abcdef0123456789abcdef01234567";
+const COMMIT_URL = "https://github.com/owner/repo/commit/" + SHA;
+
 test("exports a frozen API with the pure utility helpers", () => {
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), ["capitalized", "lsSortKey", "safeGitHubUrl", "safeWebUrl", "sizeText", "symbolsText"]);
@@ -29,8 +32,7 @@ test("accepts and normalizes HTTPS URLs only", () => {
   assert.equal(safeWebUrl(""), "");
 });
 
-
-test("rejects HTTPS URLs with credentials, control characters, or backslash ambiguity", () => {
+test("rejects credentials, parser-ignored controls, backslashes and malformed URLs", () => {
   for (const value of [
     "https://user:pass@example.com/path",
     "https://user@example.com/",
@@ -42,20 +44,48 @@ test("rejects HTTPS URLs with credentials, control characters, or backslash ambi
   ]) assert.equal(safeWebUrl(value), "", JSON.stringify(value));
 });
 
+test("rejects Unicode whitespace and BOM instead of silently trimming them", () => {
+  for (const value of [
+    "\u00a0https://example.com/path",
+    "https://example.com/path\u00a0",
+    "https://example.com/\u2003path",
+    "https://example.com/\u2028path",
+    "\ufeffhttps://example.com/path",
+    "https://example.com/pa\u00a0th"
+  ]) assert.equal(safeWebUrl(value), "", JSON.stringify(value));
+  assert.equal(safeWebUrl("  https://example.com/path  "), "https://example.com/path");
+});
+
+test("rejects bidi formatting controls in URLs", () => {
+  for (const control of ["\u061c", "\u200e", "\u200f", "\u202e", "\u2066", "\u2069"]) {
+    assert.equal(safeWebUrl("https://example.com/" + control + "path"), "", control);
+    assert.equal(safeWebUrl("https://" + control + "example.com/path"), "", control);
+  }
+});
+
 test("normalizes internationalized HTTPS hosts without treating them as trusted", () => {
   assert.equal(safeWebUrl("https://bücher.example/path"), "https://xn--bcher-kva.example/path");
   assert.equal(safeGitHubUrl("https://bücher.example/path"), "");
 });
 
-test("accepts only the exact github.com hostname for feed permalinks", () => {
-  assert.equal(safeGitHubUrl("https://github.com/owner/repo/commit/abc"), "https://github.com/owner/repo/commit/abc");
+test("accepts only canonical full GitHub commit permalinks", () => {
+  assert.equal(safeGitHubUrl(COMMIT_URL), COMMIT_URL);
+  assert.equal(safeGitHubUrl("https://github.com:443/owner/repo/commit/" + SHA), COMMIT_URL);
   for (const value of [
-    "https://github.com.evil.example/owner/repo",
-    "https://github.com@evil.example/owner/repo",
-    "https://user:pass@github.com/owner/repo",
-    "http://github.com/owner/repo",
-    "https://notgithub.com/owner/repo",
-    "https://github.com\\\\.evil.example/owner/repo"
+    "https://github.com:8443/owner/repo/commit/" + SHA,
+    "https://github.com.evil.example/owner/repo/commit/" + SHA,
+    "https://github.com@evil.example/owner/repo/commit/" + SHA,
+    "https://user:pass@github.com/owner/repo/commit/" + SHA,
+    "http://github.com/owner/repo/commit/" + SHA,
+    "https://notgithub.com/owner/repo/commit/" + SHA,
+    "https://github.com/owner/repo/commit/abc",
+    "https://github.com/owner/repo/commit/" + SHA + "/",
+    "https://github.com/owner/repo/tree/main",
+    "https://github.com/owner/repo/commit/" + SHA + "?redirect_to=https://evil.example",
+    "https://github.com/owner/repo/commit/" + SHA + "#https://evil.example",
+    "https://github.com/login?return_to=%2Fowner%2Frepo%2Fcommit%2F" + SHA,
+    "https://github.com/owner/repo/commit/" + SHA.toUpperCase() + "?x=1",
+    "https://github.com\\.evil.example/owner/repo/commit/" + SHA
   ]) assert.equal(safeGitHubUrl(value), "", JSON.stringify(value));
 });
 
