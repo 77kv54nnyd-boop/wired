@@ -35,9 +35,9 @@ test("rejects HTTPS URLs with credentials, control characters, or backslash ambi
     "https://user:pass@example.com/path",
     "https://user@example.com/",
     "https://example.com\\\\@evil.example/",
-    "https://example.com/\\n@evil.example/",
-    "https://example.com/\\tpath",
-    "https://example.com/\\u0000path",
+    "https://example.com/\n@evil.example/",
+    "https://example.com/\tpath",
+    "https://example.com/\u0000path",
     "https://"
   ]) assert.equal(safeWebUrl(value), "", JSON.stringify(value));
 });
