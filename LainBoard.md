@@ -119,7 +119,7 @@ Retained for context; later entries record the outcome or superseding work.
 
 - [Isolated Safari keyboard experiment](LainBoard/topics/2026-12-17-isolated-safari-interactive-widget-keyboard-test.md) — superseded by the completed comparison entry.
 - [Original LainEdit focus-scroll fix record](LainBoard/topics/2026-12-17-lainedit-focus-scroll-jump-fix.md) — superseded by the later owner-verified result.
-- [Initial editor scroll investigation](LainBoard/topics/2026-12-17-editor-scroll-investigation-and-backup-restore-test.md) — records the original open issue and early experiments.
+
 
 ## Knowledge base
 
