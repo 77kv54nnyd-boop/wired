@@ -70,6 +70,18 @@ Submitting a pull request is a proposal for review, not acceptance or permission
 - Keep `src/` and generated root copies synchronized; inspect cache-busting references when published assets change.
 - Do not claim physical iPhone validation unless the maintainer explicitly reports that test.
 
+## Research sources and literature list
+
+When external research informs a task, add the sources actually consulted to [the LainBoard literature list](literature-list.md), grouped under the relevant task or topic. Each entry should include, when available:
+- Author, editor, or responsible institution.
+- Full page/article/document title and website or publication name.
+- Publication or last-updated date; if unavailable, say so rather than guessing.
+- Exact, directly accessible URL (not only a homepage or search-results URL).
+- Access date (and time/time zone when useful for volatile material).
+- A short note explaining which finding or decision the source supports.
+
+Use a consistent, readable bibliography style. For books and papers, include the identifying publication details that are available (publisher/journal, place, volume/issue, page range, DOI/ISBN as applicable). For web pages, include the page title, responsible author/institution if known, site name, exact URL, and access date. Prefer primary sources, official specifications, standards, and reputable institutional material; distinguish primary evidence from commentary. Record uncertainty and conflicting sources. Do not cite a page you did not actually inspect, and do not treat search-result snippets as a substitute for the source. A topic page may link to its matching bibliography section, but the literature list remains the shared, cumulative index.
+
 ## How to report useful help
 
 A concise report should include:
