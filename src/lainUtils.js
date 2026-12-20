@@ -13,7 +13,7 @@
   // Accept only absolute HTTPS URLs with a real host and no embedded credentials.
   // Reject control characters before URL parsing because WHATWG URL parsing can silently strip them.
   function safeWebUrl(text) {
-    if (typeof text !== "string" || /[\\u0000-\\u001f\\u007f\\\\]/.test(text)) return "";
+    if (typeof text !== "string" || /[\x00-\x1f\x7f\\]/.test(text)) return "";
     try {
       const url = new URL(text.trim());
       return url.protocol === "https:" && !!url.hostname && !url.username && !url.password ? url.href : "";
