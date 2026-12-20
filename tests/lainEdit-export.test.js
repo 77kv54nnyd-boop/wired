@@ -11,24 +11,24 @@ const { exportMarkdown, articleCss } = require("../src/lainExport.js");
 
 test("Markdown export preserves valid footnote references and definitions with normalized IDs", () => {
   const markdown = exportMarkdown("# Article\n\nText [^source:1] and [^other].\n\n[^source:1]: First note\n    continued\n[^other]: Second note");
-  assert.match(markdown, /Text \\[\\^fn-1\\] and \\[\\^fn-2\\]\\./);
-  assert.match(markdown, /^\\[\\^fn-1\\]: First note$/m);
+  assert.match(markdown, /Text \[\^fn-1\] and \[\^fn-2\]\./);
+  assert.match(markdown, /^\[\^fn-1\]: First note$/m);
   assert.match(markdown, /^    continued$/m);
-  assert.match(markdown, /^\\[\\^fn-2\\]: Second note$/m);
+  assert.match(markdown, /^\[\^fn-2\]: Second note$/m);
 });
 
 test("Markdown export preserves LainScript code blocks without rewriting their literal footnotes", () => {
   const markdown = exportMarkdown("Outside [^note].\n{{\nLiteral [^note] and [^other].\n}}\n\n[^note]: Definition");
-  assert.match(markdown, /Outside \\[\\^fn-1\\]\\./);
-  assert.match(markdown, /Literal \\[\\^note\\] and \\[\\^other\\]\\./);
-  assert.match(markdown, /^\\[\\^fn-1\\]: Definition$/m);
+  assert.match(markdown, /Outside \[\^fn-1\]\./);
+  assert.match(markdown, /Literal \[\^note\] and \[\^other\]\./);
+  assert.match(markdown, /^\[\^fn-1\]: Definition$/m);
 });
 
 test("Markdown export leaves undefined references intact and removes CRLF ambiguity", () => {
-  const markdown = exportMarkdown("Text [^missing].\\r\\n\\r\\n[^unused]: Note");
-  assert.match(markdown, /Text \\[\\^missing\\]\\./);
-  assert.match(markdown, /^\\[\\^fn-1\\]: Note$/m);
-  assert.doesNotMatch(markdown, /\\r/);
+  const markdown = exportMarkdown("Text [^missing].\r\n\r\n[^unused]: Note");
+  assert.match(markdown, /Text \[\^missing\]\./);
+  assert.match(markdown, /^\[\^fn-1\]: Note$/m);
+  assert.doesNotMatch(markdown, /\r/);
 });
 
 test("exported HTML stylesheet constrains mobile content and long text", () => {
