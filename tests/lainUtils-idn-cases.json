@@ -47,7 +47,6 @@
     }
   ],
   "invalid": [
-    "https://xn--a.com",
     "https://a\u200db.com",
     "https://אa.com",
     "https://\ud800.com"
@@ -70,5 +69,17 @@
       "https://例え.テスト",
       "https://xn--r8jz45g.xn--zckzah/"
     ]
+  ],
+  "asciiFallback": [
+    {
+      "name": "empty xn-- prefix is treated as an ordinary ASCII label",
+      "input": "https://xn--.com",
+      "expected": "https://xn--.com/"
+    },
+    {
+      "name": "non-decodable xn-- payload is treated as an ordinary ASCII label",
+      "input": "https://xn--a.com",
+      "expected": "https://xn--a.com/"
+    }
   ]
 }
