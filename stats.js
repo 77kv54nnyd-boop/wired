@@ -297,7 +297,7 @@
       const swatch = el("i");
       swatch.style.background = "var(--stats-series-" + (index + 1) + ")";
       item.append(swatch, document.createTextNode(label + " " + value));
-      legend.appendChild(item); legend.appendChild(document.createElement("br"));
+      legend.appendChild(item);
     });
     wrap.append(chart, legend);
     return wrap;
