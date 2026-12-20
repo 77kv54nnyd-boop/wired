@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.573";
+  const APP_VERSION = "0.1.574";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -263,7 +263,7 @@
       setNotice(errorMsg, "error", storageStuckText || t("stillLoading"));
       return false;
     }
-    const stored = entries.map((entry) => (mediaOk ? mediaRefsOf(entry) : entry));
+    const stored = entries.map((entry) => (mediaOk ? mediaRefsOf(entry, (src) => mediaInfo.has(src), keyForMedia) : entry));
     if (postsBackend === "db") {
       const previous = postsCache;
       postsCache = stored;
