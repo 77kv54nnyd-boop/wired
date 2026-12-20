@@ -8,7 +8,7 @@ function scanWorkflowText(content, file) {
   const lines = content.split(/\r?\n/);
 
   for (let index = 0; index < lines.length; index++) {
-    const match = lines[index].match(/^\s*uses:\s*([^\s#]+)/);
+    const match = lines[index].match(/^\s*(?:-\s*)?uses:\s*([^\s#]+)/);
     if (!match) continue;
 
     const reference = match[1];
