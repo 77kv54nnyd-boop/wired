@@ -23,7 +23,10 @@ function pairs() {
 // The change made for the root copy of one file
 function toRoot(name, text) {
   let out = text;
-  if (/\.html$/.test(name)) out = out.split("../tools/lainRegex.js").join("lainRegex.js");
+  if (/\.html$/.test(name)) {
+    out = out.split("../tools/lainRegex.js").join("lainRegex.js");
+    out = out.split("../assets/").join("assets/");
+  }
   if (/^lainQR(Code)?\.js$/.test(name)) out = out.replace(/^\/\/ @ts-nocheck: third-party[^\n]*\n/, "");
   return out;
 }
