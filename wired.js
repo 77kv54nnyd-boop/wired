@@ -563,7 +563,6 @@
   const transferHelpers = window.LainTransfer;
   const qrTransfer = window.LainQrTransfer;
   const { buildCodes, makeQr, codeImage, codePixels } = qrTransfer;
-  const TRANSFER_CHUNK = transferHelpers.TRANSFER_CHUNK;
   const MAX_TRANSFER_BYTES = transferHelpers.MAX_TRANSFER_BYTES;
   const MAX_RECEIVE_PASSES = transferHelpers.MAX_RECEIVE_PASSES;
   const buildTransferFrames = transferHelpers.buildTransferFrames;
