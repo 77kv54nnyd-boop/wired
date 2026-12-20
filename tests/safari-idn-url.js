@@ -51,6 +51,9 @@ const server = http.createServer((req, res) => {
     driver = await buildSafariDriver();
     await driver.get(`http://127.0.0.1:${address.port}/`);
     await driver.wait(async () => driver.executeScript("return !!(window.LainUtils && window.LainUtils.safeWebUrl)"), 10000);
+    // WebDriver transports script arguments as JSON, which cannot carry an unpaired UTF-16 surrogate.
+    // The Node suite covers that input directly; Safari still receives the joiner and bidi-invalid cases.
+    const safariCases = { ...cases, invalid: cases.invalid.filter((input) => !input.includes(String.fromCharCode(0xd800))) };
     const result = await driver.executeScript(function (vectors) {
       const api = window.LainUtils;
       const failures = [];
@@ -80,12 +83,12 @@ const server = http.createServer((req, res) => {
         if (api.safeWebUrl(input) !== "") failures.push("non-HTTPS URL was accepted: " + input);
       }
       return { userAgent: navigator.userAgent, failures };
-    }, cases);
+    }, safariCases);
     assert.deepEqual(result.failures, [], "Safari IDN/Punycode compatibility failures");
     console.log("PASS Safari IDN: " + cases.valid.length + " canonical Unicode/Punycode URL vectors");
     console.log("PASS Safari IDN: " + cases.equivalentPairs.length + " U-label/A-label equivalence pairs");
     console.log("PASS Safari IDN: " + cases.asciiFallback.length + " xn-- prefixed ASCII compatibility cases");
-    console.log("PASS Safari IDN: " + cases.invalid.length + " IDNA-invalid hostnames rejected");
+    console.log("PASS Safari IDN: " + safariCases.invalid.length + " IDNA-invalid hostnames rejected");
     console.log("PASS Safari IDN: " + cases.nonHttps.length + " non-HTTPS URLs rejected");
     console.log("Verified browser: " + result.userAgent);
   } finally {
