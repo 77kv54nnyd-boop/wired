@@ -22,7 +22,7 @@
   const LainMail = window.LainMail;
   const { mailLinkOf } = LainMail;
   // mailOf is provided by tools/lainRegex.js, loaded before this script in wired.html.
-  const mailOf = window.mailOf;
+  const mailParser = window.mailOf;
   const blogOf = window.blogOf;
   const metaBodyParser = window.metaBodyOf;
   const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, extOf: extOfValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue, mediaValue: mediaValueOf } = LainMedia;
@@ -1882,7 +1882,7 @@
   const MAIL_LIMIT = 2000; // the longest mail link that the mail app reliably opens, counted with its encoding
   // The send button in the post header, next to the other buttons. Only for a mail the mail app can open.
   function mailHeaderButton(text) {
-    const mail = mailOf(text);
+    const mail = mailParser(text);
     if (!mail || mailLinkOf(mail).length > MAIL_LIMIT) return null;
     const btn = document.createElement("button");
     btn.type = "button";
@@ -1897,7 +1897,7 @@
   }
   // A mail too long for the mail app: a small red line under the text says that it cannot be sent
   function mailWarningFor(text) {
-    const mail = mailOf(text);
+    const mail = mailParser(text);
     if (!mail || mailLinkOf(mail).length <= MAIL_LIMIT) return null;
     const warn = document.createElement("div");
     warn.className = "mailWarning";
@@ -2063,7 +2063,7 @@
       }
       if (shown) {
         const blog = blogOf(shown);
-        const mail = blog ? null : mailOf(shown);
+        const mail = blog ? null : mailParser(shown);
         if (blog) div.appendChild(blogHeadFor(blog));
         else if (mail) div.appendChild(mailHeadFor(mail));
         const text = document.createElement("div");
@@ -2167,7 +2167,7 @@
   const editFooterEl = document.getElementById("editFooter");
   function updateEditFooter() {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
-    const kind = mailOf(text) ? t("footerKindEmail") : blogOf(text) ? t("footerKindBlog") : t("footerKindText");
+    const kind = mailParser(text) ? t("footerKindEmail") : blogOf(text) ? t("footerKindBlog") : t("footerKindText");
     const trimmed = text.trim();
     const words = trimmed ? trimmed.split(/\s+/).length : 0;
     const bytes = new TextEncoder().encode(text).length;
@@ -2274,8 +2274,8 @@
   // What a reader sees of a post's text. A blog or email header is shown as its card, so only its body is
   // rendered. A header block of meta data (even with empty values) is never shown. Other text is shown as it is.
   // Safe: this only chooses which text is rendered; the renderer builds nodes and never uses raw HTML.
-  const visibleBody = (text) => visibleBodyOf(text, blogOf, mailOf, metaBodyParser);
-  const headerPresent = (text) => headerPresentOf(text, blogOf, mailOf, metaBodyParser);
+  const visibleBody = (text) => visibleBodyOf(text, blogOf, mailParser, metaBodyParser);
+  const headerPresent = (text) => headerPresentOf(text, blogOf, mailParser, metaBodyParser);
   function renderEditPreview() {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     // An Openmon card in the editor shows its picture as a tall column with the whole card visible (CSS: cardPreview)
@@ -3130,7 +3130,7 @@
       }
       if (shown) {
         const blog = blogOf(shown);
-        const mail = blog ? null : mailOf(shown);
+        const mail = blog ? null : mailParser(shown);
         if (blog) div.appendChild(blogHeadFor(blog));
         else if (mail) div.appendChild(mailHeadFor(mail));
         const text = document.createElement("div");
