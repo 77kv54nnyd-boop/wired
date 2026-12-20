@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0b0d12">
 <title>Wired Stats — Dark Mockup Preview</title>
 <style>
-:root{color-scheme:dark;--bg:#0b0d12;--card:#141821;--text:#f2f4f7;--muted:#9aa3b2;--line:#272e3b;--send:#f29650;--stats-blue:#82a9d0;--stats-orange:#f29650;--stats-grid:#272e3b;--stats-series-1:#82a9d0;--stats-series-2:#f29650;--stats-series-3:#80b69a;--stats-series-4:#aaa0d3;--stats-series-5:#8799aa}
+:root{color-scheme:dark;--bg:#0b0d12;--card:#141821;--text:#f2f4f7;--muted:#9aa3b2;--line:#272e3b;--send:#f29650;--stats-blue:#82a9d0;--stats-orange:#f0a064;--stats-grid:#2a3544;--stats-series-1:#82a9d0;--stats-series-2:#f0a064;--stats-series-3:#80b69a;--stats-series-4:#aaa0d3;--stats-series-5:#8799aa}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 body{display:block!important;position:static!important;padding:0!important;overflow-x:hidden}
@@ -27,7 +27,7 @@ body{display:block!important;position:static!important;padding:0!important;overf
 .statsPrimaryMetrics .statsTile{min-height:104px;padding:10px 5px 9px;border-radius:15px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
 .statsTile .statsTileIcon{width:32px;height:32px;display:block;margin:0 auto 5px;flex:0 0 32px}
 .statsTileIcon svg{width:100%;height:100%;display:block}
-.statsTileIcon.posts{color:var(--stats-orange)}.statsTileIcon.words{color:var(--stats-blue)}.statsTileIcon.days{color:var(--stats-series-3)}
+.statsTileIcon.posts{color:#f28b32}.statsTileIcon.words{color:#4386b9}.statsTileIcon.days{color:#239b70}
 .statsTileIcon.posts svg .icon-paper,.statsTileIcon.days svg .icon-calendar{fill:currentColor;stroke:currentColor}
 .statsTileIcon.posts svg .icon-fold{fill:#ffd0a6;stroke:#ffd0a6}
 .statsTileIcon.posts svg .icon-lines,.statsTileIcon.days svg .icon-bindings,.statsTileIcon.days svg .icon-dates{stroke:#fff}
@@ -44,12 +44,12 @@ body{display:block!important;position:static!important;padding:0!important;overf
 .statsCard h3{margin:17px 0 9px;color:var(--muted);font-size:12px;line-height:1.3;font-weight:600;letter-spacing:.01em}
 .statsCard>svg.statsChart{width:100%;height:auto;display:block;overflow:visible}
 .statsChart{width:100%;min-width:0}
-.statsChart .statsGridLine{stroke:var(--stats-grid);stroke-width:1;stroke-dasharray:2 4}
+.statsChart .statsGridLine{stroke:var(--stats-grid);stroke-width:1}
 .statsChart .statsBar{fill:var(--stats-blue)}.statsChart .statsBarCurrent{fill:var(--stats-orange)}
-.statsChart .statsLine{stroke:var(--stats-blue);stroke-width:2.5;stroke-linejoin:miter;stroke-linecap:round;fill:none}
-.statsChart .statsPoint{fill:var(--bg);stroke:var(--stats-blue);stroke-width:2.2}
+.statsChart .statsLine{stroke:var(--stats-blue);stroke-width:2.2;stroke-linejoin:miter;stroke-linecap:round;fill:none}
+.statsChart .statsPoint{fill:var(--stats-blue);stroke:var(--stats-blue);stroke-width:2}
 .statsChart .statsPointCurrent{fill:var(--stats-orange);stroke:var(--stats-orange)}
-.statsChart .statsAxisLabel{fill:#fff;font-size:10px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.statsChart .statsAxisLabel{fill:var(--text);font-size:11px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .statsChart .statsBaseline{stroke:var(--line);stroke-width:1.2}
 .statsRow{display:flex;flex-wrap:nowrap;gap:15px;align-items:center;justify-content:flex-start}
 .statsRow>svg{width:112px!important;height:112px!important;flex:0 0 112px!important}
@@ -58,10 +58,10 @@ body{display:block!important;position:static!important;padding:0!important;overf
 .statsLegend i{display:inline-block;flex:0 0 8px;width:8px;height:8px;border-radius:50%}
 .statsTags{display:grid;gap:13px;padding:2px 0}
 .statsTagRow{display:grid;grid-template-columns:minmax(76px,1fr) minmax(75px,1.8fr) 24px;gap:11px;align-items:center;font-size:13px}
-.statsTagLabel{overflow-wrap:anywhere;color:var(--text);font-weight:500}
-.statsTagTrack{height:6px;background:var(--card);border-radius:99px;overflow:hidden}
+.statsTagLabel{overflow-wrap:anywhere;color:var(--text)}
+.statsTagTrack{height:5px;background:var(--line);border-radius:99px;overflow:hidden}
 .statsTagFill{height:100%;background:var(--stats-blue);border-radius:inherit}
-.statsTagCount{color:var(--muted);text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.statsTagCount{color:var(--muted);font-variant-numeric:tabular-nums}
 .statsNote,.statsNotes,.statsEmpty{color:var(--muted);font-size:12px;line-height:1.55}
 .statsNote{margin:10px 0 0}.statsNotes{margin:4px 0 22px}
 .statsEmpty{padding:10px 0 30px;font-size:15px}
