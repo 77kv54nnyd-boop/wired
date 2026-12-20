@@ -1,4 +1,4 @@
-  // Settings: the chosen theme (light or dark) is saved in this browser. Without a choice, the device setting is used.
-  (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* storage blocked: the device setting is used */ } })();
+  // Preview uses the approved dark palette by default; an explicit saved theme choice still wins.
+  (function () { try { var t = localStorage.getItem("wired_theme"); if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); else if (location.hostname === "77kv54nnyd-boop.github.io" && location.pathname.indexOf("/wired-preview/") === 0) document.documentElement.setAttribute("data-theme", "dark"); } catch { /* storage blocked: CSS uses the device setting */ } })();
   // After a language change the page reloads; Settings must be on screen from the first paint, not only after the load
   (function () { try { if (sessionStorage.getItem("wired_open_settings") === "1") document.documentElement.setAttribute("data-open-settings", ""); } catch { /* storage blocked: Settings opens after the load */ } })();
