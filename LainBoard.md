@@ -126,6 +126,7 @@ Retained for context; later entries record the outcome or superseding work.
 - [Architecture and technical decisions](LainBoard/architecture.md) — app structure, storage, safeguards and design decisions.
 - [Project history and baseline status](LainBoard/project-history.md) — foundational history and index of dated topics.
 - [Literature list](LainBoard/literature-list.md) — cited web research and references grouped by task, with exact URLs and access dates.
+- [Wired Stats design specification](wired-design-specification.md) — approved light/dark visual direction, illustration rules, metric hierarchy, chart styling, mobile layout and implementation acceptance criteria.
 - [Complete original board archive](LainBoard/archive/LainBoard-history-through-2026-12-18.md) — exact copy of the former monolithic board, retained as a preservation record.
 
 ## How to use LainBoard
