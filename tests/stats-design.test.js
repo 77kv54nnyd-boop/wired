@@ -89,7 +89,7 @@ test("Writing trend uses straight segments, visible points and an orange latest 
 });
 
 test("Both published root files stay synchronized with src through syncRoot", () => {
-  assert.match(syncRoot, /out = out\.split\("\.\.\/"\)\.join\("\/?"\)/);
+  assert.match(syncRoot, /out = out\.split\("\.\.\/"\)\.join\("")/);
   assert.match(publishedHtml, /src="assets\/wired-stats-hero-light-extracted\.png"/);
   assert.doesNotMatch(publishedHtml, /\.\.\/assets\//);
   assert.equal(publishedJs, statsJs);
