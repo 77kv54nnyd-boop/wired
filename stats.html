@@ -12,13 +12,13 @@
 html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
 body{position:static;display:block;top:auto;left:auto;right:auto;padding:0;min-height:100vh;min-height:100dvh}
 .statsWrap{width:min(100% - 32px,680px);margin:0 auto;padding:0 0 max(28px,env(safe-area-inset-bottom));box-sizing:border-box}
-.statsHeroPanel{position:relative;margin:0 -16px 0;min-height:270px;overflow:hidden;background:var(--bg)}
-.statsHead{position:absolute;z-index:2;top:max(18px,env(safe-area-inset-top));left:16px;right:16px;display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:12px;align-items:start;margin:0}
+.statsHeroPanel{position:relative;margin:0 -16px 0;min-height:244px;overflow:hidden;background:var(--bg)}
+.statsHead{position:absolute;z-index:2;top:max(22px,env(safe-area-inset-top));left:16px;right:16px;display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:12px;align-items:start;margin:0}
 .statsHead h1{grid-column:2;grid-row:1;text-align:left;margin:0;font-family:Georgia,"Times New Roman",serif;font-size:30px;line-height:1.15;letter-spacing:-.035em}
 .statsHead .plus-btn{grid-column:1;grid-row:1;width:42px;height:42px;border-radius:0;background:transparent;border:0;box-shadow:none;padding:0;color:var(--text)}
 .statsSubtitle{grid-column:2;grid-row:2;text-align:left;margin:4px 0 0;color:var(--text);font-size:14px;line-height:1.35}
 .statsHero{position:absolute;left:0;right:0;bottom:0;margin:0;display:flex;justify-content:center;align-items:flex-end;min-height:0;pointer-events:none}
-.statsHero img{display:block;width:100%;height:auto;max-height:none;object-fit:contain}
+.statsHero img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;object-position:center bottom}
 .statsHero .heroDark{display:none}
 :root[data-theme=dark] .statsHero .heroLight{display:none}:root[data-theme=dark] .statsHero .heroDark{display:block}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .statsHero .heroLight{display:none}:root:not([data-theme=light]) .statsHero .heroDark{display:block}}
@@ -31,6 +31,8 @@ body{position:static;display:block;top:auto;left:auto;right:auto;padding:0;min-h
 .statsTile .statsTileIcon{width:34px;height:34px;display:block;margin:0 auto 5px;flex:0 0 34px;color:inherit;font-size:initial;line-height:normal}
 .statsTileIcon svg{width:100%;height:100%;display:block}
 .statsTileIcon.posts{color:#f28b32}.statsTileIcon.words{color:#4386b9}.statsTileIcon.days{color:#239b70}
+.statsTileIcon.posts svg .icon-paper{fill:currentColor;stroke:currentColor}.statsTileIcon.posts svg .icon-fold{fill:#ffd0a6;stroke:#ffd0a6}.statsTileIcon.posts svg .icon-lines{stroke:#fff}
+.statsTileIcon.days svg .icon-calendar{fill:currentColor;stroke:currentColor}.statsTileIcon.days svg .icon-bindings,.statsTileIcon.days svg .icon-dates{stroke:#fff}
 .statsTile b{display:block;color:var(--text);font-family:Georgia,"Times New Roman",serif;font-size:clamp(25px,7vw,34px);line-height:1.05;letter-spacing:-.035em;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .statsTile span{display:block;color:var(--text);font-size:13px;line-height:1.3;margin-top:4px}
 .statsSecondaryMetrics{padding:11px 0 0}
@@ -64,7 +66,7 @@ body{position:static;display:block;top:auto;left:auto;right:auto;padding:0;min-h
 .statsTagCount{color:var(--muted);font-variant-numeric:tabular-nums}
 .statsNote{color:var(--muted);font-size:12px;line-height:1.5;margin:8px 0 0}
 .statsNotes{margin:2px 0 18px}.statsEmpty{color:var(--muted);padding:8px 0 28px;font-size:15px}
-@media(max-width:360px){.statsWrap{width:calc(100% - 26px)}.statsHeroPanel{min-height:245px}.statsPrimaryMetrics,.statsSecondaryMetrics{gap:6px}.statsPrimaryMetrics .statsTile{min-height:104px}.statsTile b{font-size:25px}.statsSecondaryMetrics .statsTile b{font-size:17px}.statsHead h1{font-size:27px}}
+@media(max-width:360px){.statsWrap{width:calc(100% - 26px)}.statsHeroPanel{min-height:222px}.statsPrimaryMetrics,.statsSecondaryMetrics{gap:6px}.statsPrimaryMetrics .statsTile{min-height:104px}.statsTile b{font-size:25px}.statsSecondaryMetrics .statsTile b{font-size:17px}.statsHead h1{font-size:27px}}
 </style>
 </head>
 <body>
