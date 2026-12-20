@@ -25,7 +25,8 @@ function toRoot(name, text) {
   let out = text;
   if (/\.html$/.test(name)) {
     out = out.split("../tools/lainRegex.js").join("lainRegex.js");
-    out = out.split("../assets/").join("assets/");
+    // Published root pages live one directory above src/, so all local ../ references become root-relative.
+    out = out.split("../").join("");
   }
   if (/^lainQR(Code)?\.js$/.test(name)) out = out.replace(/^\/\/ @ts-nocheck: third-party[^\n]*\n/, "");
   return out;
