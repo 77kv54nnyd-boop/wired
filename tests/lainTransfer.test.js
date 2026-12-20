@@ -14,7 +14,7 @@ const decoder = new TextDecoder();
 test("exports a frozen API and preserves the 976-byte transfer chunk size", () => {
   assert.equal(TRANSFER_CHUNK, 976);
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["MAX_RECEIVE_PASSES", "MAX_TRANSFER_BYTES", "MAX_TRANSFER_FRAMES", "TRANSFER_CHUNK", "buildTransferFrames", "createReceivePassTracker", "joinCodeBlob", "joinCodeBlob", "joinCodeParts", "parseCodeHeader"]);
+  assert.deepEqual(Object.keys(api).sort(), ["MAX_RECEIVE_PASSES", "MAX_TRANSFER_BYTES", "MAX_TRANSFER_FRAMES", "TRANSFER_CHUNK", "buildTransferFrames", "createReceivePassTracker", "joinCodeBlob", "joinCodeParts", "parseCodeHeader"]);
 });
 
 test("builds and parses a single empty WIRED2 transfer frame", () => {
