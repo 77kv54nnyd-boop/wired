@@ -263,7 +263,7 @@
       setNotice(errorMsg, "error", storageStuckText || t("stillLoading"));
       return false;
     }
-    const stored = entries.map((entry) => (mediaOk ? mediaRefsOf(entry) : entry));
+    const stored = entries.map((entry) => (mediaOk ? mediaRefsOf(entry, (src) => mediaInfo.has(src), keyForMedia) : entry));
     if (postsBackend === "db") {
       const previous = postsCache;
       postsCache = stored;
