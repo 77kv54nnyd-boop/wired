@@ -8,19 +8,19 @@ const wiredSource = fs.readFileSync(require.resolve("../src/wired.js"), "utf8");
 const parserSource = fs.readFileSync(require.resolve("../tools/lainRegex.js"), "utf8");
 const rootSource = fs.readFileSync(require.resolve("../wired.js"), "utf8");
 
-// These are classic scripts: top-level declarations become global lexical bindings.
-// Keep wired.js local aliases distinct from names published by earlier scripts.
+// Classic scripts share a global lexical environment. Compare the parser
+// module's top-level names with declarations made by the main application.
 function declaredNames(source, pattern) {
   return [...source.matchAll(pattern)].map((match) => match[1]);
 }
 
 const parserGlobals = declaredNames(
   parserSource,
-  /^(?:const|let|var|class|function)\\s+([A-Za-z_$][\\w$]*)/gm
+  /^(?:const|let|var|class|function)\s+([A-Za-z_$][\w$]*)/gm
 );
 const wiredTopLevel = declaredNames(
   wiredSource,
-  /^  (?:const|let|var|class|function)\\s+([A-Za-z_$][\\w$]*)/gm
+  /^  (?:const|let|var|class|function)\s+([A-Za-z_$][\w$]*)/gm
 );
 
 test("wired.js does not redeclare any top-level parser global from lainRegex.js", () => {
@@ -34,7 +34,7 @@ for (const [globalName, localName] of [
   ["blogOf", "blogParser"]
 ]) {
   test("wired.js aliases window." + globalName + " without declaring a global-shadowing local", () => {
-    const bindingLine = wiredSource.split("\\n").find((line) => line.trim() === "const " + localName + " = window." + globalName + ";");
+    const bindingLine = wiredSource.split("\n").find((line) => line.trim() === "const " + localName + " = window." + globalName + ";");
     assert.ok(bindingLine, "wired.js must capture the " + globalName + " parser from window");
     assert.notEqual(localName, globalName, "local binding must not shadow Safari's global " + globalName + " property");
 
