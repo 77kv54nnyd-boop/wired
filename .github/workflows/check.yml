@@ -119,6 +119,8 @@ jobs:
         run: node --test tests/lainTime.test.js
       - name: Run browser-independent statistics tests
         run: node --test tests/stats.test.js
+      - name: Run Stats design regression tests
+        run: node --test tests/stats-design.test.js
       - name: Run browser-independent RSS feed tests
         run: node --test tests/lainFeed.test.js
       - name: Run browser-independent GIF generation tests
