@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.574";
+  const APP_VERSION = "0.1.575";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -2986,7 +2986,7 @@
       preview.style.display = "block";
     } else {
       preview.style.display = "none";
-      /** @type {HTMLVideoElement} */ (previewImage).src = "";
+      /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     }
     updateState();
     openEditor(editText);
@@ -4774,7 +4774,7 @@
   removePhotoBtn.addEventListener("click", () => {
     currentPhoto = null;
     preview.style.display = "none";
-    /** @type {HTMLVideoElement} */ (previewImage).src = "";
+    /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     updateState();
   });
 
@@ -4884,7 +4884,7 @@
       preview.style.display = "block";
     } else {
       preview.style.display = "none";
-      /** @type {HTMLVideoElement} */ (previewImage).src = "";
+      /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     }
     updateState();
     if (editIndex !== null) openEditor(date.text);
@@ -4907,7 +4907,7 @@
     currentAudioMeta = null;
     showAudioPreview(null);
     preview.style.display = "none";
-    /** @type {HTMLVideoElement} */ (previewImage).src = "";
+    /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     previewVideoBox.style.display = "none";
     previewVideo.removeAttribute("src");
     updateState();
