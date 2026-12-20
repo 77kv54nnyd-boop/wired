@@ -49,7 +49,7 @@
   "invalid": [
     "https://xn--.com",
     "https://xn--a.com",
-    "https://a‍b.com",
+    "https://a\u200db.com",
     "https://אa.com",
     "https://\ud800.com"
   ],
