@@ -217,7 +217,7 @@
     items.forEach((item, index) => {
       const h = item.value ? Math.max(2, Math.round((item.value / max) * height)) : 0;
       const x = left + index * slotWidth + (slotWidth - barWidth) / 2;
-      const rect = svg("rect", { class: "statsBar" + (index === options.highlightIndex ? " statsBarCurrent" : ""), x: x.toFixed(1), y: height - h, width: Math.max(1, barWidth).toFixed(1), height: h, rx: 2 });
+      const rect = svg("rect", { class: "statsBar" + (index === options.highlightIndex ? " statsBarCurrent" : ""), x: x.toFixed(1), y: height - h, width: Math.max(1, barWidth).toFixed(1), height: h, rx: options.rounded ? Math.min(7, barWidth / 2) : 2 });
       const title = svg("title", {}); title.textContent = item.label + ": " + item.value; rect.appendChild(title); chart.appendChild(rect);
       if (items.length <= 12 || index % 4 === 0) { const label = svg("text", { x: (x + barWidth / 2).toFixed(1), y: height + 14, "text-anchor": "middle" }); label.textContent = item.label; chart.appendChild(label); }
     });
@@ -353,7 +353,7 @@
 
     const months = monthsBack(12);
     const monthly = perMonth(records, months);
-    body.appendChild(card(S("byMonth"), barChart(monthly, 330, 132, { axis: true, tickStep: 25, highlightIndex: monthly.length - 1, barWidth: 18.5, label: S("byMonth") })));
+    body.appendChild(card(S("byMonth"), barChart(monthly, 330, 148, { axis: true, tickStep: 25, highlightIndex: monthly.length - 1, barWidth: 17, rounded: true, label: S("byMonth") })));
     if (f.readable.length) body.appendChild(card(S("length"), lineChart(averageLengthPerMonth(f.readable, months), 330, 112)));
 
     const rhythm = el("section", "statsCard");
