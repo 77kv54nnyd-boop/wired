@@ -1,6 +1,6 @@
 # Archived LainBoard topics
 
-[← Back to LainBoard front page](../../LainBoard.md) · [Complete project history](../project-history.md)
+[← Back to LainBoard front page](../../LainBoard.md) · [Complete project history](../../project-history.md)
 
 This index holds topic pages that have rolled out of the front page's 20-topic current window.
 
