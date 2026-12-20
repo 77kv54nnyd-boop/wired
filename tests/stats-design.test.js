@@ -35,6 +35,7 @@ test("Stats keeps the approved page hierarchy and metric order", () => {
   assert.match(statsJs, /primary\.append\(tile\(f\.posts[\s\S]*tile\(f\.words[\s\S]*tile\(f\.days/);
   assert.match(statsJs, /secondary\.append\(tile\(f\.characters[\s\S]*tile\(f\.streak[\s\S]*tile\(f\.locked/);
   assert.match(statsJs, /highlightIndex: monthly\.length - 1/);
+  assert.match(statsJs, /barWidth: 18\.5/);
 });
 
 test("Stats trend chart uses straight segments with visible points", () => {
