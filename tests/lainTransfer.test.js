@@ -8,13 +8,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainTransfer.js");
-const { TRANSFER_CHUNK, buildTransferFrames, joinCodeParts, parseCodeHeader } = api;
+const { TRANSFER_CHUNK, MAX_TRANSFER_BYTES, MAX_TRANSFER_FRAMES, MAX_RECEIVE_PASSES, buildTransferFrames, joinCodeParts, parseCodeHeader, createReceivePassTracker } = api;
 const decoder = new TextDecoder();
 
 test("exports a frozen API and preserves the 976-byte transfer chunk size", () => {
   assert.equal(TRANSFER_CHUNK, 976);
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["TRANSFER_CHUNK", "buildTransferFrames", "joinCodeParts", "parseCodeHeader"]);
+  assert.deepEqual(Object.keys(api).sort(), ["MAX_RECEIVE_PASSES", "MAX_TRANSFER_BYTES", "MAX_TRANSFER_FRAMES", "TRANSFER_CHUNK", "buildTransferFrames", "createReceivePassTracker", "joinCodeParts", "parseCodeHeader"]);
 });
 
 test("builds and parses a single empty WIRED2 transfer frame", () => {
@@ -87,4 +87,53 @@ test("build/parse/join round-trip a multi-frame binary transfer", () => {
     received.set(parsed.index, frame.slice(parsed.header.length));
   }
   assert.deepEqual(joinCodeParts(received), original);
+});
+
+test("caps declared frame counts and individual QR payload sizes", () => {
+  const tooMany = new TextEncoder().encode(`WIRED2|abc123|1|${MAX_TRANSFER_FRAMES + 1}|`);
+  assert.equal(parseCodeHeader(tooMany), null);
+  const header = "WIRED2|abc123|1|1|";
+  const oversized = new Uint8Array(header.length + TRANSFER_CHUNK + 1);
+  oversized.set(new TextEncoder().encode(header));
+  assert.equal(parseCodeHeader(oversized), null);
+  assert.equal(MAX_TRANSFER_BYTES, 64 * 1024 * 1024);
+  assert.equal(MAX_RECEIVE_PASSES, 20);
+});
+
+test("rejects malformed or oversized chunk collections before joining", () => {
+  assert.throws(() => joinCodeParts([]), TypeError);
+  assert.throws(() => joinCodeParts(new Map([[1, [1, 2]]])), TypeError);
+  assert.throws(() => joinCodeParts(new Map([[MAX_TRANSFER_FRAMES + 1, new Uint8Array()]])), RangeError);
+  assert.throws(() => joinCodeParts(new Map([[1, new Uint8Array(TRANSFER_CHUNK + 1)]])), RangeError);
+  const tooMany = new Map(Array.from({ length: MAX_TRANSFER_FRAMES + 1 }, (_, index) => [index + 1, new Uint8Array()]));
+  assert.throws(() => joinCodeParts(tooMany), RangeError);
+});
+
+test("caps aggregate received bytes at the encrypted-backup limit", () => {
+  const chunk = new Uint8Array(TRANSFER_CHUNK);
+  const parts = new Map(Array.from({ length: MAX_TRANSFER_FRAMES }, (_, index) => [index + 1, chunk]));
+  assert.throws(() => joinCodeParts(parts), /64 MiB limit/);
+});
+
+test("bounds QR receive pass history and releases completed pass Sets", () => {
+  const tracker = createReceivePassTracker(4, 3);
+  for (let index = 0; index < 10000; index++) tracker.note(index % 2 === 0 ? 1 : 2, null, index);
+  assert.equal(tracker.count, 3);
+  assert.equal(tracker.passes.length, 3);
+  assert.equal(tracker.passes[0].ended, true);
+  assert.equal(tracker.passes[0].seen, null);
+  assert.equal(tracker.passes[1].seen, null);
+  assert.equal(tracker.current, null);
+  assert.equal(tracker.note(1, null, 10001), false);
+  assert.equal(tracker.count, 3);
+});
+
+test("does not count duplicate frames twice within a receive pass", () => {
+  const tracker = createReceivePassTracker(3, 3);
+  assert.equal(tracker.note(1, 8, 10), true);
+  assert.equal(tracker.note(1, 8, 11), false);
+  assert.equal(tracker.note(2, 8, 12), true);
+  assert.equal(tracker.count, 1);
+  assert.equal(tracker.current.seen.size, 2);
+  assert.equal(tracker.current.received, 2);
 });
