@@ -24,7 +24,8 @@ test("Stats uses the two approved illustration assets without cropping", () => {
   assert.match(publishedHtml, /src="assets\/wired-stats-hero-light-extracted\.png"/);
   assert.match(publishedHtml, /src="assets\/wired-stats-hero-dark-no-share-button\.png"/);
   assert.match(sourceHtml, /object-fit:contain/);
-  assert.match(sourceHtml, /max-height:230px/);
+  assert.match(sourceHtml, /min-height:244px/);
+  assert.match(sourceHtml, /object-position:center bottom/);
   assert.match(sourceHtml, /statsHeroPanel/);
   assert.match(sourceHtml, /\.statsHead\{position:absolute/);
   assert.match(sourceHtml, /\.statsHero\{position:absolute/);
@@ -41,16 +42,27 @@ test("Stats includes the approved activity heading, subtitle and three coloured 
   assert.match(statsJs, /S\("rhythm"\)/);
   assert.match(statsJs, /statsTileIcon/);
   assert.match(statsJs, /posts: '<svg/);
+  assert.match(statsJs, /icon-paper/);
+  assert.match(statsJs, /icon-lines/);
   assert.match(statsJs, /words: '<svg/);
   assert.match(statsJs, /days: '<svg/);
+  assert.match(statsJs, /icon-calendar/);
+  assert.match(statsJs, /icon-dates/);
   assert.match(sourceHtml, /statsPrimaryMetrics \.statsTile/);
   assert.match(sourceHtml, /statsSecondaryMetrics \.statsTile:not\(:last-child\):after/);
   assert.match(statsJs, /tile\(f\.posts[\s\S]*tile\(f\.words[\s\S]*tile\(f\.days/);
   assert.match(statsJs, /tile\(f\.characters[\s\S]*tile\(f\.streak[\s\S]*tile\(f\.locked/);
+  for (const locale of ["es", "fr", "de", "pt", "nl"]) {
+    const line = statsJs.match(new RegExp("    " + locale + ": \\{[^\\n]+"))[0];
+    for (const key of ["subtitle", "activity", "rhythm", "daysShort", "streakShort", "byMonth", "length"]) assert.match(line, new RegExp("\\b" + key + ": \\\""));
+  }
 });
 
 test("Monthly chart has a readable numeric axis and current-month highlight", () => {
+  assert.match(statsJs, /byMonth: "Monthly posting activity"/);
+  assert.match(statsJs, /length: "Average writing length"/);
   assert.match(statsJs, /axis: true, tickStep: 25/);
+  assert.match(statsJs, /Math.max\(2000, Math.ceil\(rawMax \/ 1000\) \* 1000\)/);
   assert.match(statsJs, /statsAxisLabel/);
   assert.match(statsJs, /highlightIndex: monthly\.length - 1/);
   assert.match(statsJs, /barWidth: 18\.5/);
