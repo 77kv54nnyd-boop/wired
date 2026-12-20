@@ -66,6 +66,10 @@ const server = http.createServer((req, res) => {
             failures.push("U-label/A-label mismatch: " + unicodeUrl + " versus " + asciiUrl);
           }
         }
+        for (const item of vectors.asciiFallback) {
+          const actual = api.safeWebUrl(item.input);
+          if (actual !== item.expected) failures.push(item.name + ": expected " + item.expected + ", got " + actual);
+        }
         for (const input of vectors.invalid) {
           if (api.safeWebUrl(input) !== "") failures.push("invalid IDN was accepted: " + input);
         }
@@ -81,6 +85,7 @@ const server = http.createServer((req, res) => {
     assert.deepEqual(result.failures, [], "Safari IDN/Punycode compatibility failures");
     console.log("PASS Safari IDN: " + cases.valid.length + " canonical Unicode/Punycode URL vectors");
     console.log("PASS Safari IDN: " + cases.equivalentPairs.length + " U-label/A-label equivalence pairs");
+    console.log("PASS Safari IDN: " + cases.asciiFallback.length + " xn-- prefixed ASCII compatibility cases");
     console.log("PASS Safari IDN: " + cases.invalid.length + " malformed/IDNA-invalid hostnames rejected");
     console.log("PASS Safari IDN: " + cases.nonHttps.length + " non-HTTPS URLs rejected");
     console.log("Verified browser: " + result.userAgent);
