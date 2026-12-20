@@ -13,7 +13,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
-const { Builder, until } = require("selenium-webdriver");
+const { Builder } = require("selenium-webdriver");
 
 const root = path.join(__dirname, "..");
 const utils = fs.readFileSync(path.join(root, "src/lainUtils.js"), "utf8");
@@ -50,7 +50,7 @@ const server = http.createServer((req, res) => {
     const address = server.address();
     driver = await buildSafariDriver();
     await driver.get(`http://127.0.0.1:${address.port}/`);
-    await driver.wait(until.executeScript("return !!(window.LainUtils && window.LainUtils.safeWebUrl)"), 10000);
+    await driver.wait(async () => driver.executeScript("return !!(window.LainUtils && window.LainUtils.safeWebUrl)"), 10000);
     const result = await driver.executeScript(function (vectors) {
       const api = window.LainUtils;
       const failures = [];
