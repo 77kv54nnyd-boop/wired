@@ -52,13 +52,13 @@ for (const [from, name] of pairs()) {
 // and CSS url() references can cause a page to request a path outside the site root.
 function hasParentResourcePath(html) {
   const refs = [];
-  const attr = /\\b(?:src|href|poster|action|data)\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))/gi;
-  const cssUrl = /url\\(\\s*["']?([^)"']+)["']?\\s*\\)/gi;
+  const attr = /\b(?:src|href|poster|action|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+  const cssUrl = /url\(\s*["']?([^)"']+)["']?\s*\)/gi;
   for (const re of [attr, cssUrl]) {
     let match;
     while ((match = re.exec(html))) refs.push(match[1] || match[2] || match[3] || "");
   }
-  return refs.some((value) => /^\\s*(?:\\.\\.\\/)+/.test(value));
+  return refs.some((value) => /^\s*(?:\.\.\/)+/.test(value));
 }
 for (const f of fs.readdirSync(ROOT).filter((f) => f.endsWith(".html"))) {
   if (hasParentResourcePath(fs.readFileSync(path.join(ROOT, f), "utf8"))) {
