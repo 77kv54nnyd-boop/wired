@@ -261,18 +261,22 @@
     return chart;
   }
   function heatmap(cells) {
-    const cell = 11; const gap = 2;
+    const gap = 1.5;
     const first = cells[0].date;
     const offset = (first.getDay() + 6) % 7; // Monday row
     const weeks = Math.ceil((cells.length + offset) / 7);
-    const width = weeks * (cell + gap); const height = 7 * (cell + gap);
-    const chart = svg("svg", { class: "statsChart", viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": "Daily posting activity" });
+    // Fit the complete year into the available mobile chart width instead of
+    // creating a wide SVG that forces horizontal scrolling.
+    const width = 360;
+    const cell = (width - (weeks - 1) * gap) / weeks;
+    const height = 7 * (cell + gap);
+    const chart = svg("svg", { class: "statsChart statsHeatmap", viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": "Daily posting activity" });
     const max = Math.max(1, ...cells.map((c) => c.value));
     cells.forEach((c, index) => {
       const position = index + offset;
       const week = Math.floor(position / 7); const row = position % 7;
       const level = c.value === 0 ? 0 : Math.min(4, Math.ceil((c.value / max) * 4));
-      const rect = svg("rect", { x: week * (cell + gap), y: row * (cell + gap), width: cell, height: cell, rx: 2 });
+      const rect = svg("rect", { x: week * (cell + gap), y: row * (cell + gap), width: cell, height: cell, rx: Math.min(2, cell * 0.22) });
       rect.style.fill = level === 0 ? "var(--line)" : "var(--send)";
       if (level > 0) rect.setAttribute("fill-opacity", String(0.25 + level * 0.18));
       const title = svg("title", {}); title.textContent = dayKey(c.date) + ": " + c.value;
