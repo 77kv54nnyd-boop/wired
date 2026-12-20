@@ -197,52 +197,59 @@
   }
 
   // ---- drawing ----
-  function barChart(items, width, height) {
+  function barChart(items, width, height, options = {}) {
     const max = Math.max(1, ...items.map((i) => i.value));
-    const gap = 3;
+    const gap = items.length > 12 ? 2 : 5;
     const barWidth = (width - gap * (items.length - 1)) / items.length;
-    const chart = svg("svg", { viewBox: "0 0 " + width + " " + (height + 16), role: "img" });
+    const chart = svg("svg", { class: "statsChart", viewBox: "0 0 " + width + " " + (height + 19), role: "img", "aria-label": options.label || "Bar chart" });
+    [0.25, 0.5, 0.75, 1].forEach((fraction) => {
+      const y = Math.round(height - height * fraction);
+      chart.appendChild(svg("line", { class: "statsGridLine", x1: 0, x2: width, y1: y, y2: y }));
+    });
+    chart.appendChild(svg("line", { class: "statsBaseline", x1: 0, x2: width, y1: height, y2: height }));
     items.forEach((item, index) => {
-      const h = Math.round((item.value / max) * height);
+      const h = item.value ? Math.max(2, Math.round((item.value / max) * height)) : 0;
       const x = index * (barWidth + gap);
-      chart.appendChild(svg("rect", { x: x.toFixed(1), y: height - h, width: barWidth.toFixed(1), height: h, rx: 2, style: "fill: var(--send)" }));
+      const rect = svg("rect", { class: "statsBar" + (index === options.highlightIndex ? " statsBarCurrent" : ""), x: x.toFixed(1), y: height - h, width: Math.max(1, barWidth).toFixed(1), height: h, rx: 2 });
+      const title = svg("title", {}); title.textContent = item.label + ": " + item.value; rect.appendChild(title); chart.appendChild(rect);
       if (items.length <= 12 || index % 4 === 0) {
-        const label = svg("text", { x: (x + barWidth / 2).toFixed(1), y: height + 12, "text-anchor": "middle" });
-        label.textContent = item.label;
-        chart.appendChild(label);
+        const label = svg("text", { x: (x + barWidth / 2).toFixed(1), y: height + 14, "text-anchor": "middle" });
+        label.textContent = item.label; chart.appendChild(label);
       }
     });
     return chart;
   }
   function horizontalBars(items) {
     const max = Math.max(1, ...items.map((i) => i.value));
-    const box = el("div");
+    const box = el("div", "statsTags");
     for (const item of items) {
-      const row = el("div", "statsRow");
-      const label = el("span", "", item.label);
-      label.style.minWidth = "7em";
-      const track = el("div");
-      track.style.flex = "1"; track.style.background = "var(--line)"; track.style.borderRadius = "4px"; track.style.height = "10px";
-      const fill = el("div");
-      fill.style.width = Math.round((item.value / max) * 100) + "%"; fill.style.height = "100%"; fill.style.background = "var(--send)"; fill.style.borderRadius = "4px";
+      const row = el("div", "statsTagRow");
+      const label = el("span", "statsTagLabel", item.label);
+      const track = el("div", "statsTagTrack");
+      const fill = el("div", "statsTagFill");
+      fill.style.width = Math.round((item.value / max) * 100) + "%";
       track.appendChild(fill);
-      const count = el("span", "", String(item.value));
-      row.append(label, track, count);
-      box.appendChild(row);
+      const count = el("span", "statsTagCount", String(item.value));
+      row.append(label, track, count); box.appendChild(row);
     }
     return box;
   }
   function lineChart(items, width, height) {
     const max = Math.max(1, ...items.map((i) => i.value));
     const step = width / Math.max(1, items.length - 1);
-    const points = items.map((item, index) => (index * step).toFixed(1) + "," + (height - Math.round((item.value / max) * (height - 8)) - 4));
-    const chart = svg("svg", { viewBox: "0 0 " + width + " " + (height + 16), role: "img" });
-    chart.appendChild(svg("polyline", { points: points.join(" "), fill: "none", "stroke-width": 2, "stroke-linejoin": "round", style: "stroke: var(--send)" }));
-    items.forEach((item, index) => {
+    const coords = items.map((item, index) => ({ x: index * step, y: height - Math.round((item.value / max) * (height - 12)) - 6, item }));
+    const chart = svg("svg", { class: "statsChart", viewBox: "0 0 " + width + " " + (height + 19), role: "img", "aria-label": "Average characters per month" });
+    [0.25, 0.5, 0.75, 1].forEach((fraction) => {
+      const y = Math.round(height - height * fraction);
+      chart.appendChild(svg("line", { class: "statsGridLine", x1: 0, x2: width, y1: y, y2: y }));
+    });
+    chart.appendChild(svg("polyline", { class: "statsLine", points: coords.map((p) => p.x.toFixed(1) + "," + p.y).join(" ") }));
+    coords.forEach(({ x, y, item }, index) => {
+      const point = svg("circle", { class: "statsPoint", cx: x.toFixed(1), cy: y, r: 3 });
+      const title = svg("title", {}); title.textContent = item.label + ": " + item.value + " characters"; point.appendChild(title); chart.appendChild(point);
       if (index % 3 === 0 || items.length <= 12) {
-        const label = svg("text", { x: (index * step).toFixed(1), y: height + 12, "text-anchor": "middle" });
-        label.textContent = item.label;
-        chart.appendChild(label);
+        const label = svg("text", { x: x.toFixed(1), y: height + 14, "text-anchor": "middle" });
+        label.textContent = item.label; chart.appendChild(label);
       }
     });
     return chart;
@@ -253,7 +260,7 @@
     const offset = (first.getDay() + 6) % 7; // Monday row
     const weeks = Math.ceil((cells.length + offset) / 7);
     const width = weeks * (cell + gap); const height = 7 * (cell + gap);
-    const chart = svg("svg", { viewBox: "0 0 " + width + " " + height, role: "img" });
+    const chart = svg("svg", { class: "statsChart", viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": "Daily posting activity" });
     const max = Math.max(1, ...cells.map((c) => c.value));
     cells.forEach((c, index) => {
       const position = index + offset;
@@ -280,7 +287,7 @@
     entries.forEach(([, value], index) => {
       const length = (value / total) * circumference;
       const seg = svg("circle", { cx: 60, cy: 60, r: radius, fill: "none", "stroke-width": 16, "stroke-dasharray": length + " " + (circumference - length), "stroke-dashoffset": -offset, transform: "rotate(-90 60 60)" });
-      seg.style.stroke = "var(--send)"; seg.setAttribute("stroke-opacity", String(shades[index]));
+      seg.style.stroke = "var(--stats-series-" + (index + 1) + ")";
       chart.appendChild(seg);
       offset += length;
     });
@@ -288,7 +295,7 @@
     entries.forEach(([label, value], index) => {
       const item = el("span", "");
       const swatch = el("i");
-      swatch.style.background = "var(--send)"; swatch.style.opacity = String(shades[index]);
+      swatch.style.background = "var(--stats-series-" + (index + 1) + ")";
       item.append(swatch, document.createTextNode(label + " " + value));
       legend.appendChild(item); legend.appendChild(document.createElement("br"));
     });
@@ -315,24 +322,37 @@
     const tiles = document.getElementById("statsTiles");
     const body = document.getElementById("statsBody");
     tiles.replaceChildren(); body.replaceChildren();
-    if (records.length === 0) { body.appendChild(el("p", "statsNote", S("none"))); return; }
+    if (records.length === 0) { body.appendChild(el("p", "statsEmpty", S("none"))); return; }
     const f = figures(records);
-    tiles.append(tile(f.posts, S("posts")), tile(f.characters, S("characters")), tile(f.words, S("words")), tile(f.days, S("days")), tile(f.streak, S("streak")), tile(f.locked, S("locked")));
+    const primary = el("div", "statsPrimaryMetrics");
+    primary.append(tile(f.posts, S("posts")), tile(f.words, S("words")), tile(f.days, S("days")));
+    const secondary = el("div", "statsSecondaryMetrics");
+    secondary.append(tile(f.characters, S("characters")), tile(f.streak, S("streak")), tile(f.locked, S("locked")));
+    tiles.append(primary, secondary);
+
     const months = monthsBack(12);
-    body.appendChild(card(S("byMonth"), barChart(perMonth(records, months), 320, 110)));
-    body.appendChild(card(S("heat"), heatmap(heatCounts(records, 364))));
-    body.appendChild(card(S("weekdays"), barChart(weekdayCounts(records), 320, 100)));
-    body.appendChild(card(S("hours"), barChart(hourCounts(records), 320, 100)));
+    const monthly = perMonth(records, months);
+    body.appendChild(card(S("byMonth"), barChart(monthly, 360, 132, { highlightIndex: monthly.length - 1, label: S("byMonth") })));
+    if (f.readable.length) body.appendChild(card(S("length"), lineChart(averageLengthPerMonth(f.readable, months), 360, 112)));
+
+    const rhythm = el("section", "statsCard");
+    rhythm.appendChild(el("h2", "", S("weekdays")));
+    rhythm.appendChild(barChart(weekdayCounts(records), 360, 92, { label: S("weekdays") }));
+    rhythm.appendChild(el("h3", "", S("hours")));
+    rhythm.appendChild(barChart(hourCounts(records), 360, 84, { label: S("hours") }));
+    rhythm.appendChild(el("h3", "", S("heat")));
+    rhythm.appendChild(heatmap(heatCounts(records, 364)));
+    body.appendChild(rhythm);
+
+    body.appendChild(card(S("media"), donut(mediaMix(records))));
     if (f.readable.length) {
-      body.appendChild(card(S("length"), lineChart(averageLengthPerMonth(f.readable, months), 320, 100)));
       const tags = topTags(f.readable, 10);
       body.appendChild(card(S("tags"), tags.length ? horizontalBars(tags) : el("p", "statsNote", S("noText"))));
     }
-    body.appendChild(card(S("media"), donut(mediaMix(records))));
     const notes = [];
     if (f.locked) notes.push(S("lockedNote"));
     if (f.capsules) notes.push(S("capsuleNote"));
-    if (notes.length) body.appendChild(el("p", "statsNote", notes.join(" ")));
+    if (notes.length) body.appendChild(el("p", "statsNote statsNotes", notes.join(" ")));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => render().catch(() => {}));
