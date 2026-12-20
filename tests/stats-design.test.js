@@ -17,6 +17,8 @@ const publishedHtml = fs.readFileSync(path.join(root, "stats.html"), "utf8");
 const statsJs = fs.readFileSync(path.join(root, "src/stats.js"), "utf8");
 const publishedJs = fs.readFileSync(path.join(root, "stats.js"), "utf8");
 const syncRoot = fs.readFileSync(path.join(root, "tools/syncRoot.js"), "utf8");
+const darkPreviewHtml = fs.readFileSync(path.join(root, "src/stats-dark-preview.html"), "utf8");
+const publishedDarkPreviewHtml = fs.readFileSync(path.join(root, "stats-dark-preview.html"), "utf8");
 
 test("Stats uses the two approved illustration assets without cropping", () => {
   assert.match(sourceHtml, /wired-stats-hero-light-extracted\.png/);
@@ -62,11 +64,20 @@ test("Stats includes the approved activity heading, subtitle and three coloured 
 test("Monthly chart has a readable numeric axis and current-month highlight", () => {
   assert.match(statsJs, /byMonth: "Monthly posting activity"/);
   assert.match(statsJs, /length: "Average writing length"/);
-  assert.match(statsJs, /axis: true, tickStep: 25/);
+  assert.match(statsJs, /barChart\(monthly, 360, 132, \{ axis: true, highlightIndex: monthly\.length - 1, barWidth: 18\.5/);
+  assert.match(statsJs, /const targetStep = rawMax \/ 3/);
+  assert.match(statsJs, /const niceRatio = stepRatio <= 1 \? 1 : stepRatio <= 2 \? 2 : stepRatio <= 5 \? 5 : 10/);
   assert.match(statsJs, /Math.max\(2000, Math.ceil\(rawMax \/ 1000\) \* 1000\)/);
   assert.match(statsJs, /statsAxisLabel/);
   assert.match(statsJs, /highlightIndex: monthly\.length - 1/);
   assert.match(statsJs, /barWidth: 18\.5/);
+});
+
+test("Chart axis labels use the system font in light and dark themes", () => {
+  for (const html of [sourceHtml, publishedHtml, darkPreviewHtml, publishedDarkPreviewHtml]) {
+    assert.match(html, /statsAxisLabel[^}]*font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif/);
+    assert.match(html, /statsAxisLabel[^}]*font-variant-numeric:tabular-nums/);
+  }
 });
 
 test("Writing trend uses straight segments, visible points and an orange latest point", () => {
@@ -78,7 +89,7 @@ test("Writing trend uses straight segments, visible points and an orange latest 
 });
 
 test("Both published root files stay synchronized with src through syncRoot", () => {
-  assert.match(syncRoot, /out = out\.split\("\.\.\/assets\/"\)\.join\("assets\/"\)/);
+  assert.match(syncRoot, /out = out\.split\("\.\.\/"\)\.join\("\/?"\)/);
   assert.match(publishedHtml, /src="assets\/wired-stats-hero-light-extracted\.png"/);
   assert.doesNotMatch(publishedHtml, /\.\.\/assets\//);
   assert.equal(publishedJs, statsJs);
