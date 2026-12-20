@@ -33,6 +33,8 @@ test("Stats uses the two approved illustration assets without cropping", () => {
 test("Stats includes the approved activity heading, subtitle and three coloured metric icons", () => {
   assert.match(sourceHtml, /A snapshot of your writing/);
   assert.match(statsJs, /activity: "Your activity"/);
+  assert.match(statsJs, /rhythm: "When you write"/);
+  assert.match(statsJs, /S\("rhythm"\)/);
   assert.match(statsJs, /statsTileIcon/);
   assert.match(statsJs, /posts: '<svg/);
   assert.match(statsJs, /words: '<svg/);
