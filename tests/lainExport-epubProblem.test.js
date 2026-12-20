@@ -20,8 +20,8 @@ const translate = (key) => messages[key];
 test("exports epubProblem as part of the frozen export API", () => {
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), [
-    "PAGE_BREAK", "PDF_PAGE_BREAK", "buildDocx", "buildEpub", "buildPdf", "buildZip", "docxParagraph", "epubProblem",
-    "escapeExportHtml", "exportBaseName", "exportCredit", "exportPlainLines", "splitExportPages", "wrapPdfLines"
+    "PAGE_BREAK", "PDF_PAGE_BREAK", "articleCss", "buildDocx", "buildEpub", "buildPdf", "buildZip", "docxParagraph", "epubProblem",
+    "escapeExportHtml", "exportBaseName", "exportCredit", "exportMarkdown", "exportPlainLines", "splitExportPages", "wrapPdfLines"
   ]);
   assert.equal(typeof epubProblem, "function");
 });
