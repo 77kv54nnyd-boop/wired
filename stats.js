@@ -199,8 +199,8 @@
   // ---- drawing ----
   function barChart(items, width, height, options = {}) {
     const max = Math.max(1, ...items.map((i) => i.value));
-    const gap = items.length > 12 ? 2 : 5;
-    const barWidth = (width - gap * (items.length - 1)) / items.length;
+    const slotWidth = width / items.length;
+    const barWidth = Math.min(options.barWidth || slotWidth * 0.68, slotWidth * 0.82);
     const chart = svg("svg", { class: "statsChart", viewBox: "0 0 " + width + " " + (height + 19), role: "img", "aria-label": options.label || "Bar chart" });
     [0.25, 0.5, 0.75, 1].forEach((fraction) => {
       const y = Math.round(height - height * fraction);
@@ -209,7 +209,7 @@
     chart.appendChild(svg("line", { class: "statsBaseline", x1: 0, x2: width, y1: height, y2: height }));
     items.forEach((item, index) => {
       const h = item.value ? Math.max(2, Math.round((item.value / max) * height)) : 0;
-      const x = index * (barWidth + gap);
+      const x = index * slotWidth + (slotWidth - barWidth) / 2;
       const rect = svg("rect", { class: "statsBar" + (index === options.highlightIndex ? " statsBarCurrent" : ""), x: x.toFixed(1), y: height - h, width: Math.max(1, barWidth).toFixed(1), height: h, rx: 2 });
       const title = svg("title", {}); title.textContent = item.label + ": " + item.value; rect.appendChild(title); chart.appendChild(rect);
       if (items.length <= 12 || index % 4 === 0) {
@@ -331,7 +331,7 @@
 
     const months = monthsBack(12);
     const monthly = perMonth(records, months);
-    body.appendChild(card(S("byMonth"), barChart(monthly, 360, 132, { highlightIndex: monthly.length - 1, label: S("byMonth") })));
+    body.appendChild(card(S("byMonth"), barChart(monthly, 360, 132, { highlightIndex: monthly.length - 1, barWidth: 18.5, label: S("byMonth") })));
     if (f.readable.length) body.appendChild(card(S("length"), lineChart(averageLengthPerMonth(f.readable, months), 360, 112)));
 
     const rhythm = el("section", "statsCard");
