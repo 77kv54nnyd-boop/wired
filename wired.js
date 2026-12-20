@@ -2986,7 +2986,7 @@
       preview.style.display = "block";
     } else {
       preview.style.display = "none";
-      /** @type {HTMLVideoElement} */ (previewImage.removeAttribute("src");
+      /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     }
     updateState();
     openEditor(editText);
@@ -4774,7 +4774,7 @@
   removePhotoBtn.addEventListener("click", () => {
     currentPhoto = null;
     preview.style.display = "none";
-    /** @type {HTMLVideoElement} */ (previewImage.removeAttribute("src");
+    /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     updateState();
   });
 
@@ -4884,7 +4884,7 @@
       preview.style.display = "block";
     } else {
       preview.style.display = "none";
-      /** @type {HTMLVideoElement} */ (previewImage.removeAttribute("src");
+      /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     }
     updateState();
     if (editIndex !== null) openEditor(date.text);
@@ -4907,7 +4907,7 @@
     currentAudioMeta = null;
     showAudioPreview(null);
     preview.style.display = "none";
-    /** @type {HTMLVideoElement} */ (previewImage.removeAttribute("src");
+    /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     previewVideoBox.style.display = "none";
     previewVideo.removeAttribute("src");
     updateState();
