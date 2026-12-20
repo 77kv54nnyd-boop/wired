@@ -203,7 +203,11 @@
     const showAxis = Boolean(options.axis);
     const left = showAxis ? 30 : 0;
     const plotWidth = width - left;
-    const tickStep = options.tickStep || Math.max(1, Math.ceil(rawMax / 3 / 25) * 25);
+    const targetStep = rawMax / 3;
+    const stepMagnitude = Math.pow(10, Math.floor(Math.log10(targetStep)));
+    const stepRatio = targetStep / stepMagnitude;
+    const niceRatio = stepRatio <= 1 ? 1 : stepRatio <= 2 ? 2 : stepRatio <= 5 ? 5 : 10;
+    const tickStep = options.tickStep || Math.max(1, niceRatio * stepMagnitude);
     const max = showAxis ? Math.max(tickStep * 3, Math.ceil(rawMax / tickStep) * tickStep) : rawMax;
     const slotWidth = plotWidth / items.length;
     const barWidth = Math.min(options.barWidth || slotWidth * 0.68, slotWidth * 0.82);
@@ -353,7 +357,7 @@
 
     const months = monthsBack(12);
     const monthly = perMonth(records, months);
-    body.appendChild(card(S("byMonth"), barChart(monthly, 360, 132, { highlightIndex: monthly.length - 1, barWidth: 18.5, label: S("byMonth") })));
+    body.appendChild(card(S("byMonth"), barChart(monthly, 360, 132, { axis: true, highlightIndex: monthly.length - 1, barWidth: 18.5, label: S("byMonth") })));
     if (f.readable.length) body.appendChild(card(S("length"), lineChart(averageLengthPerMonth(f.readable, months), 330, 112)));
 
     const rhythm = el("section", "statsCard");
