@@ -8,13 +8,13 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainTransfer.js");
-const { TRANSFER_CHUNK, MAX_TRANSFER_BYTES, MAX_TRANSFER_FRAMES, MAX_RECEIVE_PASSES, buildTransferFrames, joinCodeParts, parseCodeHeader, createReceivePassTracker } = api;
+const { TRANSFER_CHUNK, MAX_TRANSFER_BYTES, MAX_TRANSFER_FRAMES, MAX_RECEIVE_PASSES, buildTransferFrames, joinCodeParts, joinCodeBlob, parseCodeHeader, createReceivePassTracker } = api;
 const decoder = new TextDecoder();
 
 test("exports a frozen API and preserves the 976-byte transfer chunk size", () => {
   assert.equal(TRANSFER_CHUNK, 976);
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["MAX_RECEIVE_PASSES", "MAX_TRANSFER_BYTES", "MAX_TRANSFER_FRAMES", "TRANSFER_CHUNK", "buildTransferFrames", "createReceivePassTracker", "joinCodeParts", "parseCodeHeader"]);
+  assert.deepEqual(Object.keys(api).sort(), ["MAX_RECEIVE_PASSES", "MAX_TRANSFER_BYTES", "MAX_TRANSFER_FRAMES", "TRANSFER_CHUNK", "buildTransferFrames", "createReceivePassTracker", "joinCodeBlob", "joinCodeParts", "parseCodeHeader"]);
 });
 
 test("builds and parses a single empty WIRED2 transfer frame", () => {
@@ -136,4 +136,24 @@ test("does not count duplicate frames twice within a receive pass", () => {
   assert.equal(tracker.count, 1);
   assert.equal(tracker.current.seen.size, 2);
   assert.equal(tracker.current.received, 2);
+});
+
+test("builds a Blob from complete ordered chunks without a joined Uint8Array", async () => {
+  const original = Uint8Array.from({ length: TRANSFER_CHUNK * 2 + 7 }, (_, index) => index & 255);
+  const parts = new Map([
+    [3, original.slice(TRANSFER_CHUNK * 2)],
+    [1, original.slice(0, TRANSFER_CHUNK)],
+    [2, original.slice(TRANSFER_CHUNK, TRANSFER_CHUNK * 2)]
+  ]);
+  const blob = joinCodeBlob(parts, 3);
+  assert.equal(blob.size, original.length);
+  assert.equal(blob.type, "application/octet-stream");
+  assert.deepEqual(new Uint8Array(await blob.arrayBuffer()), original);
+});
+
+test("rejects incomplete, sparse, short-intermediate and oversized Blob transfers", () => {
+  assert.throws(() => joinCodeBlob(new Map(), 1), RangeError);
+  assert.throws(() => joinCodeBlob(new Map([[2, new Uint8Array([1])]]), 1), TypeError);
+  assert.throws(() => joinCodeBlob(new Map([[1, new Uint8Array([1])], [2, new Uint8Array([2])]]), 2), RangeError);
+  assert.throws(() => joinCodeBlob(new Map([[1, new Uint8Array(TRANSFER_CHUNK + 1)]]), 1), RangeError);
 });
