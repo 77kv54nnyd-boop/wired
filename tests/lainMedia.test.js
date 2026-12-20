@@ -108,3 +108,10 @@ test("preserves field order and converts repeated values independently", () => {
   const result = mediaRefsOf(entry, () => false, () => "key-" + ++count);
   assert.deepEqual(result, { photo: "lainDB:key-1", videoThumb: "lainDB:key-2" });
 });
+
+test("passes media lookup and key callbacks when saving post entries", () => {
+  const fs = require("node:fs");
+  const source = fs.readFileSync(require.resolve("../src/wired.js"), "utf8");
+  const saveEntries = source.slice(source.indexOf("function saveEntries("), source.indexOf("// Pictures, videos"));
+  assert.match(saveEntries, /mediaRefsOf\\(entry,\\s*\\(src\\) => mediaInfo\\.has\\(src\\),\\s*keyForMedia\\)/);
+});
