@@ -125,6 +125,7 @@ Retained for context; later entries record the outcome or superseding work.
 - [AI tooling review and cross-agent workflow](LainBoard/AI-TOOLING.md) — selected workflow patterns from the ChatGPT-tools topic and an independent review protocol for Claude or another AI.
 - [Architecture and technical decisions](LainBoard/architecture.md) — app structure, storage, safeguards and design decisions.
 - [Project history and baseline status](LainBoard/project-history.md) — foundational history and index of dated topics.
+- [Literature list](LainBoard/literature-list.md) — cited web research and references grouped by task, with exact URLs and access dates.
 - [Complete original board archive](LainBoard/archive/LainBoard-history-through-2026-12-18.md) — exact copy of the former monolithic board, retained as a preservation record.
 
 ## How to use LainBoard
@@ -133,9 +134,10 @@ Retained for context; later entries record the outcome or superseding work.
 2. Before changing Wired, read [AI handover and working rules](LainBoard/AI-HANDOVER.md) and [Architecture](LainBoard/architecture.md).
 3. Open the relevant topic page before investigating a related bug or feature.
 4. Add each new topic as a dated page under `LainBoard/topics/`, then add it to the category/status views here and the complete project-history index. Keep newest first.
-5. Keep no more than 20 topic pages in the current front-page category/status views. When adding topic 21, move the oldest current topic page into `LainBoard/archive/topics/`, remove it from current views, and add it to the [Archived topics index](LainBoard/archive/topics/README.md). Update the current count.
-6. Update a topic's status only when new evidence supports it; preserve earlier test limitations and owner/device validation distinctions.
-7. Never delete historical topics when a fix is complete. Archive old topic pages intact; the complete history remains accessible.
+5. When external research informs a task, add the sources actually consulted to [the Literature list](LainBoard/literature-list.md), grouped under that task. Include exact URLs and access dates; do not add sources merely discovered in search results but not used.
+6. Keep no more than 20 topic pages in the current front-page category/status views. When adding topic 21, move the oldest current topic page into `LainBoard/archive/topics/`, remove it from current views, and add it to the [Archived topics index](LainBoard/archive/topics/README.md). Update the current count.
+7. Update a topic's status only when new evidence supports it; preserve earlier test limitations and owner/device validation distinctions.
+8. Never delete historical topics when a fix is complete. Archive old topic pages intact; the complete history remains accessible.
 
 ## Important project boundaries
 
