@@ -33,9 +33,10 @@
         parent.appendChild(document.createElement("br"));
       } else if (href && window.LainUtils.safeWebUrl(href)) {
         var a = document.createElement("a");
-        a.href = href;
+        a.href = window.LainUtils.safeWebUrl(href);
         a.target = "_blank";
-        a.rel = "noopener";
+        a.rel = "noopener noreferrer";
+        a.title = "Opens " + new URL(a.href).hostname;
         a.textContent = node.textContent;
         parent.appendChild(a);
       } else {
@@ -64,7 +65,8 @@
           var a = document.createElement("a");
           a.href = link;
           a.target = "_blank";
-          a.rel = "noopener";
+          a.rel = "noopener noreferrer";
+          a.title = "Opens " + new URL(link).hostname;
           a.textContent = childText(it, "title");
           title.appendChild(a);
         } else {
