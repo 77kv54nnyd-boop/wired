@@ -15,4 +15,4 @@ This index holds topic pages that have rolled out of the front page's 20-topic c
 
 ## Archived topics
 
-_No topics have rolled out of the 20-topic window yet._
+- [2026-12-17 — Initial board created](2026-12-17-initial-board-created.md) — original LainBoard handover and project baseline.
