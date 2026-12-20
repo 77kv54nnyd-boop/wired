@@ -566,7 +566,7 @@
   const MAX_TRANSFER_BYTES = transferHelpers.MAX_TRANSFER_BYTES;
   const MAX_RECEIVE_PASSES = transferHelpers.MAX_RECEIVE_PASSES;
   const buildTransferFrames = transferHelpers.buildTransferFrames;
-  const joinCodeParts = transferHelpers.joinCodeParts;
+  const joinCodeBlob = transferHelpers.joinCodeBlob;
   const parseCodeHeader = transferHelpers.parseCodeHeader;
   const createReceivePassTracker = transferHelpers.createReceivePassTracker;
   // The pure parser is shared with Node tests through src/lainID3.js.
@@ -4230,7 +4230,10 @@
   const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
   // The backup of this device, zipped and encrypted with the password, with a random session name of six characters
   async function sealBackup(password, files) {
-    const zip = makeZip(files.map(([name, data]) => ({ name, data })));
+    // AES-GCM adds the 16-byte tag and the encrypted-backup header adds BACKUP_HEADER.
+    // Reject oversized selections before ZIP CRC work, Blob creation or encryption.
+    const maxZipBytes = MAX_TRANSFER_BYTES - BACKUP_HEADER - 16;
+    const zip = makeZip(files.map(([name, data]) => ({ name, data })), maxZipBytes);
     const bytes = await encryptBackup(new Uint8Array(await zip.arrayBuffer()), password);
     const session = Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => "0123456789abcdefghijklmnopqrstuvwxyz"[byte % 36]).join("");
     return { bytes, session };
@@ -4540,7 +4543,7 @@
       stop();
       let bytes;
       try {
-        bytes = joinCodeParts(parts);
+        bytes = joinCodeBlob(parts, count);
       } catch {
         await showNotice("error", t("codesNotRead"));
         return;
@@ -4550,7 +4553,8 @@
       // transfer. A plain backup file can still be restored from the file picker, because the user chooses that file.
       // False positive for the current code, which checks the header first.
       if (!isEncryptedBackup(bytes)) { await showNotice("error", t("transferNotEncrypted")); return; }
-      await restoreBackup(new File([bytes], "transfer.enc", { type: "application/octet-stream" }));
+      parts.clear();
+      await restoreBackup(bytes);
     };
     // A code holds the header WIRED2|session|index|count| (or WIRED3 with the speed of the other device) as text, then raw bytes of the backup
     // The results of the passes that started at the first code and ended, one line per pass
