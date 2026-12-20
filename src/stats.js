@@ -219,7 +219,7 @@
       const x = left + index * slotWidth + (slotWidth - barWidth) / 2;
       const rect = svg("rect", { class: "statsBar" + (index === options.highlightIndex ? " statsBarCurrent" : ""), x: x.toFixed(1), y: height - h, width: Math.max(1, barWidth).toFixed(1), height: h, rx: options.rounded ? Math.min(7, barWidth / 2) : 2 });
       const title = svg("title", {}); title.textContent = item.label + ": " + item.value; rect.appendChild(title); chart.appendChild(rect);
-      if (items.length <= 12 || index % 4 === 0) { const label = svg("text", { x: (x + barWidth / 2).toFixed(1), y: height + 14, "text-anchor": "middle" }); label.textContent = item.label; chart.appendChild(label); }
+      if (items.length <= 12 || index % 4 === 0) { const label = svg("text", { class: "statsAxisLabel", x: (x + barWidth / 2).toFixed(1), y: height + 14, "text-anchor": "middle" }); label.textContent = item.label; chart.appendChild(label); }
     });
     return chart;
   }
@@ -256,7 +256,7 @@
     coords.forEach(({ x, y, item }, index) => {
       const point = svg("circle", { class: "statsPoint" + (index === coords.length - 1 ? " statsPointCurrent" : ""), cx: x.toFixed(1), cy: y, r: 3.6 });
       const title = svg("title", {}); title.textContent = item.label + ": " + item.value + " characters"; point.appendChild(title); chart.appendChild(point);
-      if (index % 3 === 0 || items.length <= 12) { const label = svg("text", { x: x.toFixed(1), y: height + 14, "text-anchor": "middle" }); label.textContent = item.label; chart.appendChild(label); }
+      if (index % 3 === 0 || items.length <= 12) { const label = svg("text", { class: "statsAxisLabel", x: x.toFixed(1), y: height + 14, "text-anchor": "middle" }); label.textContent = item.label; chart.appendChild(label); }
     });
     return chart;
   }
