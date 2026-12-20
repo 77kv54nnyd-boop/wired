@@ -11,7 +11,7 @@ const assert = require("node:assert/strict");
 const api = require("../src/lainUtils.js");
 const { safeWebUrl, safeGitHubUrl, symbolsText, lsSortKey, sizeText, capitalized } = api;
 
-test("exports a frozen API with the four pure utility helpers", () => {
+test("exports a frozen API with the pure utility helpers", () => {
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), ["capitalized", "lsSortKey", "safeGitHubUrl", "safeWebUrl", "sizeText", "symbolsText"]);
   for (const fn of [safeWebUrl, safeGitHubUrl, symbolsText, lsSortKey, sizeText, capitalized]) assert.equal(typeof fn, "function");
@@ -34,7 +34,7 @@ test("rejects HTTPS URLs with credentials, control characters, or backslash ambi
   for (const value of [
     "https://user:pass@example.com/path",
     "https://user@example.com/",
-    "https://example.com\\\\@evil.example/",
+    "https://example.com\\@evil.example/",
     "https://example.com/\n@evil.example/",
     "https://example.com/\tpath",
     "https://example.com/\u0000path",
