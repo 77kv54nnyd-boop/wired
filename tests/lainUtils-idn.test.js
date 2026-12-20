@@ -23,7 +23,13 @@ test("Unicode U-labels and their Punycode A-labels normalize identically", () =>
   }
 });
 
-test("rejects malformed Punycode and IDNA-invalid hostnames", () => {
+test("treats xn-- prefixed ASCII labels according to WHATWG URL parsing", () => {
+  for (const { name, input, expected } of cases.asciiFallback) {
+    assert.equal(safeWebUrl(input), expected, name);
+  }
+});
+
+test("rejects IDNA-invalid hostnames and invalid code points", () => {
   for (const input of cases.invalid) {
     assert.equal(safeWebUrl(input), "", input);
   }
