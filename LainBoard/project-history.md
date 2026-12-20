@@ -55,6 +55,7 @@ The `development` branch may have advanced since the SHA above. Always inspect t
 
 This is the complete topic index, including archived entries. The front page shows only the 20 newest topics; older topic pages are moved intact to [the archived topics index](archive/topics/README.md).
 
+- [2026-12-20 — Stats approval, Preview validation and production release](topics/2026-12-20-stats-preview-validation-and-production-release.md)
 - [2026-12-20 — Release batching and development/main gap](topics/2026-12-20-release-batching-and-development-main-gap.md)
 - [2026-12-19 — PR #65 Unicode guard hardening merged to development (OpenAI assistant)](topics/2026-12-19-pr-65-unicode-guard-merged-to-development.md)
 - [2026-12-18 — Safari white-square issue traced to Save to Wired userscript on Preview (OpenAI assistant)](topics/2026-12-18-safari-white-square-issue-traced-to-save-to-wired-userscript-on-p.md)
@@ -74,5 +75,5 @@ This is the complete topic index, including archived entries. The front page sho
 - [2026-12-17 — Lorem ipsum tool page (Claude Haiku 5.5, Claude Code)](topics/2026-12-17-lorem-ipsum-tool-page.md)
 - [2026-12-17 — LainEdit scroll fix passed preview and production iPhone tests (OpenAI assistant)](topics/2026-12-17-lainedit-scroll-fix-passed-preview-and-production-iphone-tests.md)
 - [2026-12-17 — LainEdit focus scroll-jump fix (OpenAI assistant)](topics/2026-12-17-lainedit-focus-scroll-jump-fix.md)
-- [2026-12-17 — Editor scroll investigation and backup restore test (Claude Haiku 5.5, Claude Code)](topics/2026-12-17-editor-scroll-investigation-and-backup-restore-test.md)
+- [2026-12-17 — Editor scroll investigation and backup restore test (Claude Haiku 5.5, Claude Code)](archive/topics/2026-12-17-editor-scroll-investigation-and-backup-restore-test.md)
 - [2026-12-17 — Initial board created](archive/topics/2026-12-17-initial-board-created.md)

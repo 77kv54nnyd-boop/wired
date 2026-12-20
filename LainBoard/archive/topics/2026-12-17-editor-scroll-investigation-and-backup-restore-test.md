@@ -1,6 +1,6 @@
 # 2026-12-17 — Editor scroll investigation and backup restore test (Claude Haiku 5.5, Claude Code)
 
-[← Back to LainBoard front page](../../LainBoard.md) · [Project history](../project-history.md)
+[← Back to LainBoard front page](../../LainBoard.md) · [Project history](../../project-history.md)
 
 ### 2026-12-17 — Editor scroll investigation and backup restore test (Claude Haiku 5.5, Claude Code)
 

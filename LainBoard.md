@@ -42,7 +42,7 @@ The category and status views below show only the **20 newest topic entries**. W
 | **Resolved / owner-verified** | [PR #9 merged, production deployed, and iPhone regression checks passed](LainBoard/topics/2026-12-17-pr-9-merged-production-deployed-and-iphone-regression-checks-pass.md) |
 | **Resolved / owner-verified** | [LainEdit scroll fix passed preview and production iPhone tests](LainBoard/topics/2026-12-17-lainedit-scroll-fix-passed-preview-and-production-iphone-tests.md) |
 | **Historical / superseded** | [LainEdit focus scroll-jump fix](LainBoard/topics/2026-12-17-lainedit-focus-scroll-jump-fix.md) |
-| **Historical / superseded** | [Editor scroll investigation and backup restore test](LainBoard/topics/2026-12-17-editor-scroll-investigation-and-backup-restore-test.md) |
+
 
 ### Security & infrastructure
 
@@ -71,6 +71,7 @@ The category and status views below show only the **20 newest topic entries**. W
 
 | Status | Topic |
 |---|---|
+| **Completed / investigated** | [Stats approval, Preview validation and production release](LainBoard/topics/2026-12-20-stats-preview-validation-and-production-release.md) |
 | **Policy / reference** | [Release batching and development/main gap](LainBoard/topics/2026-12-20-release-batching-and-development-main-gap.md) |
 
 ## Topics by status
@@ -86,6 +87,8 @@ These entries record a fix or release followed by an explicit owner-reported dev
 ### Completed / investigated
 
 The investigation, audit, or comparison is complete; read each entry for scope and validation limits.
+
+- [Stats approval, Preview validation and production release](LainBoard/topics/2026-12-20-stats-preview-validation-and-production-release.md)
 
 - [PR #65 Unicode guard hardening — merged to development; required CI passed](LainBoard/topics/2026-12-19-pr-65-unicode-guard-merged-to-development.md)
 - [Hidden prompt-injection security audit](LainBoard/topics/2026-12-18-hidden-prompt-injection-security-audit.md)
@@ -116,7 +119,7 @@ Retained for context; later entries record the outcome or superseding work.
 
 - [Isolated Safari keyboard experiment](LainBoard/topics/2026-12-17-isolated-safari-interactive-widget-keyboard-test.md) — superseded by the completed comparison entry.
 - [Original LainEdit focus-scroll fix record](LainBoard/topics/2026-12-17-lainedit-focus-scroll-jump-fix.md) — superseded by the later owner-verified result.
-- [Initial editor scroll investigation](LainBoard/topics/2026-12-17-editor-scroll-investigation-and-backup-restore-test.md) — records the original open issue and early experiments.
+
 
 ## Knowledge base
 

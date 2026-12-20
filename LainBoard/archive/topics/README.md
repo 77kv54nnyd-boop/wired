@@ -1,6 +1,6 @@
 # Archived LainBoard topics
 
-[← Back to LainBoard front page](../../LainBoard.md) · [Complete project history](../project-history.md)
+[← Back to LainBoard front page](../../LainBoard.md) · [Complete project history](../../project-history.md)
 
 This index holds topic pages that have rolled out of the front page's 20-topic current window.
 
@@ -16,3 +16,5 @@ This index holds topic pages that have rolled out of the front page's 20-topic c
 ## Archived topics
 
 - [2026-12-17 — Initial board created](2026-12-17-initial-board-created.md) — original LainBoard handover and project baseline.
+
+- [2026-12-17 — Editor scroll investigation and backup restore test](2026-12-17-editor-scroll-investigation-and-backup-restore-test.md) — early investigation superseded by the later owner-verified LainEdit scroll-fix result.
