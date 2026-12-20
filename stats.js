@@ -201,7 +201,7 @@
     const rawMax = Math.max(1, ...items.map((i) => i.value));
     const showAxis = Boolean(options.axis);
     const left = showAxis ? 30 : 0;
-    const plotWidth = width - left;
+    const plotWidth = width;
     const tickStep = options.tickStep || Math.max(1, Math.ceil(rawMax / 3 / 25) * 25);
     const max = showAxis ? Math.max(tickStep * 3, Math.ceil(rawMax / tickStep) * tickStep) : rawMax;
     const slotWidth = plotWidth / items.length;
