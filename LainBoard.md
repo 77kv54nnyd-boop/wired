@@ -71,7 +71,7 @@ The category and status views below show only the **20 newest topic entries**. W
 
 | Status | Topic |
 |---|---|
-| **Policy / reference** | [Initial board created](LainBoard/topics/2026-12-17-initial-board-created.md) |
+| **Policy / reference** | [Release batching and development/main gap](LainBoard/topics/2026-12-20-release-batching-and-development-main-gap.md) |
 
 ## Topics by status
 
@@ -108,7 +108,7 @@ These changes have recorded Chromium phone-emulation tests, but the entries do n
 
 - [Owner rule: package headers never appear in posts](LainBoard/topics/2026-12-18-owner-rule-lainscript-headers-never-shown-in-posts.md)
 - [LainBoard status and version correction](LainBoard/topics/2026-12-18-lainboard-status-update-and-version-correction.md)
-- [Initial board created](LainBoard/topics/2026-12-17-initial-board-created.md)
+- [Release batching and development/main gap](LainBoard/topics/2026-12-20-release-batching-and-development-main-gap.md)
 
 ### Historical / superseded
 
