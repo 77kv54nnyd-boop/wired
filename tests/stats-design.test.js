@@ -26,7 +26,7 @@ test("Stats uses the two approved illustration assets without cropping", () => {
   assert.match(publishedHtml, /src="assets\/wired-stats-hero-light-extracted\.png"/);
   assert.match(publishedHtml, /src="assets\/wired-stats-hero-dark-no-share-button\.png"/);
   assert.match(sourceHtml, /object-fit:contain/);
-  assert.match(sourceHtml, /\.statsHeroPanel\{[^}]*min-height:0/);
+  assert.match(sourceHtml, /\.statsHeroPanel\{[^}]*min-height:100px/);
   assert.match(sourceHtml, /\.statsHead\{position:relative/);
   assert.match(sourceHtml, /padding:max\(22px,env\(safe-area-inset-top\)\) 16px 12px/);
   assert.match(sourceHtml, /\.statsHero\{position:relative/);
