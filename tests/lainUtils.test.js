@@ -9,12 +9,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const api = require("../src/lainUtils.js");
-const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = api;
+const { safeWebUrl, safeGitHubUrl, symbolsText, lsSortKey, sizeText, capitalized } = api;
 
-test("exports a frozen API with the four pure utility helpers", () => {
+test("exports a frozen API with the pure utility helpers", () => {
   assert.equal(Object.isFrozen(api), true);
-  assert.deepEqual(Object.keys(api).sort(), ["capitalized", "lsSortKey", "safeWebUrl", "sizeText", "symbolsText"]);
-  for (const fn of [safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized]) assert.equal(typeof fn, "function");
+  assert.deepEqual(Object.keys(api).sort(), ["capitalized", "lsSortKey", "safeGitHubUrl", "safeWebUrl", "sizeText", "symbolsText"]);
+  for (const fn of [safeWebUrl, safeGitHubUrl, symbolsText, lsSortKey, sizeText, capitalized]) assert.equal(typeof fn, "function");
 });
 
 test("accepts and normalizes HTTPS URLs only", () => {
@@ -27,6 +27,36 @@ test("accepts and normalizes HTTPS URLs only", () => {
   assert.equal(safeWebUrl("//example.com/path"), "");
   assert.equal(safeWebUrl("not a URL"), "");
   assert.equal(safeWebUrl(""), "");
+});
+
+
+test("rejects HTTPS URLs with credentials, control characters, or backslash ambiguity", () => {
+  for (const value of [
+    "https://user:pass@example.com/path",
+    "https://user@example.com/",
+    "https://example.com\\@evil.example/",
+    "https://example.com/\n@evil.example/",
+    "https://example.com/\tpath",
+    "https://example.com/\u0000path",
+    "https://"
+  ]) assert.equal(safeWebUrl(value), "", JSON.stringify(value));
+});
+
+test("normalizes internationalized HTTPS hosts without treating them as trusted", () => {
+  assert.equal(safeWebUrl("https://bücher.example/path"), "https://xn--bcher-kva.example/path");
+  assert.equal(safeGitHubUrl("https://bücher.example/path"), "");
+});
+
+test("accepts only the exact github.com hostname for feed permalinks", () => {
+  assert.equal(safeGitHubUrl("https://github.com/owner/repo/commit/abc"), "https://github.com/owner/repo/commit/abc");
+  for (const value of [
+    "https://github.com.evil.example/owner/repo",
+    "https://github.com@evil.example/owner/repo",
+    "https://user:pass@github.com/owner/repo",
+    "http://github.com/owner/repo",
+    "https://notgithub.com/owner/repo",
+    "https://github.com\\\\.evil.example/owner/repo"
+  ]) assert.equal(safeGitHubUrl(value), "", JSON.stringify(value));
 });
 
 test("converts copyright, registered and trademark spellings case-insensitively", () => {

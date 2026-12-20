@@ -15,7 +15,7 @@
     return el ? el.textContent : "";
   }
   function safeLink(url) {
-    return /^https:\/\/github\.com\//.test(url) ? url : "";
+    return window.LainUtils.safeGitHubUrl(url);
   }
   function dateText(pub) {
     var d = new Date(pub);
@@ -31,11 +31,12 @@
       var href = node.nodeName === "A" ? node.getAttribute("href") || "" : "";
       if (node.nodeName === "BR") {
         parent.appendChild(document.createElement("br"));
-      } else if (href && /^https:\/\//.test(href)) {
+      } else if (href && window.LainUtils.safeWebUrl(href)) {
         var a = document.createElement("a");
-        a.href = href;
+        a.href = window.LainUtils.safeWebUrl(href);
         a.target = "_blank";
-        a.rel = "noopener";
+        a.rel = "noopener noreferrer";
+        a.title = "Opens " + new URL(a.href).hostname;
         a.textContent = node.textContent;
         parent.appendChild(a);
       } else {
@@ -64,7 +65,8 @@
           var a = document.createElement("a");
           a.href = link;
           a.target = "_blank";
-          a.rel = "noopener";
+          a.rel = "noopener noreferrer";
+          a.title = "Opens " + new URL(link).hostname;
           a.textContent = childText(it, "title");
           title.appendChild(a);
         } else {
