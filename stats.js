@@ -343,7 +343,8 @@
     primary.append(tile(f.posts, S("posts"), "posts"), tile(f.words, S("words"), "words"), tile(f.days, S("daysShort"), "days"));
     const secondary = el("div", "statsSecondaryMetrics");
     secondary.append(tile(f.characters, S("characters")), tile(f.streak, S("streakShort")), tile(f.locked, S("locked")));
-    tiles.appendChild(el("h2", "statsActivityTitle", S("activity")));\n    tiles.append(primary, secondary);
+    tiles.appendChild(el("h2", "statsActivityTitle", S("activity")));
+    tiles.append(primary, secondary);
 
     const months = monthsBack(12);
     const monthly = perMonth(records, months);
