@@ -57,6 +57,8 @@ jobs:
         run: node --test tests/lainMedia.test.js tests/lainMedia-unusedMediaKeys.test.js tests/lainMedia-resolveMediaRefs.test.js tests/lainMedia-dataUrlBytes.test.js tests/lainMedia-mimeOf.test.js tests/lainMedia-dataUrlToBlob.test.js tests/lainMedia-extOf.test.js tests/lainMedia-mediaValue.test.js
       - name: Run browser-independent LainMediaStore lifecycle tests
         run: node --test tests/lainMediaStore.test.js
+      - name: Run browser-independent LainSearch matching tests
+        run: node --test tests/lainSearch.test.js
       - name: Run browser-independent mail-link helper tests
         run: node --test tests/lainMail.test.js
       - name: Run browser-independent text and utility helper tests
@@ -154,6 +156,8 @@ jobs:
         run: node --test tests/lainMedia.test.js tests/lainMedia-unusedMediaKeys.test.js tests/lainMedia-resolveMediaRefs.test.js tests/lainMedia-dataUrlBytes.test.js tests/lainMedia-mimeOf.test.js tests/lainMedia-dataUrlToBlob.test.js tests/lainMedia-extOf.test.js tests/lainMedia-mediaValue.test.js
       - name: Run browser-independent LainMediaStore lifecycle tests
         run: node --test tests/lainMediaStore.test.js
+      - name: Run browser-independent LainSearch matching tests
+        run: node --test tests/lainSearch.test.js
       - name: Run browser-independent mail-link helper tests
         run: node --test tests/lainMail.test.js
       - name: Run browser-independent text and utility helper tests
