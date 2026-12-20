@@ -4,34 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wired stats</title>
-<link rel="stylesheet" href="lain.css?v=0.1.522">
+<link rel="stylesheet" href="lain.css?v=0.1.525">
 <style>
-:root{--stats-blue:#527da8;--stats-orange:#c96a2b;--stats-grid:#dce2e9;--stats-series-1:#527da8;--stats-series-2:#c96a2b;--stats-series-3:#6b9b83;--stats-series-4:#8c82b6;--stats-series-5:#9aabb9}
+:root{--stats-blue:#326b96;--stats-orange:#ff9638;--stats-grid:#d5e0ec;--stats-series-1:#326b96;--stats-series-2:#ff9638;--stats-series-3:#269b78;--stats-series-4:#8c82b6;--stats-series-5:#9aabb9}
+:root[data-theme=light]{color-scheme:light;--bg:#f8f8fa;--card:#edf0f5;--text:#0b2340;--muted:#526b87;--line:#d5dce6}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f8f8fa;--card:#edf0f5;--text:#0b2340;--muted:#526b87;--line:#d5dce6}}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--stats-blue:#82a9d0;--stats-orange:#f0a064;--stats-grid:#2a3544;--stats-series-1:#82a9d0;--stats-series-2:#f0a064;--stats-series-3:#80b69a;--stats-series-4:#aaa0d3;--stats-series-5:#8799aa}}
 :root[data-theme=dark]{--stats-blue:#82a9d0;--stats-orange:#f0a064;--stats-grid:#2a3544;--stats-series-1:#82a9d0;--stats-series-2:#f0a064;--stats-series-3:#80b69a;--stats-series-4:#aaa0d3;--stats-series-5:#8799aa}
 html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
 body{position:static;display:block;top:auto;left:auto;right:auto;padding:0;min-height:100vh;min-height:100dvh}
-.statsWrap{width:min(100% - 32px,680px);margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 0 max(28px,env(safe-area-inset-bottom));box-sizing:border-box}
-.statsHead{gap:12px;align-items:center;margin:0 0 4px;padding-top:2px}
-.statsHead h1{flex:1;text-align:left;margin:0;font-size:23px;letter-spacing:-.035em}
-.statsHead .plus-btn{flex:0 0 42px;width:42px;height:42px;border-radius:14px}
-.statsHero{margin:0 -4px 18px;display:flex;justify-content:center;align-items:center;min-height:74px}
-.statsHero img{display:block;width:100%;max-height:174px;height:auto;object-fit:contain}
+.statsWrap{width:min(100% - 32px,680px);margin:0 auto;padding:0 0 max(28px,env(safe-area-inset-bottom));box-sizing:border-box}
+.statsHeroPanel{position:relative;aspect-ratio:1082 / 252;min-height:100px;margin:0 -16px;overflow:hidden;background:var(--bg)}
+.statsHead{position:absolute;z-index:2;inset:0;display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:12px;align-items:start;margin:0;padding:max(22px,env(safe-area-inset-top)) 16px 12px;box-sizing:border-box}
+.statsHead h1{grid-column:2;grid-row:1;text-align:left;margin:0;font-family:Georgia,"Times New Roman",serif;font-size:30px;line-height:1.15;letter-spacing:-.035em}
+.statsHead .plus-btn{grid-column:1;grid-row:1;width:42px;height:42px;border-radius:0;background:transparent;border:0;box-shadow:none;padding:0;color:var(--text)}
+.statsSubtitle{grid-column:2;grid-row:2;text-align:left;margin:4px 0 0;color:var(--text);font-size:14px;line-height:1.35}
+.statsHero{position:absolute;z-index:0;inset:0;width:100%;height:100%;margin:0;display:block;min-height:0;pointer-events:none}
+
+.statsHero img{display:block;width:100%;height:100%;max-height:none;object-fit:contain}
 .statsHero .heroDark{display:none}
 :root[data-theme=dark] .statsHero .heroLight{display:none}:root[data-theme=dark] .statsHero .heroDark{display:block}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .statsHero .heroLight{display:none}:root:not([data-theme=light]) .statsHero .heroDark{display:block}}
-.statsMetrics{margin:0 0 26px}
-.statsPrimaryMetrics,.statsSecondaryMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.statsPrimaryMetrics{padding-bottom:13px;border-bottom:1px solid var(--line)}
-.statsSecondaryMetrics{padding-top:11px}
-.statsTile{min-width:0}
-.statsTile b{display:block;color:var(--text);font-size:clamp(24px,7vw,34px);line-height:1.05;letter-spacing:-.045em;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.statsTile span{display:block;color:var(--muted);font-size:12px;line-height:1.35;margin-top:5px}
-.statsSecondaryMetrics .statsTile b{font-size:18px;letter-spacing:-.02em}
-.statsSecondaryMetrics .statsTile span{font-size:11px;margin-top:3px}
+.statsMetrics{position:relative;margin:0 0 25px;padding:18px 12px 0;background:var(--bg);border-radius:18px 18px 0 0}
+.statsActivityTitle{font-family:Georgia,"Times New Roman",serif;font-size:22px;line-height:1.2;font-weight:600;letter-spacing:-.025em;margin:0 0 12px;color:var(--text)}
+.statsPrimaryMetrics,.statsSecondaryMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.statsPrimaryMetrics{padding:0 0 12px;border-bottom:1px solid var(--line)}
+.statsTile{min-width:0;text-align:center}
+.statsPrimaryMetrics .statsTile{min-height:112px;padding:10px 5px 9px;border-radius:17px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box}
+.statsTile .statsTileIcon{width:34px;height:34px;display:block;margin:0 auto 5px;flex:0 0 34px;color:inherit;font-size:initial;line-height:normal}
+.statsTileIcon svg{width:100%;height:100%;display:block}
+.statsTileIcon.posts{color:#f28b32}.statsTileIcon.words{color:#4386b9}.statsTileIcon.days{color:#239b70}
+.statsTileIcon.posts svg .icon-paper{fill:currentColor;stroke:currentColor}.statsTileIcon.posts svg .icon-fold{fill:#ffd0a6;stroke:#ffd0a6}.statsTileIcon.posts svg .icon-lines{stroke:#fff}
+.statsTileIcon.days svg .icon-calendar{fill:currentColor;stroke:currentColor}.statsTileIcon.days svg .icon-bindings,.statsTileIcon.days svg .icon-dates{stroke:#fff}
+.statsTile b{display:block;color:var(--text);font-family:Georgia,"Times New Roman",serif;font-size:clamp(25px,7vw,34px);line-height:1.05;letter-spacing:-.035em;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.statsTile span{display:block;color:var(--text);font-size:13px;line-height:1.3;margin-top:4px}
+.statsSecondaryMetrics{padding:11px 0 0}
+.statsSecondaryMetrics .statsTile{padding:2px 4px;position:relative}
+.statsSecondaryMetrics .statsTile:not(:last-child):after{content:"";position:absolute;right:-5px;top:3px;bottom:3px;width:1px;background:var(--line)}
+.statsSecondaryMetrics .statsTile b{font-size:20px;letter-spacing:-.02em}
+.statsSecondaryMetrics .statsTile span{font-size:11px;color:var(--muted);margin-top:3px}
 .statsBody{min-width:0}
 .statsCard{min-width:0;margin:0 0 25px;padding:0 0 19px;border:0;border-bottom:1px solid var(--line);background:transparent}
-.statsCard h2{color:var(--text);font-size:15px;line-height:1.3;letter-spacing:-.015em;font-weight:650;margin:0 0 13px}
+.statsCard h2{color:var(--text);font-family:Georgia,"Times New Roman",serif;font-size:20px;line-height:1.25;letter-spacing:-.02em;font-weight:600;margin:0 0 12px}
 .statsCard h3{color:var(--muted);font-size:11px;font-weight:600;margin:15px 0 7px}
 .statsCard svg{width:100%;height:auto;display:block;overflow:visible}
 .statsCard text{fill:var(--muted);font-size:10px;font-family:-apple-system,sans-serif}
@@ -39,7 +53,9 @@ body{position:static;display:block;top:auto;left:auto;right:auto;padding:0;min-h
 .statsChart .statsGridLine{stroke:var(--stats-grid);stroke-width:1}
 .statsChart .statsBar{fill:var(--stats-blue)}.statsChart .statsBarCurrent{fill:var(--stats-orange)}
 .statsChart .statsLine{stroke:var(--stats-blue);stroke-width:2.2;stroke-linejoin:miter;stroke-linecap:round;fill:none}
-.statsChart .statsPoint{fill:var(--bg);stroke:var(--stats-blue);stroke-width:2}
+.statsChart .statsPoint{fill:var(--stats-blue);stroke:var(--stats-blue);stroke-width:2}
+.statsChart .statsPointCurrent{fill:var(--stats-orange);stroke:var(--stats-orange)}
+.statsChart .statsAxisLabel{fill:var(--text);font-size:11px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .statsChart .statsBaseline{stroke:var(--line);stroke-width:1.2}
 .statsRow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.statsRow>*{min-width:0}
 .statsLegend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;flex:1;font-size:12px;color:var(--muted)}
@@ -53,21 +69,24 @@ body{position:static;display:block;top:auto;left:auto;right:auto;padding:0;min-h
 .statsTagCount{color:var(--muted);font-variant-numeric:tabular-nums}
 .statsNote{color:var(--muted);font-size:12px;line-height:1.5;margin:8px 0 0}
 .statsNotes{margin:2px 0 18px}.statsEmpty{color:var(--muted);padding:8px 0 28px;font-size:15px}
-@media(max-width:360px){.statsWrap{width:calc(100% - 26px)}.statsPrimaryMetrics,.statsSecondaryMetrics{gap:6px}.statsTile b{font-size:25px}.statsSecondaryMetrics .statsTile b{font-size:17px}}
+@media(max-width:360px){.statsWrap{width:calc(100% - 26px)}.statsPrimaryMetrics,.statsSecondaryMetrics{gap:6px}.statsPrimaryMetrics .statsTile{min-height:104px}.statsTile b{font-size:25px}.statsSecondaryMetrics .statsTile b{font-size:17px}.statsHead h1{font-size:27px}}
 </style>
 </head>
 <body>
 <main class="statsWrap">
+<section class="statsHeroPanel" aria-label="Wired Stats introduction">
 <header class="searchHeader topBar statsHead">
 <button class="plus-btn" id="statsBack" data-i18n-attr="aria-label:back" aria-label="Back to Wired"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 5 8 12 15 19"/></svg></button>
-<h1 id="statsTitle" class="dialogTitle dialogTitleGrow">Stats</h1>
+<h1 id="statsTitle" class="dialogTitle dialogTitleGrow">Wired Stats</h1>
+<p class="statsSubtitle" id="statsSubtitle">A snapshot of your writing</p>
 </header>
 <figure class="statsHero" role="img" aria-label="Wired Stats illustration">
 <img class="heroLight" src="../assets/wired-stats-hero-light-extracted.png" alt="" width="1082" height="253" fetchpriority="high">
 <img class="heroDark" src="../assets/wired-stats-hero-dark-no-share-button.png" alt="" width="1082" height="252">
 </figure>
+</section>
 <section id="statsTiles" class="statsMetrics" aria-label="Overview"></section>
 <div id="statsBody" class="statsBody"></div>
 </main>
-<script src="lainTheme.js?v=0.1.522"></script><script src="lai18n.js?v=0.1.522"></script><script src="lain.js?v=0.1.522"></script><script src="stats.js?v=0.1.522" defer></script>
+<script src="lainTheme.js?v=0.1.525"></script><script src="lai18n.js?v=0.1.525"></script><script src="lain.js?v=0.1.525"></script><script src="stats.js?v=0.1.525" defer></script>
 </body></html>

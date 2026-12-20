@@ -25,7 +25,8 @@ function toRoot(name, text) {
   let out = text;
   if (/\.html$/.test(name)) {
     out = out.split("../tools/lainRegex.js").join("lainRegex.js");
-    out = out.split("../assets/").join("assets/");
+    // Published root pages live one directory above src/, so all local ../ references become root-relative.
+    out = out.split("../").join("");
   }
   if (/^lainQR(Code)?\.js$/.test(name)) out = out.replace(/^\/\/ @ts-nocheck: third-party[^\n]*\n/, "");
   return out;
@@ -46,11 +47,23 @@ for (const [from, name] of pairs()) {
     console.log("written: " + name);
   }
 }
-// A root page must never point at a path outside the repo
+// Check actual local resource references in published root pages. Do not reject
+// harmless "../" text in prose, scripts, or examples; only URL-bearing attributes
+// and CSS url() references can cause a page to request a path outside the site root.
+function hasParentResourcePath(html) {
+  const refs = [];
+  const attr = /\b(?:src|href|poster|action|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+  const cssUrl = /url\(\s*["']?([^)"']+)["']?\s*\)/gi;
+  for (const re of [attr, cssUrl]) {
+    let match;
+    while ((match = re.exec(html))) refs.push(match[1] || match[2] || match[3] || "");
+  }
+  return refs.some((value) => /^\s*(?:\.\.\/)+/.test(value));
+}
 for (const f of fs.readdirSync(ROOT).filter((f) => f.endsWith(".html"))) {
-  if (fs.readFileSync(path.join(ROOT, f), "utf8").includes("../")) {
+  if (hasParentResourcePath(fs.readFileSync(path.join(ROOT, f), "utf8"))) {
     bad += 1;
-    console.error("root page uses a ../ path: " + f);
+    console.error("root page has a parent-relative resource path: " + f);
   }
 }
 if (check && bad) {

@@ -5,14 +5,15 @@
 
   const LANG = () => window.wiredLang || "en";
   const TEXT = {
-    en: { title: "Your stats", back: "Back to Wired", posts: "Posts", characters: "Characters", words: "Words", days: "Days posted", streak: "Best streak (days)", locked: "Locked", capsules: "Capsules", byMonth: "Posts per month", heat: "Last 12 months", weekdays: "Posts per weekday", hours: "Posts per hour", length: "Average length per month", tags: "Top tags and mentions", media: "What you post", none: "No posts yet.", lockedNote: "Posts behind your passkey are counted, but not read here. Unlock them in Wired to see their text.", noText: "No text to read yet.", text: "Text only", photos: "Photos", videos: "Videos", sound: "Sound", pdfs: "PDFs", capsuleNote: "Capsules are not counted in the text figures until they open." },
-    es: { title: "Tus estadísticas", back: "Volver a Wired", posts: "Publicaciones", characters: "Caracteres", words: "Palabras", days: "Días publicados", streak: "Mejor racha (días)", locked: "Bloqueadas", capsules: "Cápsulas", byMonth: "Publicaciones por mes", heat: "Últimos 12 meses", weekdays: "Publicaciones por día de la semana", hours: "Publicaciones por hora", length: "Longitud media por mes", tags: "Etiquetas y menciones principales", media: "Lo que publicas", none: "Aún no hay publicaciones.", lockedNote: "Las publicaciones protegidas con tu llave se cuentan, pero no se leen aquí. Desbloquéalas en Wired para ver su texto.", noText: "Aún no hay texto que leer.", text: "Solo texto", photos: "Fotos", videos: "Vídeos", sound: "Sonido", pdfs: "PDF", capsuleNote: "Las cápsulas no cuentan en las cifras de texto hasta que se abren." },
-    fr: { title: "Vos statistiques", back: "Retour à Wired", posts: "Publications", characters: "Caractères", words: "Mots", days: "Jours publiés", streak: "Meilleure série (jours)", locked: "Verrouillées", capsules: "Capsules", byMonth: "Publications par mois", heat: "12 derniers mois", weekdays: "Publications par jour", hours: "Publications par heure", length: "Longueur moyenne par mois", tags: "Principaux tags et mentions", media: "Ce que vous publiez", none: "Aucune publication pour l’instant.", lockedNote: "Les publications protégées par votre clé sont comptées, mais pas lues ici. Déverrouillez-les dans Wired pour voir leur texte.", noText: "Aucun texte à lire pour l’instant.", text: "Texte seul", photos: "Photos", videos: "Vidéos", sound: "Son", pdfs: "PDF", capsuleNote: "Les capsules ne comptent pas dans les chiffres du texte avant leur ouverture." },
-    de: { title: "Deine Statistik", back: "Zurück zu Wired", posts: "Beiträge", characters: "Zeichen", words: "Wörter", days: "Tage mit Beiträgen", streak: "Beste Serie (Tage)", locked: "Gesperrt", capsules: "Kapseln", byMonth: "Beiträge pro Monat", heat: "Letzte 12 Monate", weekdays: "Beiträge pro Wochentag", hours: "Beiträge pro Stunde", length: "Durchschnittliche Länge pro Monat", tags: "Top-Tags und Erwähnungen", media: "Was du postest", none: "Noch keine Beiträge.", lockedNote: "Beiträge hinter deinem Passkey werden gezählt, hier aber nicht gelesen. Entsperre sie in Wired, um ihren Text zu sehen.", noText: "Noch kein Text zum Lesen.", text: "Nur Text", photos: "Fotos", videos: "Videos", sound: "Ton", pdfs: "PDFs", capsuleNote: "Kapseln zählen in den Textzahlen erst, wenn sie sich öffnen." },
-    pt: { title: "As suas estatísticas", back: "Voltar ao Wired", posts: "Publicações", characters: "Caracteres", words: "Palavras", days: "Dias com publicações", streak: "Melhor sequência (dias)", locked: "Bloqueadas", capsules: "Cápsulas", byMonth: "Publicações por mês", heat: "Últimos 12 meses", weekdays: "Publicações por dia da semana", hours: "Publicações por hora", length: "Comprimento médio por mês", tags: "Principais etiquetas e menções", media: "O que publica", none: "Ainda não há publicações.", lockedNote: "As publicações protegidas pela sua chave são contadas, mas não são lidas aqui. Desbloqueie-as no Wired para ver o texto.", noText: "Ainda não há texto para ler.", text: "Só texto", photos: "Fotos", videos: "Vídeos", sound: "Som", pdfs: "PDF", capsuleNote: "As cápsulas não contam nos números de texto até abrirem." },
-    nl: { title: "Jouw statistieken", back: "Terug naar Wired", posts: "Berichten", characters: "Tekens", words: "Woorden", days: "Dagen met berichten", streak: "Beste reeks (dagen)", locked: "Vergrendeld", capsules: "Capsules", byMonth: "Berichten per maand", heat: "Laatste 12 maanden", weekdays: "Berichten per weekdag", hours: "Berichten per uur", length: "Gemiddelde lengte per maand", tags: "Top tags en vermeldingen", media: "Wat je plaatst", none: "Nog geen berichten.", lockedNote: "Berichten achter je passkey worden geteld, maar hier niet gelezen. Ontgrendel ze in Wired om de tekst te zien.", noText: "Nog geen tekst om te lezen.", text: "Alleen tekst", photos: "Foto’s", videos: "Video’s", sound: "Geluid", pdfs: "PDF’s", capsuleNote: "Capsules tellen pas mee in de tekstcijfers als ze openen." },
+    en: { title: "Wired Stats", subtitle: "A snapshot of your writing", activity: "Your activity", rhythm: "When you write", daysShort: "Days", streakShort: "Streak", back: "Back to Wired", posts: "Posts", characters: "Characters", words: "Words", days: "Days posted", streak: "Best streak (days)", locked: "Locked", capsules: "Capsules", byMonth: "Monthly posting activity", heat: "Last 12 months", weekdays: "Posts per weekday", hours: "Posts per hour", length: "Average writing length", tags: "Top tags and mentions", media: "What you post", none: "No posts yet.", lockedNote: "Posts behind your passkey are counted, but not read here. Unlock them in Wired to see their text.", noText: "No text to read yet.", text: "Text only", photos: "Photos", videos: "Videos", sound: "Sound", pdfs: "PDFs", capsuleNote: "Capsules are not counted in the text figures until they open." },
+    es: { subtitle: "Una instantánea de lo que escribes", activity: "Tu actividad", rhythm: "Cuándo escribes", daysShort: "Días", streakShort: "Racha", title: "Wired Stats", back: "Volver a Wired", posts: "Publicaciones", characters: "Caracteres", words: "Palabras", days: "Días publicados", streak: "Mejor racha (días)", locked: "Bloqueadas", capsules: "Cápsulas", byMonth: "Actividad mensual de publicaciones", heat: "Últimos 12 meses", weekdays: "Publicaciones por día de la semana", hours: "Publicaciones por hora", length: "Longitud media de escritura", tags: "Etiquetas y menciones principales", media: "Lo que publicas", none: "Aún no hay publicaciones.", lockedNote: "Las publicaciones protegidas con tu llave se cuentan, pero no se leen aquí. Desbloquéalas en Wired para ver su texto.", noText: "Aún no hay texto que leer.", text: "Solo texto", photos: "Fotos", videos: "Vídeos", sound: "Sonido", pdfs: "PDF", capsuleNote: "Las cápsulas no cuentan en las cifras de texto hasta que se abren." },
+    fr: { subtitle: "Un aperçu de votre écriture", activity: "Votre activité", rhythm: "Quand vous écrivez", daysShort: "Jours", streakShort: "Série", title: "Wired Stats", back: "Retour à Wired", posts: "Publications", characters: "Caractères", words: "Mots", days: "Jours publiés", streak: "Meilleure série (jours)", locked: "Verrouillées", capsules: "Capsules", byMonth: "Activité mensuelle de publication", heat: "12 derniers mois", weekdays: "Publications par jour", hours: "Publications par heure", length: "Longueur moyenne des textes", tags: "Principaux tags et mentions", media: "Ce que vous publiez", none: "Aucune publication pour l’instant.", lockedNote: "Les publications protégées par votre clé sont comptées, mais pas lues ici. Déverrouillez-les dans Wired pour voir leur texte.", noText: "Aucun texte à lire pour l’instant.", text: "Texte seul", photos: "Photos", videos: "Vidéos", sound: "Son", pdfs: "PDF", capsuleNote: "Les capsules ne comptent pas dans les chiffres du texte avant leur ouverture." },
+    de: { subtitle: "Ein Überblick über deine Texte", activity: "Deine Aktivität", rhythm: "Wann du schreibst", daysShort: "Tage", streakShort: "Serie", title: "Wired Stats", back: "Zurück zu Wired", posts: "Beiträge", characters: "Zeichen", words: "Wörter", days: "Tage mit Beiträgen", streak: "Beste Serie (Tage)", locked: "Gesperrt", capsules: "Kapseln", byMonth: "Monatliche Schreibaktivität", heat: "Letzte 12 Monate", weekdays: "Beiträge pro Wochentag", hours: "Beiträge pro Stunde", length: "Durchschnittliche Textlänge", tags: "Top-Tags und Erwähnungen", media: "Was du postest", none: "Noch keine Beiträge.", lockedNote: "Beiträge hinter deinem Passkey werden gezählt, hier aber nicht gelesen. Entsperre sie in Wired, um ihren Text zu sehen.", noText: "Noch kein Text zum Lesen.", text: "Nur Text", photos: "Fotos", videos: "Videos", sound: "Ton", pdfs: "PDFs", capsuleNote: "Kapseln zählen in den Textzahlen erst, wenn sie sich öffnen." },
+    pt: { subtitle: "Um retrato da sua escrita", activity: "A sua atividade", rhythm: "Quando escreve", daysShort: "Dias", streakShort: "Sequência", title: "Wired Stats", back: "Voltar ao Wired", posts: "Publicações", characters: "Caracteres", words: "Palavras", days: "Dias com publicações", streak: "Melhor sequência (dias)", locked: "Bloqueadas", capsules: "Cápsulas", byMonth: "Atividade mensal de publicações", heat: "Últimos 12 meses", weekdays: "Publicações por dia da semana", hours: "Publicações por hora", length: "Extensão média dos textos", tags: "Principais etiquetas e menções", media: "O que publica", none: "Ainda não há publicações.", lockedNote: "As publicações protegidas pela sua chave são contadas, mas não são lidas aqui. Desbloqueie-as no Wired para ver o texto.", noText: "Ainda não há texto para ler.", text: "Só texto", photos: "Fotos", videos: "Vídeos", sound: "Som", pdfs: "PDF", capsuleNote: "As cápsulas não contam nos números de texto até abrirem." },
+    nl: { subtitle: "Een momentopname van wat je schrijft", activity: "Je activiteit", rhythm: "Wanneer je schrijft", daysShort: "Dagen", streakShort: "Reeks", title: "Wired Stats", back: "Terug naar Wired", posts: "Berichten", characters: "Tekens", words: "Woorden", days: "Dagen met berichten", streak: "Beste reeks (dagen)", locked: "Vergrendeld", capsules: "Capsules", byMonth: "Maandelijkse schrijfactiviteit", heat: "Laatste 12 maanden", weekdays: "Berichten per weekdag", hours: "Berichten per uur", length: "Gemiddelde tekstlengte", tags: "Top tags en vermeldingen", media: "Wat je plaatst", none: "Nog geen berichten.", lockedNote: "Berichten achter je passkey worden geteld, maar hier niet gelezen. Ontgrendel ze in Wired om de tekst te zien.", noText: "Nog geen tekst om te lezen.", text: "Alleen tekst", photos: "Foto’s", videos: "Video’s", sound: "Geluid", pdfs: "PDF’s", capsuleNote: "Capsules tellen pas mee in de tekstcijfers als ze openen." },
   };
-  const S = (key) => (TEXT[LANG()] && TEXT[LANG()][key]) || TEXT.en[key] || key;
+  const PREVIEW_TEXT = { title: "Wired Stats", byMonth: "Monthly posting activity", length: "Average writing length" };
+  const S = (key) => (document.body && document.body.dataset.statsPreview === "dark" && PREVIEW_TEXT[key]) || (TEXT[LANG()] && TEXT[LANG()][key]) || TEXT.en[key] || key;
   const DATE_LOCALES = { en: "en-GB", es: "es-ES", fr: "fr-FR", de: "de-DE", pt: "pt-PT", nl: "nl-NL" };
   const DB_MARK = "⁣db1:"; // the mark of a post text sealed in the database (same as wired.js)
   const CAPSULE_LINE = /^\[capsule \d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?\]\n?/;
@@ -198,24 +199,31 @@
 
   // ---- drawing ----
   function barChart(items, width, height, options = {}) {
-    const max = Math.max(1, ...items.map((i) => i.value));
-    const slotWidth = width / items.length;
+    const rawMax = Math.max(1, ...items.map((i) => i.value));
+    const showAxis = Boolean(options.axis);
+    const left = showAxis ? 30 : 0;
+    const plotWidth = width - left;
+    const targetStep = rawMax / 3;
+    const stepMagnitude = Math.pow(10, Math.floor(Math.log10(targetStep)));
+    const stepRatio = targetStep / stepMagnitude;
+    const niceRatio = stepRatio <= 1 ? 1 : stepRatio <= 2 ? 2 : stepRatio <= 5 ? 5 : 10;
+    const tickStep = options.tickStep || Math.max(1, niceRatio * stepMagnitude);
+    const max = showAxis ? Math.max(tickStep * 3, Math.ceil(rawMax / tickStep) * tickStep) : rawMax;
+    const slotWidth = plotWidth / items.length;
     const barWidth = Math.min(options.barWidth || slotWidth * 0.68, slotWidth * 0.82);
-    const chart = svg("svg", { class: "statsChart", viewBox: "0 0 " + width + " " + (height + 19), role: "img", "aria-label": options.label || "Bar chart" });
-    [0.25, 0.5, 0.75, 1].forEach((fraction) => {
-      const y = Math.round(height - height * fraction);
-      chart.appendChild(svg("line", { class: "statsGridLine", x1: 0, x2: width, y1: y, y2: y }));
+    const chart = svg("svg", { class: "statsChart", viewBox: "0 0 " + (width + left) + " " + (height + 19), role: "img", "aria-label": options.label || "Bar chart" });
+    [0, 1, 2, 3].forEach((tick) => {
+      const y = Math.round(height - height * tick / 3);
+      chart.appendChild(svg("line", { class: "statsGridLine", x1: left, x2: width + left, y1: y, y2: y }));
+      if (showAxis) { const label = svg("text", { class: "statsAxisLabel", x: left - 6, y: y + 4, "text-anchor": "end" }); label.textContent = String(Math.round(max * tick / 3)); chart.appendChild(label); }
     });
-    chart.appendChild(svg("line", { class: "statsBaseline", x1: 0, x2: width, y1: height, y2: height }));
+    chart.appendChild(svg("line", { class: "statsBaseline", x1: left, x2: width + left, y1: height, y2: height }));
     items.forEach((item, index) => {
       const h = item.value ? Math.max(2, Math.round((item.value / max) * height)) : 0;
-      const x = index * slotWidth + (slotWidth - barWidth) / 2;
-      const rect = svg("rect", { class: "statsBar" + (index === options.highlightIndex ? " statsBarCurrent" : ""), x: x.toFixed(1), y: height - h, width: Math.max(1, barWidth).toFixed(1), height: h, rx: 2 });
+      const x = left + index * slotWidth + (slotWidth - barWidth) / 2;
+      const rect = svg("rect", { class: "statsBar" + (index === options.highlightIndex ? " statsBarCurrent" : ""), x: x.toFixed(1), y: height - h, width: Math.max(1, barWidth).toFixed(1), height: h, rx: options.rounded ? Math.min(7, barWidth / 2) : 2 });
       const title = svg("title", {}); title.textContent = item.label + ": " + item.value; rect.appendChild(title); chart.appendChild(rect);
-      if (items.length <= 12 || index % 4 === 0) {
-        const label = svg("text", { x: (x + barWidth / 2).toFixed(1), y: height + 14, "text-anchor": "middle" });
-        label.textContent = item.label; chart.appendChild(label);
-      }
+      if (items.length <= 12 || index % 4 === 0) { const label = svg("text", { class: "statsAxisLabel", x: (x + barWidth / 2).toFixed(1), y: height + 14, "text-anchor": "middle" }); label.textContent = item.label; chart.appendChild(label); }
     });
     return chart;
   }
@@ -235,38 +243,44 @@
     return box;
   }
   function lineChart(items, width, height) {
-    const max = Math.max(1, ...items.map((i) => i.value));
-    const step = width / Math.max(1, items.length - 1);
-    const coords = items.map((item, index) => ({ x: index * step, y: height - Math.round((item.value / max) * (height - 12)) - 6, item }));
-    const chart = svg("svg", { class: "statsChart", viewBox: "0 0 " + width + " " + (height + 19), role: "img", "aria-label": "Average characters per month" });
-    [0.25, 0.5, 0.75, 1].forEach((fraction) => {
-      const y = Math.round(height - height * fraction);
-      chart.appendChild(svg("line", { class: "statsGridLine", x1: 0, x2: width, y1: y, y2: y }));
+    const rawMax = Math.max(1, ...items.map((i) => i.value));
+    const max = Math.max(2000, Math.ceil(rawMax / 1000) * 1000);
+    const left = 30; const plotWidth = width - left;
+    const step = plotWidth / Math.max(1, items.length - 1);
+    const coords = items.map((item, index) => ({ x: left + index * step, y: height - Math.round((item.value / max) * (height - 12)) - 6, item }));
+    const chart = svg("svg", { class: "statsChart", viewBox: "0 0 " + (width + left) + " " + (height + 19), role: "img", "aria-label": "Average characters per month" });
+    [0, 1, 2].forEach((tick) => {
+      const y = Math.round(height - height * tick / 2);
+      chart.appendChild(svg("line", { class: "statsGridLine", x1: left, x2: width + left, y1: y, y2: y }));
+      const label = svg("text", { class: "statsAxisLabel", x: left - 6, y: y + 4, "text-anchor": "end" });
+      label.textContent = tick === 0 ? "0" : (max * tick / 2 >= 1000 ? (max * tick / 2000) + "k" : String(max * tick / 2));
+      chart.appendChild(label);
     });
     chart.appendChild(svg("polyline", { class: "statsLine", points: coords.map((p) => p.x.toFixed(1) + "," + p.y).join(" ") }));
     coords.forEach(({ x, y, item }, index) => {
-      const point = svg("circle", { class: "statsPoint", cx: x.toFixed(1), cy: y, r: 3 });
+      const point = svg("circle", { class: "statsPoint" + (index === coords.length - 1 ? " statsPointCurrent" : ""), cx: x.toFixed(1), cy: y, r: 3.6 });
       const title = svg("title", {}); title.textContent = item.label + ": " + item.value + " characters"; point.appendChild(title); chart.appendChild(point);
-      if (index % 3 === 0 || items.length <= 12) {
-        const label = svg("text", { x: x.toFixed(1), y: height + 14, "text-anchor": "middle" });
-        label.textContent = item.label; chart.appendChild(label);
-      }
+      if (index % 3 === 0 || items.length <= 12) { const label = svg("text", { class: "statsAxisLabel", x: x.toFixed(1), y: height + 14, "text-anchor": "middle" }); label.textContent = item.label; chart.appendChild(label); }
     });
     return chart;
   }
   function heatmap(cells) {
-    const cell = 11; const gap = 2;
+    const gap = 1.5;
     const first = cells[0].date;
     const offset = (first.getDay() + 6) % 7; // Monday row
     const weeks = Math.ceil((cells.length + offset) / 7);
-    const width = weeks * (cell + gap); const height = 7 * (cell + gap);
-    const chart = svg("svg", { class: "statsChart", viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": "Daily posting activity" });
+    // Fit the complete year into the available mobile chart width instead of
+    // creating a wide SVG that forces horizontal scrolling.
+    const width = 360;
+    const cell = (width - (weeks - 1) * gap) / weeks;
+    const height = 7 * (cell + gap);
+    const chart = svg("svg", { class: "statsChart statsHeatmap", viewBox: "0 0 " + width + " " + height, role: "img", "aria-label": "Daily posting activity" });
     const max = Math.max(1, ...cells.map((c) => c.value));
     cells.forEach((c, index) => {
       const position = index + offset;
       const week = Math.floor(position / 7); const row = position % 7;
       const level = c.value === 0 ? 0 : Math.min(4, Math.ceil((c.value / max) * 4));
-      const rect = svg("rect", { x: week * (cell + gap), y: row * (cell + gap), width: cell, height: cell, rx: 2 });
+      const rect = svg("rect", { x: week * (cell + gap), y: row * (cell + gap), width: cell, height: cell, rx: Math.min(2, cell * 0.22) });
       rect.style.fill = level === 0 ? "var(--line)" : "var(--send)";
       if (level > 0) rect.setAttribute("fill-opacity", String(0.25 + level * 0.18));
       const title = svg("title", {}); title.textContent = dayKey(c.date) + ": " + c.value;
@@ -308,14 +322,25 @@
     if (note) box.appendChild(el("p", "statsNote", note));
     return box;
   }
-  function tile(value, label) {
+  function tile(value, label, iconName) {
     const box = el("div", "statsTile");
+    if (iconName) {
+      const holder = el("span", "statsTileIcon " + iconName);
+      const paths = {
+        posts: '<svg viewBox="0 0 36 36" aria-hidden="true"><path class="icon-paper" d="M8 3h13l8 8v22H8z"/><path class="icon-fold" d="M21 3v8h8z"/><path class="icon-lines" d="M13 17h11M13 22h11M13 27h8" fill="none" stroke-width="2" stroke-linecap="round"/></svg>',
+        words: '<svg viewBox="0 0 36 36" aria-hidden="true"><text x="18" y="29" text-anchor="middle" font-family="Georgia,serif" font-size="31" font-weight="bold" fill="currentColor">T</text></svg>',
+        days: '<svg viewBox="0 0 36 36" aria-hidden="true"><rect class="icon-calendar" x="4" y="6" width="28" height="27" rx="4"/><path class="icon-bindings" d="M11 3v8M25 3v8M4 14h28" fill="none" stroke-width="2.4" stroke-linecap="round"/><path class="icon-dates" d="M11 20h2M18 20h2M25 20h1M11 26h2M18 26h2" fill="none" stroke-width="2.8" stroke-linecap="round"/></svg>'
+      };
+      holder.innerHTML = paths[iconName];
+      box.appendChild(holder);
+    }
     box.append(el("b", "", String(value)), el("span", "", label));
     return box;
   }
 
   async function render() {
     document.getElementById("statsTitle").textContent = S("title");
+    document.getElementById("statsSubtitle").textContent = S("subtitle");
     document.getElementById("statsBack").onclick = () => { location.href = "wired.html"; };
     const records = await readRecords();
     const tiles = document.getElementById("statsTiles");
@@ -324,18 +349,20 @@
     if (records.length === 0) { body.appendChild(el("p", "statsEmpty", S("none"))); return; }
     const f = figures(records);
     const primary = el("div", "statsPrimaryMetrics");
-    primary.append(tile(f.posts, S("posts")), tile(f.words, S("words")), tile(f.days, S("days")));
+    primary.append(tile(f.posts, S("posts"), "posts"), tile(f.words, S("words"), "words"), tile(f.days, S("daysShort"), "days"));
     const secondary = el("div", "statsSecondaryMetrics");
-    secondary.append(tile(f.characters, S("characters")), tile(f.streak, S("streak")), tile(f.locked, S("locked")));
+    secondary.append(tile(f.characters, S("characters")), tile(f.streak, S("streakShort")), tile(f.locked, S("locked")));
+    tiles.appendChild(el("h2", "statsActivityTitle", S("activity")));
     tiles.append(primary, secondary);
 
     const months = monthsBack(12);
     const monthly = perMonth(records, months);
-    body.appendChild(card(S("byMonth"), barChart(monthly, 360, 132, { highlightIndex: monthly.length - 1, barWidth: 18.5, label: S("byMonth") })));
-    if (f.readable.length) body.appendChild(card(S("length"), lineChart(averageLengthPerMonth(f.readable, months), 360, 112)));
+    body.appendChild(card(S("byMonth"), barChart(monthly, 360, 132, { axis: true, highlightIndex: monthly.length - 1, barWidth: 18.5, label: S("byMonth") })));
+    if (f.readable.length) body.appendChild(card(S("length"), lineChart(averageLengthPerMonth(f.readable, months), 330, 112)));
 
     const rhythm = el("section", "statsCard");
-    rhythm.appendChild(el("h2", "", S("weekdays")));
+    rhythm.appendChild(el("h2", "", S("rhythm")));
+    rhythm.appendChild(el("h3", "", S("weekdays")));
     rhythm.appendChild(barChart(weekdayCounts(records), 360, 92, { label: S("weekdays") }));
     rhythm.appendChild(el("h3", "", S("hours")));
     rhythm.appendChild(barChart(hourCounts(records), 360, 84, { label: S("hours") }));
@@ -343,7 +370,6 @@
     rhythm.appendChild(heatmap(heatCounts(records, 364)));
     body.appendChild(rhythm);
 
-    body.appendChild(card(S("media"), donut(mediaMix(records))));
     if (f.readable.length) {
       const tags = topTags(f.readable, 10);
       body.appendChild(card(S("tags"), tags.length ? horizontalBars(tags) : el("p", "statsNote", S("noText"))));
@@ -352,6 +378,7 @@
     if (f.locked) notes.push(S("lockedNote"));
     if (f.capsules) notes.push(S("capsuleNote"));
     if (notes.length) body.appendChild(el("p", "statsNote statsNotes", notes.join(" ")));
+    body.appendChild(card(S("media"), donut(mediaMix(records))));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => render().catch(() => {}));
