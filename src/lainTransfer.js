@@ -72,6 +72,28 @@
     return { header: match[0], session: match[1], index, total, fps };
   }
 
+  // Build a bounded Blob directly from validated chunks. This avoids the extra contiguous
+  // Uint8Array allocation previously made before restoreBackup read the payload again.
+  function joinCodeBlob(parts, total) {
+    if (!(parts instanceof Map)) throw new TypeError("parts must be a Map");
+    if (!Number.isSafeInteger(total) || total < 1 || total > MAX_TRANSFER_FRAMES || parts.size !== total) {
+      throw new RangeError("incomplete transfer frame collection");
+    }
+    const chunks = [];
+    let totalBytes = 0;
+    for (let index = 1; index <= total; index++) {
+      const part = parts.get(index);
+      if (!(part instanceof Uint8Array)) throw new TypeError("transfer chunks must be Uint8Arrays");
+      if (!part.length || part.length > TRANSFER_CHUNK || (index < total && part.length !== TRANSFER_CHUNK)) {
+        throw new RangeError("invalid transfer chunk length");
+      }
+      totalBytes += part.length;
+      if (totalBytes > MAX_TRANSFER_BYTES) throw new RangeError("transfer exceeds the 64 MiB limit");
+      chunks.push(part);
+    }
+    return new Blob(chunks, { type: "application/octet-stream" });
+  }
+
   // Keep only the active pass's frame-index Set. Completed passes retain a small summary,
   // and the total history is capped so repeated QR patterns cannot grow memory or DOM work.
   function createReceivePassTracker(total, maxPasses = MAX_RECEIVE_PASSES) {
@@ -106,7 +128,7 @@
 
   const api = Object.freeze({
     TRANSFER_CHUNK, MAX_TRANSFER_BYTES, MAX_TRANSFER_FRAMES, MAX_RECEIVE_PASSES,
-    buildTransferFrames, joinCodeParts, parseCodeHeader, createReceivePassTracker
+    buildTransferFrames, joinCodeParts, joinCodeBlob, parseCodeHeader, createReceivePassTracker
   });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainTransfer = api;
