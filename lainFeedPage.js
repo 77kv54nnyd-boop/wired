@@ -31,7 +31,7 @@
       var href = node.nodeName === "A" ? node.getAttribute("href") || "" : "";
       if (node.nodeName === "BR") {
         parent.appendChild(document.createElement("br"));
-      } else if (href && /^https:\/\//.test(href)) {
+      } else if (href && window.LainUtils.safeWebUrl(href)) {
         var a = document.createElement("a");
         a.href = href;
         a.target = "_blank";
