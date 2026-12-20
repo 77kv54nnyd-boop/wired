@@ -15,7 +15,7 @@
     return el ? el.textContent : "";
   }
   function safeLink(url) {
-    return /^https:\/\/github\.com\//.test(url) ? url : "";
+    return window.LainUtils.safeGitHubUrl(url);
   }
   function dateText(pub) {
     var d = new Date(pub);
