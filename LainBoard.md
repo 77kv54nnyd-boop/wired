@@ -4,7 +4,7 @@
 
 **Repository:** https://github.com/77kv54nnyd-boop/wired  
 **Branch:** `development` · **Production:** `main`  
-**Last reorganized:** 2026-12-18
+**Last reorganized:** 2026-12-20
 
 ## 🤖 AI ASSISTANCE WELCOME — HELP THIS PROJECT
 
@@ -49,7 +49,6 @@ The category and status views below show only the **20 newest topic entries**. W
 | Status | Topic |
 |---|---|
 | **Completed / investigated** | [PR #65 Unicode guard hardening merged to development](LainBoard/topics/2026-12-19-pr-65-unicode-guard-merged-to-development.md) |
-|---|---|
 | **Completed / investigated** | [Hidden prompt-injection security audit](LainBoard/topics/2026-12-18-hidden-prompt-injection-security-audit.md) |
 | **Completed / investigated** | [Wired Preview workflow hardening and successful deployment verification](LainBoard/topics/2026-12-18-wired-preview-workflow-hardening-and-successful-deployment-verifi.md) |
 | **Completed / investigated** | [Node.js CVE-2026-143945 investigation](LainBoard/topics/2026-12-18-node-js-cve-2026-143945-investigation.md) |
