@@ -10,10 +10,25 @@
 (function (root) {
   "use strict";
 
+  // Accept only absolute HTTPS URLs with a real host and no embedded credentials.
+  // Reject control characters before URL parsing because WHATWG URL parsing can silently strip them.
   function safeWebUrl(text) {
+    if (typeof text !== "string" || /[\\u0000-\\u001f\\u007f\\\\]/.test(text)) return "";
     try {
-      const url = new URL(text);
-      return url.protocol === "https:" ? url.href : "";
+      const url = new URL(text.trim());
+      return url.protocol === "https:" && !!url.hostname && !url.username && !url.password ? url.href : "";
+    } catch (err) {
+      return "";
+    }
+  }
+
+  // Feed item permalinks must resolve to github.com itself, not a lookalike or credential-prefixed host.
+  function safeGitHubUrl(text) {
+    const safe = safeWebUrl(text);
+    if (!safe) return "";
+    try {
+      const url = new URL(safe);
+      return url.hostname.toLowerCase() === "github.com" ? url.href : "";
     } catch (err) {
       return "";
     }
@@ -35,7 +50,7 @@
     return Math.max(1, Math.round(bytes / 1e3)) + " KB";
   }
 
-  const api = Object.freeze({ safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized });
+  const api = Object.freeze({ safeWebUrl, safeGitHubUrl, symbolsText, lsSortKey, sizeText, capitalized });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainUtils = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
