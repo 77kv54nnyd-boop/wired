@@ -77,7 +77,7 @@
   // Portable Markdown for the article body. Normalize footnote identifiers to
   // conservative labels while leaving LainScript code blocks untouched.
   function exportMarkdown(bodyText) {
-    const lines = String(bodyText || "").replace(/\\r\\n?/g, "\\n").split("\\n");
+    const lines = String(bodyText || "").replace(/\r\n?/g, "\n").split("\n");
     const codeLine = new Array(lines.length).fill(false);
     const definitionLines = new Map();
     const definitions = new Map();
@@ -88,7 +88,7 @@
       if (trimmed === "{{") { codeLine[i] = true; inCode = true; continue; }
       if (trimmed === "}}") { codeLine[i] = true; inCode = false; continue; }
       if (inCode) { codeLine[i] = true; continue; }
-      const def = /^\\[\\^([^\\s\\]]+)\\]:/.exec(lines[i]);
+      const def = /^\[\^([^\s\]]+)\]:/.exec(lines[i]);
       if (def) {
         if (!definitions.has(def[1])) {
           definitions.set(def[1], i);
@@ -96,7 +96,7 @@
         }
         continue;
       }
-      for (const match of lines[i].matchAll(/\\[\\^([^\\s\\]]+)\\]/g)) references.push(match[1]);
+      for (const match of lines[i].matchAll(/\[\^([^\s\]]+)\]/g)) references.push(match[1]);
     }
     const ids = [];
     for (const id of references) if (definitions.has(id) && !ids.includes(id)) ids.push(id);
@@ -106,10 +106,10 @@
     for (let i = 0; i < lines.length; i++) {
       if (codeLine[i]) { out.push(lines[i]); continue; }
       const id = definitionLines.get(i);
-      if (id) out.push(lines[i].replace(/^\\[\\^([^\\s\\]]+)\\]:/, "[^" + renamed.get(id) + "]:"));
-      else out.push(lines[i].replace(/\\[\\^([^\\s\\]]+)\\]/g, (whole, ref) => renamed.has(ref) ? "[^" + renamed.get(ref) + "]" : whole));
+      if (id) out.push(lines[i].replace(/^\[\^([^\s\]]+)\]:/, "[^" + renamed.get(id) + "]:"));
+      else out.push(lines[i].replace(/\[\^([^\s\]]+)\]/g, (whole, ref) => renamed.has(ref) ? "[^" + renamed.get(ref) + "]" : whole));
     }
-    return out.join("\\n");
+    return out.join("\n");
   }
 
   // Self-contained responsive stylesheet for exported article HTML.
