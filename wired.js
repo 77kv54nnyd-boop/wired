@@ -4520,7 +4520,9 @@
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const parts = new Map();
+    let receivedBytes = 0;
     let startedAt = 0;
+    let passTracker = null;
     let session = null;
     let count = 0;
     let running = true;
@@ -4548,46 +4550,37 @@
       await restoreBackup(new File([bytes], "transfer.enc", { type: "application/octet-stream" }));
     };
     // A code holds the header WIRED2|session|index|count| (or WIRED3 with the speed of the other device) as text, then raw bytes of the backup
-    const passes = [];
-    let pass = null;
     // The results of the passes that started at the first code and ended, one line per pass
     const renderPasses = () => {
       const list = document.getElementById("receivePasses");
       list.replaceChildren();
-      for (const part of passes) {
+      if (!passTracker) return;
+      for (const part of passTracker.passes) {
         if (!part.ended || part.firstIndex !== 1) continue;
         const seconds = Math.max(0.001, (part.last - part.first) / 1000);
-        const speed = part.seen.size > 1 ? (part.seen.size - 1) / seconds : 0;
+        const speed = part.received > 1 ? (part.received - 1) / seconds : 0;
         const li = document.createElement("li");
         li.textContent = t("passStats")
           .replace("{f}", part.fps ? part.fps + " fps" : t("speedNotMarked"))
-          .replace("{r}", part.seen.size)
+          .replace("{r}", String(part.received))
           .replace("{n}", String(count))
-          .replace("{m}", String(count - part.seen.size))
+          .replace("{m}", String(count - part.received))
           .replace("{s}", speed.toFixed(1));
         list.appendChild(li);
       }
     };
-    // Counts each code of a pass once. A code with a lower index than the last one starts a new pass.
     const note = (index, fps) => {
-      const now = Date.now();
-      if (!pass || index < pass.lastIndex) {
-        if (pass) pass.ended = true;
-        pass = { fps, seen: new Set(), first: now, last: now, lastIndex: 0, firstIndex: index, ended: false };
-        passes.push(pass);
-        renderPasses();
-      }
-      if (fps !== null) pass.fps = fps;
-      if (pass.seen.has(index)) return;
-      pass.seen.add(index);
-      pass.lastIndex = index;
-      pass.last = now;
+      if (!passTracker) return;
+      const previousCount = passTracker.count;
+      passTracker.note(index, fps);
+      if (passTracker.count > previousCount) renderPasses();
     };
     const showLive = () => {
+      const pass = passTracker && passTracker.current;
       if (!pass || pass.ended) return;
       document.getElementById("receiveLive").textContent = t("passLive")
-        .replace("{k}", String(passes.length))
-        .replace("{r}", pass.seen.size)
+        .replace("{k}", String(passTracker.count))
+        .replace("{r}", String(pass.seen.size))
         .replace("{n}", String(count))
         .replace("{m}", String(pass.lastIndex - pass.seen.size));
     };
@@ -4600,15 +4593,22 @@
       if (session === null) {
         session = codeHeader.session;
         count = total;
+        passTracker = createReceivePassTracker(count, MAX_RECEIVE_PASSES);
       } else if (codeHeader.session !== session) {
         status.textContent = t("anotherSet");
         return;
       }
       if (total !== count || index < 1 || index > count) return;
+      const chunk = frame.subarray(codeHeader.header.length);
+      // The sender emits full 976-byte chunks except for the final chunk. Reject empty,
+      // short intermediate, oversized, and aggregate-over-limit payloads before copying.
+      if (!chunk.length || chunk.length > TRANSFER_CHUNK || (index < total && chunk.length !== TRANSFER_CHUNK) ||
+          receivedBytes + chunk.length > MAX_TRANSFER_BYTES) return;
       note(index, fps);
       showLive();
       if (parts.has(index)) return;
-      parts.set(index, Uint8Array.from(frame.subarray(codeHeader.header.length)));
+      parts.set(index, Uint8Array.from(chunk));
+      receivedBytes += chunk.length;
       if (parts.size === 1) startedAt = Date.now();
       const elapsed = (Date.now() - startedAt) / 1000;
       const eta = parts.size >= 3 && parts.size < count ? " " + t("aboutLeft").replace("{t}", durationText((count - parts.size) * elapsed / parts.size, t)) : "";
