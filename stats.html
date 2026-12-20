@@ -6,7 +6,9 @@
 <title>Wired stats</title>
 <link rel="stylesheet" href="lain.css?v=0.1.525">
 <style>
-:root{--stats-blue:#527da8;--stats-orange:#c96a2b;--stats-grid:#dce2e9;--stats-series-1:#527da8;--stats-series-2:#c96a2b;--stats-series-3:#6b9b83;--stats-series-4:#8c82b6;--stats-series-5:#9aabb9}
+:root{--stats-blue:#326b96;--stats-orange:#ff9638;--stats-grid:#d5e0ec;--stats-series-1:#326b96;--stats-series-2:#ff9638;--stats-series-3:#269b78;--stats-series-4:#8c82b6;--stats-series-5:#9aabb9}
+:root[data-theme=light]{color-scheme:light;--bg:#f3f7ff;--card:#e9eff7;--text:#0b2340;--muted:#526b87;--line:#c8d7e7}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f3f7ff;--card:#e9eff7;--text:#0b2340;--muted:#526b87;--line:#c8d7e7}}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--stats-blue:#82a9d0;--stats-orange:#f0a064;--stats-grid:#2a3544;--stats-series-1:#82a9d0;--stats-series-2:#f0a064;--stats-series-3:#80b69a;--stats-series-4:#aaa0d3;--stats-series-5:#8799aa}}
 :root[data-theme=dark]{--stats-blue:#82a9d0;--stats-orange:#f0a064;--stats-grid:#2a3544;--stats-series-1:#82a9d0;--stats-series-2:#f0a064;--stats-series-3:#80b69a;--stats-series-4:#aaa0d3;--stats-series-5:#8799aa}
 html,body{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
