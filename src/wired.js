@@ -4548,11 +4548,10 @@
         await showNotice("error", t("codesNotRead"));
         return;
       }
-      // Security (CWE-345): the camera path only restores data that starts with the encryption header. A plain ZIP
-      // in a code is refused here, so nothing is imported without the password prompt. The sender always encrypts a
-      // transfer. A plain backup file can still be restored from the file picker, because the user chooses that file.
-      // False positive for the current code, which checks the header first.
-      if (!isEncryptedBackup(bytes)) { await showNotice("error", t("transferNotEncrypted")); return; }
+      // Check only the fixed encrypted-backup prefix; keep the transfer as a Blob so
+      // restoreBackup performs the sole full-size ArrayBuffer read.
+      const transferHeader = new Uint8Array(await bytes.slice(0, BACKUP_HEADER + 16).arrayBuffer());
+      if (!isEncryptedBackup(transferHeader)) { await showNotice("error", t("transferNotEncrypted")); return; }
       parts.clear();
       await restoreBackup(bytes);
     };
