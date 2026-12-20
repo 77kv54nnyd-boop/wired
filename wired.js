@@ -563,9 +563,13 @@
   const transferHelpers = window.LainTransfer;
   const qrTransfer = window.LainQrTransfer;
   const { buildCodes, makeQr, codeImage, codePixels } = qrTransfer;
+  const TRANSFER_CHUNK = transferHelpers.TRANSFER_CHUNK;
+  const MAX_TRANSFER_BYTES = transferHelpers.MAX_TRANSFER_BYTES;
+  const MAX_RECEIVE_PASSES = transferHelpers.MAX_RECEIVE_PASSES;
   const buildTransferFrames = transferHelpers.buildTransferFrames;
   const joinCodeParts = transferHelpers.joinCodeParts;
   const parseCodeHeader = transferHelpers.parseCodeHeader;
+  const createReceivePassTracker = transferHelpers.createReceivePassTracker;
   // The pure parser is shared with Node tests through src/lainID3.js.
   const readId3 = window.LainID3.readId3;
   // The length of a music file in seconds (0 when the browser cannot tell)
