@@ -1,5 +1,37 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.517";
+  const APP_VERSION = "0.1.575";
+  const ExportFormatting = window.LainExport;
+  const LainScript = window.LainScript;
+  const LainUtils = window.LainUtils;
+  const LainNotifications = window.LainNotifications;
+  const LainTime = window.LainTime;
+  const LainFileNames = window.LainFileNames;
+  const { lsNameNow } = LainFileNames;
+  const LainRecovery = window.LainRecovery;
+  const LainCapsule = window.LainCapsule;
+  const { DB_MARK, restoreSummaryText, convertLegacyEntry, isDbSealed } = LainRecovery;
+  const LainBackup = window.LainBackup;
+  const LainZip = window.LainZip;
+  const { BACKUP_MAGIC, BACKUP_HEADER, BACKUP_ITERATIONS, BACKUP_MIN_ITERATIONS, BACKUP_MAX_ITERATIONS, isEncryptedBackup, encryptBackup, decryptBackup, bytesToB64, b64ToBytes, mixedPostOf } = LainBackup;
+  const { makeZip, readZip } = LainZip;
+  const LainFiles = window.LainFiles;
+  const { fileIconOf, previewOf } = LainFiles;
+  const LainMedia = window.LainMedia;
+  const LainMediaStore = window.LainMediaStore;
+  const LainSearch = window.LainSearch;
+  const LainMail = window.LainMail;
+  const { mailLinkOf } = LainMail;
+  // mailOf is provided by tools/lainRegex.js, loaded before this script in wired.html.
+  const mailParser = window.mailOf;
+  // blogOf is provided by tools/lainRegex.js; use a distinct local name to avoid Safari global shadowing.
+  const blogParser = window.blogOf;
+  const metaBodyParser = window.metaBodyOf;
+  const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, extOf: extOfValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue, mediaValue: mediaValueOf } = LainMedia;
+  const { monthOfTime, timeOnScreen: timeOnScreenValue, durationText, clockText, MONTHS_EN, isEnglish: isEnglishValue, now: nowValue, dateTextOnScreen: dateTextOnScreenValue, monthOnScreen: monthOnScreenValue, dayOnScreen: dayOnScreenValue } = LainTime;
+  const { notificationOf } = LainNotifications;
+  const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
+  const { blogDateTime, visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
+  const { PAGE_BREAK, PDF_PAGE_BREAK, splitExportPages, exportBaseName, exportMarkdown, articleCss, exportCredit: exportCreditText, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph, buildPdf, buildZip, buildDocx } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -119,165 +151,31 @@
 
   // Posts of the first test versions were saved under this key
   const LEGACY_KEY = "kurznachrichten_test";
-  // Converts a post saved under the legacy key into the current format
-  function convertLegacyEntry(entry) {
-    return {
-      time: entry.time,
-      text: entry.text,
-      emojis: entry.emojis || [],
-      photo: entry.photo || null,
-      video: entry.video || null,
-      edited: !!entry.edited
-    };
-  }
 
-  // Media of the posts (pictures, videos, music files, PDFs and their small pictures) is kept as Blobs in LainDB (IndexedDB).
+  // Media of the posts (pictures, videos, music files, PDFs and their small pictures) is kept in LainDB (IndexedDB).
   // The saved posts hold only a short reference to each one.
   const LainDB = window.LainDB || { ready: Promise.resolve(null), put: () => Promise.reject(new Error("no LainDB")), del: () => Promise.resolve(), get: () => Promise.resolve(undefined), keys: () => Promise.resolve([]), move: () => Promise.resolve(), all: () => Promise.resolve([]) };
-  const VIDEO_REF = "lainDB:";
-  const MEDIA_FIELDS = ["photo", "videoThumb", "video", "pdf", "audio", "audioCover"];
-  const mediaUrls = new Map(); // key -> Blob address (blob:) of the media, loaded at start and kept while the page is open
-  const mediaInfo = new Map(); // Blob address -> { key, mime, blob }
-  const pendingMedia = [];     // LainDB writes of new media; the posts are saved after they are done
-  let mediaWriteError = ""; // last IndexedDB error while saving media, for a useful restore failure message
-  let mediaOk = false; // true once LainDB is open; until then media is stored inline, as before
-  // The type of a data URL, a Blob address or a Blob
-  function mimeOf(src) {
-    if (src instanceof Blob) return src.type;
-    if (mediaInfo.has(src)) return mediaInfo.get(src).mime;
-    const match = /^data:([^;,]+)/.exec(String(src));
-    return match ? match[1] : "";
-  }
-  // A data URL as a Blob
-  function dataUrlToBlob(dataUrl) {
-    const raw = atob(dataUrl.slice(dataUrl.indexOf(",") + 1));
-    const bytes = new Uint8Array(raw.length);
-    for (let index = 0; index < raw.length; index++) bytes[index] = raw.charCodeAt(index);
-    return new Blob([bytes], { type: mimeOf(dataUrl) });
-  }
-  // Media is encrypted in LainDB with the same key as the posts. Store ciphertext as an ArrayBuffer:
-  // Safari can fail while preparing Blob/File values for IndexedDB. Older Blob records remain readable.
-  const MEDIA_AD = new TextEncoder().encode("media");
-  async function sealedMedia(blob, mime = blob.type) {
-    const key = await capsuleKey();
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: MEDIA_AD, tagLength: 128 }, key, await blob.arrayBuffer()));
-    const out = new Uint8Array(12 + cipher.length);
-    out.set(iv, 0);
-    out.set(cipher, 12);
-    return { mime: mime, enc: 1, data: out.buffer };
-  }
-  // The plain Blob of a stored media record; null when the record holds no media
-  async function openMediaRecord(value) {
-    if (value instanceof Blob) return value;
-    if (!value || !value.data) return null;
-    const data = value.data;
-    let bytes;
-    if (data instanceof Blob) bytes = new Uint8Array(await data.arrayBuffer());
-    else if (data instanceof ArrayBuffer) bytes = new Uint8Array(data);
-    else if (ArrayBuffer.isView(data)) bytes = new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-    else return null;
-    if (!value.enc) return data instanceof Blob ? data : new Blob([bytes], { type: value.mime || "" });
-    const plain = await decryptFirst({ name: "AES-GCM", iv: bytes.subarray(0, 12), additionalData: MEDIA_AD, tagLength: 128 }, bytes.subarray(12));
-    return new Blob([plain], { type: value.mime || "" });
-  }
-  // A Blob gets its Blob address, which is what the page shows and what a post keeps while the page is open
-  function addMedia(key, blob) {
-    const url = URL.createObjectURL(blob);
-    mediaUrls.set(key, url);
-    mediaInfo.set(url, { key: key, mime: blob.type, blob: blob });
-    return url;
-  }
-  // The key of a media value (a data URL from the composer, or a Blob address); a new one is written to LainDB at once
-  function keyForMedia(src) {
-    if (mediaInfo.has(src)) return mediaInfo.get(src).key;
-    const key = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    const blob = dataUrlToBlob(src);
-    addMedia(key, blob);
-    pendingMedia.push((async () => {
-      let record;
-      try {
-        record = await sealedMedia(blob);
-      } catch (err) {
-        mediaWriteError = "encryption: " + ((err && err.name) || "Error") + (err && err.message ? " — " + err.message : "");
-        console.error("Could not encrypt restored media:", err);
-        return false;
-      }
-      try {
-        await LainDB.put(key, record);
-        return true;
-      } catch (err) {
-        mediaWriteError = "IndexedDB: " + ((err && err.name) || "Error") + (err && err.message ? " — " + err.message : "");
-        console.error("Could not save media in IndexedDB:", err);
-        return false;
-      }
-    })());
-    return key;
-  }
-  // Waits for the media written so far. Resolves to false when one of them could not be saved.
-  function flushMedia() {
-    mediaWriteError = "";
-    return Promise.all(pendingMedia.splice(0)).then((oks) => oks.every(Boolean));
-  }
+  // LainDB media lifecycle is isolated in LainMediaStore; browser services and key access stay injected.
+  let mediaOk = false;
+  let mediaStore;
+  const mimeOf = (src) => mimeOfValue(src, mediaStore.mediaInfo);
+  const dataUrlToBlob = (dataUrl) => dataUrlToBlobValue(dataUrl, mimeOf);
+  const extOf = (src, fallback) => extOfValue(src, fallback, mimeOf);
+  mediaStore = LainMediaStore.create({
+    db: LainDB, getKey: capsuleKey, decryptFirst, crypto, Blob, dataUrlToBlob,
+    mediaHelpers: LainMedia,
+    createObjectURL: (blob) => URL.createObjectURL(blob),
+    revokeObjectURL: (url) => URL.revokeObjectURL(url),
+    onError: (...args) => console.error(...args)
+  });
+  const { mediaUrls, mediaInfo, sealedMedia, openMediaRecord, addMedia, keyForMedia, flushMedia, removeUnusedMedia } = mediaStore;
   // LainFiles of the text posts: the name is the date and time to the second, e.g. 30112026101907.ls
   const lsNames = new Set(); // every name in use (files and archive)
-  function lsNameNow(ext = ".ltext") {
-    const date = new Date();
-    const p2 = (count) => String(count).padStart(2, "0");
-    const base = p2(date.getDate()) + p2(date.getMonth() + 1) + date.getFullYear() + p2(date.getHours()) + p2(date.getMinutes()) + p2(date.getSeconds());
-    let name = base + ext;
-    for (let count2 = 2; lsNames.has(name); count2++) name = base + "-" + count2 + ext; // two saves in the same second
-    lsNames.add(name);
-    return name;
-  }
   // Keeps the text of a text-only post as a file. An edited post gets a new file; its old file goes to LainArchive.
   function keepTextFile(entry, replaced) {
     const oldName = replaced ? replaced.ls : null;
     if (oldName) LainDB.move(oldName, "scripts", "LainArchive").catch(() => { /* the old file stays where it is */ });
     if (entry.ls) sealStored(entry.text).then((text) => LainDB.put(entry.ls, text, "scripts")).catch(() => { /* the post itself is saved */ });
-  }
-  // A reference is replaced by its media address; one that cannot be found stays a reference, so it is kept on save
-  function resolveMedia(list) {
-    for (const entry of list) {
-      for (const field of MEDIA_FIELDS) {
-        if (typeof entry[field] === "string" && entry[field].startsWith(VIDEO_REF)) {
-          const url = mediaUrls.get(entry[field].slice(VIDEO_REF.length));
-          if (url) entry[field] = url;
-        }
-      }
-    }
-    return list;
-  }
-  // The media of a post is kept in LainDB; the post keeps a short reference to each one. Returns the entry with references.
-  function mediaRefsOf(entry) {
-    let out = entry;
-    for (const field of MEDIA_FIELDS) {
-      const src = entry[field];
-      if (typeof src !== "string" || !(src.startsWith("data:") || mediaInfo.has(src))) continue;
-      out = Object.assign({}, out, { [field]: VIDEO_REF + keyForMedia(src) });
-    }
-    return out;
-  }
-  // The keys of the media that the posts refer to
-  function mediaKeysIn(list) {
-    const keys = new Set();
-    for (const entry of list) {
-      for (const field of MEDIA_FIELDS) {
-        if (typeof entry[field] === "string" && entry[field].startsWith(VIDEO_REF)) keys.add(entry[field].slice(VIDEO_REF.length));
-      }
-    }
-    return keys;
-  }
-  // Removes the media that no post refers to any more, from the page and from LainDB
-  function removeUnusedMedia() {
-    const used = mediaKeysIn(postsCache);
-    for (const [key, url] of [...mediaUrls]) {
-      if (used.has(key)) continue;
-      URL.revokeObjectURL(url);
-      mediaInfo.delete(url);
-      mediaUrls.delete(key);
-      LainDB.del(key).catch(() => { /* the record stays until the next save */ });
-    }
   }
 
   // Set when the saved posts cannot be read. Saving is then refused, so the old data is not overwritten.
@@ -313,7 +211,7 @@
     const fromLocal = !Array.isArray(list);
     if (fromLocal) list = readLocalPosts();
     const before = list;
-    if (mediaOk) list = list.map((entry) => mediaRefsOf(entry));
+    if (mediaOk) list = list.map((entry) => mediaRefsOf(entry, (src) => mediaInfo.has(src), keyForMedia));
     const moved = list.some((entry, index) => entry !== before[index]);
     // Posts that are still plain text (from localStorage or an older version) are saved sealed
     const plain = list.some((entry) => entry.text && !isDbSealed(entry.text) && !isSealed(entry.text));
@@ -339,10 +237,10 @@
     postsBackend = "db";
   }
   function loadEntries() {
-    if (postsBackend === "db") return resolveMedia(postsCache.map((entry) => Object.assign({}, entry)));
+    if (postsBackend === "db") return resolveMediaRefs(postsCache.map((entry) => Object.assign({}, entry)), mediaUrls);
     if (postsBackend === "none") return [];
     try {
-      return resolveMedia(readLocalPosts());
+      return resolveMediaRefs(readLocalPosts(), mediaUrls);
     } catch {
       storageUnreadable = true;
       setNotice(errorMsg, "failure", t("savedUnreadable"));
@@ -365,7 +263,7 @@
       setNotice(errorMsg, "error", storageStuckText || t("stillLoading"));
       return false;
     }
-    const stored = entries.map((entry) => (mediaOk ? mediaRefsOf(entry) : entry));
+    const stored = entries.map((entry) => (mediaOk ? mediaRefsOf(entry, (src) => mediaInfo.has(src), keyForMedia) : entry));
     if (postsBackend === "db") {
       const previous = postsCache;
       postsCache = stored;
@@ -377,7 +275,7 @@
       }).then((sealed) => LainDB.compareAndPut(POSTS_KEY, sealed, "posts", postsVersion)).then((next) => {
         if (next === null) throw new Error("conflict");
         postsVersion = next;
-        if (mediaOk) removeUnusedMedia();
+        if (mediaOk) removeUnusedMedia(postsCache);
         if (onDone) onDone();
       }).catch((err) => {
         const rolledBack = postsCache === stored;
@@ -390,7 +288,7 @@
           reloadPostsFromDb().catch(() => { /* the screen keeps the rolled back posts */ });
           return;
         }
-        setNotice(errorMsg, "failure", err.message === "media" ? t("errMedia") + (mediaWriteError ? " (" + mediaWriteError + ")" : "")
+        setNotice(errorMsg, "failure", err.message === "media" ? t("errMedia") + (mediaStore.mediaWriteError ? " (" + mediaStore.mediaWriteError + ")" : "")
           : err.message === "seal" ? t("errSeal")
           : t("errStorage"));
       });
@@ -653,69 +551,23 @@
   }
 
   // ---- Music files (mp3 and similar): the ID3 tags give the title, artist, album, year and cover picture ----
-  const AUDIO_MIME = { mp3: "audio/mpeg", m4a: "audio/mp4", aac: "audio/aac", wav: "audio/wav", ogg: "audio/ogg" };
   const AUDIO_ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8 5 19 12 8 19"/></svg>';
   const AUDIO_ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
-  // Bytes as a data URL of the given type
-  function bytesToDataUrl(bytes, mime) {
-    let text = "";
-    for (let key = 0; key < bytes.length; key += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(key, key + 0x8000));
-    return "data:" + mime + ";base64," + btoa(text);
-  }
-  // The text of an ID3 frame; its first byte is the encoding (0 Latin-1, 1 and 2 UTF-16, 3 UTF-8)
-  function id3Text(bytes) {
-    const enc = bytes[0];
-    const label = enc === 1 ? "utf-16" : enc === 2 ? "utf-16be" : enc === 3 ? "utf-8" : "iso-8859-1";
-    return new TextDecoder(label).decode(bytes.subarray(1)).split("\u0000")[0].trim();
-  }
-  // The cover picture of an APIC frame: encoding, MIME type, picture type, description, then the image
-  function id3Picture(bytes) {
-    const enc = bytes[0];
-    const index = bytes.indexOf(0, 1); // the MIME type ends with a zero byte
-    if (index < 0) return null;
-    let position = index + 2; // after the picture type byte
-    if (enc === 1 || enc === 2) {
-      while (position + 1 < bytes.length && (bytes[position] !== 0 || bytes[position + 1] !== 0)) position += 2;
-      position += 2;
-    } else {
-      while (position < bytes.length && bytes[position] !== 0) position++;
-      position += 1;
-    }
-    const image = bytes.subarray(position);
-    const mime = image[0] === 0xFF && image[1] === 0xD8 ? "image/jpeg" : image[0] === 0x89 && image[1] === 0x50 ? "image/png" : "";
-    return mime ? { mime: mime, bytes: image } : null;
-  }
-  // Reads the ID3 tags (versions 2.3 and 2.4) at the start of a file. Missing tags are left out.
-  function readId3(buf) {
-    const bytes = new Uint8Array(buf);
-    const tags = {};
-    if (bytes.length < 10 || bytes[0] !== 0x49 || bytes[1] !== 0x44 || bytes[2] !== 0x33) return tags; // "ID3"
-    const major = bytes[3];
-    if (major !== 3 && major !== 4) return tags;
-    const syncsafe = (index) => (bytes[index] << 21) | (bytes[index + 1] << 14) | (bytes[index + 2] << 7) | bytes[index + 3];
-    const plain = (index) => ((bytes[index] << 24) >>> 0) + (bytes[index + 1] << 16) + (bytes[index + 2] << 8) + bytes[index + 3];
-    const sizeOf = major === 4 ? syncsafe : plain;
-    const end = Math.min(bytes.length, 10 + syncsafe(6));
-    let pos = 10;
-    if (bytes[5] & 0x40) pos += major === 4 ? syncsafe(10) : 4 + plain(10); // extended header
-    while (pos + 10 <= end && bytes[pos] !== 0) {
-      const id = String.fromCharCode(bytes[pos], bytes[pos + 1], bytes[pos + 2], bytes[pos + 3]);
-      const size = sizeOf(pos + 4);
-      const flags = bytes[pos + 9];
-      const packed = major === 4 ? flags & 0x0C : flags & 0xC0; // compressed or encrypted frames are skipped
-      const dataStart = pos + 10;
-      const data = bytes.subarray(dataStart, Math.min(end, dataStart + size));
-      if (!packed && data.length) {
-        if (id === "TIT2") tags.title = id3Text(data);
-        else if (id === "TPE1") tags.artist = id3Text(data);
-        else if (id === "TALB") tags.album = id3Text(data);
-        else if (id === "TYER" || id === "TDRC") tags.year = id3Text(data).slice(0, 4);
-        else if (id === "APIC" && !tags.cover) tags.cover = id3Picture(data);
-      }
-      pos = dataStart + size;
-    }
-    return tags;
-  }
+  // Pure music metadata and byte helpers are shared with browser-independent Node tests.
+  const audioHelpers = window.LainAudio;
+  const audioBytesToDataUrl = audioHelpers.bytesToDataUrl;
+  const audioDurationText = audioHelpers.durationText;
+  const audioFieldsOf = audioHelpers.audioFieldsOf;
+  const audioMimeForExtension = audioHelpers.audioMimeForExtension;
+  // Pure QR transfer framing and parsing are shared with browser-independent Node tests.
+  const transferHelpers = window.LainTransfer;
+  const qrTransfer = window.LainQrTransfer;
+  const { buildCodes, makeQr, codeImage, codePixels } = qrTransfer;
+  const buildTransferFrames = transferHelpers.buildTransferFrames;
+  const joinCodeParts = transferHelpers.joinCodeParts;
+  const parseCodeHeader = transferHelpers.parseCodeHeader;
+  // The pure parser is shared with Node tests through src/lainID3.js.
+  const readId3 = window.LainID3.readId3;
   // The length of a music file in seconds (0 when the browser cannot tell)
   function audioLength(file) {
     return new Promise((resolve) => {
@@ -728,15 +580,6 @@
       setTimeout(() => done(0), 5000);
       audio.src = url;
     });
-  }
-  function durationText(seconds) {
-    if (!seconds || !isFinite(seconds)) return "";
-    return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
-  }
-  // The fields a post keeps for its music file (empty when it has none)
-  function audioFieldsOf(audio, meta) {
-    if (!audio || !meta) return { audio: null, audioName: "", audioTitle: "", audioArtist: "", audioAlbum: "", audioYear: "", audioDuration: 0, audioCover: null };
-    return { audio: audio, audioName: meta.name, audioTitle: meta.title, audioArtist: meta.artist, audioAlbum: meta.album, audioYear: meta.year, audioDuration: meta.duration, audioCover: meta.cover };
   }
   // Shows the attached music file in the text box: its cover (when it has one), its title and its artist
   function showAudioPreview(meta) {
@@ -758,8 +601,8 @@
       const tags = readId3(buf);
       const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
       // The later bytesToDataUrl below is asynchronous, so it is awaited here; without it the value is a Promise, which LainDB cannot save
-      const dataUrl = await bytesToDataUrl(new Uint8Array(buf), AUDIO_MIME[ext] || file.type || "audio/mpeg");
-      const cover = tags.cover ? await scaleTo(await bytesToDataUrl(tags.cover.bytes, tags.cover.mime), 480).catch(() => null) : null;
+      const dataUrl = await audioBytesToDataUrl(new Uint8Array(buf), audioMimeForExtension(ext, file.type));
+      const cover = tags.cover ? await scaleTo(await audioBytesToDataUrl(tags.cover.bytes, tags.cover.mime), 480).catch(() => null) : null;
       const duration = await audioLength(file);
       currentAudio = dataUrl;
       currentAudioMeta = {
@@ -813,7 +656,7 @@
     meta.className = "audioMeta";
     // The title, then the artist, album and year in one row (the artist's size), then the length
     const artistRow = [entry.audioArtist, entry.audioAlbum, entry.audioYear].filter(Boolean).join(", ");
-    [[entry.audioTitle || entry.audioName || t("music"), "audioTitle"], [artistRow, "audioArtist"], [durationText(entry.audioDuration), "audioInfo"]].forEach(([text, cls]) => {
+    [[entry.audioTitle || entry.audioName || t("music"), "audioTitle"], [artistRow, "audioArtist"], [audioDurationText(entry.audioDuration), "audioInfo"]].forEach(([text, cls]) => {
       if (!text) return;
       const line = document.createElement("div");
       line.className = cls;
@@ -914,19 +757,8 @@
   }
 
   // The normalized address when it parses as an http or https address, otherwise an empty text
-  function safeWebUrl(text) {
-    try {
-      const url = new URL(text);
-      return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
-    } catch (err) {
-      return "";
-    }
-  }
   // LainScript for posts: built from DOM nodes (never raw HTML), so typed HTML shows as plain text
   // Plain text only: (c), (r) and (tm) show as the copyright, registered and trademark signs
-  function symbolsText(text) {
-    return text.replace(/\((c|r|tm)\)/gi, (match, name) => ({ c: "\u00A9", r: "\u00AE", tm: "\u2122" })[name.toLowerCase()]);
-  }
   function addInlineLainScript(parent, source) {
     // Security note (CWE-1333): the link label and the address are both limited in length, so a line of many "[" or
     // "[a](https://" without a closing bracket or space cannot make the scan quadratic. Longer links show as plain text.
@@ -953,11 +785,11 @@
       else if (time.startsWith("~~")) { el = document.createElement("s"); el.textContent = time.slice(2, -2); }
       else if (time.startsWith("{{")) { el = document.createElement("code"); el.textContent = time.slice(2, -2); }
       else if (time.startsWith("[")) {
-        const parts = time.match(/^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/);
+        const parts = time.match(/^\[([^\]]+)\]\((https:\/\/[^)\s]+)\)$/);
         const safe = parts ? safeWebUrl(parts[2]) : "";
         if (safe) {
           el = document.createElement("a");
-          el.href = safe; // the normalized address, only after it was parsed as http or https
+          el.href = safe; // the normalized address, only after it was parsed as https
           el.target = "_blank";
           el.rel = "noopener noreferrer";
           el.textContent = parts[1];
@@ -1046,69 +878,12 @@
     }
     return capsuleKeyPromise;
   }
-  function bytesToB64(bytes) {
-    let text = "";
-    for (const byte of bytes) text += String.fromCharCode(byte);
-    return btoa(text);
-  }
-  function b64ToBytes(text) {
-    return Uint8Array.from(atob(text), (char) => char.charCodeAt(0));
-  }
-  // A sealed text: the capsule line, a newline, the mark, then iv (12 bytes) and ciphertext in base64
-  function isSealed(text) {
-    const match = CAPSULE_RE.exec(text || "");
-    return !!match && match[0].endsWith("\n") && text.slice(match[0].length).startsWith(SEAL_MARK);
-  }
-  async function sealText(text) {
-    const match = CAPSULE_RE.exec(text || "");
-    if (!match || !match[0].endsWith("\n") || isSealed(text)) return text;
-    const head = match[0].slice(0, -1);
-    const key = await capsuleKey();
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode(head), tagLength: 128 }, key, new TextEncoder().encode(text.slice(match[0].length))));
-    const payload = new Uint8Array(12 + cipher.length);
-    payload.set(iv, 0);
-    payload.set(cipher, 12);
-    return head + "\n" + SEAL_MARK + bytesToB64(payload);
-  }
-  // Returns the readable text, or the sealed text itself when it cannot be opened on this device
-  async function openText(text) {
-    if (!isSealed(text)) return text;
-    const match = CAPSULE_RE.exec(text);
-    const head = match[0].slice(0, -1);
-    try {
-      const payload = b64ToBytes(text.slice(match[0].length + SEAL_MARK.length));
-      const plain = await decryptFirst({ name: "AES-GCM", iv: payload.subarray(0, 12), additionalData: new TextEncoder().encode(head), tagLength: 128 }, payload.subarray(12));
-      return head + "\n" + new TextDecoder().decode(plain);
-    } catch {
-      return text;
-    }
-  }
-  // Other post text (not a time capsule) is encrypted in LainDB with the same key. The mark tells a sealed text from a plain one.
-  const DB_MARK = "⁣db1:";
-  function isDbSealed(text) {
-    return typeof text === "string" && text.startsWith(DB_MARK);
-  }
-  async function sealAny(text) {
-    if (typeof text !== "string" || isDbSealed(text)) return text;
-    const key = await capsuleKey();
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv, additionalData: new TextEncoder().encode("post"), tagLength: 128 }, key, new TextEncoder().encode(text)));
-    const payload = new Uint8Array(12 + cipher.length);
-    payload.set(iv, 0);
-    payload.set(cipher, 12);
-    return DB_MARK + bytesToB64(payload);
-  }
-  async function openAny(text) {
-    if (!isDbSealed(text)) return text;
-    try {
-      const payload = b64ToBytes(text.slice(DB_MARK.length));
-      const plain = await decryptFirst({ name: "AES-GCM", iv: payload.subarray(0, 12), additionalData: new TextEncoder().encode("post"), tagLength: 128 }, payload.subarray(12));
-      return new TextDecoder().decode(plain);
-    } catch {
-      return text;
-    }
-  }
+  // The format codec is isolated; key lifecycle and passkey orchestration remain in wired.js.
+  function isSealed(text) { return capsuleCodec.isSealed(text); }
+  async function sealText(text) { return capsuleCodec.sealText(text); }
+  async function openText(text) { return capsuleCodec.openText(text); }
+  async function sealAny(text) { return capsuleCodec.sealAny(text); }
+  async function openAny(text) { return capsuleCodec.openAny(text); }
   // Text files (posts as files, LainTexts, LainCodes and the rest) are sealed like the posts. A time capsule keeps its date line.
   function sealStored(text) {
     return capsuleOf(text) ? sealText(text) : sealAny(text);
@@ -1136,7 +911,6 @@
   // Mode in the keys store: missing or "off" (default), "pending" (turning on: data moves to the passkey key),
   // "on" (locked by the passkey), "pendingOff" (turning off: data moves back to the standard key).
   const PRF_SALT = new TextEncoder().encode("wired-data-key-v1");
-  const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
   const lockOverlay = document.getElementById("lockOverlay");
   async function keysRead(name) {
     const db = await openKeyDb();
@@ -1173,6 +947,10 @@
     }
     throw err;
   }
+  const capsuleCodec = LainCapsule.create({
+    capsuleRe: CAPSULE_RE, sealMark: SEAL_MARK, dbMark: DB_MARK,
+    getKey: capsuleKey, decrypt: decryptFirst, bytesToB64, b64ToBytes, crypto
+  });
   async function passkeyUsable() {
     if (!window.PublicKeyCredential || !navigator.credentials) return false;
     try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { return false; }
@@ -1194,26 +972,9 @@
     if (!first) throw new Error("no-prf");
     return crypto.subtle.importKey("raw", first, "AES-GCM", false, ["encrypt", "decrypt"]);
   }
-  // A 16-byte recovery key, written as 26 letters and digits in groups of four
-  function recoveryText(bytes) {
-    let bits = 0, value = 0, out = "";
-    for (const byte of bytes) {
-      value = (value << 8) | byte; bits += 8;
-      while (bits >= 5) { out += B32[(value >>> (bits - 5)) & 31]; bits -= 5; }
-    }
-    if (bits > 0) out += B32[(value << (5 - bits)) & 31];
-    return out.match(/.{1,4}/g).join("-");
-  }
-  function recoveryBytes(text) {
-    const text2 = String(text).toUpperCase().replace(/[^A-Z2-7]/g, "");
-    const out = [];
-    let bits = 0, value = 0;
-    for (const ch of text2) {
-      value = (value << 5) | B32.indexOf(ch); bits += 5;
-      if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
-    }
-    return new Uint8Array(out);
-  }
+  const { signatureMatches, mediaEndingOf, fileKind, sniffMime, backupMime } = LainFiles;
+  const recoveryText = LainRecovery.recoveryText;
+  const recoveryBytes = LainRecovery.recoveryBytes;
   async function recoveryWrapKey(bytes) {
     const base = await crypto.subtle.importKey("raw", bytes, "HKDF", false, ["deriveKey"]);
     return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(32), info: new TextEncoder().encode("wired-recovery-v1") }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
@@ -1534,10 +1295,7 @@
     }
   }
   // The text a post shows: without its capsule line
-  function visibleText(text) {
-    const capsule = capsuleOf(text);
-    return capsule ? capsule.body : (text || "");
-  }
+  const visibleText = (text) => visibleTextOf(text, capsuleOf);
   // Every saved text: a page with every post that uses @name or #word, newest first.
   function openTagPage(sign, name) {
     const key = name.toLowerCase();
@@ -1763,7 +1521,7 @@
         text = await openStored(text);
         if (isSealed(text)) return; // a time capsule that cannot be opened here is not shared
       } else {
-        name = lsNameNow();
+        name = lsNameNow(lsNames);
         text = entry.text;
         await LainDB.put(name, await sealStored(text), "scripts");
         const entries = loadEntries();
@@ -1833,7 +1591,7 @@
   // A picture post with text saves both: the text and the picture, in one share sheet where the device offers it
   async function downloadPostWithPicture(entry, mediaFile) {
     try {
-      const text = new File([entry.text], lsNameNow(), { type: "text/plain" });
+      const text = new File([entry.text], lsNameNow(lsNames), { type: "text/plain" });
       const picture = fileOfMedia(mediaFile.src, mediaFile.name);
       const files = [text, picture];
       if (navigator.canShare && navigator.canShare({ files })) {
@@ -2027,35 +1785,10 @@
   }
   function renderLainScript(parent, source) {
     const lines = source.split("\n");
-    // The line of the next "}}" after each line (-1 when there is none), found in one pass, so many "{{" lines cost little
-    // Security (CWE-407): the old code searched the rest of the text for every "{{" line, which is quadratic
-    // with many such lines and no "}}". Now the closing lines are found in one backward pass, so the cost is linear.
-    // False positive for the current code, which no longer scans per line.
-    const nextClose = new Array(lines.length);
-    let closeAt = -1;
-    for (let position = lines.length - 1; position >= 0; position--) {
-      nextClose[position] = closeAt;
-      if (lines[position].trim() === "}}") closeAt = position;
-    }
+    // Parsing is kept pure in LainScript; this function owns DOM rendering only.
+    const nextClose = findNextCodeClosers(lines);
     let moodShown = false;
-    // Footnotes: "[^id]: text" defines a note. Indented lines after it (and blank lines between them) are more paragraphs of the note.
-    // Notes are not shown where they are written; they are collected and shown at the bottom of the text.
-    const noteText = new Map();
-    const skipLine = new Array(lines.length).fill(false);
-    for (let k = 0; k < lines.length; k++) {
-      const found = /^\[\^([^\s\]]+)\]:[ \t]*(.*)$/.exec(lines[k]);
-      if (!found || noteText.has(found[1])) continue;
-      const paragraphs = [found[2]];
-      skipLine[k] = true;
-      let current = "";
-      for (let q = k + 1; q < lines.length && (/^(?: {4}|\t)/.test(lines[q]) || lines[q].trim() === ""); q++) {
-        skipLine[q] = true;
-        if (lines[q].trim() === "") { if (current) { paragraphs.push(current); current = ""; } }
-        else current = current ? current + " " + lines[q].trim() : lines[q].trim();
-      }
-      if (current) paragraphs.push(current);
-      noteText.set(found[1], paragraphs);
-    }
+    const { noteText, skipLine } = collectFootnotes(lines);
     // A reference "[^id]" becomes a button with the note number; numbers follow the order of the references in the text.
     const noteNumber = new Map();
     const noteOrder = [];
@@ -2098,47 +1831,22 @@
           continue;
         }
       }
-      // Mood tracker: consecutive "day mood" lines such as "1 H" (days 1-31, letters A W S N F D H)
-      const moodLine = /^\s*(\d{1,2})\s+([AWSNFDH])\s*$/;
-      if (moodLine.test(line) && Number(moodLine.exec(line)[1]) >= 1 && Number(moodLine.exec(line)[1]) <= 31) {
-        const days = [];
-        let next = index;
-        while (next < lines.length && moodLine.test(lines[next])) {
-          const found = moodLine.exec(lines[next]);
-          const day = Number(found[1]);
-          if (day < 1 || day > 31) break;
-          days.push({ day: day, mood: found[2] });
-          next++;
-        }
-        parent.appendChild(moodGrid(days));
+      // Mood tracker parsing is browser-independent; rendering remains here.
+      const moodRun = parseMoodRun(lines, index);
+      if (moodRun) {
+        parent.appendChild(moodGrid(moodRun.days));
         moodShown = true;
-        index = next - 1;
+        index = moodRun.nextIndex - 1;
         continue;
       }
-      // A horizontal line: three or more - or * (or _) on their own line, spaces allowed
-      if (/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)) { parent.appendChild(document.createElement("hr")).className = "md-rule"; continue; }
+      const parsedLine = classifyLainScriptLine(line);
+      if (parsedLine.type === "rule") {
+        parent.appendChild(document.createElement("hr")).className = parsedLine.classes[0];
+        continue;
+      }
       const row = document.createElement("div");
-      row.className = "md-line";
-      let rest = line;
-      let match2;
-      if ((match2 = /^(#{1,4})\s+(.*)$/.exec(line))) { row.classList.add("md-heading", "md-h" + match2[1].length); rest = match2[2]; }
-      else if ((match2 = /^((?:>\s?)+)(.*)$/.exec(line))) {
-        // One ">" per level: ">> text" is a quote inside a quote
-        const level = Math.min(4, (match2[1].match(/>/g) || []).length);
-        row.classList.add("md-quote", "md-quote-" + level);
-        rest = match2[2];
-      }
-      else {
-        // Leading spaces or a tab indent the line (two spaces or one tab per level, up to four levels)
-        const lead = /^([ \t]*)(.*)$/.exec(line);
-        const depth = Math.min(4, Math.floor(lead[1].replace(/\t/g, "  ").length / 2));
-        if (depth > 0) row.classList.add("md-indent-" + depth);
-        rest = lead[2];
-        // Bullets: "* ", "- " or "+ " start a list item (the marker is shown as a dot)
-        if ((match2 = /^[-*+]\s+(.*)$/.exec(rest))) { rest = "\u2022 " + match2[1]; row.classList.add("md-item"); }
-        // Numbered items: "1. " or "1) " keep the number as it was typed (shown as "1. ")
-        else if ((match2 = /^(\d{1,3})[.)]\s+(.*)$/.exec(rest))) { rest = match2[1] + ". " + match2[2]; row.classList.add("md-item"); }
-      }
+      row.classList.add(...parsedLine.classes);
+      const rest = parsedLine.text;
       appendWithNotes(row, rest);
       parent.appendChild(row);
     }
@@ -2173,12 +1881,9 @@
   }
 
   const MAIL_LIMIT = 2000; // the longest mail link that the mail app reliably opens, counted with its encoding
-  function mailLinkOf(mail) {
-    return "mailto:" + encodeURIComponent(mail.to) + "?subject=" + encodeURIComponent(mail.subject) + "&body=" + encodeURIComponent(mail.body);
-  }
   // The send button in the post header, next to the other buttons. Only for a mail the mail app can open.
   function mailHeaderButton(text) {
-    const mail = mailOf(text);
+    const mail = mailParser(text);
     if (!mail || mailLinkOf(mail).length > MAIL_LIMIT) return null;
     const btn = document.createElement("button");
     btn.type = "button";
@@ -2193,7 +1898,7 @@
   }
   // A mail too long for the mail app: a small red line under the text says that it cannot be sent
   function mailWarningFor(text) {
-    const mail = mailOf(text);
+    const mail = mailParser(text);
     if (!mail || mailLinkOf(mail).length <= MAIL_LIMIT) return null;
     const warn = document.createElement("div");
     warn.className = "mailWarning";
@@ -2359,7 +2064,7 @@
       }
       if (shown) {
         const blog = blogOf(shown);
-        const mail = blog ? null : mailOf(shown);
+        const mail = blog ? null : mailParser(shown);
         if (blog) div.appendChild(blogHeadFor(blog));
         else if (mail) div.appendChild(mailHeadFor(mail));
         const text = document.createElement("div");
@@ -2463,7 +2168,7 @@
   const editFooterEl = document.getElementById("editFooter");
   function updateEditFooter() {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
-    const kind = mailOf(text) ? t("footerKindEmail") : blogOf(text) ? t("footerKindBlog") : t("footerKindText");
+    const kind = mailParser(text) ? t("footerKindEmail") : blogOf(text) ? t("footerKindBlog") : t("footerKindText");
     const trimmed = text.trim();
     const words = trimmed ? trimmed.split(/\s+/).length : 0;
     const bytes = new TextEncoder().encode(text).length;
@@ -2502,15 +2207,6 @@
     updateUndoButton();
   }
   document.getElementById("editUndo").addEventListener("click", undoEdit);
-  // The date of a blog article, with its time of day when the header has one
-  function blogDateTime(blog) {
-    return blog.time ? blog.date + " " + blog.time : blog.date;
-  }
-  // A header counts as present when it is complete, or when its first lines are already there (even if still empty)
-  function headerPresent(text) {
-    // A meta-data block (for example one from a package's Include LainScript) counts as a header too, so a second one is refused
-    return !!(blogOf(text) || mailOf(text) || metaBodyOf(text) !== null || /^\s*[-\u2014]{2,}\s*\n\s*(author|to)\s*:/i.test(text));
-  }
   // Writes a header at the very top of the text, with the text after it following an empty line
   function insertHeaderAtTop(head, cursorLabel) {
     const fmtField = /** @type {HTMLTextAreaElement} */ (editArea);
@@ -2579,14 +2275,8 @@
   // What a reader sees of a post's text. A blog or email header is shown as its card, so only its body is
   // rendered. A header block of meta data (even with empty values) is never shown. Other text is shown as it is.
   // Safe: this only chooses which text is rendered; the renderer builds nodes and never uses raw HTML.
-  function visibleBody(text) {
-    const blog = blogOf(text);
-    if (blog) return blog.body;
-    const mail = mailOf(text);
-    if (mail) return mail.body;
-    const meta = metaBodyOf(text);
-    return meta !== null ? meta : text;
-  }
+  const visibleBody = (text) => visibleBodyOf(text, blogParser, mailParser, metaBodyParser);
+  const headerPresent = (text) => headerPresentOf(text, blogParser, mailParser, metaBodyParser);
   function renderEditPreview() {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     // An Openmon card in the editor shows its picture as a tall column with the whole card visible (CSS: cardPreview)
@@ -2601,9 +2291,18 @@
     // Save keeps the edit page open: the saved post is opened again, so the editor shows its saved state (time, pictures,
     // files) and a second Save updates the same post. saveText clears the composer and editIndex, so the index is kept first.
     const savedIndex = editIndex;
+    const note = notificationOf(/** @type {HTMLInputElement} */ (editArea).value);
     /** @type {HTMLInputElement} */ (messageBox).value = /** @type {HTMLInputElement} */ (editArea).value;
     if (!saveText()) return;
-    showSaveToast();
+    // A Notification whose time is now or past is shown at once; a later one shows "Saved" now and the notification at its time.
+    // Wired must stay open for a later notification: it is not an operating-system notification and is not kept after a reload.
+    if (note && (!note.when || note.when.getTime() <= Date.now())) showSaveToast("savedToast", note.text, 2600);
+    else {
+      showSaveToast();
+      if (note && note.when.getTime() - Date.now() < 2147483000) {
+        setTimeout(() => showSaveToast("savedToast", note.text, 2600), note.when.getTime() - Date.now());
+      }
+    }
     closeEditMenu();
     if (savedIndex !== null && loadEntries()[savedIndex]) editEntry(savedIndex);
     else closeEditor();
@@ -2611,13 +2310,15 @@
   // A short line that fades out by itself after a save. No button: the user only sees that the text was saved.
   const saveToast = document.getElementById("saveToast");
   let saveToastTimer = 0;
-  function showSaveToast(key = "savedToast") {
+  function showSaveToast(key = "savedToast", text = "", ms = 1400) {
     if (!saveToast) return;
-    saveToast.textContent = t(key);
+    saveToast.textContent = text || t(key);
     saveToast.classList.add("show");
     clearTimeout(saveToastTimer);
-    saveToastTimer = window.setTimeout(() => saveToast.classList.remove("show"), 1400);
+    saveToastTimer = window.setTimeout(() => saveToast.classList.remove("show"), ms);
   }
+  // A Notification header (the Notification package): "Notification: ..." with optional "Date:" and "Time:" lines.
+  // Returns the text and the moment to show it, or null when the header has no Notification line.
   // The gear opens the menu; File opens its sub menu. Only Save has a function for now; the other items are disabled.
   const editGear = document.getElementById("editGear");
   const editMenu = document.getElementById("editMenu");
@@ -2911,11 +2612,6 @@
   });
   refreshPackageButtons();
   document.getElementById("lpmClose").addEventListener("click", () => { lpmPanel.hidden = true; });
-  // The export name is the File: line of the blog header (for example hello-lain gives hello-lain.md, .html, .pdf).
-  // Without a File: line the name is wired-article. The header parser already keeps only safe characters.
-  function exportBaseName(blog) {
-    return blog && blog.file ? blog.file : "wired-article";
-  }
   function saveExport(blob, name) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -2927,113 +2623,21 @@
     setTimeout(() => URL.revokeObjectURL(url), 300000);
   }
   // The article as plain text, for the PDF: the blog title and the author and date, then the body
-  // A line with exactly this text starts a new page in the PDF export. The HTML export leaves the line out.
-  const PAGE_BREAK = "---page---";
-  const PDF_PAGE_BREAK = "\f";
-  // The text as lines for the PDF. A line with ---page--- becomes a page break between two parts of the text.
+  // The LainScript renderer remains in the browser; only its resulting text blocks are passed to the pure formatter.
   function exportPlainLines(text, blog) {
-    const lines = [];
-    if (blog) lines.push(blog.title, blog.author + " · " + blogDateTime(blog), "");
-    const parts = [[]];
-    for (const row of visibleBody(text).split("\n")) {
-      if (row.trim() === PAGE_BREAK) parts.push([]);
-      else parts[parts.length - 1].push(row);
-    }
-    parts.forEach((rows, n) => {
-      if (n > 0) lines.push(PDF_PAGE_BREAK);
+    const bodyText = visibleBody(text);
+    const pageParts = splitExportPages(bodyText);
+    const renderedParts = pageParts.map((rows) => {
       const body = document.createElement("div");
       renderLainScript(body, rows.join("\n"));
-      // One block (paragraph, list, code box) per group of lines, with a blank line between blocks
+      // One block (paragraph, list, code box) per group of lines, with a blank line between blocks.
       const blocks = body.children.length ? [...body.children] : [body];
-      blocks.forEach((block, i) => {
-        if (i > 0) lines.push("");
-        lines.push(...block.textContent.split("\n"));
-      });
+      return blocks.map((block) => block.textContent);
     });
-    return lines;
-  }
-  function escapeExportHtml(value) {
-    return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
-  // Wraps text lines at about 88 characters, so they fit the page width of the PDF
-  function wrapPdfLines(lines, width) {
-    const out = [];
-    for (const line of lines) {
-      if (line === PDF_PAGE_BREAK) { out.push(line); continue; } // a page break is kept as it is
-      let rest = line.replace(/\s+/g, " ").trim();
-      if (!rest) { out.push(""); continue; }
-      while (rest.length > width) {
-        let cut = rest.lastIndexOf(" ", width);
-        if (cut <= 0) cut = width;
-        out.push(rest.slice(0, cut));
-        rest = rest.slice(cut).trim();
-      }
-      out.push(rest);
-    }
-    return out;
+    return ExportFormatting.exportPlainLines(bodyText, blog, renderedParts, blog ? blogDateTime(blog) : "");
   }
   // A plain PDF with one font (Helvetica, WinAnsi encoding) and A4 pages; characters outside Latin-1 become "?"
   // Builds the PDF. An optional picture (JPEG bytes, pixel size) is drawn at the top of the first page, and the text starts below it.
-  function buildPdf(lines, picture) {
-    const scale = picture ? Math.min(495 / picture.width, 300 / picture.height) : 0;
-    const drawW = picture ? Math.round(picture.width * scale) : 0;
-    const drawH = picture ? Math.round(picture.height * scale) : 0;
-    const firstPageLines = picture ? Math.max(1, 52 - Math.ceil((drawH + 24) / 14)) : 52;
-    // Page 1 has less room when a picture is drawn; a page-break marker starts the next page
-    const pages = [[]];
-    let capacity = firstPageLines;
-    const newPage = () => { pages.push([]); capacity = 52; };
-    for (const line of lines) {
-      if (line === PDF_PAGE_BREAK) { if (pages[pages.length - 1].length) newPage(); continue; }
-      if (pages[pages.length - 1].length >= capacity) newPage();
-      pages[pages.length - 1].push(line);
-    }
-    const pdfText = (line) => line.replace(/[^\x20-\x7e\xa0-\xff]/g, "?").replace(/[\\()]/g, "\\$&");
-    const imageNumber = 4 + 2 * pages.length;
-    const objects = [];
-    objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
-    objects[2] = "<< /Type /Pages /Count " + pages.length + " /Kids [" + pages.map((_, i) => (4 + 2 * i) + " 0 R").join(" ") + "] >>";
-    objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
-    pages.forEach((page, i) => {
-      const hasPicture = picture && i === 0;
-      const imageDraw = hasPicture ? "q " + drawW + " 0 0 " + drawH + " 50 " + (792 - drawH) + " cm /Im1 Do Q\n" : "";
-      const top = hasPicture ? 792 - drawH - 24 : 792;
-      const stream = imageDraw + "BT /F1 11 Tf 14 TL 50 " + top + " Td\n" + page.map((l) => "(" + pdfText(l) + ") Tj T*").join("\n") + "\nET";
-      const xobject = hasPicture ? " /XObject << /Im1 " + imageNumber + " 0 R >>" : "";
-      objects[4 + 2 * i] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >>" + xobject + " >> /Contents " + (5 + 2 * i) + " 0 R >>";
-      objects[5 + 2 * i] = "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream";
-    });
-    if (picture) {
-      objects[imageNumber] = { dict: "<< /Type /XObject /Subtype /Image /Width " + picture.width + " /Height " + picture.height
-        + " /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length " + picture.bytes.length + " >>", bytes: picture.bytes };
-    }
-    const latin1 = (text) => Uint8Array.from(text, (ch) => ch.charCodeAt(0) & 255);
-    const chunks = [];
-    let length = 0;
-    const push = (bytes) => { chunks.push(bytes); length += bytes.length; };
-    push(latin1("%PDF-1.4\n"));
-    const offsets = [];
-    for (let i = 1; i < objects.length; i++) {
-      offsets[i] = length;
-      const object = objects[i];
-      if (typeof object === "string") {
-        push(latin1(i + " 0 obj\n" + object + "\nendobj\n"));
-      } else {
-        push(latin1(i + " 0 obj\n" + object.dict + "\nstream\n"));
-        push(object.bytes);
-        push(latin1("\nendstream\nendobj\n"));
-      }
-    }
-    const xref = length;
-    let table = "xref\n0 " + objects.length + "\n0000000000 65535 f \n";
-    for (let i = 1; i < objects.length; i++) table += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
-    table += "trailer\n<< /Size " + objects.length + " /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF";
-    push(latin1(table));
-    const out = new Uint8Array(length);
-    let at = 0;
-    for (const chunk of chunks) { out.set(chunk, at); at += chunk.length; }
-    return out;
-  }
   // The picture of the edited post as JPEG bytes for the PDF. It is drawn on a white canvas, so any picture type works.
   async function pictureForPdf(src) {
     const data = await mediaDataUrl(src, "image/");
@@ -3052,11 +2656,6 @@
     const jpeg = canvas.toDataURL("image/jpeg", 0.9);
     const bytes = Uint8Array.from(atob(jpeg.slice(jpeg.indexOf(",") + 1)), (ch) => ch.charCodeAt(0));
     return { bytes: bytes, width: canvas.width, height: canvas.height };
-  }
-  // The credit line at the end of an export, the same text in every export
-  function exportCredit(blog) {
-    const author = blog && blog.author ? blog.author.replace(/^@/, "") : "";
-    return "Exported by Wired \u00A9 " + new Date().getFullYear() + (author ? " by @" + author : "");
   }
   // A picture, video, sound file or PDF of the edited post as a data: string, so it can be written into an HTML file.
   // A Blob is read with FileReader, and an inline data: value is used as it is. The type must match, otherwise the item is left out.
@@ -3077,169 +2676,21 @@
   const MEDIA_EXTENSIONS = { "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp", "video/mp4": "mp4",
     "video/quicktime": "mov", "video/webm": "webm", "audio/mpeg": "mp3", "audio/mp4": "m4a", "audio/aac": "aac", "audio/wav": "wav",
     "audio/ogg": "ogg", "application/pdf": "pdf" };
-  function dataUrlBytes(url) {
-    const raw = atob(url.slice(url.indexOf(",") + 1));
-    const bytes = new Uint8Array(raw.length);
-    for (let index = 0; index < raw.length; index++) bytes[index] = raw.charCodeAt(index);
-    return bytes;
-  }
   // A ZIP file without compression ("stored" entries), with CRC-32 checksums, as the ZIP format describes it
-  function buildZip(entries) {
-    const crcTable = [];
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      crcTable[n] = c >>> 0;
-    }
-    const crc32 = (bytes) => { let c = 0xffffffff; for (const b of bytes) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
-    const encoder = new TextEncoder();
-    const parts = [];
-    const central = [];
-    let offset = 0;
-    for (const entry of entries) {
-      const name = encoder.encode(entry.name);
-      const crc = crc32(entry.bytes);
-      const local = new DataView(new ArrayBuffer(30));
-      local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true);
-      local.setUint16(8, 0, true); local.setUint16(10, 0, true); local.setUint16(12, 0x21, true);
-      local.setUint32(14, crc, true); local.setUint32(18, entry.bytes.length, true); local.setUint32(22, entry.bytes.length, true);
-      local.setUint16(26, name.length, true); local.setUint16(28, 0, true);
-      parts.push(new Uint8Array(local.buffer), name, entry.bytes);
-      const head = new DataView(new ArrayBuffer(46));
-      head.setUint32(0, 0x02014b50, true); head.setUint16(4, 20, true); head.setUint16(6, 20, true); head.setUint16(8, 0x0800, true);
-      head.setUint16(10, 0, true); head.setUint16(12, 0, true); head.setUint16(14, 0x21, true);
-      head.setUint32(16, crc, true); head.setUint32(20, entry.bytes.length, true); head.setUint32(24, entry.bytes.length, true);
-      head.setUint16(28, name.length, true); head.setUint32(42, offset, true);
-      central.push(new Uint8Array(head.buffer), name);
-      offset += 30 + name.length + entry.bytes.length;
-    }
-    const centralSize = central.reduce((sum, part) => sum + part.length, 0);
-    const end = new DataView(new ArrayBuffer(22));
-    end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
-    end.setUint32(12, centralSize, true); end.setUint32(16, offset, true);
-    const all = [...parts, ...central, new Uint8Array(end.buffer)];
-    const out = new Uint8Array(all.reduce((sum, part) => sum + part.length, 0));
-    let at = 0;
-    for (const part of all) { out.set(part, at); at += part.length; }
-    return out;
-  }
   // Text, Word and EPUB exports. They use the same text lines as the PDF (exportPlainLines); "\f" is a page break.
   // A .docx is a ZIP of XML parts and an .epub is a ZIP whose first entry is "mimetype" (stored, not compressed).
   // Both are written with buildZip, which stores every entry, so no library is needed. The picture is a JPEG.
   const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const DOCX_PICTURE_MAX = 5486400; // 6 inches in EMU (914400 per inch); a picture is never wider than that
-  function docxParagraph(line) {
-    if (line === PDF_PAGE_BREAK) return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
-    return '<w:p><w:r><w:t xml:space="preserve">' + escapeExportHtml(line) + '</w:t></w:r></w:p>';
-  }
   // The picture as an inline drawing, scaled down to the page width if it is wider
-  function docxPicture(picture) {
-    const width = picture.width * 9525, height = picture.height * 9525; // pixels to EMU
-    const scale = Math.min(1, DOCX_PICTURE_MAX / width);
-    const cx = Math.round(width * scale), cy = Math.round(height * scale);
-    return '<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="' + cx + '" cy="' + cy + '"/>'
-      + '<wp:docPr id="1" name="Picture 1"/><wp:cNvGraphicFramePr/>'
-      + '<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
-      + '<pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="1" name="image1.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>'
-      + '<pic:blipFill><a:blip r:embed="rId1"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
-      + '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + cx + '" cy="' + cy + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
-      + '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
-  }
-  function buildDocx(lines, picture) {
-    const body = (picture ? docxPicture(picture) : "") + lines.map(docxParagraph).join("");
-    const docXml = XML_HEAD + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
-      + ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
-      + ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>' + body
-      + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>';
-    const types = XML_HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
-      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
-      + (picture ? '<Default Extension="jpeg" ContentType="image/jpeg"/>' : '')
-      + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
-    const rootRels = XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
-    const docRels = XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.jpeg"/></Relationships>';
-    const enc = (text) => new TextEncoder().encode(text);
-    const entries = [{ name: "[Content_Types].xml", bytes: enc(types) }, { name: "_rels/.rels", bytes: enc(rootRels) }, { name: "word/document.xml", bytes: enc(docXml) }];
-    if (picture) entries.push({ name: "word/_rels/document.xml.rels", bytes: enc(docRels) }, { name: "word/media/image1.jpeg", bytes: picture.bytes });
-    return buildZip(entries);
-  }
-  function buildEpub(lines, picture, blog, base) {
-    const epub = blog && blog.epub ? blog.epub : {};
-    const lang = epub.language || (document.documentElement.lang || "en").replace(/[^A-Za-z-]/g, "") || "en";
-    const title = escapeExportHtml(blog ? blog.title : base);
-    const author = blog && blog.author ? escapeExportHtml(blog.author.replace(/^@/, "")) : "";
-    const paragraphs = lines.map((line) => (line === PDF_PAGE_BREAK ? '<div class="pagebreak"></div>' : line.trim() ? "<p>" + escapeExportHtml(line) + "</p>" : "")).join("\n");
-    const image = picture ? '<p><img src="image.jpeg" alt=""/></p>\n' : "";
-    const chapter = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>' + title
-      + '</title><style>body{writing-mode:horizontal-tb;font-family:serif;line-height:1.5}img{max-width:100%;height:auto}.pagebreak{page-break-before:always}</style></head>\n<body>\n' + image + paragraphs + '\n</body>\n</html>\n';
-    const nav = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>' + title
-      + '</title></head>\n<body><nav epub:type="toc" id="toc"><ol><li><a href="copyright.xhtml">Copyright</a></li><li><a href="text.xhtml">' + title + '</a></li></ol></nav></body>\n</html>\n';
-    // The identifier is the ISBN when the header has one; otherwise a UUID is made for this file
-    const id = epub.isbn ? "urn:isbn:" + epub.isbn : "urn:uuid:" + (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(16) + "-" + Math.random().toString(16).slice(2));
-    const modified = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-    // A comment in the package file: readers do not show it, it is the copyright mark of the file.
-    // Comments cannot contain "--", so the text has none.
-    const mark = "<!-- Epub created with Wired " + APP_VERSION + " (c) by Robert J. Tomsons, " + new Date().getFullYear() + " -->\n";
-    // Apple Books needs an NCX table of contents next to the navigation document. Its uid is the same as the identifier.
-    // Visible copyright page for the author. It shows the Rights field, or the standard line with the year and the author name.
-    // The invisible copyright mark below is for the Wired export and is not shown to readers.
-    const rawAuthor = blog && blog.author ? blog.author.replace(/^@/, "") : "";
-    const rightsText = epub.rights || ("Copyright \u00A9 " + new Date().getFullYear() + (rawAuthor ? " " + rawAuthor : "") + ". All rights reserved.");
-    const copyrightPage = XML_HEAD + '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="' + lang + '" lang="' + lang + '">\n<head><meta charset="utf-8"/><title>Copyright</title>'
-      + '<style>body{writing-mode:horizontal-tb;font-family:serif;line-height:1.5}</style></head>\n<body>\n<section epub:type="copyright-page"><p>' + escapeExportHtml(rightsText) + '</p></section>\n</body>\n</html>\n';
-    const ncx = XML_HEAD + '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="' + escapeExportHtml(id) + '"/></head>'
-      + '<docTitle><text>' + title + '</text></docTitle><navMap><navPoint id="np0" playOrder="1"><navLabel><text>Copyright</text></navLabel><content src="copyright.xhtml"/></navPoint><navPoint id="np1" playOrder="2"><navLabel><text>' + title + '</text></navLabel><content src="text.xhtml"/></navPoint></navMap></ncx>\n';
-    const opf = XML_HEAD + mark + '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bookid" xml:lang="' + lang + '">\n'
-      + '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bookid">' + id + '</dc:identifier><dc:title id="maintitle">' + title + '</dc:title>'
-      + (epub.subtitle ? '<dc:title id="subtitle">' + escapeExportHtml(epub.subtitle) + '</dc:title><meta refines="#subtitle" property="title-type">subtitle</meta>' : '')
-      + '<dc:language>' + lang + '</dc:language>' + (author ? '<dc:creator>' + author + '</dc:creator>' : '')
-      + (epub.publisher ? '<dc:publisher>' + escapeExportHtml(epub.publisher) + '</dc:publisher>' : '')
-      + (epub.description ? '<dc:description>' + escapeExportHtml(epub.description) + '</dc:description>' : '')
-      + [epub.category].concat(epub.keywords || []).filter(Boolean).map((s) => '<dc:subject>' + escapeExportHtml(s) + '</dc:subject>').join('')
-      + (epub.rights ? '<dc:rights>' + escapeExportHtml(epub.rights) + '</dc:rights>' : '')
-      + (epub.originalDate ? '<dc:date>' + escapeExportHtml(epub.originalDate) + '</dc:date>' : '')
-      + '<meta property="dcterms:modified">' + modified + '</meta></metadata>\n<manifest>'
-      + '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>'
-      + '<item id="copyright" href="copyright.xhtml" media-type="application/xhtml+xml"/>'
-      + '<item id="text" href="text.xhtml" media-type="application/xhtml+xml"/>'
-      + '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>'
-      + (picture ? '<item id="image" href="image.jpeg" media-type="image/jpeg" properties="cover-image"/>' : '')
-      + '</manifest>\n<spine toc="ncx"><itemref idref="copyright"/><itemref idref="text"/></spine>\n</package>\n';
-    const container = XML_HEAD + '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles>'
-      + '<rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>';
-    const enc = (text) => new TextEncoder().encode(text);
-    // "mimetype" comes first and is stored without compression, as the EPUB format requires
-    const entries = [{ name: "mimetype", bytes: enc("application/epub+zip") }, { name: "META-INF/container.xml", bytes: enc(container) },
-      { name: "OEBPS/content.opf", bytes: enc(opf) }, { name: "OEBPS/nav.xhtml", bytes: enc(nav) }, { name: "OEBPS/toc.ncx", bytes: enc(ncx) }, { name: "OEBPS/copyright.xhtml", bytes: enc(copyrightPage) }, { name: "OEBPS/text.xhtml", bytes: enc(chapter) }];
-    if (picture) entries.push({ name: "OEBPS/image.jpeg", bytes: picture.bytes });
-    return buildZip(entries);
-  }
   // EPUB needs the epub.lpm header. EPUB 3.3 needs a language; Apple Books and Amazon KDP need the fields of the store
   // chosen in Store. Returns the text of the first problem, or "" when the EPUB can be made.
-  function epubProblem(blog) {
-    if (!blog || !blog.epub) return t("epubNeedsHeader");
-    const e = blog.epub;
-    const missing = [];
-    if (!e.store) missing.push("Store");
-    if (!e.language) missing.push("Language");
-    if (e.store === "apple" || e.store === "both") {
-      if (e.description.length < 50) missing.push("Description (50+ characters)");
-      if (!e.category) missing.push("Category");
-      if (!e.publisher) missing.push("Publisher");
-      if (!e.originalDate) missing.push("Originaldate");
-    }
-    if (e.store === "amazon" || e.store === "both") {
-      if (!e.description) missing.push("Description");
-      if (!e.category) missing.push("Category");
-    }
-    const unique = [...new Set(missing)];
-    return unique.length ? t("epubMissingFields") + " " + unique.join(", ") : "";
-  }
   async function exportArticle(kind) {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     const blog = blogOf(text);
     const base = exportBaseName(blog);
     if (kind === "md") {
-      saveExport(new Blob([text], { type: "text/markdown;charset=utf-8" }), base + ".md");
+      saveExport(new Blob([exportMarkdown(visibleBody(text))], { type: "text/markdown;charset=utf-8" }), base + ".md");
     } else if (kind === "html") {
       const body = document.createElement("div");
       // The page-break line is not shown in the HTML file
@@ -3257,7 +2708,7 @@
         : "";
       // The export carries only its own small stylesheet. The app's stylesheet is not used: it fixes the page to one screen and
       // styles buttons and layout that a page with only the article does not need.
-      const ARTICLE_CSS = "body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px 16px;color:#111;background:#fff}" + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650}" + "figure{margin:0 0 20px}figure img{max-width:100%;height:auto;border-radius:14px}" + ".md-line{margin:0 0 .6em;overflow-wrap:anywhere}.md-heading{font-weight:700;margin:.9em 0 .4em}" + ".md-h1{font-size:1.6em}.md-h2{font-size:1.35em}.md-h3,.md-h4{font-size:1.1em}" + ".md-quote{border-left:3px solid #f29650;padding-left:12px;color:#555}" + ".md-code,pre{background:#f2f2f2;border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}" + ".md-rule{border:0;border-top:1px solid #ddd;margin:1em 0}sup{font-size:.75em}" + ".md-footnotes{margin-top:24px;padding-top:10px;border-top:1px solid #ddd;font-size:.9em}" + ".md-fnitem{display:flex;gap:6px;margin:6px 0}.md-fnbody{flex:1;min-width:0}.md-fnbody p{margin:0 0 6px}" + "footer{margin-top:32px;color:#666;font-size:.85em}" + "@media (prefers-color-scheme:dark){body{background:#111;color:#eee}header p,footer,.md-quote{color:#aaa}.md-code,pre{background:#222}.md-footnotes,.md-rule{border-color:#333}}";
+      const ARTICLE_CSS = articleCss();
       // The picture of the post, if any, sits above the text, as in the editor
       // Pictures, videos, sound and PDF files of the post sit above the text, as in the editor
       const picture = await mediaDataUrl(currentPhoto, "image/");
@@ -3299,23 +2750,23 @@
       }
     } else if (kind === "pdf") {
       const lines = wrapPdfLines(exportPlainLines(text, blog), 88);
-      lines.push("", exportCredit(blog));
+      lines.push("", exportCreditText(blog));
       const picture = await pictureForPdf(currentPhoto);
       saveExport(new Blob([buildPdf(lines, picture)], { type: "application/pdf" }), base + ".pdf");
     } else if (kind === "txt" || kind === "docx" || kind === "epub") {
       if (kind === "epub") {
-        const problem = epubProblem(blog);
+        const problem = epubProblem(blog, t);
         if (problem) { await showNotice("error", problem); return; }
       }
       const lines = exportPlainLines(text, blog);
-      lines.push("", exportCredit(blog));
+      lines.push("", exportCreditText(blog));
       if (kind === "txt") {
         saveExport(new Blob([lines.map((line) => (line === PDF_PAGE_BREAK ? "" : line)).join("\n")], { type: "text/plain;charset=utf-8" }), base + ".txt");
       } else {
         const picture = await pictureForPdf(currentPhoto);
         if (kind === "docx") saveExport(new Blob([buildDocx(lines, picture)], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), base + ".docx");
         else {
-          saveExport(new Blob([buildEpub(lines, picture, blog, base)], { type: "application/epub+zip" }), base + ".epub");
+          saveExport(new Blob([ExportFormatting.buildEpub(lines, picture, blog, base, { appVersion: APP_VERSION, documentLanguage: document.documentElement.lang })], { type: "application/epub+zip" }), base + ".epub");
           // Apple Books needs a cover of at least 1400 pixels on its shorter side. The file is still written; the note tells the author.
           if (picture && Math.min(picture.width, picture.height) < 1400) await showNotice("explain", t("epubCoverSmall"));
         }
@@ -3329,60 +2780,7 @@
   // Word (.docx) and EPUB import. Both are ZIP files, read with readZip with a 20 MB limit. Only the text is taken, and the
   // pictures are not imported. Page breaks become the ---page--- line. DOMParser builds an inert document, so no script in
   // the file runs and no image is loaded. A file that is damaged or has no text part throws, and the caller reports it.
-  const IMPORT_EXPANDED = 20 * 1024 * 1024;
-  async function docxToLainText(file) {
-    const files = await readZip(new Uint8Array(await file.arrayBuffer()), IMPORT_EXPANDED);
-    const xml = files.get("word/document.xml");
-    if (!xml) throw new Error("no document part");
-    const doc = new DOMParser().parseFromString(new TextDecoder().decode(xml), "application/xml");
-    if (doc.getElementsByTagName("parsererror").length) throw new Error("bad xml");
-    const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-    const lines = [];
-    for (const para of Array.from(doc.getElementsByTagNameNS(W, "p"))) {
-      let line = "";
-      let pageBreak = false;
-      for (const node of Array.from(para.getElementsByTagNameNS(W, "*"))) {
-        if (node.localName === "t") line += node.textContent;
-        else if (node.localName === "tab") line += "\t";
-        else if (node.localName === "br" && node.getAttributeNS(W, "type") === "page") pageBreak = true;
-      }
-      if (pageBreak) lines.push(PAGE_BREAK);
-      lines.push(line.replace(/\s+$/, ""));
-    }
-    return lines.join("\n").trim();
-  }
-  async function epubToLainText(file) {
-    const files = await readZip(new Uint8Array(await file.arrayBuffer()), IMPORT_EXPANDED);
-    const read = (name) => {
-      const data = files.get(name);
-      if (!data) throw new Error("missing part");
-      return new TextDecoder().decode(data);
-    };
-    const container = new DOMParser().parseFromString(read("META-INF/container.xml"), "application/xml");
-    const rootfile = container.getElementsByTagNameNS("*", "rootfile")[0];
-    const opfPath = rootfile ? rootfile.getAttribute("full-path") || "" : "";
-    if (!opfPath) throw new Error("no package");
-    const dir = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/") + 1) : "";
-    const opf = new DOMParser().parseFromString(read(opfPath), "application/xml");
-    const manifest = new Map();
-    for (const item of Array.from(opf.getElementsByTagNameNS("*", "item"))) manifest.set(item.getAttribute("id"), item.getAttribute("href") || "");
-    const BLOCKS = "p,h1,h2,h3,h4,h5,h6,li,pre,blockquote";
-    const lines = [];
-    let chapter = 0;
-    for (const ref of Array.from(opf.getElementsByTagNameNS("*", "itemref"))) {
-      const href = manifest.get(ref.getAttribute("idref") || "");
-      const part = href ? files.get(dir + href) : null;
-      if (!part) continue; // a chapter that is not in the file is skipped, and the rest is still read
-      if (chapter++ > 0) lines.push(PAGE_BREAK);
-      const page = new DOMParser().parseFromString(new TextDecoder().decode(part), "text/html");
-      for (const el of Array.from(page.body ? page.body.querySelectorAll(BLOCKS) : [])) {
-        // Nested blocks (a p inside a li) are read with their outer block, so no text appears twice
-        if (el.parentElement && el.parentElement.closest(BLOCKS)) continue;
-        lines.push(el.textContent.replace(/\s+/g, " ").trim());
-      }
-    }
-    return lines.join("\n").trim();
-  }
+  const lainImport = LainImport.create(readZip);
   document.getElementById("editImport").addEventListener("click", () => {
     const picker = document.createElement("input");
     picker.type = "file";
@@ -3396,11 +2794,17 @@
       const isWord = /\.docx$/i.test(file.name);
       const isEpub = /\.epub$/i.test(file.name);
       if (!isWord && !isEpub && !/\.(md|txt|ltext|lmail|lweb|lblog|lt)$/i.test(file.name)) { await showNotice("error", t("importOnlyMarkdown")); return; }
-      if (file.size > 1024 * 1024) { await showNotice("error", t("importTooBig")); return; }
+      const maxImportBytes = isWord || isEpub ? 20 * 1024 * 1024 : 1024 * 1024;
+      if (file.size > maxImportBytes) { await showNotice("error", t("importTooBig")); return; }
       let text;
       if (isWord || isEpub) {
         try {
-          text = isWord ? await docxToLainText(file) : await epubToLainText(file);
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const parseXml = (source) => new DOMParser().parseFromString(source, "application/xml");
+          const parseHtml = (source) => new DOMParser().parseFromString(source, "text/html");
+          text = isWord
+            ? await lainImport.docxToLainText(bytes, { parseXml, translate: t })
+            : await lainImport.epubToLainText(bytes, { parseXml, parseHtml, translate: t });
         } catch {
           await showNotice("error", t("importDamaged"));
           return;
@@ -3582,7 +2986,7 @@
       preview.style.display = "block";
     } else {
       preview.style.display = "none";
-      /** @type {HTMLVideoElement} */ (previewImage).src = "";
+      /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     }
     updateState();
     openEditor(editText);
@@ -3626,44 +3030,13 @@
     messageBox.classList.toggle("hasVideo", currentVideo !== null);
   }
 
-  function now(when) {
-    const date = when || new Date();
-    // Format like "Fri 13. Nov 2026 @ 07:59 AM"
-    const weekday = date.toLocaleDateString("en-GB", { weekday: "short" });
-    const month = date.toLocaleDateString("en-GB", { month: "short" });
-    const clock = date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
-    return weekday + " " + date.getDate() + ". " + month + " " + date.getFullYear() + " @ " + clock;
-  }
-
-  // The dates on screen follow the chosen language. The stored time text stays in English.
-  const DATE_LOCALES = { en: "en-GB", es: "es-ES", fr: "fr-FR", de: "de-DE", pt: "pt-PT", nl: "nl-NL" };
-  const MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const isEnglish = () => !window.wiredLang || window.wiredLang === "en";
-  function dateLocale() { return DATE_LOCALES[window.wiredLang] || "en-GB"; }
-  function capitalized(text) { return text.charAt(0).toUpperCase() + text.slice(1); }
-  // A date and time as text: the English form as before, or the chosen language
-  function dateTextOnScreen(date) {
-    if (isEnglish()) return now(date);
-    return new Intl.DateTimeFormat(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(date);
-  }
-  // A stored post time such as "Fri 13. Nov 2026 @ 07:59 AM", shown in the chosen language
-  function timeOnScreen(text) {
-    const match = /^\w{3} (\d{1,2})\. (\w{3}) (\d{4}) @ (\d{1,2}):(\d{2}) (AM|PM)$/.exec(text || "");
-    const month = match ? MONTHS_EN.indexOf(match[2]) : -1;
-    if (!match || month < 0 || isEnglish()) return text;
-    const hour = (+match[4] % 12) + (match[6] === "PM" ? 12 : 0);
-    return dateTextOnScreen(new Date(+match[3], month, +match[1], hour, +match[5]));
-  }
-  // The name of a month, starting with a capital letter
-  function monthOnScreen(index) {
-    if (isEnglish()) return MONTH_NAMES[index];
-    return capitalized(new Intl.DateTimeFormat(dateLocale(), { month: "long" }).format(new Date(2026, index, 1)));
-  }
-  // A day and month, for example "2 Dec", in the chosen language
-  function dayOnScreen(year, match, date) {
-    if (isEnglish()) return date + " " + MONTHS_EN[match - 1];
-    return new Intl.DateTimeFormat(dateLocale(), { day: "numeric", month: "short" }).format(new Date(year, match - 1, date));
-  }
+  // Date formatting stays in LainTime; Wired supplies the currently selected language.
+  const now = (when) => nowValue(when);
+  const isEnglish = () => isEnglishValue(window.wiredLang);
+  const dateTextOnScreen = (date) => dateTextOnScreenValue(date, window.wiredLang);
+  const timeOnScreen = (text) => timeOnScreenValue(text, isEnglish, MONTHS_EN, dateTextOnScreen);
+  const monthOnScreen = (index) => monthOnScreenValue(index, window.wiredLang, capitalized);
+  const dayOnScreen = (year, match, date) => dayOnScreenValue(year, match, date, window.wiredLang);
   // Shrink the photo so it fits into storage
   function shrinkPhoto(file) {
     return new Promise((resolve, reject) => {
@@ -3696,19 +3069,16 @@
 
   function renderSearch() {
     stopAudioTrack();
-    const query = /** @type {HTMLInputElement} */ (searchField).value.trim().toLowerCase();
+    const query = LainSearch.normalizeQuery(/** @type {HTMLInputElement} */ (searchField).value);
     searchList.innerHTML = "";
     if (!query && !searchOnlyEdited) return;
-    const hits = loadEntries().map((entry, index) => ({ e: entry, i: index })).filter(({ e: entry }) => {
-      if (searchOnlyEdited && !entry.edited) return false;
-      if (capsuleLocked(entry.text)) return false;
-      if (!query) return true;
-      // A PDF post is found by its file name and by the words "pdf" and "open" (the words of its link)
-      const pdfWords = entry.pdf ? " open pdf " + (entry.pdfName || "") : "";
-      const audioWords = entry.audio ? " " + [entry.audioTitle, entry.audioArtist, entry.audioAlbum].filter(Boolean).join(" ") : "";
-      const content = ((entry.time || "") + " " + visibleText(entry.text) + " " + (entry.emojis || []).join(" ") + pdfWords + audioWords).toLowerCase();
-      return content.includes(query);
-    });
+    const hits = loadEntries().map((entry, index) => ({ e: entry, i: index })).filter(({ e: entry }) =>
+      LainSearch.matchesEntry(entry, query, {
+        onlyEdited: searchOnlyEdited,
+        isLocked: capsuleLocked,
+        visibleText
+      })
+    );
     if (hits.length === 0) {
       searchList.innerHTML = '<div class="empty">No matches</div>';
       return;
@@ -3761,7 +3131,7 @@
       }
       if (shown) {
         const blog = blogOf(shown);
-        const mail = blog ? null : mailOf(shown);
+        const mail = blog ? null : mailParser(shown);
         if (blog) div.appendChild(blogHeadFor(blog));
         else if (mail) div.appendChild(mailHeadFor(mail));
         const text = document.createElement("div");
@@ -3861,11 +3231,6 @@
       meter.hidden = false;
     } catch { /* the meter is optional */ }
   }
-  function sizeText(bytes) {
-    if (bytes >= 1e9) return (bytes / 1e9).toFixed(1) + " GB";
-    if (bytes >= 1e6) return (bytes / 1e6).toFixed(1) + " MB";
-    return Math.max(1, Math.round(bytes / 1e3)) + " KB";
-  }
   function syncSettingsState() {
     if (!settingsView.hidden) updateStorageMeter();
     try {
@@ -3898,46 +3263,8 @@
   const scriptsList = document.getElementById("scriptsList");
   const scriptsMsg = document.getElementById("scriptsMsg");
   // The name as a sortable text: year, month, day, time
-  function lsSortKey(name) {
-    return name.slice(4, 8) + name.slice(2, 4) + name.slice(0, 2) + name.slice(8);
-  }
   const MAX_TXT_BYTES = 1024 * 1024; // 1 MB of text
   const MAX_PIC_BYTES = 1.5 * 1024 * 1024;
-  const TEXT_ENDINGS = ["txt", "md"];                                  // LainText (.ltext)
-  const CODE_ENDINGS = ["json", "css", "html", "htm", "xml", "js"];    // LainCode (.lcode)
-  const MEDIA_MIME = { mp4: "video/mp4", m4v: "video/x-m4v", mov: "video/quicktime", webm: "video/webm", pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", heic: "image/heic" };
-  // Checks the first bytes of a media upload against its type, so a file renamed to .jpg is not stored as a picture
-  function signatureMatches(head, mime) {
-    const hex = (offset, arr) => arr.every((value, key) => head[offset + key] === value);
-    const text = (offset, text) => [...text].every((char, key) => head[offset + key] === char.charCodeAt(0));
-    if (mime === "image/jpeg") return hex(0, [0xff, 0xd8, 0xff]);
-    if (mime === "image/png") return hex(0, [0x89, 0x50, 0x4e, 0x47]);
-    if (mime === "image/gif") return text(0, "GIF8");
-    if (mime === "image/webp") return text(0, "RIFF") && text(8, "WEBP");
-    if (mime === "image/heic") return text(4, "ftyp");
-    if (mime === "application/pdf") return text(0, "%PDF");
-    if (mime === "video/webm") return hex(0, [0x1a, 0x45, 0xdf, 0xa3]);
-    if (mime.startsWith("video/")) return ["ftyp", "moov", "mdat", "wide", "free"].some((text2) => text(4, text2));
-    return false;
-  }
-  // The ending of a media file by its type: .lpdf, .lpic, .lvideo or .lmusic. Null for any other type.
-  function mediaEndingOf(mime) {
-    if (mime === "application/pdf") return ".lpdf";
-    if (mime.startsWith("image/")) return ".lpic";
-    if (mime.startsWith("video/")) return ".lvideo";
-    if (mime.startsWith("audio/")) return ".lmusic";
-    return null;
-  }
-  // What kind of file is uploaded, from its ending: text, code or media (.lpdf, .lpic or .lvideo). Null when it cannot be uploaded.
-  function fileKind(file) {
-    const ext = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
-    if (TEXT_ENDINGS.includes(ext)) return { ext: ".ltext", mime: "text/plain", max: MAX_TXT_BYTES, text: true };
-    if (CODE_ENDINGS.includes(ext)) return { ext: ".lcode", mime: "text/plain", max: MAX_TXT_BYTES, text: true };
-    const mime = MEDIA_MIME[ext];
-    if (!mime) return null;
-    const max = mime === "application/pdf" ? MAX_PDF_BYTES : mime.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_PIC_BYTES;
-    return { ext: mediaEndingOf(mime), mime: mime, max: max, text: false };
-  }
   // The endings of the older files: .ls and .lt become .ltext (a mail or web card becomes .lmail or .lweb), .lc becomes .lcode.
   // The posts and the files are renamed together; the old copies are removed last.
   async function renameLsFiles(list) {
@@ -3982,83 +3309,10 @@
   }
   // Backup: every file of the user in one ZIP file, named lainBackup_DDMMYYYYHHMMSS.zip
   // The ZIP is written without compression (stored entries), so it is made in the browser with no library.
-  function makeZip(files) {
-    const enc = new TextEncoder();
-    const table = new Uint32Array(256);
-    for (let entry = 0; entry < 256; entry++) {
-      let crc2 = entry;
-      for (let bit = 0; bit < 8; bit++) crc2 = crc2 & 1 ? 0xEDB88320 ^ (crc2 >>> 1) : crc2 >>> 1;
-      table[entry] = crc2 >>> 0;
-    }
-    const crc32 = (u8) => {
-      let crc = 0xFFFFFFFF;
-      for (let index = 0; index < u8.length; index++) crc = table[(crc ^ u8[index]) & 0xFF] ^ (crc >>> 8);
-      return (crc ^ 0xFFFFFFFF) >>> 0;
-    };
-    const now = new Date();
-    const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
-    const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
-    const parts = [];
-    const central = [];
-    let offset = 0;
-    for (const file of files) {
-      const name = enc.encode(file.name);
-      const crc = crc32(file.data);
-      const size = file.data.length;
-      const local = new DataView(new ArrayBuffer(30));
-      local.setUint32(0, 0x04034b50, true);
-      local.setUint16(4, 20, true);
-      local.setUint16(6, 0x0800, true); // names are UTF-8
-      local.setUint16(8, 0, true);      // stored, not compressed
-      local.setUint16(10, dosTime, true);
-      local.setUint16(12, dosDate, true);
-      local.setUint32(14, crc, true);
-      local.setUint32(18, size, true);
-      local.setUint32(22, size, true);
-      local.setUint16(26, name.length, true);
-      local.setUint16(28, 0, true);
-      parts.push(new Uint8Array(local.buffer), name, file.data);
-      const cd = new DataView(new ArrayBuffer(46));
-      cd.setUint32(0, 0x02014b50, true);
-      cd.setUint16(4, 20, true);
-      cd.setUint16(6, 20, true);
-      cd.setUint16(8, 0x0800, true);
-      cd.setUint16(10, 0, true);
-      cd.setUint16(12, dosTime, true);
-      cd.setUint16(14, dosDate, true);
-      cd.setUint32(16, crc, true);
-      cd.setUint32(20, size, true);
-      cd.setUint32(24, size, true);
-      cd.setUint16(28, name.length, true);
-      cd.setUint16(30, 0, true);
-      cd.setUint16(32, 0, true);
-      cd.setUint16(34, 0, true);
-      cd.setUint16(36, 0, true);
-      cd.setUint32(38, 0, true);
-      cd.setUint32(42, offset, true);
-      central.push(new Uint8Array(cd.buffer), name);
-      offset += 30 + name.length + size;
-    }
-    const cdSize = central.reduce((count, first) => count + first.length, 0);
-    const end = new DataView(new ArrayBuffer(22));
-    end.setUint32(0, 0x06054b50, true);
-    end.setUint16(8, files.length, true);
-    end.setUint16(10, files.length, true);
-    end.setUint32(12, cdSize, true);
-    end.setUint32(16, offset, true);
-    return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: "application/zip" });
-  }
   // The bytes of a picture, video, music file or PDF of a post, or of an uploaded media file: a Blob, a Blob address or a data URL
   async function bytesOf(src) {
     if (src instanceof Blob) return new Uint8Array(await src.arrayBuffer());
     return new Uint8Array(await (await fetch(src)).arrayBuffer());
-  }
-  // A file ending from the type of a media value, for example image/jpeg gives .jpg
-  function extOf(src, fallback) {
-    const mime = mimeOf(src);
-    if (!mime) return fallback;
-    const sub = mime.split("/")[1] || "bin";
-    return "." + sub.replace("jpeg", "jpg").replace("quicktime", "mov").replace("mpeg", "mp3");
   }
   // Every file the user made: the text posts, the photos, videos and PDFs of the posts, and the Files.
   // The backup entries of one post (its text, picture, video, sound and PDF), and how many of its media cannot be found.
@@ -4110,50 +3364,7 @@
     }
     return { files: files, missing: missing, missingAt: missingAt };
   }
-  // Encrypted backups: PBKDF2-SHA256 turns the password into an AES-256-GCM key; GCM also checks the file.
-  // File layout: "LAINENC1" (8 bytes), iterations (4 bytes, big-endian), salt (16), IV (12), then the encrypted ZIP
-  // with its 16-byte tag. The first 40 bytes are used as authenticated data, so a changed header fails too.
-  const BACKUP_MAGIC = "LAINENC1";
-  const BACKUP_HEADER = 40;
-  const BACKUP_ITERATIONS = 600000;
-  const BACKUP_MIN_ITERATIONS = 100000;
-  const BACKUP_MAX_ITERATIONS = 2000000;
-  function isEncryptedBackup(bytes) {
-    if (bytes.length < BACKUP_HEADER + 16) return false;
-    return new TextDecoder().decode(bytes.subarray(0, 8)) === BACKUP_MAGIC;
-  }
-  async function deriveBackupKey(password, salt, iterations, usage) {
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
-    return crypto.subtle.deriveKey({ name: "PBKDF2", salt: salt, iterations: iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, [usage]);
-  }
-  async function encryptBackup(bytes, password) {
-    const header = new Uint8Array(BACKUP_HEADER);
-    header.set(new TextEncoder().encode(BACKUP_MAGIC), 0);
-    new DataView(header.buffer).setUint32(8, BACKUP_ITERATIONS, false);
-    crypto.getRandomValues(header.subarray(12, 28));
-    crypto.getRandomValues(header.subarray(28, 40));
-    const key = await deriveBackupKey(password, header.subarray(12, 28), BACKUP_ITERATIONS, "encrypt");
-    const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: header.subarray(28, 40), additionalData: header, tagLength: 128 }, key, bytes));
-    const out = new Uint8Array(BACKUP_HEADER + cipher.length);
-    out.set(header, 0);
-    out.set(cipher, BACKUP_HEADER);
-    return out;
-  }
-  async function decryptBackup(bytes, password) {
-    if (!isEncryptedBackup(bytes)) throw new Error(t("notEncryptedBackup"));
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const iterations = view.getUint32(8, false);
-    if (iterations < BACKUP_MIN_ITERATIONS || iterations > BACKUP_MAX_ITERATIONS) throw new Error(t("backupDamaged"));
-    const header = bytes.subarray(0, BACKUP_HEADER);
-    const key = await deriveBackupKey(password, bytes.subarray(12, 28), iterations, "decrypt");
-    try {
-      return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(28, 40), additionalData: header, tagLength: 128 }, key, bytes.subarray(BACKUP_HEADER)));
-    } catch {
-      const err = new Error(t("wrongPassword"));
-      /** @type {any} */ (err).wrongPassword = true;
-      throw err;
-    }
-  }
+  // Encrypted-backup cryptography lives in the browser-independent LainBackup module.
   // A dialog with an optional checkbox and password fields. Resolves to null when cancelled,
   // otherwise to { password, encrypt }.
   function askDialog(cfg) {
@@ -4279,153 +3490,6 @@
   }
   document.getElementById("backupBtn").addEventListener("click", backupAll);
 
-  // Restore: reads a LainBackup ZIP (stored or deflated entries) and adds its posts and Files.
-  // Existing posts are kept; a text post whose file is already here is not added twice.
-  // Zip64 archives are not supported.
-  async function readZip(bytes, limit) {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    // Keep archive parsing bounded for mobile browsers. The optional limit is used by small imports.
-    // Conservative restore limits for mobile Safari: input is capped separately below.
-    const MAX_ENTRIES = 5000;
-    const MAX_EXPANDED = 96 * 1024 * 1024;
-    const MAX_ENTRY = 32 * 1024 * 1024;
-    let budget = limit || MAX_EXPANDED;
-    const crcTable = new Uint32Array(256);
-    for (let n = 0; n < 256; n++) {
-      let c = n;
-      for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-      crcTable[n] = c >>> 0;
-    }
-    const crc32 = (data) => {
-      let c = 0xffffffff;
-      for (const byte of data) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
-      return (c ^ 0xffffffff) >>> 0;
-    };
-    let eocd = -1;
-    const need = (at, len, end = bytes.length) => {
-      if (!Number.isSafeInteger(at) || !Number.isSafeInteger(len) || at < 0 || len < 0 || at + len > end) throw new Error(t("zipDamaged"));
-    };
-    if (bytes.length < 22) throw new Error(t("notBackupZip"));
-    for (let index = bytes.length - 22; index >= Math.max(0, bytes.length - 22 - 65535); index--) {
-      if (view.getUint32(index, true) === 0x06054b50) { eocd = index; break; }
-    }
-    if (eocd < 0) throw new Error(t("notBackupZip"));
-    need(eocd, 22);
-    const disk = view.getUint16(eocd + 4, true);
-    const centralDisk = view.getUint16(eocd + 6, true);
-    const diskCount = view.getUint16(eocd + 8, true);
-    const count = view.getUint16(eocd + 10, true);
-    const centralSize = view.getUint32(eocd + 12, true);
-    const centralOffset = view.getUint32(eocd + 16, true);
-    const commentLength = view.getUint16(eocd + 20, true);
-    need(eocd + 22, commentLength);
-    if (disk !== 0 || centralDisk !== 0 || diskCount !== count ||
-        count === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff ||
-        count > MAX_ENTRIES) throw new Error(t("zipDamaged"));
-    need(centralOffset, centralSize, eocd);
-    if (centralOffset + centralSize !== eocd) throw new Error(t("zipDamaged"));
-    const dec = new TextDecoder("utf-8", { fatal: true });
-    const out = new Map();
-    let pos = centralOffset;
-    for (let index = 0; index < count; index++) {
-      need(pos, 46, centralOffset + centralSize);
-      if (view.getUint32(pos, true) !== 0x02014b50) throw new Error(t("zipDamaged"));
-      const flags = view.getUint16(pos + 8, true);
-      const method = view.getUint16(pos + 10, true);
-      const expectedCrc = view.getUint32(pos + 16, true);
-      const size = view.getUint32(pos + 20, true);
-      const declared = view.getUint32(pos + 24, true);
-      const nameLen = view.getUint16(pos + 28, true);
-      const extraLen = view.getUint16(pos + 30, true);
-      const commentLen = view.getUint16(pos + 32, true);
-      const diskStart = view.getUint16(pos + 34, true);
-      const local = view.getUint32(pos + 42, true);
-      const recordLength = 46 + nameLen + extraLen + commentLen;
-      need(pos, recordLength, centralOffset + centralSize);
-      if (!nameLen || nameLen > 1024 || diskStart !== 0 ||
-          (flags & 0x2041) !== 0 || (flags & ~(0x0006 | 0x0008 | 0x0800)) !== 0 ||
-          (method !== 0 && method !== 8) ||
-          size === 0xffffffff || declared === 0xffffffff || local === 0xffffffff ||
-          declared > MAX_ENTRY || declared > budget) throw new Error(declared > budget || declared > MAX_ENTRY ? t("backupTooLarge") : t("zipDamaged"));
-      let name;
-      try { name = dec.decode(bytes.subarray(pos + 46, pos + 46 + nameLen)); }
-      catch { throw new Error(t("zipDamaged")); }
-      if (/[\\\\\u0000-\u001f\u007f]/.test(name) || name.startsWith("/") ||
-          name.split("/").some((part) => !part || part === "." || part === "..") ||
-          out.has(name)) throw new Error(t("zipDamaged"));
-      pos += recordLength;
-      need(local, 30, centralOffset);
-      if (view.getUint32(local, true) !== 0x04034b50) throw new Error(t("zipDamaged"));
-      const localFlags = view.getUint16(local + 6, true);
-      const localMethod = view.getUint16(local + 8, true);
-      const localCrc = view.getUint32(local + 14, true);
-      const localCompressedSize = view.getUint32(local + 18, true);
-      const localExpandedSize = view.getUint32(local + 22, true);
-      const localNameLength = view.getUint16(local + 26, true);
-      const localExtraLength = view.getUint16(local + 28, true);
-      need(local + 30, localNameLength + localExtraLength, centralOffset);
-      let localName;
-      try { localName = dec.decode(bytes.subarray(local + 30, local + 30 + localNameLength)); }
-      catch { throw new Error(t("zipDamaged")); }
-      if (localName !== name || localFlags !== flags || localMethod !== method) throw new Error(t("zipDamaged"));
-      // Without a data descriptor, local-header CRC and sizes must match the central directory.
-      // With bit 3 set, the authoritative values are in the central directory.
-      if (!(flags & 0x0008) &&
-          (localCrc !== expectedCrc || localCompressedSize !== size || localExpandedSize !== declared)) {
-        throw new Error(t("zipDamaged"));
-      }
-      const start = local + 30 + localNameLength + localExtraLength;
-      need(start, size, centralOffset);
-      const data = bytes.subarray(start, start + size);
-      let expanded;
-      if (method === 0) {
-        if (size !== declared) throw new Error(t("zipDamaged"));
-        expanded = data;
-      } else {
-        if (typeof DecompressionStream === "undefined") throw new Error(t("browserCannotOpenBackup"));
-        const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
-        const parts = [];
-        let got = 0;
-        try {
-          for (;;) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            got += value.length;
-            if (got > declared || got > budget || got > MAX_ENTRY) {
-              await reader.cancel();
-              throw new Error(t("zipDamagedLarge"));
-            }
-            parts.push(value);
-          }
-        } catch (err) {
-          try { await reader.cancel(); } catch { /* reader already closed */ }
-          throw err;
-        }
-        if (got !== declared) throw new Error(t("zipDamaged"));
-        const all = new Uint8Array(got);
-        let at = 0;
-        for (const part of parts) { all.set(part, at); at += part.length; }
-        expanded = all;
-      }
-      // Verify every entry's CRC against the uncompressed bytes before accepting it.
-      if (crc32(expanded) !== expectedCrc) throw new Error(t("zipDamaged"));
-      budget -= declared;
-      out.set(name, expanded);
-    }
-    if (pos !== centralOffset + centralSize) throw new Error(t("zipDamaged"));
-    return out;
-  }
-  const BACKUP_MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", pdf: "application/pdf" };
-  // The type of a file from its first bytes, with the same checks as at upload; null when none matches
-  function sniffMime(bytes) {
-    const head = bytes.subarray(0, 16);
-    return ["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "application/pdf", "video/webm", "video/mp4"]
-      .find((mime) => signatureMatches(head, mime)) || null;
-  }
-  function backupMime(name) {
-    const ext = name.slice(name.lastIndexOf(".") + 1).toLowerCase();
-    return BACKUP_MIME[ext] || "application/octet-stream";
-  }
   function bytesToDataUrl(bytes, mime) {
     return new Promise((resolve, reject) => {
       const fr = new FileReader();
@@ -4444,7 +3508,7 @@
       const choice = await askDialog({ title: t("encryptedBackupTitle"), text: t("enterPasswordRestore"), checkLabel: null, passTwice: false, okLabel: t("restore"), cancel: true, minLength: 1, tooShort: t("enterPassword"), error: error });
       if (!choice) return null;
       try {
-        return await decryptBackup(bytes, choice.password);
+        return await decryptBackup(bytes, choice.password, { messages: { notEncryptedBackup: t("notEncryptedBackup"), backupDamaged: t("backupDamaged"), wrongPassword: t("wrongPassword") } });
       } catch (err) {
         if (!err.wrongPassword) throw err;
         error = err.message;
@@ -4466,16 +3530,16 @@
     }
     return list;
   }
-  // The one-line summary of a restore: the posts, the files and the skipped items
-  function restoreSummaryText(posts, files, skipped) {
-    const parts = [];
-    parts.push(t(posts === 1 ? "restoredPostOne" : "restoredPostMany").replace("{n}", posts));
-    parts.push(t(files === 1 ? "restoredFileOne" : "restoredFileMany").replace("{n}", files));
-    if (skipped) parts.push(t(skipped === 1 ? "skippedOne" : "skippedMany").replace("{n}", skipped));
-    return parts.join(", ") + ".";
-  }
-
   async function restoreBackup(file) {
+    const restoreWrites = [];
+    const mediaKeysBefore = new Set(mediaUrls.keys());
+    const putRestoreIfAbsent = async (key, value, store) => {
+      const previous = await LainDB.get(key, store);
+      if (previous !== undefined) return false;
+      await LainDB.put(key, value, store);
+      restoreWrites.push({ key: key, store: store, previous: previous });
+      return true;
+    };
     try {
       // Check the compressed input before allocating its ArrayBuffer (important on mobile devices).
       // Keep the compressed backup itself modest to avoid large transient allocations on iPhone.
@@ -4489,7 +3553,7 @@
         bytes = await askPasswordAndDecrypt(bytes);
         if (!bytes) return;
       }
-      const zip = await readZip(bytes);
+      const zip = await readZip(bytes, undefined, t);
       const existing = loadEntries();
       const known = new Set(existing.map((entry) => entry.ls).filter(Boolean));
       const dec = new TextDecoder();
@@ -4499,10 +3563,6 @@
       const mixed = new Map(); // post_NNNN -> entry with media
       const archiveRows = []; // [name, store, value]
       let skipped = 0;
-      const mixedOf = (id) => {
-        if (!mixed.has(id)) mixed.set(id, { id: id, text: "", media: {} });
-        return mixed.get(id);
-      };
       for (const [name, bytes] of zip) {
         let match;
         if (name.includes("..") || name.startsWith("/")) { skipped += 1; continue; }
@@ -4522,9 +3582,9 @@
           textFiles.push([file, text]);
           textPosts.push({ time: now(when), text: plain, emojis: [], photo: null, video: null, videoThumb: null, pdf: null, pdfName: "", ls: file });
         } else if ((match = /^posts\/(post_\d{4})\.(ltext|lt)$/.exec(name))) {
-          mixedOf(match[1]).text = dec.decode(bytes);
+          mixedPostOf(mixed, match[1]).text = dec.decode(bytes);
         } else if ((match = /^posts\/(post_\d{4})_(picture|video|sound|pdf)(\.[A-Za-z0-9]+)?$/.exec(name))) {
-          mixedOf(match[1]).media[match[2]] = { bytes: bytes, name: name.slice(name.lastIndexOf("/") + 1) };
+          mixedPostOf(mixed, match[1]).media[match[2]] = { bytes: bytes, name: name.slice(name.lastIndexOf("/") + 1) };
         } else if ((match = /^ScriptFiles\/(scripts|lm|LainArchive)\/(.+)$/.exec(name))) {
           archiveRows.push([match[2], match[1], bytes]);
         } else {
@@ -4542,8 +3602,8 @@
       // Security note (CWE-312): the text of a restored post, time capsules included, is sealed with the same key as the
       // posts before it is written, so no plaintext copy is left in the scripts store. The alert quoting the older line is outdated.
       for (const [file, text] of textFiles) {
-        await LainDB.put(file, await sealStored(text), "scripts");
-        restoredFiles += 1;
+        if (await putRestoreIfAbsent(file, await sealStored(text), "scripts")) restoredFiles += 1;
+        else skipped += 1;
       }
       for (const [name, store, bytes] of archiveRows) {
         let target = name;
@@ -4555,13 +3615,12 @@
           if (!ext) continue;
           target = name.slice(0, name.lastIndexOf(".")) + ext;
         }
-        const had = await LainDB.get(target, store).catch(() => undefined);
-        if (had !== undefined) continue;
         if (store === "lm") {
           const mime = sniffMime(bytes) || backupMime(name);
-          await LainDB.put(target, await sealedMedia(new Blob([bytes], { type: mime })), "lm");
-        } else await LainDB.put(target, await sealStored(dec.decode(bytes)), store);
-        restoredFiles += 1;
+          if (await putRestoreIfAbsent(target, await sealedMedia(new Blob([bytes], { type: mime })), "lm")) restoredFiles += 1;
+          else skipped += 1;
+        } else if (await putRestoreIfAbsent(target, await sealStored(dec.decode(bytes)), store)) restoredFiles += 1;
+        else skipped += 1;
       }
       const fresh = [...textPosts, ...mixedPosts];
       if (fresh.length > 0) {
@@ -4574,11 +3633,30 @@
           }, () => resolve(true));
           if (!accepted) resolve(false);
         });
-        if (!saved) return; // saveEntries has already displayed the storage error
+        if (!saved) throw new Error(t("restoreCommitFailed")); // roll back files staged earlier in this restore
         renderList();
       }
-      await showNotice("done", restoreSummaryText(fresh.length, restoredFiles, skipped));
+      await showNotice("done", restoreSummaryText(t, fresh.length, restoredFiles, skipped));
     } catch (err) {
+      // Restore writes are additive. Reverse only records created by this attempt; never delete
+      // or replace content that was already present before the restore began.
+      for (const write of restoreWrites.reverse()) {
+        try {
+          if (write.previous === undefined) await LainDB.del(write.key, write.store);
+          else await LainDB.put(write.key, write.previous, write.store);
+        } catch { /* keep rolling back the remaining records */ }
+      }
+      // saveEntries may have staged new post media before its post-list commit failed.
+      for (const key of mediaUrls.keys()) {
+        if (mediaKeysBefore.has(key)) continue;
+        const url = mediaUrls.get(key);
+        if (url) {
+          URL.revokeObjectURL(url);
+          mediaInfo.delete(url);
+        }
+        mediaUrls.delete(key);
+        try { await LainDB.del(key); } catch { /* best-effort rollback */ }
+      }
       await showNotice("failure", t("restoreFailed") + (err && err.message ? err.message : err));
     }
   }
@@ -4627,21 +3705,12 @@
   };
   // The icon of each group of the index, and of a file by its ending
   const GROUP_ICON = { archive: "archive", blog: "blog", codes: "code", mail: "mail", mods: "mods", music: "music", pdf: "pdf", pictures: "picture", texts: "text", video: "video", web: "web" };
-  function fileIconOf(name) {
-    const ending = /\.(lmail|lblog|lweb|lcode|ltext|lpdf|lpic|lvideo|lmusic)$/.exec(name);
-    const kind = { lmail: "mail", lblog: "blog", lweb: "web", lcode: "code", ltext: "text", lpdf: "pdf", lpic: "picture", lvideo: "video", lmusic: "music" };
-    return kind[ending ? ending[1] : ""] || "archive";
-  }
   function iconSpan(kind) {
     const icon = document.createElement("span");
     icon.className = "fileIcon";
     icon.setAttribute("aria-hidden", "true");
     icon.innerHTML = FILE_ICONS[kind];
     return icon;
-  }
-  // A picture, video, music file or PDF as a LainMedia value: its type comes from the media itself
-  function mediaValue(src, fallbackMime) {
-    return { mime: mimeOf(src) || fallbackMime, data: src };
   }
   // The Blob address of a LainMedia file, made once and kept while the page is open
   const lmAddresses = new Map(); // LainMedia name -> Blob address
@@ -4659,28 +3728,6 @@
     return blob ? lmAddress(name, blob) : "";
   }
   // The code blocks ({{ on a line of its own, }} ends it) of a text, in order
-  function codeBlocksOf(text) {
-    const lines = String(text || "").split("\n");
-    const blocks = [];
-    // Security (CWE-407): the old version searched the rest of the text for each "{{" line, so a text with many
-    // "{{" lines and no "}}" cost about n squared steps (a 1 MB file could freeze the page). This pass finds the
-    // next "}}" line after every line in one backward walk, so the cost is linear. The result is the same.
-    const nextClose = new Array(lines.length);
-    let close = -1;
-    for (let position = lines.length - 1; position >= 0; position--) {
-      nextClose[position] = close; // the first "}}" after this line
-      if (lines[position].trim() === "}}") close = position;
-    }
-    for (let index = 0; index < lines.length; index++) {
-      if (lines[index].trim() !== "{{") continue;
-      const end = nextClose[index];
-      if (end > index) {
-        blocks.push(lines.slice(index + 1, end).join("\n"));
-        index = end;
-      }
-    }
-    return blocks;
-  }
   // One file of the Files page (a row) as an entry of a backup: [path, bytes]. Null when the file is gone.
   // Text posts keep their posts/ path, so the other device makes them posts again. Code blocks and media of posts are kept as their own files.
   async function backupEntryOf(group, name, value) {
@@ -4720,10 +3767,10 @@
         codeBlocksOf(entry2.text).forEach((code) => fromPosts.push(["Code in post " + when + ".lcode", code]));
         continue;
       }
-      if (want === "picture" && safeMedia(entry2.photo, "image")) fromPosts.push(["Picture in post " + when + ".lpic", mediaValue(entry2.photo, "image/jpeg")]);
-      if (want === "video" && safeMedia(entry2.video, "video")) fromPosts.push(["Video in post " + when + ".lvideo", Object.assign(mediaValue(entry2.video, "video/mp4"), { thumb: entry2.videoThumb || null })]);
-      if (want === "pdf" && safePdf(entry2.pdf)) fromPosts.push(["PDF in post " + when + ".lpdf", mediaValue(entry2.pdf, "application/pdf")]);
-      if (want === "music" && safeMedia(entry2.audio, "audio")) fromPosts.push(["Music in post " + when + ".lmusic", Object.assign(mediaValue(entry2.audio, "audio/mpeg"), { thumb: entry2.audioCover || null })]);
+      if (want === "picture" && safeMedia(entry2.photo, "image")) fromPosts.push(["Picture in post " + when + ".lpic", mediaValueOf(entry2.photo, "image/jpeg", mimeOf)]);
+      if (want === "video" && safeMedia(entry2.video, "video")) fromPosts.push(["Video in post " + when + ".lvideo", Object.assign(mediaValueOf(entry2.video, "video/mp4", mimeOf), { thumb: entry2.videoThumb || null })]);
+      if (want === "pdf" && safePdf(entry2.pdf)) fromPosts.push(["PDF in post " + when + ".lpdf", mediaValueOf(entry2.pdf, "application/pdf", mimeOf)]);
+      if (want === "music" && safeMedia(entry2.audio, "audio")) fromPosts.push(["Music in post " + when + ".lmusic", Object.assign(mediaValueOf(entry2.audio, "audio/mpeg", mimeOf), { thumb: entry2.audioCover || null })]);
     }
     return [...fromPosts, ...rows];
   }
@@ -4786,20 +3833,6 @@
     if (scriptThumbObserver) scriptThumbObserver.observe(box);
     else /** @type {any} */ (box).__run();
     return box;
-  }
-  // The first words of a file for the list: markup marks are left out; a media file shows its kind
-  function previewOf(name, value) {
-    if (typeof value === "object") {
-      const kind = String(value.mime || "");
-      return kind.startsWith("video/") ? t("kindVideo") : kind.startsWith("image/") ? t("kindPicture") : kind.startsWith("audio/") ? t("music") : "PDF";
-    }
-    const first = String(value).split("\n").map((line) => line.trim()).filter((line) => line && line !== "{{" && line !== "}}").join(" ")
-      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-      .replace(/\*\*|~~|\|\||\{\{|\}\}|\*/g, "")
-      .replace(/^[#>-]\s*/, "")
-      .trim();
-    const text = first || "(empty)";
-    return name.endsWith(".lcode") ? t("codeColon") + text : text;
   }
   // The backup entries of every file of a group, for sending it to another device
   async function groupSendEntries(key) {
@@ -4880,7 +3913,7 @@
       });
       const preview = document.createElement("div");
       preview.className = "scriptPreview";
-      preview.textContent = previewOf(name, value);
+      preview.textContent = previewOf(name, value, t);
       const label = document.createElement("span");
       label.className = "scriptName";
       const fileName = document.createElement("span");
@@ -5016,7 +4049,7 @@
       return;
     }
     try {
-      const name = lsNameNow(kind.ext);
+      const name = lsNameNow(lsNames, kind.ext);
       if (!kind.text) {
         await LainDB.put(name, await sealedMedia(new Blob([file], { type: kind.mime })), "lm");
       } else {
@@ -5097,14 +4130,6 @@
   document.getElementById("capsuleBtn").addEventListener("click", openCapsuleDialog);
 
   // Monthly book: the posts of one month, printed to a PDF with the browser's print dialog (Save as PDF)
-  const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  // The month and year of a post, read from its time text such as "Sat 5. Dec 2026 @ 10:00 AM"
-  function monthOfTime(time) {
-    const match = /^\w+ (\d{1,2})\. (\w+) (\d{4}) @/.exec(time || "");
-    if (!match) return null;
-    const month = MONTH_NAMES.findIndex((name) => name.slice(0, 3) === match[2].slice(0, 3));
-    return month < 0 ? null : { year: +match[3], month: month };
-  }
   function bookEl(tag, cls, text) {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -5190,7 +4215,7 @@
 
   // Device transfer: the encrypted backup is shown as QR codes, one at a time, and the other device reads them with its camera.
   // Each code holds WIRED1|session|index|count|data, where data is a part of the base64 text of the encrypted backup.
-  const TRANSFER_CHUNK = 976; // bytes of backup per code: with the header a code stays at 1000 bytes, which reads reliably
+  const TRANSFER_CHUNK = window.LainTransfer.TRANSFER_CHUNK; // bytes of backup per code: with the header a code stays at 1000 bytes, which reads reliably
   const TEST_SPEEDS = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]; // the speeds of a speed test, one full pass each
   const TRANSFER_VIDEO_SCALE = 6; // pixels per module of a QR code in the video
   const SCAN_INTERVAL_MS = 40; // the other device looks at the camera this often (about 25 times a second)
@@ -5200,82 +4225,12 @@
   const TRANSFER_GIF_SCALE = 4; // pixels per module of a QR code in the GIF
   const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
   const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
-  // A time in words, for example "about 2 hours 5 minutes", from a number of seconds
-  function durationText(seconds) {
-    const seconds2 = Math.max(0, Math.round(seconds));
-    if (seconds2 < 60) return t("lessThanMinute");
-    const height = Math.floor(seconds2 / 3600);
-    const match = Math.round((seconds2 % 3600) / 60);
-    const pick = (count, one, many) => (count === 1 ? t(one) : t(many)).replace("{n}", count);
-    if (height === 0) return pick(match, "aboutMinuteOne", "aboutMinuteMany");
-    const hm = match === 60 ? [height + 1, 0] : [height, match];
-    return pick(hm[0], "aboutHourOne", "aboutHourMany") + (hm[1] ? " " + pick(hm[1], "minuteOne", "minuteMany") : "");
-  }
   // The backup of this device, zipped and encrypted with the password, with a random session name of six characters
   async function sealBackup(password, files) {
     const zip = makeZip(files.map(([name, data]) => ({ name, data })));
     const bytes = await encryptBackup(new Uint8Array(await zip.arrayBuffer()), password);
     const session = Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => "0123456789abcdefghijklmnopqrstuvwxyz"[byte % 36]).join("");
     return { bytes, session };
-  }
-  // The codes of a sealed backup, each a QR code in byte mode. A normal code starts with WIRED2|session|index|count|.
-  // A speed test code starts with WIRED3|session|index|count|fps|, so the other device knows the speed of its pass.
-  function buildCodes(sealed, fps) {
-    const { bytes, session } = sealed;
-    const count = Math.max(1, Math.ceil(bytes.length / TRANSFER_CHUNK));
-    const codes = [];
-    for (let index = 0; index < count; index++) {
-      const text = fps === null
-        ? "WIRED2|" + session + "|" + (index + 1) + "|" + count + "|"
-        : "WIRED3|" + session + "|" + (index + 1) + "|" + count + "|" + fps + "|";
-      const head = new TextEncoder().encode(text);
-      const part = bytes.subarray(index * TRANSFER_CHUNK, (index + 1) * TRANSFER_CHUNK);
-      const frame = new Uint8Array(head.length + part.length);
-      frame.set(head, 0);
-      frame.set(part, head.length);
-      codes.push(frame);
-    }
-    // Every code of a set has the same size: the largest code's size is used for all of them, so the pictures match
-    let largest = 0;
-    for (const code of codes) largest = Math.max(largest, makeQr(code).getModuleCount());
-    /** @type {any} */ (codes).typeNumber = (largest - 17) / 4;
-    return codes;
-  }
-  // A time in the form "9 min 13 sec", from a number of seconds
-  function clockText(seconds) {
-    const seconds2 = Math.max(0, Math.round(seconds));
-    const match = Math.floor(seconds2 / 60);
-    const rest = seconds2 % 60;
-    if (match === 0) return t("secOnly").replace("{s}", String(rest));
-    return t("minSec").replace("{m}", String(match)).replace("{s}", String(rest));
-  }
-  // typeNumber is the size of the code (1 to 40). 0 lets the library choose the smallest that fits.
-  function makeQr(bytes, typeNumber = 0) {
-    let text = "";
-    for (const byte of bytes) text += String.fromCharCode(byte);
-    const qr = qrcode(typeNumber, "L");
-    qr.addData(text, "Byte");
-    qr.make();
-    return qr;
-  }
-  function codeImage(bytes, typeNumber) {
-    return makeQr(bytes, typeNumber).createDataURL(6, 4);
-  }
-  // The pixels of one code for the GIF: 1 is a black module, 0 is white. The code is centred in a square of size pixels.
-  function codePixels(qr, scale, size) {
-    const moduleCount = qr.getModuleCount();
-    const px = new Uint8Array(size * size);
-    const start = Math.floor((size - moduleCount * scale) / 2);
-    for (let row2 = 0; row2 < moduleCount; row2++) {
-      for (let char = 0; char < moduleCount; char++) {
-        if (!qr.isDark(row2, char)) continue;
-        for (let year = 0; year < scale; year++) {
-          const row = (start + row2 * scale + year) * size + start + char * scale;
-          px.fill(1, row, row + scale);
-        }
-      }
-    }
-    return px;
   }
   // The QR libraries load only when a device transfer starts, not on every page start
   let qrLibsReady = null;
@@ -5315,7 +4270,7 @@
     const made = await makeTransferCodes(choice.password, pick);
     if (!made) return;
     const { sealed, codes } = made;
-    if (codes.length > 400 && !(await showNotice("confirm", t("confirmTransfer").replace("{n}", String(codes.length)).replace("{t}", durationText(codes.length / TRANSFER_START_FPS))))) return;
+    if (codes.length > 400 && !(await showNotice("confirm", t("confirmTransfer").replace("{n}", String(codes.length)).replace("{t}", durationText(codes.length / TRANSFER_START_FPS, t))))) return;
     scriptsOverlay.hidden = true; // the Files list is above the transfer screen, so it closes first
     const view = document.getElementById("transferView");
     const img = document.getElementById("transferImg");
@@ -5341,9 +4296,9 @@
       return images.get(index);
     };
     const render = () => {
-      count.textContent = t("frameLine").replace("{i}", String(index + 1)).replace("{n}", String(current.length)).replace("{kb}", (fps * avgKb).toFixed(1)).replace("{t}", clockText(current.length / fps));
+      count.textContent = t("frameLine").replace("{i}", String(index + 1)).replace("{n}", String(current.length)).replace("{kb}", (fps * avgKb).toFixed(1)).replace("{t}", clockText(current.length / fps, t));
       fpsValue.textContent = fps + " fps";
-      estimate.textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(codes.length / fps)).replace("{n}", String(codes.length));
+      estimate.textContent = t(codes.length === 1 ? "wholeOne" : "wholeText").replace("{t}", durationText(codes.length / fps, t)).replace("{n}", String(codes.length));
       if (testStep >= 0) testInfo.textContent = t("testStep").replace("{k}", String(testStep + 1)).replace("{n}", String(TEST_SPEEDS.length)).replace("{f}", String(fps));
     };
     const show = (index2) => {
@@ -5538,25 +4493,7 @@
     show(0);
     start();
   }
-  // Reads the codes with the camera. When all of them are here, the backup is restored like a backup file.
-  // Joins the received parts of a transfer, in index order, into one byte array
-  function joinCodeParts(parts) {
-    const pieces = [...parts.keys()].sort((first, byte) => first - byte).map((index) => parts.get(index));
-    const bytes = new Uint8Array(pieces.reduce((count, part) => count + part.length, 0));
-    let at = 0;
-    for (const part2 of pieces) { bytes.set(part2, at); at += part2.length; }
-    return bytes;
-  }
-  // Reads the text header of a code: WIRED2|session|index|count| or WIRED3|session|index|count|fps|.
-  // Returns null when the code is not a transfer code.
-  function parseCodeHeader(frame) {
-    const head = new TextDecoder().decode(frame.subarray(0, 48));
-    const m2 = /^WIRED2\|([a-z0-9]{6})\|(\d+)\|(\d+)\|/.exec(head);
-    const m3 = /^WIRED3\|([a-z0-9]{6})\|(\d+)\|(\d+)\|(\d+)\|/.exec(head);
-    const match = m2 || m3;
-    if (!match) return null;
-    return { header: match[0], session: match[1], index: +match[2], total: +match[3], fps: m3 ? +match[4] : null };
-  }
+  // The pure transfer protocol helpers are shared through src/lainTransfer.js.
 
   async function openReceiveDevice() {
     closeSettings();
@@ -5674,7 +4611,7 @@
       parts.set(index, Uint8Array.from(frame.subarray(codeHeader.header.length)));
       if (parts.size === 1) startedAt = Date.now();
       const elapsed = (Date.now() - startedAt) / 1000;
-      const eta = parts.size >= 3 && parts.size < count ? " " + t("aboutLeft").replace("{t}", durationText((count - parts.size) * elapsed / parts.size)) : "";
+      const eta = parts.size >= 3 && parts.size < count ? " " + t("aboutLeft").replace("{t}", durationText((count - parts.size) * elapsed / parts.size, t)) : "";
       status.textContent = t("receivedText").replace("{k}", String(parts.size)).replace("{n}", String(count)) + eta;
       // With "only measure" checked, the backup is not restored, and the view stays open
       if (parts.size === count && !/** @type {HTMLInputElement} */ (document.getElementById("receiveMeasure")).checked) finish();
@@ -5837,7 +4774,7 @@
   removePhotoBtn.addEventListener("click", () => {
     currentPhoto = null;
     preview.style.display = "none";
-    /** @type {HTMLVideoElement} */ (previewImage).src = "";
+    /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     updateState();
   });
 
@@ -5907,7 +4844,7 @@
       entries.push(entry);
     }
     // Only a text-only post is kept as a LainFile (pictures, videos and PDFs stay out)
-    if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) entry.ls = lsNameNow(textEndingOf(text));
+    if (entries.includes(entry) && !!text && !currentPhoto && !currentVideo && !currentPdf && !currentAudio) entry.ls = lsNameNow(lsNames, textEndingOf(text));
     if (!saveEntries(entries, () => { restoreDraft(draft); renderList(); })) return false;
     if (entries.includes(entry) && (entry.ls || replaced)) keepTextFile(entry, replaced);
     clearComposer();
@@ -5947,7 +4884,7 @@
       preview.style.display = "block";
     } else {
       preview.style.display = "none";
-      /** @type {HTMLVideoElement} */ (previewImage).src = "";
+      /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     }
     updateState();
     if (editIndex !== null) openEditor(date.text);
@@ -5970,7 +4907,7 @@
     currentAudioMeta = null;
     showAudioPreview(null);
     preview.style.display = "none";
-    /** @type {HTMLVideoElement} */ (previewImage).src = "";
+    /** @type {HTMLVideoElement} */ (previewImage).removeAttribute("src");
     previewVideoBox.style.display = "none";
     previewVideo.removeAttribute("src");
     updateState();
@@ -5992,7 +4929,8 @@
     try { history.replaceState(null, "", location.pathname); } catch { /* the address bar keeps the parameter; the link is still used */ }
     let url;
     try { url = new URL(raw); } catch { return; }
-    if (url.protocol !== "https:" && url.protocol !== "http:") return;
+    // Only https links are accepted here. Plain http is refused, so the link cannot point to an unencrypted page.
+    if (url.protocol !== "https:") return;
     const box = /** @type {HTMLTextAreaElement} */ (messageBox);
     const current = box.value.replace(/\s+$/, "");
     box.value = (current ? current + "\n" : "") + url.href;

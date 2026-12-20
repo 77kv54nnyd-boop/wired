@@ -105,7 +105,8 @@ function blogOf(text) {
 // Insert header template). Wired never shows these lines as text. Returns the text after the block, or null when the
 // text does not start with such a block. Only lines are read; nothing is run or rendered here.
 const META_HEADER_KEYS = ["card collector", "title", "author", "date", "time", "emoji", "hashtags", "file", "alt", "to", "subject",
-  "store", "subtitle", "publisher", "language", "isbn", "description", "category", "keywords", "rights", "originaldate"];
+  "store", "subtitle", "publisher", "language", "isbn", "description", "category", "keywords", "rights", "originaldate",
+  "notification"];
 function metaBodyOf(text) {
   const lines = (text || "").replace(/\r/g, "").split("\n");
   const dash = /^\s*[-\u2014]{2,}\s*$/;

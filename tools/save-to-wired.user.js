@@ -5,6 +5,7 @@
 // @description  Chevron button on every page: opens Wired with the page link
 // @match        https://*/*
 // @exclude      https://77kv54nnyd-boop.github.io/wired/*
+// @exclude      https://77kv54nnyd-boop.github.io/wired-preview/*
 // @noframes
 // @grant        none
 // ==/UserScript==
