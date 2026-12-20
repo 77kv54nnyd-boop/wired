@@ -353,7 +353,7 @@
 
     const months = monthsBack(12);
     const monthly = perMonth(records, months);
-    body.appendChild(card(S("byMonth"), barChart(monthly, 330, 148, { axis: true, tickStep: 25, highlightIndex: monthly.length - 1, barWidth: 17, rounded: true, label: S("byMonth") })));
+    body.appendChild(card(S("byMonth"), barChart(monthly, 360, 132, { highlightIndex: monthly.length - 1, barWidth: 18.5, label: S("byMonth") })));
     if (f.readable.length) body.appendChild(card(S("length"), lineChart(averageLengthPerMonth(f.readable, months), 330, 112)));
 
     const rhythm = el("section", "statsCard");
