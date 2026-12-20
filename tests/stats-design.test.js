@@ -42,6 +42,7 @@ test("Stats trend chart uses straight segments with visible points", () => {
   assert.match(sourceHtml, /statsLine[^}]*stroke-linejoin:miter/);
   assert.match(statsJs, /class: "statsPoint"/);
   assert.match(statsJs, /class: "statsGridLine"/);
+  assert.doesNotMatch(statsJs, /legend\.appendChild\(document\.createElement\("br"\)\)/);
 });
 
 test("root synchronization rewrites source-relative asset paths for GitHub Pages", () => {
