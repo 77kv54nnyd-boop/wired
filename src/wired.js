@@ -1,5 +1,5 @@
   // Version: SemVer for the Layer:01 stage (0.x = work in progress). Raise the patch number (0.1.1, 0.1.2 ...) on every new build.
-  const APP_VERSION = "0.1.572";
+  const APP_VERSION = "0.1.573";
   const ExportFormatting = window.LainExport;
   const LainScript = window.LainScript;
   const LainUtils = window.LainUtils;
@@ -24,7 +24,7 @@
   // mailOf is provided by tools/lainRegex.js, loaded before this script in wired.html.
   const mailOf = window.mailOf;
   const blogOf = window.blogOf;
-  const metaBodyOf = window.metaBodyOf;
+  const metaBodyParser = window.metaBodyOf;
   const { MEDIA_FIELDS, mediaKeysIn, unusedMediaKeys, dataUrlBytes, dataUrlToBlob: dataUrlToBlobValue, extOf: extOfValue, mediaRefsOf, resolveMediaRefs, mimeOf: mimeOfValue, mediaValue: mediaValueOf } = LainMedia;
   const { monthOfTime, timeOnScreen: timeOnScreenValue, durationText, clockText, MONTHS_EN, isEnglish: isEnglishValue, now: nowValue, dateTextOnScreen: dateTextOnScreenValue, monthOnScreen: monthOnScreenValue, dayOnScreen: dayOnScreenValue } = LainTime;
   const { notificationOf } = LainNotifications;
@@ -2274,8 +2274,8 @@
   // What a reader sees of a post's text. A blog or email header is shown as its card, so only its body is
   // rendered. A header block of meta data (even with empty values) is never shown. Other text is shown as it is.
   // Safe: this only chooses which text is rendered; the renderer builds nodes and never uses raw HTML.
-  const visibleBody = (text) => visibleBodyOf(text, blogOf, mailOf, metaBodyOf);
-  const headerPresent = (text) => headerPresentOf(text, blogOf, mailOf, metaBodyOf);
+  const visibleBody = (text) => visibleBodyOf(text, blogOf, mailOf, metaBodyParser);
+  const headerPresent = (text) => headerPresentOf(text, blogOf, mailOf, metaBodyParser);
   function renderEditPreview() {
     const text = /** @type {HTMLInputElement} */ (editArea).value;
     // An Openmon card in the editor shows its picture as a tall column with the whole card visible (CSS: cardPreview)
