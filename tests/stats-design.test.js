@@ -25,13 +25,17 @@ test("Stats uses the two approved illustration assets without cropping", () => {
   assert.match(publishedHtml, /src="assets\/wired-stats-hero-dark-no-share-button\.png"/);
   assert.match(sourceHtml, /object-fit:contain/);
   assert.match(sourceHtml, /max-height:230px/);
-  assert.match(sourceHtml, /statsSun/);
-  assert.match(sourceHtml, /statsMoon/);
+  assert.match(sourceHtml, /statsHeroPanel/);
+  assert.match(sourceHtml, /\.statsHead\{position:absolute/);
+  assert.match(sourceHtml, /\.statsHero\{position:absolute/);
   assert.match(sourceHtml, /data-theme=dark/);
+  assert.doesNotMatch(sourceHtml, /statsThemeMark|statsSun|statsMoon/);
 });
 
 test("Stats includes the approved activity heading, subtitle and three coloured metric icons", () => {
   assert.match(sourceHtml, /A snapshot of your writing/);
+  assert.match(sourceHtml, /Wired Stats introduction/);
+  assert.match(sourceHtml, /border-radius:18px 18px 0 0/);
   assert.match(statsJs, /activity: "Your activity"/);
   assert.match(statsJs, /rhythm: "When you write"/);
   assert.match(statsJs, /S\("rhythm"\)/);
