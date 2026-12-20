@@ -30,7 +30,7 @@
   const { notificationOf } = LainNotifications;
   const { safeWebUrl, symbolsText, lsSortKey, sizeText, capitalized } = LainUtils;
   const { blogDateTime, visibleBody: visibleBodyOf, visibleText: visibleTextOf, headerPresent: headerPresentOf, findNextCodeClosers, codeBlocksOf, collectFootnotes, parseMoodRun, classifyLainScriptLine } = LainScript;
-  const { PAGE_BREAK, PDF_PAGE_BREAK, splitExportPages, exportBaseName, exportCredit: exportCreditText, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph, buildPdf, buildZip, buildDocx } = ExportFormatting;
+  const { PAGE_BREAK, PDF_PAGE_BREAK, splitExportPages, exportBaseName, exportMarkdown, articleCss, exportCredit: exportCreditText, epubProblem, escapeExportHtml, wrapPdfLines, docxParagraph, buildPdf, buildZip, buildDocx } = ExportFormatting;
   const KEY = "wired_chat";
   const messageBox = document.getElementById("messageBox");
   document.getElementById("version").textContent = "Layer:01 " + APP_VERSION;
@@ -2689,7 +2689,7 @@
     const blog = blogOf(text);
     const base = exportBaseName(blog);
     if (kind === "md") {
-      saveExport(new Blob([text], { type: "text/markdown;charset=utf-8" }), base + ".md");
+      saveExport(new Blob([exportMarkdown(visibleBody(text))], { type: "text/markdown;charset=utf-8" }), base + ".md");
     } else if (kind === "html") {
       const body = document.createElement("div");
       // The page-break line is not shown in the HTML file
@@ -2707,7 +2707,7 @@
         : "";
       // The export carries only its own small stylesheet. The app's stylesheet is not used: it fixes the page to one screen and
       // styles buttons and layout that a page with only the article does not need.
-      const ARTICLE_CSS = "body{font:17px/1.5 -apple-system,system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px 16px;color:#111;background:#fff}" + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650}" + "figure{margin:0 0 20px}figure img{max-width:100%;height:auto;border-radius:14px}" + ".md-line{margin:0 0 .6em;overflow-wrap:anywhere}.md-heading{font-weight:700;margin:.9em 0 .4em}" + ".md-h1{font-size:1.6em}.md-h2{font-size:1.35em}.md-h3,.md-h4{font-size:1.1em}" + ".md-quote{border-left:3px solid #f29650;padding-left:12px;color:#555}" + ".md-code,pre{background:#f2f2f2;border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere}" + ".md-rule{border:0;border-top:1px solid #ddd;margin:1em 0}sup{font-size:.75em}" + ".md-footnotes{margin-top:24px;padding-top:10px;border-top:1px solid #ddd;font-size:.9em}" + ".md-fnitem{display:flex;gap:6px;margin:6px 0}.md-fnbody{flex:1;min-width:0}.md-fnbody p{margin:0 0 6px}" + "footer{margin-top:32px;color:#666;font-size:.85em}" + "@media (prefers-color-scheme:dark){body{background:#111;color:#eee}header p,footer,.md-quote{color:#aaa}.md-code,pre{background:#222}.md-footnotes,.md-rule{border-color:#333}}";
+      const ARTICLE_CSS = articleCss();
       // The picture of the post, if any, sits above the text, as in the editor
       // Pictures, videos, sound and PDF files of the post sit above the text, as in the editor
       const picture = await mediaDataUrl(currentPhoto, "image/");
