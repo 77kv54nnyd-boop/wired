@@ -18,9 +18,9 @@ test("exports a frozen API including browser-independent PDF, DOCX and EPUB buil
   assert.equal(Object.isFrozen(api), true);
   assert.deepEqual(Object.keys(api).sort(), [
     "PAGE_BREAK", "PDF_PAGE_BREAK", "buildDocx", "buildEpub", "buildPdf", "buildZip", "docxParagraph", "epubProblem", "escapeExportHtml",
-    "exportBaseName", "exportCredit", "exportPlainLines", "splitExportPages", "wrapPdfLines"
+    "exportBaseName", "exportCredit", "exportMarkdown", "articleCss", "exportPlainLines", "splitExportPages", "wrapPdfLines"
   ]);
-  for (const helper of [exportBaseName, exportCredit, api.epubProblem, exportPlainLines, splitExportPages, escapeExportHtml, wrapPdfLines, docxParagraph, api.buildPdf, api.buildZip, api.buildDocx, api.buildEpub]) {
+  for (const helper of [exportBaseName, exportCredit, api.epubProblem, exportPlainLines, splitExportPages, escapeExportHtml, wrapPdfLines, docxParagraph, api.exportMarkdown, api.articleCss, api.buildPdf, api.buildZip, api.buildDocx, api.buildEpub]) {
     assert.equal(typeof helper, "function");
   }
 });
