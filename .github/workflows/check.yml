@@ -19,6 +19,8 @@ jobs:
           node-version: 24
       - name: The root copies match src/ and no root page uses a ../ path
         run: node tools/syncRoot.js --check
+      - name: Test Safari-safe wired.js global bindings
+        run: node --test tests/wired-startup-global-bindings.test.js
       - name: Check maintained JavaScript syntax
         run: find src tools -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -r -n1 node --check
       - name: Run browser-independent ID3 metadata tests
