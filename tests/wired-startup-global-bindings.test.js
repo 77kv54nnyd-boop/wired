@@ -4,11 +4,37 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-const source = fs.readFileSync(require.resolve("../src/wired.js"), "utf8");
+const wiredSource = fs.readFileSync(require.resolve("../src/wired.js"), "utf8");
+const parserSource = fs.readFileSync(require.resolve("../tools/lainRegex.js"), "utf8");
+const rootSource = fs.readFileSync(require.resolve("../wired.js"), "utf8");
 
-for (const [globalName, localName] of [["metaBodyOf", "metaBodyParser"], ["mailOf", "mailParser"]]) {
+// Classic scripts share a global lexical environment. Compare the parser
+// module's top-level names with declarations made by the main application.
+function declaredNames(source, pattern) {
+  return [...source.matchAll(pattern)].map((match) => match[1]);
+}
+
+const parserGlobals = declaredNames(
+  parserSource,
+  /^(?:const|let|var|class|function)\s+([A-Za-z_$][\w$]*)/gm
+);
+const wiredTopLevel = declaredNames(
+  wiredSource,
+  /^  (?:const|let|var|class|function)\s+([A-Za-z_$][\w$]*)/gm
+);
+
+test("wired.js does not redeclare any top-level parser global from lainRegex.js", () => {
+  const collisions = parserGlobals.filter((name) => wiredTopLevel.includes(name));
+  assert.deepEqual(collisions, [], "rename local aliases that shadow parser globals");
+});
+
+for (const [globalName, localName] of [
+  ["metaBodyOf", "metaBodyParser"],
+  ["mailOf", "mailParser"],
+  ["blogOf", "blogParser"]
+]) {
   test("wired.js aliases window." + globalName + " without declaring a global-shadowing local", () => {
-    const bindingLine = source.split("\n").find((line) => line.trim() === "const " + localName + " = window." + globalName + ";");
+    const bindingLine = wiredSource.split("\n").find((line) => line.trim() === "const " + localName + " = window." + globalName + ";");
     assert.ok(bindingLine, "wired.js must capture the " + globalName + " parser from window");
     assert.notEqual(localName, globalName, "local binding must not shadow Safari's global " + globalName + " property");
 
@@ -17,7 +43,9 @@ for (const [globalName, localName] of [["metaBodyOf", "metaBodyParser"], ["mailO
       window: { [globalName]: function parser() {} }
     });
     assert.doesNotThrow(() => new vm.Script(bindingLine.trim()).runInContext(context));
-    assert.ok(source.includes("visibleBodyOf(text, blogOf, mailParser, metaBodyParser)"));
-    assert.ok(source.includes("headerPresentOf(text, blogOf, mailParser, metaBodyParser)"));
   });
 }
+
+test("published wired.js stays synchronized with src/wired.js", () => {
+  assert.equal(rootSource, wiredSource);
+});
