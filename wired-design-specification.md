@@ -37,7 +37,16 @@ The page is primarily a single-column mobile experience. Related information can
 
 ## 3. Illustration — final and locked
 
-The complete woman-and-landscape illustration from the latest approved light/dark mockup is the final design.
+The complete woman-and-landscape illustration from the approved light/dark artwork is the final design.
+
+### Approved source files
+
+These are the user-provided, approved PNG assets hosted in the RNK4K5 repository:
+
+- **Dark theme:** https://github.com/77kv54nnyd-boop/RNK4K5/blob/main/wired-stats-hero-dark-no-share-button.png
+- **Light theme:** https://github.com/77kv54nnyd-boop/RNK4K5/blob/main/wired-stats-hero-light-extracted.png
+
+Use these exact files as the implementation source. Do not substitute the earlier incorrectly identified illustration or regenerate the artwork.
 
 It includes:
 - The woman's original facial features.
@@ -54,15 +63,14 @@ It includes:
 ### Dark theme
 - Orange woman.
 - Bluish moon.
-- Original dark landscape treatment.
+- Original dark landscape treatment, with the screenshot share button excluded.
 
 ### Non-negotiable requirements
 - Do not redraw, reinterpret or simplify the woman.
 - Do not change her face, hair, pose, proportions or silhouette.
 - Do not use the previous hard-cropped assets.
 - Preserve the complete composition.
-- Extract clean, separate light and dark assets from the approved artwork.
-- Remove screenshot viewer elements, borders and controls that are not part of the artwork.
+- Use the linked approved PNGs as the source assets.
 - Maintain the original aspect ratio.
 - Theme switching changes colours only, not illustration geometry.
 
