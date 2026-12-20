@@ -11,14 +11,14 @@
 html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 body{display:block!important;position:static!important;padding:0!important;overflow-x:hidden}
 .statsWrap{width:min(100% - 32px,680px);margin:0 auto;padding:0 0 max(30px,env(safe-area-inset-bottom))}
-.statsHeroPanel{margin:0 -16px;background:var(--bg);overflow:hidden}
-.statsHead{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:10px;align-items:start;padding:max(20px,env(safe-area-inset-top)) 16px 10px}
+.statsHeroPanel{position:relative;aspect-ratio:1082 / 252;min-height:100px;margin:0 -16px;background:var(--bg);overflow:hidden}
+.statsHead{position:absolute;z-index:2;inset:0;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:10px;align-items:start;padding:max(20px,env(safe-area-inset-top)) 16px 10px}
 .statsHead h1{grid-column:2;grid-row:1;margin:0;color:var(--text);font-family:Georgia,"Times New Roman",serif;font-size:31px;line-height:1.12;letter-spacing:-.7px;font-weight:600}
 .statsHead .plus-btn{grid-column:1;grid-row:1;width:32px;height:34px;border:0;background:none;color:var(--text);padding:0;box-shadow:none}
 .statsHead .plus-btn svg{width:26px;height:26px}
 .statsSubtitle{grid-column:2;grid-row:2;margin:5px 0 0;color:#d4e0eb;font-size:14px;line-height:1.35}
-.statsHero{margin:0;display:block;width:100%;overflow:hidden}
-.statsHero img{display:block;width:100%;height:auto;object-fit:contain}
+.statsHero{position:absolute;z-index:0;inset:0;width:100%;height:100%;margin:0;display:block;overflow:hidden;pointer-events:none}
+.statsHero img{display:block;width:100%;height:100%;object-fit:contain}
 .statsHero .heroLight{display:none!important}.statsHero .heroDark{display:block!important}
 .statsMetrics{margin:0 0 22px;padding:15px 12px 0;background:var(--bg);border-radius:0}
 .statsActivityTitle{margin:0 0 12px;color:var(--text);font-family:Georgia,"Times New Roman",serif;font-size:23px;line-height:1.2;font-weight:600;letter-spacing:-.35px}
