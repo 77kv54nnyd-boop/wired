@@ -10,7 +10,33 @@
 (function (root) {
   "use strict";
 
-  function makeZip(files) {
+  // Calculate the exact ZIP32 size before CRC work or Blob construction.
+  // QR sending uses this to reject oversized backups before expensive allocations.
+  function measureZipSize(files) {
+    if (!Array.isArray(files) || files.length > 0xffff) throw new RangeError("too many ZIP entries");
+    const enc = new TextEncoder();
+    let localSize = 22;
+    let centralSize = 0;
+    for (const file of files) {
+      if (!file || typeof file.name !== "string" || !(file.data instanceof Uint8Array)) {
+        throw new TypeError("ZIP entries require a name and Uint8Array data");
+      }
+      const nameLength = enc.encode(file.name).length;
+      const dataLength = file.data.length;
+      if (nameLength > 0xffff || dataLength > 0xffffffff) throw new RangeError("ZIP entry is too large");
+      localSize += 30 + nameLength + dataLength;
+      centralSize += 46 + nameLength;
+      if (!Number.isSafeInteger(localSize) || !Number.isSafeInteger(centralSize) ||
+          localSize > 0xffffffff || centralSize > 0xffffffff || localSize + centralSize > 0xffffffff) {
+        throw new RangeError("ZIP archive exceeds ZIP32 limits");
+      }
+    }
+    return localSize + centralSize;
+  }
+
+  function makeZip(files, maxBytes = Infinity) {
+    const zipSize = measureZipSize(files);
+    if (zipSize > maxBytes) throw new RangeError("ZIP archive exceeds the permitted size");
     const enc = new TextEncoder();
     const table = new Uint32Array(256);
     for (let entry = 0; entry < 256; entry++) {
@@ -215,7 +241,7 @@
     return out;
   }
 
-  const api = Object.freeze({ makeZip, readZip });
+  const api = Object.freeze({ measureZipSize, makeZip, readZip });
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.LainZip = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
