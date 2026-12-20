@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wired Preview — Safari privacy isolation test</title>
+<style>
+:root { color-scheme: light dark; font: 17px/1.5 -apple-system, BlinkMacSystemFont, sans-serif; }
+body { max-width: 42rem; margin: 0 auto; padding: 2rem 1.25rem; }
+h1 { font-size: 1.5rem; }
+.status { padding: 1rem; border: 1px solid currentColor; border-radius: .75rem; overflow-wrap: anywhere; }
+small { opacity: .75; }
+</style>
+</head>
+<body>
+<h1>Safari privacy isolation test</h1>
+<p>This is a minimal same-origin page. It does not load Wired scripts, stylesheets, images, fonts, analytics, or other external resources. It does not register a service worker.</p>
+<div class="status" id="status">Checking service-worker control…</div>
+<p>Use this page in the same Safari Private Browsing session as Wired Preview. If the warning appears here too, it is not specific to Wired's application code.</p>
+<p><a href="../wired.html">Open the full Wired Preview</a></p>
+<small>Test page only. No Wired data is read, changed, or stored.</small>
+<script>
+(async () => {
+  const status = document.getElementById("status");
+  const params = new URLSearchParams(location.search);
+  if (!params.has("cleaned") && "serviceWorker" in navigator) {
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(registrations.map(registration => registration.unregister()));
+      location.replace(location.pathname + "?cleaned=1");
+      return;
+    } catch (error) {
+      status.textContent = "Could not clear service-worker registrations: " + String(error);
+      return;
+    }
+  }
+  const controlled = Boolean(navigator.serviceWorker && navigator.serviceWorker.controller);
+  status.textContent = controlled
+    ? "Still controlled by a service worker. Reload this page once; if it remains controlled, close all Wired Preview tabs in this Private Browsing session and reopen this test page."
+    : "PASS: this page is not controlled by a service worker. No Wired application JavaScript or external resources were loaded.";
+})();
+</script>
+</body>
+</html>
