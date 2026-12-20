@@ -216,6 +216,27 @@ The dark theme should retain Wired's blue-black foundation.
 
 Avoid fluorescent colours and excessive contrast between unrelated interface elements.
 
+### 11.1 Dark palette — reusable design pattern
+
+Use this exact palette as the reference token set for Wired's dark interface surfaces, including the Stats dark theme and matching Preview pages. This is the approved alignment pattern for keeping dark pages visually consistent with the Wired start page.
+
+| Design token | Value | Use |
+|---|---|---|
+| Background | `#0b0d12` | Main page background |
+| Cards | `#141821` | Card and raised surface backgrounds |
+| Text | `#f2f4f7` | Primary text and high-emphasis content |
+| Muted text | `#9aa3b2` | Secondary labels and supporting text |
+| Borders | `#272e3b` | Dividers, outlines and chart grid lines |
+| Orange accent | `#f29650` | Primary warm accent, highlights and emphasis |
+
+#### Implementation rules
+- Treat these six values as shared design tokens, not page-specific approximations.
+- Prefer CSS custom properties for the tokens and reference those properties throughout the page.
+- Do not introduce near-duplicate hex values for the same semantic role.
+- Keep chart-series colours distinct where data encoding requires it; the orange accent remains the shared warm highlight.
+- Apply the palette without changing approved layout, illustration geometry, chart structure, data meaning or functionality.
+- When aligning a dark Preview page, match the Wired start-page surfaces and text first; preserve the approved Stats composition.
+
 ## 12. Shared visual rules
 
 Both themes must use:
