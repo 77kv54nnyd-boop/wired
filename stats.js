@@ -283,7 +283,6 @@
     const chart = svg("svg", { viewBox: "0 0 " + size + " " + size, width: 120, height: 120 });
     chart.style.width = "120px"; chart.style.height = "120px"; chart.style.flex = "0 0 auto";
     let offset = 0;
-    const shades = [0.35, 1, 0.7, 0.5, 0.2];
     entries.forEach(([, value], index) => {
       const length = (value / total) * circumference;
       const seg = svg("circle", { cx: 60, cy: 60, r: radius, fill: "none", "stroke-width": 16, "stroke-dasharray": length + " " + (circumference - length), "stroke-dashoffset": -offset, transform: "rotate(-90 60 60)" });
