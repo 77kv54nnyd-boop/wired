@@ -82,7 +82,7 @@ jobs:
       - name: Run browser-independent DOCX and EPUB import tests
         run: node --test tests/lainImport.test.js
       - name: Run browser-independent export formatting tests
-        run: node --test tests/lainExport.test.js
+        run: node --test tests/lainExport.test.js tests/lainEdit-export.test.js
       - name: Run browser-independent PDF generation tests
         run: node --test tests/lainExport-buildPdf.test.js
       - name: Run browser-independent DOCX generation tests
@@ -177,7 +177,7 @@ jobs:
       - name: Run browser-independent DOCX and EPUB import tests
         run: node --test tests/lainImport.test.js
       - name: Run browser-independent export formatting tests
-        run: node --test tests/lainExport.test.js
+        run: node --test tests/lainExport.test.js tests/lainEdit-export.test.js
       - name: Run browser-independent PDF generation tests
         run: node --test tests/lainExport-buildPdf.test.js
       - name: Run browser-independent DOCX generation tests

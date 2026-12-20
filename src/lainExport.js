@@ -73,6 +73,63 @@
     return lines;
   }
 
+
+  // Portable Markdown for the article body. Normalize footnote identifiers to
+  // conservative labels while leaving LainScript code blocks untouched.
+  function exportMarkdown(bodyText) {
+    const lines = String(bodyText || "").replace(/\r\n?/g, "\n").split("\n");
+    const codeLine = new Array(lines.length).fill(false);
+    const definitionLines = new Map();
+    const definitions = new Map();
+    const references = [];
+    let inCode = false;
+    for (let i = 0; i < lines.length; i++) {
+      const trimmed = lines[i].trim();
+      if (trimmed === "{{") { codeLine[i] = true; inCode = true; continue; }
+      if (trimmed === "}}") { codeLine[i] = true; inCode = false; continue; }
+      if (inCode) { codeLine[i] = true; continue; }
+      const def = /^\[\^([^\s\]]+)\]:/.exec(lines[i]);
+      if (def) {
+        if (!definitions.has(def[1])) {
+          definitions.set(def[1], i);
+          definitionLines.set(i, def[1]);
+        }
+        continue;
+      }
+      for (const match of lines[i].matchAll(/\[\^([^\s\]]+)\]/g)) references.push(match[1]);
+    }
+    const ids = [];
+    for (const id of references) if (definitions.has(id) && !ids.includes(id)) ids.push(id);
+    for (const id of definitions.keys()) if (!ids.includes(id)) ids.push(id);
+    const renamed = new Map(ids.map((id, i) => [id, "fn-" + (i + 1)]));
+    const out = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (codeLine[i]) { out.push(lines[i]); continue; }
+      const id = definitionLines.get(i);
+      if (id) out.push(lines[i].replace(/^\[\^([^\s\]]+)\]:/, "[^" + renamed.get(id) + "]:"));
+      else out.push(lines[i].replace(/\[\^([^\s\]]+)\]/g, (whole, ref) => renamed.has(ref) ? "[^" + renamed.get(ref) + "]" : whole));
+    }
+    return out.join("\n");
+  }
+
+  // Self-contained responsive stylesheet for exported article HTML.
+  function articleCss() {
+    return "*,*::before,*::after{box-sizing:border-box}html{width:100%;max-width:100%;overflow-x:hidden}"
+      + "body{font:17px/1.5 -apple-system,system-ui,sans-serif;width:100%;max-width:680px;margin:0 auto;padding:24px 16px;color:#111;background:#fff;overflow-wrap:anywhere}"
+      + "h1{font-size:28px;margin:0 0 4px}header p{color:#666;margin:0 0 24px}a{color:#f29650;overflow-wrap:anywhere}"
+      + "figure{margin:0 0 20px;max-width:100%}img,video,iframe,canvas,svg{max-width:100%;height:auto}audio{max-width:100%}"
+      + ".md-line{margin:0 0 .6em;min-width:0;max-width:100%;overflow-wrap:anywhere}.md-heading{font-weight:700;margin:.9em 0 .4em}"
+      + ".md-h1{font-size:1.6em}.md-h2{font-size:1.35em}.md-h3,.md-h4{font-size:1.1em}"
+      + ".md-quote{border-left:3px solid #f29650;padding-left:12px;color:#555;min-width:0;overflow-wrap:anywhere}"
+      + ".md-code,pre,code{max-width:100%;background:#f2f2f2;border-radius:8px;padding:10px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}"
+      + "pre{overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}.md-rule{border:0;border-top:1px solid #ddd;margin:1em 0}sup{font-size:.75em}"
+      + ".md-footnotes{margin-top:24px;padding-top:10px;border-top:1px solid #ddd;font-size:.9em;max-width:100%}"
+      + ".md-fnitem{display:flex;gap:6px;margin:6px 0;min-width:0}.md-fnbody{flex:1;min-width:0;overflow-wrap:anywhere}.md-fnbody p{margin:0 0 6px}"
+      + "footer{margin-top:32px;color:#666;font-size:.85em}"
+      + "@media(max-width:600px){body{padding:16px 12px;font-size:16px}h1{font-size:1.65rem}figure img{width:auto;max-width:100%}}"
+      + "@media(prefers-color-scheme:dark){body{background:#111;color:#eee}header p,footer,.md-quote{color:#aaa}.md-code,pre,code{background:#222}.md-footnotes,.md-rule{border-color:#333}}";
+  }
+
   function escapeExportHtml(value) {
     return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
@@ -279,6 +336,8 @@
     PAGE_BREAK,
     PDF_PAGE_BREAK,
     exportBaseName,
+    exportMarkdown,
+    articleCss,
     exportCredit,
     epubProblem,
     exportPlainLines,
