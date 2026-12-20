@@ -366,7 +366,6 @@
     rhythm.appendChild(heatmap(heatCounts(records, 364)));
     body.appendChild(rhythm);
 
-    body.appendChild(card(S("media"), donut(mediaMix(records))));
     if (f.readable.length) {
       const tags = topTags(f.readable, 10);
       body.appendChild(card(S("tags"), tags.length ? horizontalBars(tags) : el("p", "statsNote", S("noText"))));
@@ -375,6 +374,7 @@
     if (f.locked) notes.push(S("lockedNote"));
     if (f.capsules) notes.push(S("capsuleNote"));
     if (notes.length) body.appendChild(el("p", "statsNote statsNotes", notes.join(" ")));
+    body.appendChild(card(S("media"), donut(mediaMix(records))));
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => render().catch(() => {}));
