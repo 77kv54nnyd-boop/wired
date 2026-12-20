@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071b2d">
+<title>Wired Stats — Dark Design Preview</title>
+<link rel="stylesheet" href="lain.css?v=0.1.517">
+<style>
+:root{color-scheme:dark;--preview-bg:#071b2d;--preview-panel:#0b2237;--preview-tile:#132c43;--preview-line:#29445c;--preview-text:#f4f7fb;--preview-muted:#a9bbcd;--preview-blue:#79b5df;--preview-orange:#ff922f}
+html,body{height:auto!important;min-height:100%;overflow-x:hidden!important;background:var(--preview-bg)!important;color:var(--preview-text)!important}
+body{display:block!important;position:static!important;margin:0!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+.statsPreview{width:min(100%,520px);margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px 40px;box-sizing:border-box}
+.previewHead{display:flex;align-items:flex-start;gap:12px;margin:0 0 0;padding:8px 0 12px}
+.previewBack{flex:0 0 28px;width:28px;height:36px;border:0;background:none;color:#f5f8fc;padding:0;font-size:30px;line-height:1}
+.previewHeadText{min-width:0}
+.previewHead h1{font-family:Georgia,"Times New Roman",serif!important;font-size:clamp(29px,8vw,38px)!important;line-height:1.05!important;font-weight:700!important;letter-spacing:-.8px;margin:0!important;color:#f5f8fc!important;text-align:left!important}
+.previewHead p{font-size:15px;line-height:1.35;color:#d4e0eb;margin:7px 0 0}
+.previewHero{margin:0 -16px 0;overflow:hidden;background:#0b2942}
+.previewHero img{display:block;width:100%;height:auto;object-fit:contain}
+.previewActivity{padding-top:14px}
+.previewActivity h2,.statsCard h2,.statsCard h3{font-family:Georgia,"Times New Roman",serif!important;color:#f4f7fb!important;font-weight:700!important;letter-spacing:-.25px}
+.previewActivity h2{font-size:25px!important;margin:0 0 12px!important}
+#statsTiles{margin:0 0 12px}
+.statsPrimaryMetrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;margin:0 0 12px!important}
+.statsPrimaryMetrics .statsTile{min-height:98px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:var(--preview-tile)!important;border:1px solid rgba(140,178,208,.08)!important;border-radius:16px!important;padding:10px 5px!important}
+.statsPrimaryMetrics .statsTile:before{display:block;font-size:23px;line-height:1.1;margin-bottom:5px}
+.statsPrimaryMetrics .statsTile:nth-child(1):before{content:"▤";color:var(--preview-orange)}
+.statsPrimaryMetrics .statsTile:nth-child(2):before{content:"T";font-family:Georgia,serif;font-weight:bold;color:var(--preview-blue)}
+.statsPrimaryMetrics .statsTile:nth-child(3):before{content:"▦";color:#45c49b}
+.statsPrimaryMetrics .statsTile b{font-family:Georgia,"Times New Roman",serif!important;font-size:27px!important;line-height:1.1;color:#f6f8fb!important}
+.statsPrimaryMetrics .statsTile span{font-size:13px!important;color:#e3ebf3!important;margin-top:3px}
+.statsSecondaryMetrics{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:0!important;margin:0 0 15px!important;padding:2px 0 13px;border-bottom:1px solid var(--preview-line)}
+.statsSecondaryMetrics .statsTile{background:transparent!important;border:0!important;border-radius:0!important;padding:3px 4px!important;text-align:center}
+.statsSecondaryMetrics .statsTile+ .statsTile{border-left:1px solid #496078!important}
+.statsSecondaryMetrics .statsTile b{font-family:Georgia,serif!important;font-size:21px!important;color:#f5f7fb!important}
+.statsSecondaryMetrics .statsTile span{font-size:12px!important;color:var(--preview-muted)!important}
+.statsCard{background:transparent!important;border:0!important;border-bottom:1px solid var(--preview-line)!important;border-radius:0!important;padding:12px 0 18px!important;margin:0 0 12px!important}
+.statsCard h2{font-size:20px!important;margin:0 0 10px!important}
+.statsCard h3{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;font-size:14px!important;color:var(--preview-muted)!important;margin:18px 0 8px!important}
+.statsCard svg{overflow:visible}
+.statsCard text{fill:var(--preview-muted)!important;font-size:9px!important}
+.statsGridLine{stroke:#29445c!important;stroke-width:1}
+.statsBaseline{stroke:#405a72!important;stroke-width:1}
+.statsBar{fill:var(--preview-blue)!important}
+.statsBarCurrent{fill:var(--preview-orange)!important}
+.statsLine{fill:none;stroke:var(--preview-blue)!important;stroke-width:2.5;stroke-linejoin:miter;stroke-linecap:round}
+.statsPoint{fill:var(--preview-blue)!important;stroke:var(--preview-blue)!important}
+.statsPoint:last-of-type{fill:var(--preview-orange)!important;stroke:var(--preview-orange)!important}
+.statsTags{display:grid;gap:10px}
+.statsTagRow{display:grid;grid-template-columns:minmax(70px,1fr) 2fr 20px;gap:10px;align-items:center;color:var(--preview-muted);font-size:13px}
+.statsTagTrack{height:5px;background:#142d43;border-radius:4px;overflow:hidden}
+.statsTagFill{height:100%;background:var(--preview-blue);border-radius:4px}
+.statsTagCount{text-align:right}
+.statsLegend{display:flex;flex-wrap:wrap;gap:8px 12px;color:var(--preview-muted);font-size:12px}
+.statsLegend span{margin:0!important}
+.statsLegend i{border-radius:50%!important;width:8px!important;height:8px!important}
+.statsNotes,.statsNote{color:var(--preview-muted)!important}
+.statsEmpty{color:var(--preview-muted)}
+@media(min-width:560px){.statsPreview{padding-left:24px;padding-right:24px}.previewHero{margin-left:-24px;margin-right:-24px}}
+</style>
+</head>
+<body data-stats-preview="dark">
+<main class="statsPreview">
+<header class="previewHead">
+<button class="previewBack" id="statsBack" aria-label="Back to Wired" onclick="location.href='wired.html'">‹</button>
+<div class="previewHeadText"><h1 id="statsTitle">Wired Stats</h1><p>A snapshot of your writing</p></div>
+</header>
+<div class="previewHero"><img src="../assets/wired-stats-hero-dark-no-share-button.png" alt="Woman looking toward the moon over a dark blue mountain landscape"></div>
+<section class="previewActivity" aria-labelledby="previewActivityTitle">
+<h2 id="previewActivityTitle">Your activity</h2>
+<div id="statsTiles" class="statsTiles"></div>
+<div id="statsBody"></div>
+</section>
+</main>
+<script src="lainTheme.js?v=0.1.517"></script>
+<script src="lai18n.js?v=0.1.517"></script>
+<script src="lain.js?v=0.1.517"></script>
+<script src="stats.js?v=0.1.517" defer></script>
+<script>
+document.addEventListener("DOMContentLoaded",()=>{document.documentElement.dataset.theme="dark";document.body.dataset.theme="dark";const title=document.getElementById("statsTitle");if(title)title.textContent="Wired Stats";});
+</script>
+</body>
+</html>
