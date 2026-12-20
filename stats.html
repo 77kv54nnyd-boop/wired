@@ -18,6 +18,7 @@ body{position:static;display:block;top:auto;left:auto;right:auto;padding:0;min-h
 .statsHead .plus-btn{grid-column:1;grid-row:1;width:42px;height:42px;border-radius:0;background:transparent;border:0;box-shadow:none;padding:0;color:var(--text)}
 .statsSubtitle{grid-column:2;grid-row:2;text-align:left;margin:4px 0 0;color:var(--text);font-size:14px;line-height:1.35}
 .statsHero{position:absolute;z-index:0;inset:0;width:100%;height:100%;margin:0;display:block;min-height:0;pointer-events:none}
+.statsHero::before{content:"";position:absolute;z-index:1;left:60px;top:0;width:5px;height:100%;pointer-events:none;background:linear-gradient(to right,var(--bg),transparent)}
 .statsHero img{display:block;width:100%;height:100%;max-height:none;object-fit:contain;transform:translateX(60px)}
 .statsHero .heroDark{display:none}
 :root[data-theme=dark] .statsHero .heroLight{display:none}:root[data-theme=dark] .statsHero .heroDark{display:block}
