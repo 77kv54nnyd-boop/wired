@@ -1,0 +1,85 @@
+{
+  "valid": [
+    {
+      "name": "German umlaut domain",
+      "input": "https://bücher.de/path",
+      "expected": "https://xn--bcher-kva.de/path"
+    },
+    {
+      "name": "existing German A-label",
+      "input": "https://xn--bcher-kva.de/path",
+      "expected": "https://xn--bcher-kva.de/path"
+    },
+    {
+      "name": "Spanish ñ domain",
+      "input": "https://mañana.com",
+      "expected": "https://xn--maana-pta.com/"
+    },
+    {
+      "name": "Japanese labels",
+      "input": "https://例え.テスト",
+      "expected": "https://xn--r8jz45g.xn--zckzah/"
+    },
+    {
+      "name": "German sharp s uses non-transitional IDNA mapping",
+      "input": "https://faß.de",
+      "expected": "https://xn--fa-hia.de/"
+    },
+    {
+      "name": "fullwidth ASCII maps to ASCII",
+      "input": "https://ｅｘａｍｐｌｅ.com",
+      "expected": "https://example.com/"
+    },
+    {
+      "name": "mixed-script lookalike is serialized as an A-label",
+      "input": "https://раураl.com",
+      "expected": "https://xn--l-7sba6dbr.com/"
+    },
+    {
+      "name": "uppercase A-label is lowercased",
+      "input": "https://XN--BCHER-KVA.DE",
+      "expected": "https://xn--bcher-kva.de/"
+    },
+    {
+      "name": "trailing root dot is preserved",
+      "input": "https://bücher.de.",
+      "expected": "https://xn--bcher-kva.de./"
+    }
+  ],
+  "invalid": [
+    "https://a\u200db.com",
+    "https://אa.com",
+    "https://\ud800.com"
+  ],
+  "nonHttps": [
+    "http://bücher.de",
+    "javascript:alert(1)",
+    "data:text/plain,hello"
+  ],
+  "equivalentPairs": [
+    [
+      "https://bücher.de/path",
+      "https://xn--bcher-kva.de/path"
+    ],
+    [
+      "https://faß.de",
+      "https://xn--fa-hia.de/"
+    ],
+    [
+      "https://例え.テスト",
+      "https://xn--r8jz45g.xn--zckzah/"
+    ]
+  ],
+  "asciiFallback": [
+    {
+      "name": "empty xn-- prefix is treated as an ordinary ASCII label",
+      "input": "https://xn--.com",
+      "expected": "https://xn--.com/"
+    },
+    {
+      "name": "non-decodable xn-- payload is treated as an ordinary ASCII label",
+      "input": "https://xn--a.com",
+      "expected": "https://xn--a.com/"
+    }
+  ]
+}
