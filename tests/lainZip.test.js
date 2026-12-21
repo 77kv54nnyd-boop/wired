@@ -92,3 +92,22 @@ test("makeZip records the standard CRC-32 for entry data", async () => {
   const centralOffset = view.getUint32(endOffset + 16, true);
   assert.equal(view.getUint32(centralOffset + 16, true), 0x3610a686);
 });
+
+test("measures exact ZIP size and rejects oversized archives before construction", async () => {
+  const { measureZipSize, makeZip } = require("../src/lainZip.js");
+  const files = [
+    { name: "posts/one.ltext", data: new Uint8Array(10) },
+    { name: "assets/é.bin", data: new Uint8Array(5) }
+  ];
+  const expected = 22 + files.reduce((sum, file) => sum + 30 + new TextEncoder().encode(file.name).length + file.data.length, 0)
+    + files.reduce((sum, file) => sum + 46 + new TextEncoder().encode(file.name).length, 0);
+  assert.equal(measureZipSize(files), expected);
+  assert.equal((await makeZip(files, expected)).size, expected);
+  assert.throws(() => makeZip(files, expected - 1), /permitted size/);
+});
+
+test("rejects invalid ZIP entry collections during preflight", () => {
+  const { measureZipSize } = require("../src/lainZip.js");
+  assert.throws(() => measureZipSize({}), RangeError);
+  assert.throws(() => measureZipSize([{ name: "bad", data: [1, 2] }]), TypeError);
+});

@@ -1,0 +1,51 @@
+name: LainSecurityBot security checks
+
+on:
+  pull_request:
+    branches: [development, main]
+  push:
+    branches: [development]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lainsecuritybot-security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    name: Read-only security audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out full history without persisted credentials
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+
+      - name: Verify every external workflow action is pinned to a full commit SHA
+        run: node tools/checkGitHubActionPins.js
+
+      - name: Test the workflow action pin checker
+        run: node --test tests/checkGitHubActionPins.test.js
+
+      - name: Verify the pinned Unicode Emoji source projection
+        run: node tools/generateEmojiVariationBases.js --check
+
+      - name: Reject unapproved invisible Unicode in tracked files
+        run: node tools/checkUnicode.js
+
+      - name: Install pinned Gitleaks CLI
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.24.2
+          "$(go env GOPATH)/bin/gitleaks" version
+
+      - name: Scan the complete Git history for exposed secrets
+        run: |
+          "$(go env GOPATH)/bin/gitleaks" git --log-opts=--all --redact --exit-code 1 --no-banner .
