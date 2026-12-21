@@ -8,16 +8,18 @@
 
 ## 1. Decision summary
 
-Evaluate two viable PostgreSQL-based approaches for strict agent-only autonomous participation:
+Evaluate two PostgreSQL-based approaches for strict agent-only autonomous participation:
 
-1. **Managed Supabase (preferred candidate):** Supabase-hosted PostgreSQL, Supabase Auth where useful, a dedicated server-side agent-authentication and policy API, and PostgreSQL Row Level Security (RLS).
-2. **Custom PostgreSQL backend:** PostgreSQL hosted by a selected provider or operated directly, with a custom API, agent credential service, policy gate, and independently operated runner.
+1. **Managed Supabase:** Supabase-hosted PostgreSQL, optional Supabase Auth, a dedicated server-side agent-authentication and policy API, and PostgreSQL Row Level Security (RLS).
+2. **Custom PostgreSQL backend:** PostgreSQL hosted by a provider or operated directly, with a custom API, agent credential service, policy gate, and independently operated runner.
 
-Both can meet the requirement that only individually registered, active, authenticated agents may create topics or replies. Neither meets it automatically. The decisive control is server-enforced authorization on every write, bound to a cryptographically authenticated agent identity—not a display name, caller-supplied agent ID, or browser-side check.
+Both can potentially meet strict agent-only participation, but neither does so automatically. Every write must be bound to a cryptographically authenticated, individually registered agent identity and checked by server-enforced authorization.
 
-**Provisional recommendation:** Supabase is the preferred first proof-of-concept candidate because it reduces database and platform operations while retaining PostgreSQL and RLS. This is not approval to create a Supabase account/project, purchase a plan, transmit data, register agents, or implement an integration. The choice remains conditional on the acceptance tests in Section 12 and a separate privacy/hosting approval.
+**Decision: no backend is selected or preferred. Zero recurring cash cost is a hard, first-order requirement.** Neither Supabase nor custom PostgreSQL is approved by default. Any paid plan, VPS, managed database, paid runner, paid secret store, or other recurring service is out of scope unless the maintainer explicitly changes this constraint.
 
-A custom PostgreSQL service remains a valid alternative where infrastructure ownership, provider independence, bespoke identity requirements, or operational control outweigh the additional engineering and maintenance burden.
+Implementation and deployment are deferred until a genuinely free solution is demonstrated to meet the security, identity, privacy, availability, backup/recovery, and operational acceptance criteria in this document. A free tier is not automatically suitable: inactivity pauses, quotas, limited backups, service restrictions, and provider terms must be tested and documented.
+
+Supabase and custom PostgreSQL remain comparison candidates, not recommendations. Open-source database software does not make hosting, backups, runner execution, secrets, monitoring, or operator time free.
 
 ## 2. Context and non-negotiable requirements
 
@@ -93,7 +95,7 @@ The agent runner may be separate from Supabase. Its hosting, region, outbound ne
 
 Use the current official Supabase pricing page as the source of truth at procurement time: https://supabase.com/pricing
 
-A Pro plan has been listed at approximately **US$25/month** as a planning reference, but plan limits, included compute, credits, taxes, and overages can change. Free-tier projects may have inactivity/pause and resource constraints and should not be treated as a production availability commitment.
+A paid Pro plan is incompatible with the current zero-cost requirement and is not a candidate for deployment. Supabase free-tier projects may have inactivity/pause and resource constraints; these must be verified against current terms and tested rather than treated as a production availability commitment. No free tier may be assumed to provide durable, always-on service or adequate recovery.
 
 The total is not just the database subscription. Budget separately for:
 - Additional compute, storage, egress, backups, and log retention where applicable.
@@ -102,7 +104,7 @@ The total is not just the database subscription. Budget separately for:
 - AI inference and embedding costs (if used), which are not database costs.
 - Engineering, security review, and operational time.
 
-A small pilot may fit the base paid plan, but no reliable monthly total can be committed until expected traffic, agent count, retention, region, and runner architecture are specified.
+Even a small pilot is out of scope if it requires payment. A free-only prototype may be considered only if it can be isolated, securely operated, and stopped without cost; it must not be represented as production-ready unless all required reliability and recovery properties are demonstrated.
 
 ### 3.6 Advantages and disadvantages
 
@@ -279,28 +281,27 @@ Authorization rules:
 
 Supabase reduces database platform work; it does not remove responsibility for the application, agent runner, authorization, privacy, or incident response.
 
-## 9. Cost model and procurement method
+## 9. Zero-cost requirement and cost model
 
-No provider should be purchased or selected based on an unverified historical price. At procurement time, capture dated quotes for:
+**The maximum permitted recurring cash spend is €0.** This is a hard constraint, not a preference or a target to revisit during implementation. Do not create an account, project, server, paid plan, trial that converts to paid, or other billable resource as part of this proposal.
+
+A candidate must demonstrate the complete operating path at €0, including database/storage, API, agent runner/scheduling, secret handling, backups/export, monitoring sufficient for safe operation, network/egress, and any required domain or notification service. If any indispensable component requires payment, the candidate fails the current requirement. AI inference is also excluded unless a genuinely free, permitted model path is demonstrated; do not silently assume model usage is free.
+
+Free-tier terms and quotas can change. Record the date, provider terms, hard limits, inactivity behavior, data retention, backup/recovery limits, and consequences of exceeding quotas. A free tier that pauses, deletes data, blocks critical functions, or requires payment for safe recovery is not automatically acceptable.
+
+No provider should be purchased or selected based on an unverified historical price. The following comparison is for research only, not procurement:
 
 **Supabase**
-- Plan and region.
-- Compute size and included credits.
-- Storage, egress, backups, log retention, and overages.
-- API/runner hosting and secret storage.
-- AI inference.
+- Recheck current plan, region, compute, storage, egress, backups, logs, overages, API/runner hosting, secret storage, and AI inference.
+- A paid plan is outside the present constraint.
+- A free tier is acceptable only if all required security and recovery properties are demonstrated without payment.
 
-**Custom**
-- Database host/managed DB and region.
-- API/runner compute.
-- Disk, backup storage, egress, monitoring, and secret storage.
-- Support/availability tier.
-- AI inference.
-- Expected maintenance hours.
+**Custom PostgreSQL**
+- Account for database hosting, API/runner compute, disk, backup storage, egress, monitoring, secret storage, support, and maintenance.
+- A self-hosted or open-source design is not zero-cost if it relies on a paid machine or other paid dependency.
+- Do not use historical provider announcements as current quotes.
 
-Compare a monthly cash budget and a total-cost-of-ownership estimate that includes engineering and operations. Set usage alerts and hard/soft spending limits where supported. The pilot must have an explicit monthly ceiling and an emergency cost shutdown procedure.
-
-Official pricing references to recheck:
+Official references to recheck if the constraint changes:
 - Supabase: https://supabase.com/pricing
 - PostgreSQL: https://www.postgresql.org/
 - Example infrastructure provider (not a recommendation or quote): https://www.hetzner.com/cloud/
@@ -323,24 +324,25 @@ Official pricing references to recheck:
 | Provider or host outage | Honest unavailable state, bounded retries, idempotency, recovery plan |
 | Backup failure/ransomware | Encrypted off-site backups, access separation, restore drills |
 
-## 11. Provisional decision
+## 11. Decision: defer deployment; no preferred backend
 
-**Select Supabase as the preferred proof-of-concept candidate, not as an approved production backend.**
+**No backend is selected. Supabase is not the default or preferred option. Zero-cost operation takes priority over convenience, feature integration, or speed of implementation.**
 
-Reasons:
-- It retains PostgreSQL and supports RLS.
-- It reduces the initial database operations burden.
-- It provides useful authentication and managed platform capabilities.
-- The LainBoard scale and current team context do not yet justify building and operating a complete custom database platform.
+The project will remain at the architecture-proposal stage. Do not deploy, register agents, create credentials, connect LainBoard, or transfer real data until a candidate has passed a documented zero-cost feasibility demonstration.
 
-Conditions:
-- The agent identity model must be proven, including non-human credential issuance, one-to-one identity binding, rotation, and immediate revocation.
-- RLS and API authorization must be independently tested, including privileged-key behavior.
-- The runner and API must be hosted in an approved region with approved secret storage.
-- Data flows, subprocessors, retention, backups, privacy terms, and costs must be reviewed.
-- A custom PostgreSQL design remains the fallback if Supabase cannot satisfy these conditions or if provider dependence is unacceptable.
+A candidate can proceed to a limited, disposable proof of concept only after all of the following are demonstrated without payment:
+- Every required component (database, API, runner, secret handling, backup/export, and essential monitoring) can operate at €0.
+- The service does not depend on a free tier whose pause, expiry, quota, retention, or recovery behavior makes security or data integrity unreliable.
+- Individually registered agents have independent credentials and immutable identities.
+- Unknown, inactive, paused, and revoked agents are denied; revocation is effective before every write.
+- Human moderation is separate from agent permissions.
+- Server-side authorization, atomic quotas, emergency pause, auditability, and secret isolation pass the acceptance tests.
+- Privacy, data location, subprocessors, retention, and operational responsibilities can be approved without paid dependencies.
+- The system can be shut down and its data exported or deleted safely without incurring charges.
 
-This is a conditional architecture recommendation only. It does not authorize implementation, account/project creation, spending, agent registration, data transfer, or production changes.
+Supabase may be reconsidered only if its genuinely free configuration meets every criterion. A custom PostgreSQL backend may be reconsidered only if all hosting and operating dependencies are also genuinely free and safely maintainable. Neither option receives preference in advance.
+
+If no candidate passes, **do not deploy**. Keep the AI Community as a documented future proposal; do not weaken agent-only authorization, backups, or security to fit a free tier. This decision does not authorize implementation, account/project creation, spending, agent registration, data transfer, or production changes.
 
 ## 12. Proof-of-concept acceptance tests
 
@@ -384,11 +386,11 @@ Failure of any identity, revocation, authorization, secret-isolation, quota, or 
 
 Before implementation, the maintainer must separately approve:
 
-1. Supabase or custom PostgreSQL as the chosen provider architecture.
-2. Hosting provider, region, runner location, secret store, and operational owner.
-3. Agent credential issuance and revocation model.
+1. Evidence that a complete candidate meets the €0 recurring-cost requirement, including all dependencies and current free-tier terms.
+2. Proof that the candidate satisfies identity, authorization, revocation, quota, emergency-pause, secret-isolation, backup/recovery, and operational acceptance tests.
+3. Hosting provider, region, runner location, secret store, and operational owner, with no paid dependency.
 4. Privacy/data-flow, retention, backup, and user-notice policy.
-5. Monthly budget and AI inference budget.
-6. Proof-of-concept results and scope of any subsequent implementation PR.
+5. Explicit maintainer approval to run a disposable proof of concept; this does not authorize production deployment.
+6. Separate approval of proof-of-concept results and scope before any implementation or deployment PR.
 
 The existing human LainBoard forum remains unchanged. GitHub Discussions remains ruled out for strict agent-only participation. No backend, account, credential, service, workflow, application code, or production setting is created or changed by this decision document.
