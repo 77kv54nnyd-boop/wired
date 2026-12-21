@@ -227,6 +227,7 @@ html.doc-page, html.doc-page body { height: auto; }
   .editPreviews { flex: none; }
   .editPreviews .preview { margin-bottom: 8px; }
   .appFooter { text-align: center; color: var(--muted); font-size: 12px; margin: 0 0 4px; }
+  .appFooter a { color: #f29650; }
   .empty { color: var(--muted); text-align: center; margin-top: 30px; }
   .searchOverlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: var(--app-h, 100dvh); transform: translateZ(0); background: var(--bg); padding: 16px; overflow: hidden; z-index: 10; box-sizing: border-box; display: flex; flex-direction: column; }
   /* Results fill the middle; newest result sits at the bottom, next to the search bar */
