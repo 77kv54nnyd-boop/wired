@@ -5,6 +5,7 @@ on:
     branches: [main, development]
     paths-ignore: ['feed.xml']
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -133,83 +134,32 @@ jobs:
         run: node --test tests/lainBackup.test.js
 
   safari-indexeddb:
+    # Linux WebKit keeps the required PR check independent of macOS runner capacity.
+    # This is WebKit engine coverage, not a claim that Linux is desktop/iOS Safari.
     if: (github.event_name == 'push' && github.ref == 'refs/heads/development') || (github.event_name == 'pull_request' && (github.base_ref == 'development' || github.base_ref == 'main'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+      - name: Install Playwright WebKit
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.57.0
+          npx playwright install --with-deps webkit
+      - name: Test IndexedDB transaction semantics in WebKit
+        run: node tests/webkit-indexeddb.js
+
+  native-safari-indexeddb:
+    # Run the existing production restore test in real Safari only on manual dispatch.
+    # It remains available for targeted diagnostics without blocking ordinary PRs.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 24
-      - name: Verify pinned Unicode Emoji source and generated variation-base projection
-        run: node tools/generateEmojiVariationBases.js --check
-      - name: Reject unapproved invisible Unicode in tracked text files
-        run: node tools/checkUnicode.js
-      - name: Test Unicode Emoji variation projection generator
-        run: node --test tests/generateEmojiVariationBases.test.js
-      - name: Test invisible Unicode source guard
-        run: node --test tests/checkUnicode.test.js
-      - name: Run browser-independent parser tests
-        run: node --test tests/lainRegex.test.js
-      - name: Run browser-independent file validation and media-type tests
-        run: node --test tests/lainFiles.test.js
-      - name: Run browser-independent file icon classification tests
-        run: node --test tests/lainFiles-fileIconOf.test.js
-      - name: Run browser-independent Files preview tests
-        run: node --test tests/lainFiles-previewOf.test.js
-      - name: Run browser-independent media reference, URL resolution, data URL byte, Blob conversion, backup extension and media value tests
-        run: node --test tests/lainMedia.test.js tests/lainMedia-unusedMediaKeys.test.js tests/lainMedia-resolveMediaRefs.test.js tests/lainMedia-dataUrlBytes.test.js tests/lainMedia-mimeOf.test.js tests/lainMedia-dataUrlToBlob.test.js tests/lainMedia-extOf.test.js tests/lainMedia-mediaValue.test.js
-      - name: Run browser-independent LainMediaStore lifecycle tests
-        run: node --test tests/lainMediaStore.test.js
-      - name: Run browser-independent LainSearch matching tests
-        run: node --test tests/lainSearch.test.js
-      - name: Run browser-independent mail-link helper tests
-        run: node --test tests/lainMail.test.js
-      - name: Run browser-independent text and utility helper tests
-        run: node --test tests/lainUtils.test.js
-      - name: Run browser-independent capitalization helper tests
-        run: node --test tests/lainUtils-capitalized.test.js
-      - name: Run browser-independent notification helper tests
-        run: node --test tests/lainNotifications.test.js
-      - name: Run browser-independent LainScript header-presence tests
-        run: node --test tests/lainScript-headerPresent.test.js
-      - name: Run browser-independent LainScript visible-text tests
-        run: node --test tests/lainScript-visibleText.test.js
-      - name: Run browser-independent blog date-time formatting tests
-        run: node --test tests/lainScript-blogDateTime.test.js
-      - name: Run browser-independent code block parser tests
-        run: node --test tests/lainScript-codeBlocks.test.js
-      - name: Run browser-independent DOCX and EPUB import tests
-        run: node --test tests/lainImport.test.js
-      - name: Run browser-independent export formatting tests
-        run: node --test tests/lainExport.test.js tests/lainEdit-export.test.js
-      - name: Run browser-independent PDF generation tests
-        run: node --test tests/lainExport-buildPdf.test.js
-      - name: Run browser-independent DOCX generation tests
-        run: node --test tests/lainExport-buildDocx.test.js
-      - name: Run browser-independent EPUB generation tests
-        run: node --test tests/lainExport-buildEpub.test.js
-      - name: Run browser-independent EPUB metadata validation tests
-        run: node --test tests/lainExport-epubProblem.test.js
-      - name: Run browser-independent legacy-entry conversion tests
-        run: node --test tests/lainRecovery-convertLegacyEntry.test.js
-      - name: Run browser-independent database-sealed marker tests
-        run: node --test tests/lainRecovery.test.js
-      - name: Run browser-independent encrypted-backup detection tests
-        run: node --test tests/lainBackup-isEncryptedBackup.test.js
-      - name: Run browser-independent encrypted-backup base64 helper tests
-        run: node --test tests/lainBackup-bytesBase64.test.js
-      - name: Run browser-independent mixed-backup post grouping tests
-        run: node --test tests/lainBackup-mixedPostOf.test.js
-      - name: Run browser-independent ZIP archive writer tests
-        run: node --test tests/lainZip.test.js
-      - name: Run browser-independent ZIP archive reader tests
-        run: node --test tests/lainZip-readZip.test.js
-      - name: Run browser-independent filename generation tests
-        run: node --test tests/lainFileNames.test.js
-      - name: Run browser-independent date display formatting tests
-        run: node --test tests/lainTime-dateFormatting.test.js
-      - name: Run browser-independent localized time-display tests
-        run: node --test tests/lainTime-timeOnScreen.test.js
       - name: Enable Safari WebDriver
         run: sudo safaridriver --enable
       - name: Install Safari WebDriver client
