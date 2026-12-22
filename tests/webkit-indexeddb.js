@@ -9,13 +9,20 @@
 // Browser-engine regression test for IndexedDB transaction rollback in Playwright WebKit.
 // This is WebKit engine coverage on Linux, not native Safari or iOS Safari.
 const assert = require("node:assert/strict");
+const http = require("node:http");
 const { webkit } = require("playwright");
 
 (async () => {
+  const server = http.createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+    response.end("<!doctype html><meta charset=utf-8><title>WebKit IndexedDB test</title>");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
   const browser = await webkit.launch();
   try {
     const page = await browser.newPage();
-    await page.goto("about:blank");
+    await page.goto(`http://127.0.0.1:${address.port}/`);
     const result = await page.evaluate(async () => {
       const dbName = "WiredWebKitIndexedDBRegression";
       await new Promise((resolve, reject) => {
@@ -79,6 +86,7 @@ const { webkit } = require("playwright");
     console.log("Verified engine: Playwright WebKit (not native Safari)");
   } finally {
     await browser.close();
+    await new Promise((resolve) => server.close(resolve));
   }
 })().catch((error) => {
   console.error(error);
