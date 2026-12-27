@@ -1,0 +1,66 @@
+name: Notify Wired Preview after development updates
+
+on:
+  push:
+    branches: [development]
+    paths:
+      - '*.html'
+      - '*.js'
+      - '*.css'
+      - 'assets/**'
+      - 'src/**'
+      - 'images/**'
+      - 'fonts/**'
+      - 'icons/**'
+      - 'manifest*'
+      - 'sw.js'
+      - 'service-worker.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wired-preview-dispatch
+  cancel-in-progress: false
+
+jobs:
+  dispatch-preview:
+    name: Dispatch isolated Preview deployment
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the narrowly scoped Preview dispatch token
+        env:
+          PREVIEW_DISPATCH_TOKEN: ${{ secrets.WIRED_PREVIEW_DISPATCH_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${PREVIEW_DISPATCH_TOKEN}" ]]; then
+            echo "::error::Missing WIRED_PREVIEW_DISPATCH_TOKEN. Add a fine-grained token scoped only to 77kv54nnyd-boop/wired-preview with Contents: read and write."
+            exit 1
+          fi
+
+      - name: Request deployment from wired-preview
+        env:
+          PREVIEW_DISPATCH_TOKEN: ${{ secrets.WIRED_PREVIEW_DISPATCH_TOKEN }}
+          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          payload="$(printf '{"event_type":"wired-development-pr-merged","client_payload":{"source_repository":"%s","source_ref":"%s","source_sha":"%s"}}' "$GITHUB_REPOSITORY" "$SOURCE_REF" "$SOURCE_SHA")"
+          response="$(curl --silent --show-error --fail-with-body \
+            --request POST \
+            --url "https://api.github.com/repos/77kv54nnyd-boop/wired-preview/dispatches" \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer ${PREVIEW_DISPATCH_TOKEN}" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --header "Content-Type: application/json" \
+            --data "$payload" \
+            --write-out '\nHTTP_STATUS:%{http_code}')"
+          status="${response##*HTTP_STATUS:}"
+          if [[ "$status" != "204" ]]; then
+            echo "::error::Preview repository dispatch failed with HTTP $status"
+            exit 1
+          fi
+          echo "Preview deployment requested for Wired development commit $SOURCE_SHA"
